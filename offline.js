@@ -65,10 +65,10 @@
     botao.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      pcOnline().then(function (base) {
-        if (base) irParaPc(base, '/balito-leitor/');
-        else alert('O servidor de produção está indisponível. Tente novamente quando ele estiver online.');
-      });
+      // A página pública usa HTTPS, mas a rede Tailscale do PC expõe o Reader
+      // em HTTP privado. Ir direto evita que a sondagem por imagem seja bloqueada
+      // pelo navegador antes de abrir a tela de criação.
+      irParaPc(PC_FIXO, '/balito-leitor/');
     }, true);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligarUploadDoReader);
