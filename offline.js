@@ -53,26 +53,7 @@
     location.replace(base + (caminho || (location.pathname + location.search + location.hash)));
   }
   window.BalituNuvem = {pcOnline: pcOnline, irParaPc: irParaPc};
-  // As cópias antigas da biblioteca ainda trazem o botão de atualizar.
-  function ligarUploadDoReader() {
-    if (!/^\/balito-leitor(?:\/|$)/.test(location.pathname)) return;
-    var botao = document.querySelector('.library-head #libraryUpload, .library-head #refresh');
-    if (!botao) return;
-    botao.textContent = 'Crie seu áudio';
-    botao.setAttribute('aria-label', 'Crie seu áudio');
-    botao.className = 'primary';
-    botao.style.cssText = 'width:auto;min-width:max-content;padding:9px 14px;font:600 14px system-ui';
-    botao.addEventListener('click', function (event) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      // A página pública usa HTTPS, mas a rede Tailscale do PC expõe o Reader
-      // em HTTP privado. Ir direto evita que a sondagem por imagem seja bloqueada
-      // pelo navegador antes de abrir a tela de criação.
-      irParaPc(PC_FIXO, '/balito-leitor/');
-    }, true);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligarUploadDoReader);
-  else ligarUploadDoReader();
+  // O Reader na nuvem fica igual ao do PC (sem ajustes de botão ou layout).
   // Ao abrir qualquer página da nuvem: se o PC já voltou, vai para ele.
   if (!/^\/entrar(\.html)?$/.test(location.pathname)) pcOnline().then(function (b) { if (b) irParaPc(b); });
   // Não renova a sessão a cada toque: em celulares isso pode redirecionar para
@@ -227,15 +208,8 @@
       alvo.setAttribute('aria-hidden', 'true');
     }
   }
-  var css = document.createElement('style');
-  css.textContent =
-    // Leitor: criar audiolivro novo precisa do PC (GPU).
-    '#productionPanel,#productionToggle,#start,.bl-production,#blProduction{display:none!important}' +
-    // Instalador pesado do Windows e busca global no HD.
-    '#balitu-windows-download,#buscaTudo{display:none!important}';
   function pronto(f) { document.body ? f() : addEventListener('DOMContentLoaded', f); }
   pronto(function () {
-    document.head.appendChild(css);
     if (!permitido(location.pathname)) {
       var d = document.createElement('div');
       d.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#0d0b1aee;color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:24px';
@@ -248,12 +222,7 @@
       b.style.cssText = 'display:inline-block;background:#7b5cff;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600';
       box.append(t, p, b); d.appendChild(box); document.body.appendChild(d);
     }
-    esconder(document);
-    new MutationObserver(function (ms) {
-      for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) {
-        var n = ms[i].addedNodes[j];
-        if (n.nodeType === 1) { if (n.matches && n.matches('a[href]')) { n.parentNode && esconder(n.parentNode); } else esconder(n); }
-      }
-    }).observe(document.body, {childList: true, subtree: true});
+    // Nada é escondido: as páginas ficam exatamente como no PC. Só a página que
+    // depende do PC mostra o aviso acima quando é aberta.
   });
 })();
