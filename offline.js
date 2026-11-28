@@ -51,6 +51,26 @@
     location.replace(base + (caminho || (location.pathname + location.search + location.hash)));
   }
   window.BalituNuvem = {pcOnline: pcOnline, irParaPc: irParaPc};
+  // As cópias antigas da biblioteca ainda trazem o botão de atualizar.
+  function ligarUploadDoReader() {
+    if (!/^\/balito-leitor(?:\/|$)/.test(location.pathname)) return;
+    var botao = document.querySelector('.library-head #libraryUpload, .library-head #refresh');
+    if (!botao) return;
+    botao.textContent = 'Crie seu áudio';
+    botao.setAttribute('aria-label', 'Crie seu áudio');
+    botao.className = 'primary';
+    botao.style.cssText = 'width:auto;min-width:max-content;padding:9px 14px;font:600 14px system-ui';
+    botao.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      pcOnline().then(function (base) {
+        if (base) irParaPc(base, '/balito-leitor/');
+        else alert('O servidor de produção está indisponível. Tente novamente quando ele estiver online.');
+      });
+    }, true);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligarUploadDoReader);
+  else ligarUploadDoReader();
   // Ao abrir qualquer página da nuvem: se o PC já voltou, vai para ele.
   if (!/^\/entrar(\.html)?$/.test(location.pathname)) pcOnline().then(function (b) { if (b) irParaPc(b); });
   addEventListener('pointerdown', function () { lastClick = Date.now(); renovar(false); }, true);
