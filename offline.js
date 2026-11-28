@@ -75,7 +75,12 @@
   else ligarUploadDoReader();
   // Ao abrir qualquer página da nuvem: se o PC já voltou, vai para ele.
   if (!/^\/entrar(\.html)?$/.test(location.pathname)) pcOnline().then(function (b) { if (b) irParaPc(b); });
-  addEventListener('pointerdown', function () { lastClick = Date.now(); renovar(false); }, true);
+  addEventListener('pointerdown', function (event) {
+    // O botão de criação abre o servidor de produção; não deve ser sequestrado
+    // pela renovação da sessão da cópia em nuvem antes do clique ser concluído.
+    if (event.target && event.target.closest && event.target.closest('.library-head #libraryUpload, .library-head #refresh')) return;
+    lastClick = Date.now(); renovar(false);
+  }, true);
 
   // Renova sozinho o acesso ao Google Drive (vale 1 hora) no próximo toque na tela,
   // sem precisar entrar de novo. Os audiolivros continuam tocando.
