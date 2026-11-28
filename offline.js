@@ -11,7 +11,9 @@
   // ---------- O PC voltou? ----------
   // O modo nuvem é só uma cópia para quando o PC está desligado. Se o servidor responde,
   // a pessoa é levada para o site completo (mesmo caminho), em vez de ver "servidor não está ativo".
-  var PC_FIXO = 'https://jucabalitu-pc.tailcec770.ts.net';
+  // Endereço Tailscale deste PC de produção. O domínio antigo apontava para
+  // outra rede e deixava o botão de criação preso como "indisponível".
+  var PC_FIXO = 'http://100.118.203.121:8793';
   var DESTINO = 'https://alaorfrangullysjunior01-dot.github.io/googlefotos/destino.txt';
   var pcCheck = null, pcCheckAt = 0, indoParaPc = false;
   function sonda(base) {
