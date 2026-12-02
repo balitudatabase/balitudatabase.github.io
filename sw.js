@@ -737,6 +737,107 @@ async function gamesApi(s, path, url, request) {
   return null;
 }
 
+// ---------- Galeria leve: miniaturas de todas as fotos do Jucabalitu, em pacotes por mês no Drive ----------
+// (feitos pelo GALERIA-NUVEM.mjs no PC; só a conta principal recebe o endereço deles.)
+function galeria(s) { try { const g = JSON.parse(s.entries['/__galeria__']?.x || 'null'); return g?.meses && Object.keys(g.meses).length ? g : null; } catch { return null; } }
+const galIndices = new Map();
+function galIndice(g, m) {
+  const e = g.meses[m]; if (!e) return Promise.resolve([]);
+  if (!galIndices.has(e.indice)) galIndices.set(e.indice, driveJson(e.indice).then(d => d.itens || []).catch(err => { galIndices.delete(e.indice); throw err; }));
+  return galIndices.get(e.indice);
+}
+const galConta = (e, media) => media === 'photos' ? (e.fotos || 0) : media === 'videos' ? (e.videos || 0) : (e.n || 0);
+const galFiltro = media => media === 'photos' ? (x => !x[3]) : media === 'videos' ? (x => x[3]) : (() => true);
+async function galeriaApi(s, path, url, request) {
+  if (!/^\/api\/(timeline|years|photos|thumb|preview|media)$/.test(path)) return null;
+  const g = galeria(s); if (!g) return null;
+  const q = url.searchParams, media = q.get('media') || 'all';
+  const datados = Object.keys(g.meses).filter(m => /^\d{4}-\d{2}$/.test(m)).sort().reverse();
+  if (path === '/api/timeline') return json({months: datados.map(m => ({month: m, count: galConta(g.meses[m], media)})).filter(x => x.count), undated: g.meses['sem-data'] ? galConta(g.meses['sem-data'], media) : 0, total: g.total, updatedAt: g.atualizado});
+  if (path === '/api/years') return json({years: [...new Set(datados.map(m => m.slice(0, 4)))]});
+  const id = q.get('id') || '';
+  if (path !== '/api/photos') {
+    const m = /^g~(\d{4}-\d{2}|sem-data)~(\d+)$/.exec(id); if (!m) return null;
+    const e = g.meses[m[1]], it = (await galIndice(g, m[1]))[Number(m[2])];
+    if (!e || !it) return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}});
+    const chave = new URL(`/__galeria_mini__/${e.pack}/${it[4]}`, self.location.href).href, cache = await caches.open('balitu-arquivos');
+    const hit = await cache.match(chave); if (hit) return hit;
+    const r = await driveFile(e.pack, new Request(chave, {headers: {Range: `bytes=${it[4]}-${it[4] + it[5] - 1}`}}), 'image/jpeg');
+    if (!r || r.status >= 300 && r.status !== 206) return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}});
+    const resp = new Response(await r.arrayBuffer(), {headers: {'Content-Type': 'image/jpeg', 'Cache-Control': 'max-age=31536000'}});
+    cache.put(chave, resp.clone()).catch(() => {});
+    return resp;
+  }
+  // Lista de fotos: só por data (mais recentes ou mais antigas). Busca por IA, pessoa, dia exato e outras ordens usam a cópia do site.
+  if (q.get('ai') || q.get('pessoa') || q.get('exactDate')) return null;
+  const order = q.get('order') || 'newest';
+  if (!/^(newest|oldest|)$/.test(order)) return null;
+  const year = q.get('year') || '', month = q.get('month') || '';
+  if (year && !/^\d{4}$/.test(year) && year !== 'sem-data') return null;
+  let meses = year === 'sem-data' ? (g.meses['sem-data'] ? ['sem-data'] : []) : datados.filter(m => (!year || m.startsWith(year + '-')) && (!month || Number(m.slice(5)) === Number(month)));
+  if (order === 'oldest') meses = meses.slice().reverse();
+  const contas = meses.map(m => galConta(g.meses[m], media)), total = contas.reduce((a, b) => a + b, 0);
+  let offset = Math.max(0, Number(q.get('offset')) || 0);
+  const limit = Math.max(1, Math.min(500, Number(q.get('limit')) || 120)), jump = q.get('jump') || '';
+  if (jump) { let antes = 0; for (let i = 0; i < meses.length; i++) { if (order === 'oldest' ? meses[i] >= jump : meses[i] <= jump) break; antes += contas[i]; } offset = antes; }
+  const photos = [];
+  let pulados = 0;
+  for (let i = 0; i < meses.length && photos.length < limit; i++) {
+    if (pulados + contas[i] <= offset) { pulados += contas[i]; continue; }
+    let itens = (await galIndice(g, meses[i])).map((x, k) => [x, k]).filter(([x]) => galFiltro(media)(x));
+    if (order === 'oldest') itens = itens.reverse();
+    for (const [x, k] of itens) {
+      if (pulados++ < offset) continue;
+      photos.push({id: `g~${meses[i]}~${k}`, name: x[0], date: x[1], size: x[2], type: x[3] ? 'video/mp4' : 'image/jpeg', video: Boolean(x[3]), origin: null});
+      if (photos.length >= limit) break;
+    }
+  }
+  return json({photos, partial: offset + photos.length < total, total, offset, indexed: true});
+}
+
+// ---------- Balitu Voice na nuvem ----------
+// A pergunta vai para o PC (o cérebro) pelo Firestore; ele responde com a IA e as transcrições de casa.
+// Se o PC não pegar a pergunta em uns 20 segundos (desligado), procura nas transcrições que ficam no Drive e mostra os trechos.
+const normal = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const PARADAS = new Set('sobre pessoa pessoas familia falar falam fale disse dizer voce voces como quais qual quando onde porque para mais pelo pela entre deles delas essa esse esta isso sido algo podem quero saber conte quem comportamento personalidade'.split(' '));
+async function vozLocal(s, question, history) {
+  let man = null; try { man = JSON.parse(s.entries['/__transcricoes__']?.x || 'null'); } catch {}
+  const aviso = 'O PC, que é o cérebro do Balitu, não respondeu agora (deve estar desligado).';
+  if (!man?.anos) return json({answer: aviso + ' As transcrições ainda não estão na nuvem para eu procurar.', sources: []});
+  const termos = [...new Set(normal(question + ' ' + (history || []).filter(x => x?.role === 'user').slice(-2).map(x => x.content).join(' ')).match(/[a-z0-9]{3,}/g) || [])].filter(x => !PARADAS.has(x)).slice(0, 20);
+  if (!termos.length) return json({answer: aviso + ' Escreva com mais detalhes (nomes, lugares, assuntos) para eu procurar nas conversas.', sources: []});
+  const achados = [];
+  for (const [ano, e] of Object.entries(man.anos)) {
+    let d; try { d = await driveJson(e.id); } catch { continue; }
+    for (const it of d.itens || []) { const t = normal(it[4]), n = termos.reduce((a, w) => a + (t.includes(w) ? 1 : 0), 0); if (n) achados.push({n, it}); }
+  }
+  if (!achados.length) return json({answer: aviso + ' Também não achei nada sobre isso nas transcrições guardadas na nuvem.', sources: []});
+  achados.sort((a, b) => b.n - a.n || String(b.it[0]).localeCompare(String(a.it[0])));
+  const trecho = texto => { const t = normal(texto), i = Math.max(0, Math.min(...termos.map(w => { const k = t.indexOf(w); return k < 0 ? 1e9 : k; })) - 120); return (i > 0 ? '…' : '') + texto.slice(i, i + 320).trim() + (texto.length > i + 320 ? '…' : ''); };
+  const dataBr = d => /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : 'sem data';
+  const top = achados.slice(0, 5);
+  return json({answer: aviso + ' Estes são os trechos das conversas mais ligados à sua pergunta:\n\n' + top.map(({it}) => `• ${dataBr(String(it[0]))}: “${trecho(String(it[4]))}”`).join('\n\n'), sources: top.map(({it}) => ({date: String(it[0]).slice(0, 10)}))});
+}
+async function vozApi(s, path, request) {
+  if (path !== '/api/voice-chat' || request.method !== 'POST' || !s?.fb?.user) return null;
+  const body = await request.clone().json().catch(() => ({}));
+  const question = String(body.question || '').trim().slice(0, 1000), history = Array.isArray(body.history) ? body.history.slice(-6) : [];
+  if (!question) return json({error: 'Escreva uma pergunta.'}, 400);
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), base = progCol(s);
+  try { await fsPut(base + '/voz-pergunta', {id, question, history, at: Date.now(), byEmail: String(s.user || '')}); } catch { return vozLocal(s, question, history); }
+  const inicio = Date.now(); let pensando = false;
+  while (Date.now() - inicio < (pensando ? 240000 : 25000)) {
+    await new Promise(r => setTimeout(r, 2500));
+    const a = docJson(await fsCall('GET', base + '/voz-resposta').catch(() => null));
+    if (a?.id !== id) continue;
+    if (a.answer) return json({answer: a.answer, sources: a.sources || []});
+    if (a.error) return json({error: a.error}, 503);
+    if (a.estado === 'pensando') pensando = true;
+  }
+  if (pensando) return json({error: 'O PC ainda está pensando. Pergunte de novo daqui a pouco.'}, 503);
+  return vozLocal(s, question, history);
+}
+
 // ---------- BalituFlix ao vivo: catálogo e vídeos vêm do Drive da Ulbra ----------
 let flixCat = null, flixCatId = '';
 async function flixLive() {
@@ -824,6 +925,8 @@ async function handle(request) {
   // PC Control Nuvem, Status e Painel de gestão ao vivo (Firebase).
   { const live = await pcControlCloud(s, path, request); if (live) return live; }
   { const live = await statusLive(s, path, url, request); if (live) return live; }
+  { const g = await galeriaApi(s, path, url, request).catch(() => null); if (g) return g; }
+  { const v = await vozApi(s, path, request).catch(() => null); if (v) return v; }
   { const live = await adminLive(s, path, request); if (live) return live; }
   // Reader ao vivo: biblioteca, capas, progresso e áudio vêm do Firebase + Drive.
   if (path.startsWith('/balito-leitor/api/')) { const live = await readerLive(s, path, url, request); if (live) return live; }
