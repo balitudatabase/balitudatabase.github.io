@@ -26,6 +26,7 @@
   }
   // Devolve o endereço do PC se ele estiver no ar, ou null. Guarda a resposta por 20 s.
   function pcOnline() {
+    return Promise.resolve(null); // o PC não recebe mais visitas de fora: tudo fica na nuvem
     if (pcCheck && Date.now() - pcCheckAt < 20000) return pcCheck;
     pcCheckAt = Date.now();
     pcCheck = new Promise(function (ok) {
@@ -55,7 +56,7 @@
   window.BalituNuvem = {pcOnline: pcOnline, irParaPc: irParaPc};
   // O Reader na nuvem fica igual ao do PC (sem ajustes de botão ou layout).
   // Ao abrir qualquer página da nuvem: se o PC já voltou, vai para ele.
-  if (!/^\/entrar(\.html)?$/.test(location.pathname)) pcOnline().then(function (b) { if (b) irParaPc(b); });
+  // O Balitu Database agora é só pela nuvem: as páginas nunca mais pulam para o PC (o PC não atende visitas de fora).
   // Não renova a sessão a cada toque: em celulares isso pode redirecionar para
   // a página de login antes de o botão escolhido receber seu próprio clique.
 
