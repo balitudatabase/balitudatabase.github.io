@@ -21,10 +21,36 @@ self.addEventListener('message', e => {
   if (e.data?.type === 'estado') {
     state = e.data.state;
     e.waitUntil(caches.open('balitu-nuvem').then(c => c.put(STATE_URL, new Response(JSON.stringify(state)))).then(() => e.source?.postMessage({type: 'ok'})));
+    e.waitUntil(aquecer(state));
   }
-  if (e.data?.type === 'token' && state) { state.token = e.data.token; state.tokenExp = e.data.tokenExp; if (e.data.fb) state.fb = e.data.fb; saveState(); }
+  if (e.data?.type === 'token' && state) { state.token = e.data.token; state.tokenExp = e.data.tokenExp; if (e.data.fb) state.fb = e.data.fb; saveState(); e.waitUntil(aquecer(state)); }
   if (e.data?.type === 'sair') { state = null; caches.delete('balitu-nuvem'); caches.delete('balitu-arquivos'); caches.delete(AUDIO_CACHE); }
 });
+// Guarda no aparelho, enquanto o acesso ao Drive está valendo, as imagens que dão a cara do site: capas dos audiolivros
+// e da BalituFlix, rostos das fichas e ícones. Assim o site continua bonito mesmo depois que o acesso de 1 hora vence.
+// (As miniaturas da Galeria e os fundos grandes ficam de fora, para não gastar a internet do celular.)
+let aquecendo = null;
+const AQUECER = /^\/(balito-leitor\/api\/cover\/|balituflix\/covers\/[0-9a-f]{16}(-poster)?\.jpg|api\/people\/face|api\/games\/(cover|boxart)|icons\/|logo|favicon)/;
+function aquecer(s) {
+  if (aquecendo || !s?.blobs || !s?.entries || !s.token || Date.now() > s.tokenExp) return aquecendo || Promise.resolve();
+  aquecendo = (async () => {
+    try {
+      const cache = await caches.open('balitu-arquivos');
+      const ids = [...new Set(Object.entries(s.entries).filter(([k, e]) => e?.b && /^image\//.test(e.t || '') && AQUECER.test(k)).map(([, e]) => s.blobs[e.b]).filter(Boolean))];
+      let i = 0;
+      const um = async () => {
+        while (i < ids.length) {
+          const id = ids[i++];
+          if (!s.token || Date.now() > s.tokenExp) return;
+          if (await cache.match(id)) continue;
+          try { const r = await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', {headers: {Authorization: 'Bearer ' + s.token}}); if (r.ok) await cache.put(id, new Response(await r.blob(), {headers: {'Content-Type': r.headers.get('Content-Type') || 'image/jpeg'}})); } catch {}
+        }
+      };
+      await Promise.all([um(), um(), um(), um()]);
+    } finally { aquecendo = null; }
+  })();
+  return aquecendo;
+}
 function saveState() { return caches.open('balitu-nuvem').then(c => c.put(STATE_URL, new Response(JSON.stringify(state)))).catch(() => {}); }
 async function loadState() {
   if (state) return state;
@@ -116,11 +142,13 @@ async function driveSize(id, token) {
 }
 async function driveFile(id, request, type) {
   const s = await loadState();
+  const range = request.headers.get('Range');
+  // O que já foi guardado no aparelho vale mesmo depois que o acesso de 1 hora ao Drive vence
+  // (antes, com o acesso vencido, capas, rostos e imagens sumiam e o site ficava "feio").
+  if (!range && !/audio/.test(type || '')) { const hit = await (await caches.open('balitu-arquivos')).match(id); if (hit) return hit; }
   if (!s || !s.token || Date.now() > s.tokenExp) return json({error: 'Sessão expirada'}, 401, {'X-Balitu-Nuvem': 'token'});
   const headers = {Authorization: 'Bearer ' + s.token};
-  const range = request.headers.get('Range');
   if (range) headers.Range = range;
-  else if (!/audio/.test(type || '')) { const hit = await (await caches.open('balitu-arquivos')).match(id); if (hit) return hit; }
   const r = await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', {headers});
   if (r.status === 401) return json({error: 'Sessão expirada'}, 401, {'X-Balitu-Nuvem': 'token'});
   if (!r.ok && r.status !== 206) return null;
@@ -722,9 +750,25 @@ async function flixLive() {
   return flixCat;
 }
 const srtToVtt = t => 'WEBVTT\n\n' + t.replace(/^\uFEFF/, '').replace(/\r/g, '').replace(/(\d\d:\d\d:\d\d),(\d\d\d)/g, '$1.$2');
+// BalituFlix pelo PC: o único canal direto com o computador, só para os arquivos de vídeo. A cópia do site traz um link
+// assinado por episódio (válido por 8 dias); o que já está no Drive continua tocando de lá.
+function flixPc(s) {
+  try { const p = JSON.parse(s.entries['/__flix_pc__']?.x || 'null'); return p && p.base && p.exp > Date.now() ? p : null; } catch { return null; }
+}
+const flixPcUrl = (pc, id) => pc?.sig?.[id] ? `${pc.base}/balituflix/cast-media?id=${id}&expires=${pc.exp}&signature=${encodeURIComponent(pc.sig[id])}` : '';
 async function flixApi(s, path, url, request) {
   if (!path.startsWith('/balituflix/')) return null;
-  const cat = await flixLive().catch(() => null);
+  const cat = await flixLive().catch(() => null), pc = flixPc(s);
+  if (pc) {
+    // Catálogo inteiro do PC (a cópia do site), e não só o que já subiu para o Drive.
+    if (path === '/balituflix/api/catalog' && s.entries['/balituflix/api/catalog']?.x) return null;
+    const m = /^\/balituflix\/(media|api\/tracks|api\/subtitle)\/([a-f0-9]{16})$/.exec(path);
+    if (m && !cat?.eps.get(m[2])) {
+      if (m[1] === 'media') { const u = flixPcUrl(pc, m[2]); return u ? Response.redirect(u, 302) : json({error: 'Este vídeo não está disponível.'}, 404); }
+      if (m[1] === 'api/tracks') return json({audio: [], subtitles: []});
+      return json({}, 404);
+    }
+  }
   if (!cat) return null; // ainda nada na nuvem: usa a cópia das páginas
   if (path === '/balituflix/api/catalog') {
     let token = '';
@@ -822,6 +866,7 @@ async function handle(request) {
     if (id) {
       const r = await driveFile(id, request, e.t);
       if (r && r.status < 300 && /text|javascript|json|svg/.test(e.t)) return new Response(rewrite(await r.text(), e.t), {headers: {'Content-Type': e.t}});
+      if (r && r.status >= 400 && /^image\//.test(e.t)) { aquecer(s); return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}}); }
       if (r) return r;
     }
   }
