@@ -57,6 +57,35 @@
   // O Reader na nuvem fica igual ao do PC (sem ajustes de botão ou layout).
   // Ao abrir qualquer página da nuvem: se o PC já voltou, vai para ele.
   // O Balitu Database agora é só pela nuvem: as páginas nunca mais pulam para o PC (o PC não atende visitas de fora).
+
+  // Status: barra "Envio para a nuvem" (quanto do backup do PC já subiu para o Google Drive). Se a cópia da página
+  // ainda é de antes da barra existir, ela é colocada aqui; os números vêm ao vivo do PC pela nuvem.
+  if (/^\/status(\.html)?$/.test(location.pathname)) {
+    var tamanho = function (x) { x = Number(x || 0); var G = 1073741824; return x >= G ? (x / G).toFixed(1).replace('.', ',') + ' GB' : Math.round(x / 1048576) + ' MB'; };
+    var desenhar = function () {
+      var box = document.getElementById('upload-nuvem'), nossa = box && box.getAttribute('data-nuvem') === '1';
+      if (!box) {
+        var alvo = document.getElementById('drive-summary') || document.querySelector('.resumo .leitura:last-child');
+        if (!alvo || !alvo.parentNode) return;
+        box = document.createElement('div'); box.className = 'leitura'; box.id = 'upload-nuvem'; box.hidden = true; box.setAttribute('data-nuvem', '1'); nossa = true;
+        box.innerHTML = '<h2>Envio para a nuvem</h2><strong class="valor" id="upload-nuvem-valor">—</strong><div class="medidor"><i id="upload-nuvem-barra" style="width:0%"></i></div><span class="nota" id="upload-nuvem-nota"></span>';
+        alvo.parentNode.insertBefore(box, alvo);
+      }
+      if (!nossa) return; // a página nova já desenha a barra sozinha
+      fetch('/api/status', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (st) {
+        var u = st && st.uploadNuvem; if (!u || !u.totalBytes) return;
+        var p = u.terminado ? 100 : Math.max(0, Math.min(100, Number(u.pct) || 0));
+        box.hidden = false;
+        document.getElementById('upload-nuvem-valor').textContent = p.toFixed(1).replace('.', ',') + '%';
+        document.getElementById('upload-nuvem-barra').style.width = p.toFixed(1) + '%';
+        document.getElementById('upload-nuvem-nota').textContent = u.terminado ? 'Concluído: ' + tamanho(u.totalBytes) + ' na nuvem, cifrados'
+          : tamanho(u.enviadoBytes) + ' de ' + tamanho(u.totalBytes) + (u.etapa ? ' · enviando ' + String(u.etapa).split('/')[0] : '') + (u.atualizadoEm ? ' · conferido às ' + new Date(u.atualizadoEm).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}) : '');
+      }).catch(function () {});
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', desenhar); else desenhar();
+    setInterval(desenhar, 60000);
+  }
+
   // Não renova a sessão a cada toque: em celulares isso pode redirecionar para
   // a página de login antes de o botão escolhido receber seu próprio clique.
 
@@ -165,6 +194,14 @@
     var t = e.target; if (!t || !/^(VIDEO|AUDIO|SOURCE)$/.test(t.tagName)) return;
     if (Number(localStorage.getItem('bal-nuvem-exp') || 0) < Date.now()) sessao(); else avisar();
   }, true);
+  // Abriu uma página com o acesso de 1 hora vencido: pede um toque para renovar. Sem isso a nuvem continuava mostrando
+  // a cópia antiga do site (sem as novidades) e os áudios não tocavam, sem avisar nada.
+  function conferirAoAbrir() {
+    if (/^\/entrar/.test(location.pathname)) return;
+    var exp = Number(localStorage.getItem('bal-nuvem-exp') || 0);
+    if (exp > 0 && exp < Date.now()) sessao();
+  }
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', conferirAoAbrir); else conferirAoAbrir();
 })();
 
 // ---------- Tudo o que é leve funciona na nuvem ----------
