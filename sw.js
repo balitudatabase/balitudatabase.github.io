@@ -837,7 +837,8 @@ async function vozLista(s, url) {
   const p = url.searchParams;
   if (p.get('category') !== 'Músicas') return null;
   let man = null; try { man = JSON.parse(s.entries['/__transcricoes__']?.x || 'null'); } catch {}
-  if (!man?.anos) return null;
+  // Cópia antiga do site, de antes do Voice: sem isto a lista aparecia vazia. Com o acesso renovado ela se atualiza sozinha.
+  if (!man?.anos) return !s.entries[url.pathname + url.search] && Date.now() > (s.tokenExp || 0) ? json({error: 'Sessão expirada'}, 401, {'X-Balitu-Nuvem': 'token'}) : null;
   const offset = Math.max(0, Number(p.get('offset')) || 0), user = p.get('user') || '', tag = p.get('tag') || '', words = normal(p.get('q')).split(/\s+/).filter(Boolean);
   let copia = {}; try { copia = JSON.parse(s.entries['/api/backups/catalog?category=M%C3%BAsicas&offset=0']?.x || '{}'); } catch {}
   if (!offset && !user && !tag && !words.length && copia.items?.length) return null;
