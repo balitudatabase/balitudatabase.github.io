@@ -13,20 +13,15 @@
   // a pessoa é levada para o site completo (mesmo caminho), em vez de ver "servidor não está ativo".
   // Endereço Tailscale deste PC de produção. O domínio antigo apontava para
   // outra rede e deixava o botão de criação preso como "indisponível".
-  var PC_FIXO = 'http://100.118.203.121:8793';
+  var PC_FIXO = 'https://jucabalitu-pc.tailc64345.ts.net';
   var DESTINO = 'https://alaorfrangullysjunior01-dot.github.io/googlefotos/destino.txt';
   var pcCheck = null, pcCheckAt = 0, indoParaPc = false;
   function sonda(base) {
-    return new Promise(function (ok, no) {
-      var i = new Image(), t = setTimeout(function () { i.onload = i.onerror = null; i.src = ''; no(); }, 6000);
-      i.onload = function () { clearTimeout(t); ok(base); };
-      i.onerror = function () { clearTimeout(t); no(); };
-      i.src = base + '/logo-backup.svg?' + Date.now();
-    });
+    return fetch0(base + '/nuvem/ping?' + Date.now(), {cache: 'no-store', signal: AbortSignal.timeout(4000)})
+      .then(function (r) { if (r.ok) return base; throw new Error('ping'); });
   }
   // Devolve o endereço do PC se ele estiver no ar, ou null. Guarda a resposta por 20 s.
   function pcOnline() {
-    return Promise.resolve(null); // o PC não recebe mais visitas de fora: tudo fica na nuvem
     if (pcCheck && Date.now() - pcCheckAt < 20000) return pcCheck;
     pcCheckAt = Date.now();
     pcCheck = new Promise(function (ok) {
@@ -209,6 +204,17 @@
   // (Se o acesso ao Google Drive venceu, o problema é a sessão, não o servidor.)
   addEventListener('error', function (e) {
     var t = e.target; if (!t || !/^(VIDEO|AUDIO|SOURCE)$/.test(t.tagName)) return;
+    if (t.tagName === 'VIDEO' && /\/balituflix\/media\/[a-f0-9]{16}/i.test(t.currentSrc || t.src) && !/[?&]force_pc=1/.test(t.currentSrc || t.src) && !t.dataset.pcFallback) {
+      t.dataset.pcFallback = '1';
+      var curT = Number(t.currentTime || 0), origSrc = t.currentSrc || t.src;
+      pcOnline().then(function (b) {
+        if (!b || !t.isConnected) return;
+        var sep = origSrc.indexOf('?') >= 0 ? '&' : '?';
+        t.addEventListener('loadedmetadata', function () { try { if (curT > 1) t.currentTime = curT; } catch (err) {} t.play().catch(function () {}); }, {once: true});
+        t.src = origSrc + sep + 'force_pc=1';
+      });
+      return;
+    }
     // Vídeo da Galeria: a nuvem guarda só a imagem dele. Mostra a imagem com um aviso, em vez de uma tela preta.
     // Antes disso a página tenta tocar do PC (/api/video), e ela mesma cuida da espera.
     if (t.tagName === 'VIDEO' && /\/api\/video\?.*id=g(~|%7E)/i.test(t.currentSrc || t.src)) return;
@@ -291,16 +297,25 @@
   function pronto(f) { document.body ? f() : addEventListener('DOMContentLoaded', f); }
   pronto(function () {
     if (!permitido(location.pathname)) {
-      var d = document.createElement('div');
-      d.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#0d0b1aee;color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:24px';
-      var box = document.createElement('div');
-      var t = document.createElement('p'); t.style.cssText = 'font-size:20px;font-weight:600;margin:0 0 8px';
-      t.textContent = 'Esta parte só funciona com o PC ligado.';
-      var p = document.createElement('p'); p.style.cssText = 'margin:0 0 18px;opacity:.85';
-      p.textContent = 'Agora dá para usar os audiolivros, os jogos e os filmes que estão na nuvem.';
-      var b = document.createElement('a'); b.href = '/'; b.textContent = 'Voltar ao início';
-      b.style.cssText = 'display:inline-block;background:#7b5cff;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600';
-      box.append(t, p, b); d.appendChild(box); document.body.appendChild(d);
+      var mostrarBloqueio = function () {
+        if (document.getElementById('bn-pc-only')) return;
+        var d = document.createElement('div');
+        d.id = 'bn-pc-only';
+        d.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#0d0b1aee;color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:24px';
+        var box = document.createElement('div');
+        var t = document.createElement('p'); t.style.cssText = 'font-size:20px;font-weight:600;margin:0 0 8px';
+        t.textContent = 'Esta parte só funciona com o PC ligado.';
+        var p = document.createElement('p'); p.style.cssText = 'margin:0 0 18px;opacity:.85';
+        p.textContent = 'Agora dá para usar os audiolivros, os jogos e os filmes que estão na nuvem.';
+        var b = document.createElement('a'); b.href = '/'; b.textContent = 'Voltar ao início';
+        b.style.cssText = 'display:inline-block;background:#7b5cff;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600';
+        box.append(t, p, b); d.appendChild(box); document.body.appendChild(d);
+      };
+      if (window.BalituNuvem && typeof window.BalituNuvem.pcOnline === 'function') {
+        window.BalituNuvem.pcOnline().then(function (b) { if (!b) mostrarBloqueio(); });
+      } else {
+        mostrarBloqueio();
+      }
     }
     // Nada é escondido: as páginas ficam exatamente como no PC. Só a página que
     // depende do PC mostra o aviso acima quando é aberta.
