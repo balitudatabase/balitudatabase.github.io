@@ -23,7 +23,13 @@ self.addEventListener('message', e => {
     e.waitUntil(caches.open('balitu-nuvem').then(c => c.put(STATE_URL, new Response(JSON.stringify(state)))).then(() => e.source?.postMessage({type: 'ok'})));
     e.waitUntil(aquecer(state));
   }
-  if (e.data?.type === 'token' && state) { state.token = e.data.token; state.tokenExp = e.data.tokenExp; if (e.data.fb) state.fb = e.data.fb; saveState(); e.waitUntil(aquecer(state)); }
+  // Acesso renovado. O navegador desliga este serviço quando fica parado, e a chave nova pode ser o que o acorda: lê antes o
+  // que está guardado (antes a chave se perdia e o aparelho ficava preso na cópia antiga, sem avisar). Já busca a cópia nova.
+  if (e.data?.type === 'token') e.waitUntil(loadState().then(async s => {
+    if (!s) return;
+    s.token = e.data.token; s.tokenExp = e.data.tokenExp; if (e.data.fb) s.fb = e.data.fb;
+    await saveState(); await refreshManifest(s); await aquecer(s);
+  }));
   if (e.data?.type === 'sair') { state = null; caches.delete('balitu-nuvem'); caches.delete('balitu-arquivos'); caches.delete(AUDIO_CACHE); }
 });
 // Guarda no aparelho, enquanto o acesso ao Drive está valendo, as imagens que dão a cara do site: capas dos audiolivros
@@ -55,7 +61,8 @@ function saveState() { return caches.open('balitu-nuvem').then(c => c.put(STATE_
 async function loadState() {
   if (state) return state;
   const r = await (await caches.open('balitu-nuvem')).match(STATE_URL);
-  state = r ? await r.json() : null;
+  const lido = r ? await r.json() : null;
+  if (!state) state = lido;   // dois pedidos ao mesmo tempo usam o mesmo estado
   return state;
 }
 async function refreshManifest(s) {
@@ -1031,6 +1038,12 @@ async function handle(request) {
   if (book) { const b = readerBook(s, book[1]); return b ? json(b) : offline(404); }
   if (/^\/balito-leitor\/api\/cover\//.test(path) || request.destination === 'image' || /\.(png|jpe?g|webp|gif|svg)$/i.test(path)) return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}});
   if (isNav || request.destination === 'document') return offlinePage(path);
+  // Falta na cópia deste aparelho: pode ser só uma cópia antiga. Espera a nova chegar do Drive e tenta mais uma vez
+  // (antes a página mostrava "Conteúdo indisponível" e só funcionava ao abrir de novo).
+  if (request.method === 'GET' && path !== '/api/perfis/audio' && /^\/api\/(perfis|people|photos|backups\/catalog)(\/|$)/.test(path)) {
+    if (s.token && Date.now() > s.tokenExp) return json({error: 'Toque em “Toque para atualizar o acesso” para ver esta parte.'}, 401, {'X-Balitu-Nuvem': 'token'});
+    if ((manifestRefreshing || Date.now() - manifestCheckAt > 60000) && await refreshManifest(s)) return handle(request);
+  }
   return offline();
 }
 self.addEventListener('fetch', e => {
