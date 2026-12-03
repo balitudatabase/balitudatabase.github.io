@@ -141,12 +141,27 @@
     // A resposta de erro continua disponível para o recurso que a solicitou.
   }
   function entrarDeNovo() { location.href = '/entrar?volta=' + encodeURIComponent(location.pathname + location.search); }
+  // Acesso de 1 hora ao Google Drive vencido enquanto a pessoa navega: botão pequeno acima da barra de baixo. Não cobre
+  // a tela: o que já está na cópia continua abrindo. Um toque renova.
+  var faixa = null;
+  function faixaSessao() {
+    ready(function () {
+      if (faixa && faixa.isConnected) return;
+      faixa = document.createElement('button'); faixa.type = 'button';
+      faixa.textContent = '🔄 Toque para atualizar o acesso';
+      faixa.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));z-index:2147483600;border:1px solid #7b5cff;border-radius:99px;background:#1a1440f2;color:#fff;padding:11px 18px;font:600 14px system-ui,sans-serif;white-space:nowrap;box-shadow:0 8px 26px #000a;cursor:pointer';
+      faixa.onclick = function () { faixa.remove(); renovarOuEntrar(); };
+      document.body.appendChild(faixa);
+    });
+  }
+  function renovarOuEntrar() {
+    renovar(true, function () { if (!retomarMidia()) location.reload(); });
+    setTimeout(function () { if (renovando || Number(localStorage.getItem('bal-nuvem-exp') || 0) < Date.now()) location.href = '/entrar?volta=' + encodeURIComponent(location.pathname + location.search); }, 15000);
+  }
+  // Filme ou música que parou no meio: aí sim o aviso ocupa a tela.
   function sessao() {
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
-    modal('Sua sessão na nuvem expirou', 'Toque para continuar de onde parou.', 'Continuar', function () {
-      renovar(true, function () { if (!retomarMidia()) location.reload(); });
-      setTimeout(function () { if (renovando || Number(localStorage.getItem('bal-nuvem-exp') || 0) < Date.now()) location.href = '/entrar?volta=' + encodeURIComponent(location.pathname + location.search); }, 15000);
-    });
+    modal('Sua sessão na nuvem expirou', 'Toque para continuar de onde parou.', 'Continuar', renovarOuEntrar);
   }
   // Filme ou audiolivro que parou porque o acesso venceu: volta do mesmo ponto, sem recarregar.
   function retomarMidia() {
@@ -168,13 +183,15 @@
     if (mostrar && !aviso && document.body) {
       aviso = document.createElement('div'); aviso.className = 'bn-badge';
       aviso.style.cssText = 'left:50%;transform:translateX(-50%);bottom:auto;top:14px;color:#fff;background:#3a1d6ee6;border-color:#b48cff88;font-size:13px;padding:8px 14px';
-      aviso.textContent = 'Toque na tela para o filme continuar sem parar';
+      aviso.style.pointerEvents = 'auto'; aviso.style.cursor = 'pointer';
+      aviso.textContent = 'Toque aqui para o filme continuar sem parar';
+      aviso.onclick = function () { renovar(true); };
       document.body.appendChild(aviso);
     } else if (!mostrar && aviso) { aviso.remove(); aviso = null; }
   }, 15000);
   function checar(res, method, url) {
     var tipo = res && res.headers && res.headers.get('X-Balitu-Nuvem');
-    if (tipo === 'token') return sessao();
+    if (tipo === 'token') return faixaSessao();
     if (tipo === 'entrar') return entrarDeNovo();
     if (tipo === 'offline' && (method !== 'GET' || Date.now() - lastClick < 2500 || /media|play|stream|download|file|audio|video/i.test(url))) avisar();
   }
@@ -192,6 +209,12 @@
   // (Se o acesso ao Google Drive venceu, o problema é a sessão, não o servidor.)
   addEventListener('error', function (e) {
     var t = e.target; if (!t || !/^(VIDEO|AUDIO|SOURCE)$/.test(t.tagName)) return;
+    if (t.tagName === 'AUDIO' && /^\/(voice|perfis)(\.html)?$/.test(location.pathname)) {
+      var nota = document.createElement('p'); nota.style.cssText = 'margin:10px 0;color:#9fb0d9;font:14px system-ui,sans-serif;text-align:center';
+      nota.textContent = 'O som deste áudio fica guardado no PC. Aqui na nuvem dá para ler a transcrição.';
+      if (t.parentNode) t.parentNode.replaceChild(nota, t);
+      return;
+    }
     if (Number(localStorage.getItem('bal-nuvem-exp') || 0) < Date.now()) sessao(); else avisar();
   }, true);
   // Abriu uma página com o acesso de 1 hora vencido: pede um toque para renovar. Sem isso a nuvem continuava mostrando
@@ -199,7 +222,7 @@
   function conferirAoAbrir() {
     if (/^\/entrar/.test(location.pathname)) return;
     var exp = Number(localStorage.getItem('bal-nuvem-exp') || 0);
-    if (exp > 0 && exp < Date.now()) sessao();
+    if (exp > 0 && exp < Date.now()) faixaSessao();
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', conferirAoAbrir); else conferirAoAbrir();
 })();
@@ -218,6 +241,7 @@
     /^\/balito-leitor\//, /^\/balituflix\//, /^\/jogos\.html$/, /^\/balitu-trap\.html$/,
     /^\/admin\.html$/, /^\/status\.html$/,
     /^\/fotos\.html$/, /^\/pessoas\.html$/, /^\/novidades\.html$/,
+    /^\/voice\.html$/, /^\/perfis\.html$/, /^\/familia\.html$/, /^\/conversa-familia\.html$/, /^\/xadrez\.html$/,
     /^\/drive\.html$/, /^\/musicas\.html$/,
     /^\/backups\.html$/, /^\/backups-celulares\.html$/,
     /^\/organizacao\.html$/, /^\/conferir-duplicidades\.html$/, /^\/paginas\.html$/
