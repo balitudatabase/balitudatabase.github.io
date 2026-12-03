@@ -115,7 +115,7 @@ function rewrite(text, type) {
   if (/html/.test(type)) {
     // A versão na URL impede que navegadores com a página antiga reutilizem o
     // script anterior e deixem de mostrar o botão de criar áudio.
-    const inject = '<script src="/offline.js?v=igual-pc-20261128"></script>';
+    const inject = '<script src="/offline.js?v=faixa-20261203"></script>';
     text = /<head[^>]*>/i.test(text) ? text.replace(/<head[^>]*>/i, m => m + inject) : inject + text;
   }
   return text;
@@ -126,7 +126,7 @@ const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(dat
 const offline = (status = 503) => json({error: MSG}, status, {'X-Balitu-Nuvem': 'offline'});
 const PLACEHOLDER = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 680"><rect width="480" height="680" fill="#1b2140"/><text x="240" y="350" fill="#6f7aa8" font-family="sans-serif" font-size="28" text-anchor="middle">Balitu</text></svg>';
 function offlinePage(path) {
-  return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Servidor desligado · Balitu Database</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(145deg,#0c1125,#191238);color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:20px}.b{max-width:420px;background:#ffffff0f;border:1px solid #ffffff1f;border-radius:22px;padding:32px 24px}h1{font-size:23px;margin:10px 0}p{color:#c5c1dc}a{display:inline-block;margin-top:14px;color:#fff;background:linear-gradient(135deg,#ff4b62,#9c4dff);padding:11px 22px;border-radius:99px;text-decoration:none;font-weight:700}</style></head><body><div class="b"><div style="font-size:46px">😴</div><h1>${MSG}</h1><p>Esta parte do Balitu Database precisa do PC ligado.</p><p id="pc" style="font-size:13px">Conferindo se o servidor já voltou…</p><a href="${BASE || ''}/">Voltar ao início</a></div><script src="/offline.js?v=igual-pc-20261128"></script><script>window.BalituNuvem&&BalituNuvem.pcOnline().then(function(b){if(!b)document.getElementById('pc').textContent='O servidor ainda não respondeu.'})</script></body></html>`, {status: 503, headers: {'Content-Type': 'text/html; charset=utf-8'}});
+  return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Servidor desligado · Balitu Database</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(145deg,#0c1125,#191238);color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:20px}.b{max-width:420px;background:#ffffff0f;border:1px solid #ffffff1f;border-radius:22px;padding:32px 24px}h1{font-size:23px;margin:10px 0}p{color:#c5c1dc}a{display:inline-block;margin-top:14px;color:#fff;background:linear-gradient(135deg,#ff4b62,#9c4dff);padding:11px 22px;border-radius:99px;text-decoration:none;font-weight:700}</style></head><body><div class="b"><div style="font-size:46px">😴</div><h1>${MSG}</h1><p>Esta parte do Balitu Database precisa do PC ligado.</p><p id="pc" style="font-size:13px">Conferindo se o servidor já voltou…</p><a href="${BASE || ''}/">Voltar ao início</a></div><script src="/offline.js?v=faixa-20261203"></script><script>window.BalituNuvem&&BalituNuvem.pcOnline().then(function(b){if(!b)document.getElementById('pc').textContent='O servidor ainda não respondeu.'})</script></body></html>`, {status: 503, headers: {'Content-Type': 'text/html; charset=utf-8'}});
 }
 
 // ---------- Arquivos guardados no Drive ----------
@@ -830,7 +830,36 @@ async function vozLocal(s, question, history) {
   return json({answer: `Achei ${achados.length.toLocaleString('pt-BR')} conversa(s) sobre isso nas ${total} transcrições do Google Drive${quando ? ' (enviadas pelo PC em ' + quando + ')' : ''}. As mais ligadas à sua pergunta:\n\n` + top.map(({it}) => `• ${dataBr(String(it[0]))}: “${trecho(String(it[4]))}”`).join('\n\n'),
     sources: top.map(({it}) => ({date: String(it[0]).slice(0, 10)}))});
 }
-async function vozApi(s, path, request) {
+// Lista, busca e "carregar mais" do Balitu Voice: usam as transcrições do Drive, sem o PC. A primeira tela vem da cópia do
+// site, que é mais completa (diz de quem é a voz). Só a conta principal recebe o endereço das transcrições.
+let vozTudo = null, vozTudoDe = '';
+async function vozLista(s, url) {
+  const p = url.searchParams;
+  if (p.get('category') !== 'Músicas') return null;
+  let man = null; try { man = JSON.parse(s.entries['/__transcricoes__']?.x || 'null'); } catch {}
+  if (!man?.anos) return null;
+  const offset = Math.max(0, Number(p.get('offset')) || 0), user = p.get('user') || '', tag = p.get('tag') || '', words = normal(p.get('q')).split(/\s+/).filter(Boolean);
+  let copia = {}; try { copia = JSON.parse(s.entries['/api/backups/catalog?category=M%C3%BAsicas&offset=0']?.x || '{}'); } catch {}
+  if (!offset && !user && !tag && !words.length && copia.items?.length) return null;
+  const versao = String(man.atualizado || '');
+  if (!vozTudo || vozTudoDe !== versao) {
+    const itens = [];
+    try { for (const [ano, e] of Object.entries(man.anos)) ((await driveJson(e.id, versao)).itens || []).forEach((it, i) => itens.push({it, id: `v~${ano}~${i}`})); }
+    catch (err) { return /sess/.test(err?.message || '') ? json({error: 'Sessão expirada'}, 401, {'X-Balitu-Nuvem': 'token'}) : json({error: 'Não consegui abrir as transcrições.'}, 503); }
+    vozTudo = itens.sort((a, b) => String(b.it[0]).localeCompare(String(a.it[0]))); vozTudoDe = versao;
+  }
+  const nomes = copia.users || [], dono = d => nomes.find(n => n.toLowerCase() === d) || d;
+  // it: [data, dono, tipo, duração, texto, assuntos, origem, arquivo] (os três últimos só nas transcrições novas)
+  let list = vozTudo;
+  if (user) list = list.filter(({it}) => it[1] === user.toLowerCase());
+  if (tag) list = list.filter(({it}) => String(it[5] || '').split(', ').includes(tag) || String(it[6] || '').split(', ').includes(tag));
+  if (words.length) list = list.filter(({it}) => { const t = normal([it[4], it[5], it[6], it[2], it[7]].join(' ')); return words.every(w => t.includes(w)); });
+  const items = list.slice(offset, offset + 120).map(({it, id}) => ({id, name: it[7] || it[2] || 'Áudio', type: 'audio/ogg', date: /^\d{4}-\d{2}-\d{2}/.test(it[0]) ? Date.parse(it[0].slice(0, 10) + 'T12:00:00') : 0,
+    category: 'Músicas', user: dono(it[1]), device: '', shared: false, mine: false, origin: it[6] ? it[6].split(', ') : [], kind: it[2], spoken: it[4], tags: it[5] ? it[5].split(', ') : [], duration: it[3], status: 'ok'}));
+  return json({category: 'Músicas', items, total: list.length, users: nomes, tags: copia.tags || [], partial: offset + items.length < list.length, nextOffset: offset + items.length, canDelete: false});
+}
+async function vozApi(s, path, url, request) {
+  if (path === '/api/backups/catalog' && request.method === 'GET') return vozLista(s, url);
   if (path !== '/api/voice-chat' || request.method !== 'POST' || !s?.fb?.user) return null;
   const body = await request.clone().json().catch(() => ({}));
   const question = String(body.question || '').trim().slice(0, 1000), history = Array.isArray(body.history) ? body.history.slice(-6) : [];
@@ -926,7 +955,7 @@ async function handle(request) {
   { const live = await pcControlCloud(s, path, request); if (live) return live; }
   { const live = await statusLive(s, path, url, request); if (live) return live; }
   { const g = await galeriaApi(s, path, url, request).catch(() => null); if (g) return g; }
-  { const v = await vozApi(s, path, request).catch(() => null); if (v) return v; }
+  { const v = await vozApi(s, path, url, request).catch(() => null); if (v) return v; }
   { const live = await adminLive(s, path, request); if (live) return live; }
   // Reader ao vivo: biblioteca, capas, progresso e áudio vêm do Firebase + Drive.
   if (path.startsWith('/balito-leitor/api/')) { const live = await readerLive(s, path, url, request); if (live) return live; }
