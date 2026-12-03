@@ -115,7 +115,7 @@ function rewrite(text, type) {
   if (/html/.test(type)) {
     // A versão na URL impede que navegadores com a página antiga reutilizem o
     // script anterior e deixem de mostrar o botão de criar áudio.
-    const inject = '<script src="/offline.js?v=faixa-20261203"></script>';
+    const inject = '<script src="/offline.js?v=pessoas-20261203"></script>';
     text = /<head[^>]*>/i.test(text) ? text.replace(/<head[^>]*>/i, m => m + inject) : inject + text;
   }
   return text;
@@ -126,7 +126,7 @@ const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(dat
 const offline = (status = 503) => json({error: MSG}, status, {'X-Balitu-Nuvem': 'offline'});
 const PLACEHOLDER = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 680"><rect width="480" height="680" fill="#1b2140"/><text x="240" y="350" fill="#6f7aa8" font-family="sans-serif" font-size="28" text-anchor="middle">Balitu</text></svg>';
 function offlinePage(path) {
-  return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Servidor desligado · Balitu Database</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(145deg,#0c1125,#191238);color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:20px}.b{max-width:420px;background:#ffffff0f;border:1px solid #ffffff1f;border-radius:22px;padding:32px 24px}h1{font-size:23px;margin:10px 0}p{color:#c5c1dc}a{display:inline-block;margin-top:14px;color:#fff;background:linear-gradient(135deg,#ff4b62,#9c4dff);padding:11px 22px;border-radius:99px;text-decoration:none;font-weight:700}</style></head><body><div class="b"><div style="font-size:46px">😴</div><h1>${MSG}</h1><p>Esta parte do Balitu Database precisa do PC ligado.</p><p id="pc" style="font-size:13px">Conferindo se o servidor já voltou…</p><a href="${BASE || ''}/">Voltar ao início</a></div><script src="/offline.js?v=faixa-20261203"></script><script>window.BalituNuvem&&BalituNuvem.pcOnline().then(function(b){if(!b)document.getElementById('pc').textContent='O servidor ainda não respondeu.'})</script></body></html>`, {status: 503, headers: {'Content-Type': 'text/html; charset=utf-8'}});
+  return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Servidor desligado · Balitu Database</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(145deg,#0c1125,#191238);color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:20px}.b{max-width:420px;background:#ffffff0f;border:1px solid #ffffff1f;border-radius:22px;padding:32px 24px}h1{font-size:23px;margin:10px 0}p{color:#c5c1dc}a{display:inline-block;margin-top:14px;color:#fff;background:linear-gradient(135deg,#ff4b62,#9c4dff);padding:11px 22px;border-radius:99px;text-decoration:none;font-weight:700}</style></head><body><div class="b"><div style="font-size:46px">😴</div><h1>${MSG}</h1><p>Esta parte do Balitu Database precisa do PC ligado.</p><p id="pc" style="font-size:13px">Conferindo se o servidor já voltou…</p><a href="${BASE || ''}/">Voltar ao início</a></div><script src="/offline.js?v=pessoas-20261203"></script><script>window.BalituNuvem&&BalituNuvem.pcOnline().then(function(b){if(!b)document.getElementById('pc').textContent='O servidor ainda não respondeu.'})</script></body></html>`, {status: 503, headers: {'Content-Type': 'text/html; charset=utf-8'}});
 }
 
 // ---------- Arquivos guardados no Drive ----------
@@ -743,8 +743,22 @@ function galeria(s) { try { const g = JSON.parse(s.entries['/__galeria__']?.x ||
 const galIndices = new Map();
 function galIndice(g, m) {
   const e = g.meses[m]; if (!e) return Promise.resolve([]);
-  if (!galIndices.has(e.indice)) galIndices.set(e.indice, driveJson(e.indice).then(d => d.itens || []).catch(err => { galIndices.delete(e.indice); throw err; }));
-  return galIndices.get(e.indice);
+  const id = e.indice + '~' + (e.v || '');   // v muda quando o mês recebe fotos novas (o endereço no Drive continua o mesmo)
+  if (!galIndices.has(id)) galIndices.set(id, driveJson(e.indice, e.v || '').then(d => d.itens || []).catch(err => { galIndices.delete(id); throw err; }));
+  return galIndices.get(id);
+}
+// Filtro "Pessoas": em que fotos cada pessoa aparece, por mês (feito no PC pelo GALERIA-NUVEM.mjs, que usa a mesma conta do galChave).
+// Várias pessoas = só as fotos em que todas aparecem juntas. Devolve {mês: [fotos, vídeos]}.
+const galChave = x => { let h = 2166136261; for (const c of x[1] + '|' + x[2]) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h.toString(36); };
+async function galPessoas(g, pedido) {
+  const ids = [...new Set(String(pedido).split(/[,\s]+/).map(Number).filter(n => Number.isInteger(n) && n > 0))].slice(0, 5);
+  if (!g.pessoas?.id || !ids.length) return null;
+  const todas = (await driveJson(g.pessoas.id, g.pessoas.v || '')).pessoas || {}, [uma, ...outras] = ids.map(i => todas[i] || {}), saida = {};
+  for (const m of Object.keys(uma)) {
+    if (!outras.every(o => o[m])) continue;
+    saida[m] = uma[m].map((t, tipo) => { const juntas = outras.map(o => new Set(o[m][tipo].split(' '))); return t.split(' ').filter(k => k && juntas.every(j => j.has(k))); });
+  }
+  return saida;
 }
 const galConta = (e, media) => media === 'photos' ? (e.fotos || 0) : media === 'videos' ? (e.videos || 0) : (e.n || 0);
 const galFiltro = media => media === 'photos' ? (x => !x[3]) : media === 'videos' ? (x => x[3]) : (() => true);
@@ -760,7 +774,7 @@ async function galeriaApi(s, path, url, request) {
     const m = /^g~(\d{4}-\d{2}|sem-data)~(\d+)$/.exec(id); if (!m) return null;
     const e = g.meses[m[1]], it = (await galIndice(g, m[1]))[Number(m[2])];
     if (!e || !it) return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}});
-    const chave = new URL(`/__galeria_mini__/${e.pack}/${it[4]}`, self.location.href).href, cache = await caches.open('balitu-arquivos');
+    const chave = new URL(`/__galeria_mini__/${e.pack}/${it[4]}${e.v ? '-' + it[5] : ''}`, self.location.href).href, cache = await caches.open('balitu-arquivos');
     const hit = await cache.match(chave); if (hit) return hit;
     const r = await driveFile(e.pack, new Request(chave, {headers: {Range: `bytes=${it[4]}-${it[4] + it[5] - 1}`}}), 'image/jpeg');
     if (!r || r.status >= 300 && r.status !== 206) return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}});
@@ -768,23 +782,30 @@ async function galeriaApi(s, path, url, request) {
     cache.put(chave, resp.clone()).catch(() => {});
     return resp;
   }
-  // Lista de fotos: só por data (mais recentes ou mais antigas). Busca por IA, pessoa, dia exato e outras ordens usam a cópia do site.
-  if (q.get('ai') || q.get('pessoa') || q.get('exactDate')) return null;
+  // Lista de fotos: por data (mais recentes ou mais antigas) e por pessoa. Busca por IA, dia exato e outras ordens usam a cópia do site.
+  if (q.get('ai') || q.get('exactDate')) return null;
   const order = q.get('order') || 'newest';
   if (!/^(newest|oldest|)$/.test(order)) return null;
   const year = q.get('year') || '', month = q.get('month') || '';
   if (year && !/^\d{4}$/.test(year) && year !== 'sem-data') return null;
+  const quem = q.get('pessoa') ? await galPessoas(g, q.get('pessoa')) : null;
+  if (q.get('pessoa') && !quem) return null;
+  const doMes = m => quem ? (media === 'photos' ? quem[m]?.[0] : media === 'videos' ? quem[m]?.[1] : quem[m]?.flat()) || [] : null;
   let meses = year === 'sem-data' ? (g.meses['sem-data'] ? ['sem-data'] : []) : datados.filter(m => (!year || m.startsWith(year + '-')) && (!month || Number(m.slice(5)) === Number(month)));
   if (order === 'oldest') meses = meses.slice().reverse();
-  const contas = meses.map(m => galConta(g.meses[m], media)), total = contas.reduce((a, b) => a + b, 0);
+  if (quem) meses = meses.filter(m => doMes(m).length);
+  const contas = meses.map(m => quem ? doMes(m).length : galConta(g.meses[m], media)), total = contas.reduce((a, b) => a + b, 0);
   let offset = Math.max(0, Number(q.get('offset')) || 0);
   const limit = Math.max(1, Math.min(500, Number(q.get('limit')) || 120)), jump = q.get('jump') || '';
   if (jump) { let antes = 0; for (let i = 0; i < meses.length; i++) { if (order === 'oldest' ? meses[i] >= jump : meses[i] <= jump) break; antes += contas[i]; } offset = antes; }
+  // Com filtro de pessoa as fotos ficam espalhadas por muitos meses: busca de uma vez as listas que esta tela vai usar.
+  if (quem) { let ate = 0; await Promise.all(meses.filter((m, i) => { const de = ate; ate += contas[i]; return ate > offset && de < offset + limit; }).map(m => galIndice(g, m))); }
   const photos = [];
   let pulados = 0;
   for (let i = 0; i < meses.length && photos.length < limit; i++) {
     if (pulados + contas[i] <= offset) { pulados += contas[i]; continue; }
-    let itens = (await galIndice(g, meses[i])).map((x, k) => [x, k]).filter(([x]) => galFiltro(media)(x));
+    const so = quem && new Set(doMes(meses[i]));
+    let itens = (await galIndice(g, meses[i])).map((x, k) => [x, k]).filter(([x]) => galFiltro(media)(x) && (!so || so.has(galChave(x))));
     if (order === 'oldest') itens = itens.reverse();
     for (const [x, k] of itens) {
       if (pulados++ < offset) continue;
@@ -792,7 +813,7 @@ async function galeriaApi(s, path, url, request) {
       if (photos.length >= limit) break;
     }
   }
-  return json({photos, partial: offset + photos.length < total, total, offset, indexed: true});
+  return json({photos, partial: photos.length >= limit && offset + photos.length < total, total, offset, indexed: true});
 }
 
 // ---------- Balitu Voice na nuvem ----------
@@ -955,7 +976,10 @@ async function handle(request) {
   // PC Control Nuvem, Status e Painel de gestão ao vivo (Firebase).
   { const live = await pcControlCloud(s, path, request); if (live) return live; }
   { const live = await statusLive(s, path, url, request); if (live) return live; }
-  { const g = await galeriaApi(s, path, url, request).catch(() => null); if (g) return g; }
+  { const g = await galeriaApi(s, path, url, request).catch(e => {
+    // Acesso ao Google Drive vencido: pede para renovar, em vez de dizer que a galeria não existe.
+    return /sess/.test(e?.message || '') && path === '/api/photos' && !s.entries[path + url.search] ? json({error: 'Sessão expirada'}, 401, {'X-Balitu-Nuvem': 'token'}) : null;
+  }); if (g) return g; }
   { const v = await vozApi(s, path, url, request).catch(() => null); if (v) return v; }
   { const live = await adminLive(s, path, request); if (live) return live; }
   // Reader ao vivo: biblioteca, capas, progresso e áudio vêm do Firebase + Drive.
