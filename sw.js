@@ -575,8 +575,8 @@ async function nuvemConfig() {
   try { nuvemCfg = docJson(await fsCall('GET', '/audiolivros/_nuvem')) || {}; nuvemCfgAt = Date.now(); } catch { nuvemCfg = nuvemCfg || {}; }
   return nuvemCfg;
 }
-async function driveJson(id) {
-  const c = await caches.open('balitu-arquivos'), key = '/__drive_json__/' + id;
+async function driveJson(id, versao = '') {
+  const c = await caches.open('balitu-arquivos'), key = '/__drive_json__/' + id + (versao ? '?v=' + versao : '');
   const hit = await c.match(key);
   if (hit) return hit.json();
   const s = await loadState();
@@ -800,44 +800,41 @@ async function galeriaApi(s, path, url, request) {
 // Se o PC não pegar a pergunta em uns 20 segundos (desligado), procura nas transcrições que ficam no Drive e mostra os trechos.
 const normal = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const PARADAS = new Set('sobre pessoa pessoas familia falar falam fale disse dizer voce voces como quais qual quando onde porque para mais pelo pela entre deles delas essa esse esta isso sido algo podem quero saber conte quem comportamento personalidade'.split(' '));
-async function vozLocal(s, question, history, motivo) {
+// Balitu Voice na nuvem: o PC faz todo o trabalho (recebe os áudios, transcreve, organiza) e só envia o resultado pronto
+// para o Google Drive. Aqui a nuvem procura nessa documentação, sem depender do PC ligado nem do Firebase.
+async function vozLocal(s, question, history) {
   let man = null; try { man = JSON.parse(s.entries['/__transcricoes__']?.x || 'null'); } catch {}
-  const aviso = motivo === 'limite' ? 'Hoje acabou o limite gratuito do Firebase, que é o caminho da nuvem até o PC; ele volta sozinho por volta das 5h da manhã.' : 'O PC, que é o cérebro do Balitu, não respondeu agora (deve estar desligado).';
-  if (!man?.anos) return json({answer: aviso + ' As transcrições ainda não estão na nuvem para eu procurar.', sources: []});
+  if (!man?.anos) return json({answer: 'As transcrições ainda estão chegando na nuvem. O PC envia para o Google Drive assim que termina; tente de novo mais tarde.', sources: []});
   const termos = [...new Set(normal(question + ' ' + (history || []).filter(x => x?.role === 'user').slice(-2).map(x => x.content).join(' ')).match(/[a-z0-9]{3,}/g) || [])].filter(x => !PARADAS.has(x)).slice(0, 20);
-  if (!termos.length) return json({answer: aviso + ' Escreva com mais detalhes (nomes, lugares, assuntos) para eu procurar nas conversas.', sources: []});
-  const achados = [];
+  if (!termos.length) return json({answer: 'Escreva com mais detalhes (nomes, lugares, assuntos) para eu procurar nas conversas.', sources: []});
+  const frase = normal(question).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const achados = []; let semSessao = false, lidos = 0;
   for (const [ano, e] of Object.entries(man.anos)) {
-    let d; try { d = await driveJson(e.id); } catch { continue; }
-    for (const it of d.itens || []) { const t = normal(it[4]), n = termos.reduce((a, w) => a + (t.includes(w) ? 1 : 0), 0); if (n) achados.push({n, it}); }
+    let d; try { d = await driveJson(e.id, String(man.atualizado || '')); lidos++; } catch (err) { if (/sess/.test(err?.message || '')) semSessao = true; continue; }
+    for (const it of d.itens || []) {
+      const t = normal(it[4]); let n = 0;
+      for (const w of termos) if (t.includes(w)) n++;
+      if (!n) continue;
+      if (frase.length > 8 && t.includes(frase)) n += termos.length;      // a frase inteira aparece: vem primeiro
+      achados.push({n, it});
+    }
   }
-  if (!achados.length) return json({answer: aviso + ' Também não achei nada sobre isso nas transcrições guardadas na nuvem.', sources: []});
+  if (!lidos && semSessao) return json({answer: 'Para procurar nas conversas guardadas no Google Drive, entre de novo com a sua conta Google (a sessão do Google vence a cada hora).', sources: [], relogin: true});
+  const total = Number(man.total || 0).toLocaleString('pt-BR');
+  if (!achados.length) return json({answer: `Não achei nada sobre isso nas ${total} transcrições guardadas no Google Drive.`, sources: []});
   achados.sort((a, b) => b.n - a.n || String(b.it[0]).localeCompare(String(a.it[0])));
   const trecho = texto => { const t = normal(texto), i = Math.max(0, Math.min(...termos.map(w => { const k = t.indexOf(w); return k < 0 ? 1e9 : k; })) - 120); return (i > 0 ? '…' : '') + texto.slice(i, i + 320).trim() + (texto.length > i + 320 ? '…' : ''); };
   const dataBr = d => /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : 'sem data';
-  const top = achados.slice(0, 5);
-  return json({answer: aviso + ' Estes são os trechos das conversas mais ligados à sua pergunta:\n\n' + top.map(({it}) => `• ${dataBr(String(it[0]))}: “${trecho(String(it[4]))}”`).join('\n\n'), sources: top.map(({it}) => ({date: String(it[0]).slice(0, 10)}))});
+  const top = achados.slice(0, 6);
+  const quando = man.atualizado ? new Date(man.atualizado).toLocaleString('pt-BR', {timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) : '';
+  return json({answer: `Achei ${achados.length.toLocaleString('pt-BR')} conversa(s) sobre isso nas ${total} transcrições do Google Drive${quando ? ' (enviadas pelo PC em ' + quando + ')' : ''}. As mais ligadas à sua pergunta:\n\n` + top.map(({it}) => `• ${dataBr(String(it[0]))}: “${trecho(String(it[4]))}”`).join('\n\n'),
+    sources: top.map(({it}) => ({date: String(it[0]).slice(0, 10)}))});
 }
 async function vozApi(s, path, request) {
   if (path !== '/api/voice-chat' || request.method !== 'POST' || !s?.fb?.user) return null;
   const body = await request.clone().json().catch(() => ({}));
   const question = String(body.question || '').trim().slice(0, 1000), history = Array.isArray(body.history) ? body.history.slice(-6) : [];
   if (!question) return json({error: 'Escreva uma pergunta.'}, 400);
-  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), base = progCol(s);
-  try { await fsPut(base + '/voz-pergunta', {id, question, history, at: Date.now(), byEmail: String(s.fb?.email || s.email || '')}); } catch (e) { return vozLocal(s, question, history, /429/.test(e?.message || '') ? 'limite' : ''); }
-  const inicio = Date.now(); let pensando = false;
-  while (Date.now() - inicio < (pensando ? 240000 : 60000)) {
-    await new Promise(r => setTimeout(r, 4000));
-    let erro = '';
-    const a = docJson(await fsCall('GET', base + '/voz-resposta').catch(e => { erro = String(e?.message || ''); return null; }));
-    // Limite gratuito do dia do Firebase acabou: o PC também não consegue ler a pergunta, então responde já com o que está na nuvem.
-    if (/429/.test(erro)) return vozLocal(s, question, history, 'limite');
-    if (a?.id !== id) continue;
-    if (a.answer) return json({answer: a.answer, sources: a.sources || []});
-    if (a.error) return json({error: a.error}, 503);
-    if (a.estado === 'pensando') pensando = true;
-  }
-  if (pensando) return json({error: 'O PC ainda está pensando. Pergunte de novo daqui a pouco.'}, 503);
   return vozLocal(s, question, history);
 }
 
