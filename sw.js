@@ -437,13 +437,13 @@ async function load(){
 async function send(payload){
   if(busy)return;busy=true;$('sendBtn').disabled=true;
   document.querySelectorAll('button.act').forEach(b=>b.disabled=true);
-  $('msg').textContent='Enviando comando para o PC pela nuvem (executa em até ~8 segundos)…';
+  $('msg').textContent='Enviando comando para o PC pela nuvem (executa em até ~30 segundos)…';
   try{
     const r=await fetch('/pc/cloud-api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     const j=await r.json();
     if(!r.ok)throw new Error(j.error||'Falha ao enviar');
     $('msg').textContent='Comando na fila! Aguardando resposta do PC…';
-    setTimeout(load,3000);setTimeout(load,9000);setTimeout(load,16000);
+    [5000,15000,30000,45000,60000].forEach(t=>setTimeout(load,t));
   }catch(e){$('msg').textContent='Erro: '+e.message;}
   finally{busy=false;$('sendBtn').disabled=false;document.querySelectorAll('button.act').forEach(b=>b.disabled=false);}
 }
@@ -456,7 +456,7 @@ $('cmdForm').addEventListener('submit',e=>{
   e.preventDefault();const c=$('cmdInput').value.trim();if(!c)return;
   $('cmdInput').value='';send({shell:$('shell').value,command:c});
 });
-load();setInterval(load,6000);
+load();setInterval(()=>{if(!document.hidden)load();},15000);
 </script><script src="/offline.js"></script></body></html>`;
 
 async function pcControlCloud(s, path, request) {
@@ -501,7 +501,7 @@ async function statusLive(s, path, url, request) {
   if (!s.fb?.user) return null;
   if (s.fb.role !== 'master') return json({error: 'Somente o administrador pode abrir o status.'}, 403);
   try {
-    if (!liveStatus || Date.now() - liveStatusAt > 15000) {
+    if (!liveStatus || Date.now() - liveStatusAt > 60000) { // o PC atualiza a cada ~10 min; ler menos poupa o limite diário do Firebase
       const doc = docJson(await fsCall('GET', '/audiolivros/_status'));
       if (doc) { liveStatus = doc; liveStatusAt = Date.now(); }
     }
@@ -800,9 +800,9 @@ async function galeriaApi(s, path, url, request) {
 // Se o PC não pegar a pergunta em uns 20 segundos (desligado), procura nas transcrições que ficam no Drive e mostra os trechos.
 const normal = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const PARADAS = new Set('sobre pessoa pessoas familia falar falam fale disse dizer voce voces como quais qual quando onde porque para mais pelo pela entre deles delas essa esse esta isso sido algo podem quero saber conte quem comportamento personalidade'.split(' '));
-async function vozLocal(s, question, history) {
+async function vozLocal(s, question, history, motivo) {
   let man = null; try { man = JSON.parse(s.entries['/__transcricoes__']?.x || 'null'); } catch {}
-  const aviso = 'O PC, que é o cérebro do Balitu, não respondeu agora (deve estar desligado).';
+  const aviso = motivo === 'limite' ? 'Hoje acabou o limite gratuito do Firebase, que é o caminho da nuvem até o PC; ele volta sozinho por volta das 5h da manhã.' : 'O PC, que é o cérebro do Balitu, não respondeu agora (deve estar desligado).';
   if (!man?.anos) return json({answer: aviso + ' As transcrições ainda não estão na nuvem para eu procurar.', sources: []});
   const termos = [...new Set(normal(question + ' ' + (history || []).filter(x => x?.role === 'user').slice(-2).map(x => x.content).join(' ')).match(/[a-z0-9]{3,}/g) || [])].filter(x => !PARADAS.has(x)).slice(0, 20);
   if (!termos.length) return json({answer: aviso + ' Escreva com mais detalhes (nomes, lugares, assuntos) para eu procurar nas conversas.', sources: []});
@@ -824,11 +824,14 @@ async function vozApi(s, path, request) {
   const question = String(body.question || '').trim().slice(0, 1000), history = Array.isArray(body.history) ? body.history.slice(-6) : [];
   if (!question) return json({error: 'Escreva uma pergunta.'}, 400);
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), base = progCol(s);
-  try { await fsPut(base + '/voz-pergunta', {id, question, history, at: Date.now(), byEmail: String(s.fb?.email || s.email || '')}); } catch { return vozLocal(s, question, history); }
+  try { await fsPut(base + '/voz-pergunta', {id, question, history, at: Date.now(), byEmail: String(s.fb?.email || s.email || '')}); } catch (e) { return vozLocal(s, question, history, /429/.test(e?.message || '') ? 'limite' : ''); }
   const inicio = Date.now(); let pensando = false;
-  while (Date.now() - inicio < (pensando ? 240000 : 25000)) {
-    await new Promise(r => setTimeout(r, 2500));
-    const a = docJson(await fsCall('GET', base + '/voz-resposta').catch(() => null));
+  while (Date.now() - inicio < (pensando ? 240000 : 60000)) {
+    await new Promise(r => setTimeout(r, 4000));
+    let erro = '';
+    const a = docJson(await fsCall('GET', base + '/voz-resposta').catch(e => { erro = String(e?.message || ''); return null; }));
+    // Limite gratuito do dia do Firebase acabou: o PC também não consegue ler a pergunta, então responde já com o que está na nuvem.
+    if (/429/.test(erro)) return vozLocal(s, question, history, 'limite');
     if (a?.id !== id) continue;
     if (a.answer) return json({answer: a.answer, sources: a.sources || []});
     if (a.error) return json({error: a.error}, 503);
