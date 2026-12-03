@@ -122,7 +122,7 @@ function rewrite(text, type) {
   if (/html/.test(type)) {
     // A versão na URL impede que navegadores com a página antiga reutilizem o
     // script anterior e deixem de mostrar o botão de criar áudio.
-    const inject = '<script src="/offline.js?v=pessoas-20261203"></script>';
+    const inject = '<script src="/offline.js?v=videos-20261203"></script>';
     text = /<head[^>]*>/i.test(text) ? text.replace(/<head[^>]*>/i, m => m + inject) : inject + text;
   }
   return text;
@@ -133,7 +133,7 @@ const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(dat
 const offline = (status = 503) => json({error: MSG}, status, {'X-Balitu-Nuvem': 'offline'});
 const PLACEHOLDER = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 680"><rect width="480" height="680" fill="#1b2140"/><text x="240" y="350" fill="#6f7aa8" font-family="sans-serif" font-size="28" text-anchor="middle">Balitu</text></svg>';
 function offlinePage(path) {
-  return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Servidor desligado · Balitu Database</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(145deg,#0c1125,#191238);color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:20px}.b{max-width:420px;background:#ffffff0f;border:1px solid #ffffff1f;border-radius:22px;padding:32px 24px}h1{font-size:23px;margin:10px 0}p{color:#c5c1dc}a{display:inline-block;margin-top:14px;color:#fff;background:linear-gradient(135deg,#ff4b62,#9c4dff);padding:11px 22px;border-radius:99px;text-decoration:none;font-weight:700}</style></head><body><div class="b"><div style="font-size:46px">😴</div><h1>${MSG}</h1><p>Esta parte do Balitu Database precisa do PC ligado.</p><p id="pc" style="font-size:13px">Conferindo se o servidor já voltou…</p><a href="${BASE || ''}/">Voltar ao início</a></div><script src="/offline.js?v=pessoas-20261203"></script><script>window.BalituNuvem&&BalituNuvem.pcOnline().then(function(b){if(!b)document.getElementById('pc').textContent='O servidor ainda não respondeu.'})</script></body></html>`, {status: 503, headers: {'Content-Type': 'text/html; charset=utf-8'}});
+  return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Servidor desligado · Balitu Database</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(145deg,#0c1125,#191238);color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:20px}.b{max-width:420px;background:#ffffff0f;border:1px solid #ffffff1f;border-radius:22px;padding:32px 24px}h1{font-size:23px;margin:10px 0}p{color:#c5c1dc}a{display:inline-block;margin-top:14px;color:#fff;background:linear-gradient(135deg,#ff4b62,#9c4dff);padding:11px 22px;border-radius:99px;text-decoration:none;font-weight:700}</style></head><body><div class="b"><div style="font-size:46px">😴</div><h1>${MSG}</h1><p>Esta parte do Balitu Database precisa do PC ligado.</p><p id="pc" style="font-size:13px">Conferindo se o servidor já voltou…</p><a href="${BASE || ''}/">Voltar ao início</a></div><script src="/offline.js?v=videos-20261203"></script><script>window.BalituNuvem&&BalituNuvem.pcOnline().then(function(b){if(!b)document.getElementById('pc').textContent='O servidor ainda não respondeu.'})</script></body></html>`, {status: 503, headers: {'Content-Type': 'text/html; charset=utf-8'}});
 }
 
 // ---------- Arquivos guardados no Drive ----------
@@ -769,8 +769,24 @@ async function galPessoas(g, pedido) {
 }
 const galConta = (e, media) => media === 'photos' ? (e.fotos || 0) : media === 'videos' ? (e.videos || 0) : (e.n || 0);
 const galFiltro = media => media === 'photos' ? (x => !x[3]) : media === 'videos' ? (x => x[3]) : (() => true);
+// Vídeos das Fotos: tocam direto do PC quando ele está ligado, com um link assinado na hora que vale 2 horas.
+let pcDesligadoEm = 0; const fotoLinks = new Map();
+async function fotoPc(s, it) {
+  const guardado = fotoLinks.get(it[1] + '|' + it[2]);
+  if (guardado && Date.now() - guardado.em < 3600000) return guardado;
+  let p = null; try { p = JSON.parse(s.entries['/__fotos_pc__']?.x || 'null'); } catch {}
+  if (!p?.base || !p.chave || p.ate < Date.now() + 60000 || Date.now() - pcDesligadoEm < 20000) return null;
+  const exp = Math.min(p.ate, Date.now() + 2 * 3600000), b = t => new TextEncoder().encode(t);
+  const k = await crypto.subtle.importKey('raw', b(p.chave), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
+  const sig = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC', k, b(`${it[1]}|${it[2]}|${exp}`))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const q = `?t=${it[1]}&s=${it[2]}&ate=${p.ate}&exp=${exp}&sig=${sig}`;
+  let d; try { const r = await fetch(p.base + '/nuvem/video-status' + q, {signal: AbortSignal.timeout(10000)}); if (!r.ok) return null; d = await r.json(); } catch { pcDesligadoEm = Date.now(); return null; }
+  const link = {em: Date.now(), state: d.state, progress: d.progress, url: p.base + '/nuvem/video' + q};
+  if (d.state === 'ready') fotoLinks.set(it[1] + '|' + it[2], link);
+  return link;
+}
 async function galeriaApi(s, path, url, request) {
-  if (!/^\/api\/(timeline|years|photos|thumb|preview|media)$/.test(path)) return null;
+  if (!/^\/api\/(timeline|years|photos|thumb|preview|media|video|video-status)$/.test(path)) return null;
   const g = galeria(s); if (!g) return null;
   const q = url.searchParams, media = q.get('media') || 'all';
   const datados = Object.keys(g.meses).filter(m => /^\d{4}-\d{2}$/.test(m)).sort().reverse();
@@ -780,6 +796,12 @@ async function galeriaApi(s, path, url, request) {
   if (path !== '/api/photos') {
     const m = /^g~(\d{4}-\d{2}|sem-data)~(\d+)$/.exec(id); if (!m) return null;
     const e = g.meses[m[1]], it = (await galIndice(g, m[1]))[Number(m[2])];
+    if (/^\/api\/video/.test(path)) {
+      if (it && path === '/api/video-status') fotoLinks.delete(it[1] + '|' + it[2]);   // confere de novo se o PC responde
+      const v = it?.[3] ? await fotoPc(s, it) : null;
+      if (path === '/api/video-status') return v ? json({state: v.state, progress: v.progress}) : json({error: 'O PC está desligado.'}, 503);
+      return v?.state === 'ready' ? Response.redirect(v.url, 302) : json({error: 'Vídeo indisponível agora.'}, 503);
+    }
     if (!e || !it) return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}});
     const chave = new URL(`/__galeria_mini__/${e.pack}/${it[4]}${e.v ? '-' + it[5] : ''}`, self.location.href).href, cache = await caches.open('balitu-arquivos');
     const hit = await cache.match(chave); if (hit) return hit;
@@ -914,7 +936,9 @@ const srtToVtt = t => 'WEBVTT\n\n' + t.replace(/^\uFEFF/, '').replace(/\r/g, '')
 function flixPc(s) {
   try { const p = JSON.parse(s.entries['/__flix_pc__']?.x || 'null'); return p && p.base && p.exp > Date.now() ? p : null; } catch { return null; }
 }
-const flixPcUrl = (pc, id) => pc?.sig?.[id] ? `${pc.base}/balituflix/cast-media?id=${id}&expires=${pc.exp}&signature=${encodeURIComponent(pc.sig[id])}` : '';
+const flixPcUrl = (pc, id, tipo = 'media') => pc?.sig?.[id] ? `${pc.base}/balituflix/cast-${tipo}?id=${id}&expires=${pc.exp}&signature=${encodeURIComponent(pc.sig[id])}` : '';
+// Lista de áudios e legendas (e a legenda em si) pedida ao PC. PC desligado = null.
+const flixPedir = u => u ? fetch(u, {signal: AbortSignal.timeout(30000)}).then(r => r.ok ? r : null, () => null) : Promise.resolve(null);
 async function flixApi(s, path, url, request) {
   if (!path.startsWith('/balituflix/')) return null;
   const cat = await flixLive().catch(() => null), pc = flixPc(s);
@@ -922,6 +946,13 @@ async function flixApi(s, path, url, request) {
     // Catálogo inteiro do PC (a cópia do site), e não só o que já subiu para o Drive.
     if (path === '/balituflix/api/catalog' && s.entries['/balituflix/api/catalog']?.x) return null;
     const m = /^\/balituflix\/(media|api\/tracks|api\/subtitle)\/([a-f0-9]{16})$/.exec(path);
+    // Escolha de áudio e legenda: quem sabe as faixas do arquivo é o PC.
+    if (m) {
+      const faixa = url.searchParams.get(m[1] === 'media' ? 'audio' : 'stream') || '';
+      if (m[1] === 'media' && /^\d+$/.test(faixa) && pc.sig[m[2]]) return Response.redirect(flixPcUrl(pc, m[2]) + '&audio=' + faixa, 302);
+      if (m[1] === 'api/tracks') { const r = await flixPedir(flixPcUrl(pc, m[2], 'tracks')); if (r) return json(await r.json()); }
+      if (m[1] === 'api/subtitle' && Number(faixa) > 0) { const r = await flixPedir(flixPcUrl(pc, m[2], 'subtitle') && flixPcUrl(pc, m[2], 'subtitle') + '&stream=' + faixa); if (r) return new Response(await r.text(), {headers: {'Content-Type': 'text/vtt; charset=utf-8'}}); }
+    }
     if (m && !cat?.eps.get(m[2])) {
       if (m[1] === 'media') { const u = flixPcUrl(pc, m[2]); return u ? Response.redirect(u, 302) : json({error: 'Este vídeo não está disponível.'}, 404); }
       if (m[1] === 'api/tracks') return json({audio: [], subtitles: []});
