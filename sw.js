@@ -824,7 +824,7 @@ async function vozApi(s, path, request) {
   const question = String(body.question || '').trim().slice(0, 1000), history = Array.isArray(body.history) ? body.history.slice(-6) : [];
   if (!question) return json({error: 'Escreva uma pergunta.'}, 400);
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), base = progCol(s);
-  try { await fsPut(base + '/voz-pergunta', {id, question, history, at: Date.now(), byEmail: String(s.user || '')}); } catch { return vozLocal(s, question, history); }
+  try { await fsPut(base + '/voz-pergunta', {id, question, history, at: Date.now(), byEmail: String(s.fb?.email || s.email || '')}); } catch { return vozLocal(s, question, history); }
   const inicio = Date.now(); let pensando = false;
   while (Date.now() - inicio < (pensando ? 240000 : 25000)) {
     await new Promise(r => setTimeout(r, 2500));
