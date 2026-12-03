@@ -209,7 +209,23 @@
   // (Se o acesso ao Google Drive venceu, o problema é a sessão, não o servidor.)
   addEventListener('error', function (e) {
     var t = e.target; if (!t || !/^(VIDEO|AUDIO|SOURCE)$/.test(t.tagName)) return;
-    if (t.tagName === 'AUDIO' && /^\/(voice|perfis)(\.html)?$/.test(location.pathname)) {
+    // Vídeo da Galeria: a nuvem guarda só a imagem dele. Mostra a imagem com um aviso, em vez de uma tela preta.
+    if (t.tagName === 'VIDEO' && /[?&]id=g(~|%7E)/i.test(t.currentSrc || t.src)) {
+      var quadro = document.createElement('div'), img = document.createElement('img'), txt = document.createElement('p');
+      quadro.style.cssText = 'text-align:center;max-width:92vw'; img.src = (t.currentSrc || t.src).replace('/api/media', '/api/thumb'); img.alt = ''; img.style.cssText = 'max-width:92vw;max-height:60vh;border-radius:8px';
+      txt.textContent = 'Na nuvem fica só a imagem. Para assistir, abra o site do PC.'; txt.style.cssText = 'margin:12px 0 0;color:#eaf2ff;font:15px system-ui,sans-serif';
+      quadro.appendChild(img); quadro.appendChild(txt);
+      if (t.parentNode) t.parentNode.replaceChild(quadro, t);
+      return;
+    }
+    if (t.tagName === 'AUDIO' && /^\/perfis(\.html)?$/.test(location.pathname)) {
+      // Um tocador só para todos os áudios: avisa e devolve os botões ao estado normal.
+      if (typeof window.toast === 'function') window.toast('O som fica guardado no PC. Aqui na nuvem dá para ler.');
+      if (typeof window.pararFila === 'function') window.pararFila();
+      t.dispatchEvent(new Event('pause'));
+      return;
+    }
+    if (t.tagName === 'AUDIO' && /^\/voice(\.html)?$/.test(location.pathname)) {
       var nota = document.createElement('p'); nota.style.cssText = 'margin:10px 0;color:#9fb0d9;font:14px system-ui,sans-serif;text-align:center';
       nota.textContent = 'O som deste áudio fica guardado no PC. Aqui na nuvem dá para ler a transcrição.';
       if (t.parentNode) t.parentNode.replaceChild(nota, t);
