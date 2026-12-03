@@ -210,10 +210,12 @@
   addEventListener('error', function (e) {
     var t = e.target; if (!t || !/^(VIDEO|AUDIO|SOURCE)$/.test(t.tagName)) return;
     // Vídeo da Galeria: a nuvem guarda só a imagem dele. Mostra a imagem com um aviso, em vez de uma tela preta.
+    // Antes disso a página tenta tocar do PC (/api/video), e ela mesma cuida da espera.
+    if (t.tagName === 'VIDEO' && /\/api\/video\?.*id=g(~|%7E)/i.test(t.currentSrc || t.src)) return;
     if (t.tagName === 'VIDEO' && /[?&]id=g(~|%7E)/i.test(t.currentSrc || t.src)) {
       var quadro = document.createElement('div'), img = document.createElement('img'), txt = document.createElement('p');
       quadro.style.cssText = 'text-align:center;max-width:92vw'; img.src = (t.currentSrc || t.src).replace('/api/media', '/api/thumb'); img.alt = ''; img.style.cssText = 'max-width:92vw;max-height:60vh;border-radius:8px';
-      txt.textContent = 'Na nuvem fica só a imagem. Para assistir, abra o site do PC.'; txt.style.cssText = 'margin:12px 0 0;color:#eaf2ff;font:15px system-ui,sans-serif';
+      txt.textContent = 'Este vídeo toca quando o PC está ligado. Aqui fica só a imagem.'; txt.style.cssText = 'margin:12px 0 0;color:#eaf2ff;font:15px system-ui,sans-serif';
       quadro.appendChild(img); quadro.appendChild(txt);
       if (t.parentNode) t.parentNode.replaceChild(quadro, t);
       return;
