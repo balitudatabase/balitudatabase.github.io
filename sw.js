@@ -407,13 +407,16 @@ async function readerLive(s, path, url, request) {
   if (!s.fb?.user) return null;
   try {
     if (path === '/balito-leitor/api/library' && request.method === 'GET') {
+      const doPc = criaAudio(s) ? Promise.race([pcFetch(s, path, request, 5000).then(r => r?.ok ? r.json() : null).catch(() => null), new Promise(r => setTimeout(r, 3000, null))]) : null;
       const [books, prog] = await Promise.all([booksLive(), progressLive(s)]);
       if (!books.size) return null; // catálogo ainda não chegou: usa a cópia do PC
       const shared = await Promise.all([...books.values()].map(b => liveItem(s, b, prog.get(b.id) || {})));
       shared.sort((a, b) => b.created - a.created);
       // Leituras pessoais (texto em áudio) continuam vindo do PC.
       let mine = []; const rec = s.entries['/balito-leitor/api/library'];
-      if (rec?.x) try { mine = JSON.parse(rec.x).items.filter(i => !i.shared); } catch {}
+      const vivo = await doPc;
+      if (Array.isArray(vivo?.items)) mine = vivo.items.filter(i => !i.shared);
+      else if (rec?.x) try { mine = JSON.parse(rec.x).items.filter(i => !i.shared); } catch {}
       return json({items: [...shared, ...mine]});
     }
     const book = /^\/balito-leitor\/api\/book\/([a-f0-9-]{36})$/.exec(path);
@@ -453,6 +456,36 @@ async function readerLive(s, path, url, request) {
     }
   } catch (e) { return null; }
   return null;
+}
+
+// ---------- Reader com o PC ligado: enviar livro, escolher vozes, acompanhar a produção e leituras pessoais ----------
+// A cópia da nuvem não serve aqui: ela é de horas atrás e não conhece o livro que acabou de ser enviado.
+const READER_PC = /^\/balito-leitor\/(?:(?:index\.html)?$|api\/(?:import|generate|voices|voice-sample\/|drama\/|prepare\/|delete\/|book\/|progress\/|audio\/))/;
+const ENVIO_MS = 285000; // ler um PDF grande leva mais de um minuto no PC; o navegador encerra a espera em 5 minutos
+let producaoVistaEm = 0;
+// Mesma regra do PC (balito-leitor/web/access.mjs): só esta conta cria áudios.
+const criaAudio = s => String(s?.fb?.user || s?.user || '').toLowerCase() === 'jucabalitu';
+async function readerPc(s, path, url, request) {
+  if (!criaAudio(s) || !READER_PC.test(path)) return null;
+  const item = /^\/balito-leitor\/api\/(?:book|progress|audio)\/([a-f0-9-]{36})$/.exec(path);
+  if (item) {
+    // Audiolivro da família: continua vindo do Firebase e do Drive.
+    try { if ((await booksLive()).has(item[1])) return null; } catch { return null; }
+    if (s.books?.some(b => b.id === item[1])) return null;
+    if (path.includes('/api/audio/')) return pcMediaRedirect(s, path + url.search);
+  }
+  const jobs = path === '/balito-leitor/api/drama/jobs';
+  const pagina = !path.includes('/api/');
+  const r = await pcFetch(s, path + url.search, request, path === '/balito-leitor/api/import' ? ENVIO_MS : pagina ? 6000 : 25000);
+  if (jobs && r?.ok) producaoVistaEm = Date.now();
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    if (r?.ok) return r;
+    // O PC estava respondendo agora há pouco: não troca a lista pela cópia antiga (fecharia a escolha das vozes).
+    if (jobs && Date.now() - producaoVistaEm < 300000) return json({error: 'O computador não respondeu agora. Tentando de novo…'}, 503);
+    return null;
+  }
+  if (r || /\/api\/progress\//.test(path)) return r;
+  return json({error: 'O computador de casa não respondeu. Veja se ele está ligado e tente de novo em um minuto.'}, 503, {'X-Balitu-Nuvem': 'offline'});
 }
 
 // ---------- PC Control Nuvem (CMD remoto e recuperação de emergência via Firestore) ----------
@@ -1359,6 +1392,7 @@ async function handle(request) {
   // Chamadas internas que só fazem sentido no PC: respondem em silêncio (sem aviso na tela).
   if (path === '/api/database-activity') return new Response(null, {status: 204});
   // Produções: mostra os cards como estavam na última foto do PC (igual à página do computador).
+  { const r = await readerPc(s, path, url, request); if (r) return r; }
   if (path === '/balito-leitor/api/drama/jobs' && request.method === 'GET' && !s.entries[path]) return json({items: []});
   if (path === '/balito-leitor/api/voices' && request.method === 'GET' && !s.entries[path]) return json({voices: []});
   // PC Control Nuvem, Status e Painel de gestão ao vivo (Firebase).
