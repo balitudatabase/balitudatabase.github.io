@@ -81,36 +81,49 @@
     setInterval(desenhar, 60000);
   }
 
-  // Não renova a sessão a cada toque: em celulares isso pode redirecionar para
-  // a página de login antes de o botão escolhido receber seu próprio clique.
-
-  // Renova sozinho o acesso ao Google Drive (vale 1 hora) no próximo toque na tela,
-  // sem precisar entrar de novo. Os audiolivros continuam tocando.
-  var gis = null, renovando = false;
-  function carregarGis(cb) {
-    if (window.google && google.accounts && google.accounts.oauth2) return cb();
-    if (document.getElementById('bn-gis')) return setTimeout(function () { carregarGis(cb); }, 300);
-    var sc = document.createElement('script'); sc.id = 'bn-gis'; sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = cb; document.head.appendChild(sc);
+  // Sessão permanente na nuvem: só sai quando a pessoa clica explicitamente em Sair.
+  function lerSessaoSalva() {
+    try {
+      var raw = localStorage.getItem('bal-nuvem-sessao');
+      var s = raw ? JSON.parse(raw) : null;
+      return s && s.fb && s.fb.refreshToken ? s : null;
+    } catch (e) { return null; }
   }
-  if (document.readyState !== 'loading') carregarGis(function () {}); else addEventListener('DOMContentLoaded', function () { carregarGis(function () {}); });
-  function renovar(forcar, depois) {
-    var exp = Number(localStorage.getItem('bal-nuvem-exp') || 0);
-    if (renovando || (!forcar && exp - Date.now() > 15 * 60000)) return;
-    if (!(window.google && google.accounts && google.accounts.oauth2)) { carregarGis(function () {}); return; }
-    renovando = true;
-    gis = gis || google.accounts.oauth2.initTokenClient({client_id: CLIENT_ID, scope: 'https://www.googleapis.com/auth/drive.readonly openid email', callback: function () {}});
-    gis.callback = function (r) {
-      renovando = false;
-      if (!r || r.error || !r.access_token) return;
-      var tokenExp = Date.now() + (Number(r.expires_in || 3600) - 60) * 1000;
-      localStorage.setItem('bal-nuvem-exp', String(tokenExp));
-      if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({type: 'token', token: r.access_token, tokenExp: tokenExp});
-      if (depois) setTimeout(depois, 300);
-    };
-    gis.error_callback = function () { renovando = false; };
-    try { gis.requestAccessToken({prompt: '', login_hint: localStorage.getItem('bal-nuvem-email') || ''}); } catch (e) { renovando = false; }
+  function limparStorageSessao() {
+    try {
+      ['bal-nuvem-sessao', 'bal-nuvem-exp', 'bal-nuvem-email', 'bal-nuvem-ok'].forEach(function (k) {
+        localStorage.removeItem(k);
+      });
+    } catch (e) {}
+  }
+  if (!/^\/entrar/.test(location.pathname)) {
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(function () {}); } catch (e) {}
+  }
+  if ('serviceWorker' in navigator && !/^\/entrar/.test(location.pathname)) {
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      var d = e.data || {};
+      if (d.type === 'sessao-salva' && d.sessao && d.sessao.fb && d.sessao.fb.refreshToken) {
+        try { localStorage.setItem('bal-nuvem-sessao', JSON.stringify(d.sessao)); } catch (err) {}
+      } else if (d.type === 'saiu') {
+        limparStorageSessao();
+        location.replace('/entrar?sair=1');
+      }
+    });
+    navigator.serviceWorker.ready.then(function (reg) {
+      if (reg && reg.active) reg.active.postMessage({type: 'garantir-sessao', sessao: lerSessaoSalva()});
+    }).catch(function () {});
   }
   addEventListener('keydown', function () { lastClick = Date.now(); }, true);
+  addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href="/api/logout"],a[href^="/api/logout?"]') : null;
+    if (!a) return;
+    limparStorageSessao();
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({type: 'sair'});
+      }
+    } catch (err) {}
+  }, true);
 
   var css = '.bn-badge{position:fixed;left:12px;bottom:12px;z-index:2147483646;background:#0b0f22e6;color:#9ff0d4;border:1px solid #2ad1a155;border-radius:99px;padding:5px 11px;font:600 12px system-ui,sans-serif;pointer-events:none}' +
     '.bn-back{position:fixed;inset:0;z-index:2147483647;background:#05081acc;display:grid;place-items:center;padding:20px;font:16px system-ui,sans-serif}' +
@@ -135,59 +148,32 @@
     // Não exibir avisos gerais para falhas de recursos em segundo plano.
     // A resposta de erro continua disponível para o recurso que a solicitou.
   }
+  var restaurandoTentativa = false;
   function entrarDeNovo() { location.href = '/entrar?volta=' + encodeURIComponent(location.pathname + location.search); }
-  // Acesso de 1 hora ao Google Drive vencido enquanto a pessoa navega: botão pequeno acima da barra de baixo. Não cobre
-  // a tela: o que já está na cópia continua abrindo. Um toque renova.
-  var faixa = null;
-  function faixaSessao() {
-    ready(function () {
-      if (faixa && faixa.isConnected) return;
-      faixa = document.createElement('button'); faixa.type = 'button';
-      faixa.textContent = '🔄 Toque para atualizar o acesso';
-      faixa.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));z-index:2147483600;border:1px solid #7b5cff;border-radius:99px;background:#1a1440f2;color:#fff;padding:11px 18px;font:600 14px system-ui,sans-serif;white-space:nowrap;box-shadow:0 8px 26px #000a;cursor:pointer';
-      faixa.onclick = function () { faixa.remove(); renovarOuEntrar(); };
-      document.body.appendChild(faixa);
-    });
-  }
-  function renovarOuEntrar() {
-    renovar(true, function () { if (!retomarMidia()) location.reload(); });
-    setTimeout(function () { if (renovando || Number(localStorage.getItem('bal-nuvem-exp') || 0) < Date.now()) location.href = '/entrar?volta=' + encodeURIComponent(location.pathname + location.search); }, 15000);
-  }
-  // Filme ou música que parou no meio: aí sim o aviso ocupa a tela.
-  function sessao() {
-    try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
-    modal('Sua sessão na nuvem expirou', 'Toque para continuar de onde parou.', 'Continuar', renovarOuEntrar);
-  }
-  // Filme ou audiolivro que parou porque o acesso venceu: volta do mesmo ponto, sem recarregar.
-  function retomarMidia() {
-    var feito = false;
-    document.querySelectorAll('video,audio').forEach(function (m) {
-      if (!m.error || !m.currentSrc) return;
-      var t = m.currentTime, src = m.currentSrc;
-      m.addEventListener('loadedmetadata', function () { try { m.currentTime = t; } catch (e) {} m.play().catch(function () {}); }, {once: true});
-      m.src = src; feito = true;
-    });
-    return feito;
-  }
-  // Filme longo: avisa antes do acesso de 1 hora vencer (um toque renova sem parar o vídeo).
-  var aviso = null;
-  setInterval(function () {
-    var exp = Number(localStorage.getItem('bal-nuvem-exp') || 0), tocando = false;
-    document.querySelectorAll('video').forEach(function (v) { if (!v.paused && !v.ended) tocando = true; });
-    var mostrar = tocando && exp && exp - Date.now() < 5 * 60000;
-    if (mostrar && !aviso && document.body) {
-      aviso = document.createElement('div'); aviso.className = 'bn-badge';
-      aviso.style.cssText = 'left:50%;transform:translateX(-50%);bottom:auto;top:14px;color:#fff;background:#3a1d6ee6;border-color:#b48cff88;font-size:13px;padding:8px 14px';
-      aviso.style.pointerEvents = 'auto'; aviso.style.cursor = 'pointer';
-      aviso.textContent = 'Toque aqui para o filme continuar sem parar';
-      aviso.onclick = function () { renovar(true); };
-      document.body.appendChild(aviso);
-    } else if (!mostrar && aviso) { aviso.remove(); aviso = null; }
-  }, 15000);
   function checar(res, method, url) {
     var tipo = res && res.headers && res.headers.get('X-Balitu-Nuvem');
-    if (tipo === 'token') return faixaSessao();
-    if (tipo === 'entrar') return entrarDeNovo();
+    if (tipo === 'token') return;
+    if (tipo === 'entrar') {
+      var salvo = lerSessaoSalva();
+      if (salvo && 'serviceWorker' in navigator && !restaurandoTentativa) {
+        restaurandoTentativa = true;
+        navigator.serviceWorker.ready.then(function (reg) {
+          if (!reg || !reg.active) return entrarDeNovo();
+          var t = setTimeout(entrarDeNovo, 10000);
+          var onMsg = function (e) {
+            if (e.data && e.data.type === 'restaurado') {
+              clearTimeout(t);
+              navigator.serviceWorker.removeEventListener('message', onMsg);
+              if (e.data.ok) location.reload(); else entrarDeNovo();
+            }
+          };
+          navigator.serviceWorker.addEventListener('message', onMsg);
+          reg.active.postMessage({type: 'restaurar', sessao: salvo});
+        }).catch(entrarDeNovo);
+        return;
+      }
+      return entrarDeNovo();
+    }
     if (tipo === 'offline' && (method !== 'GET' || Date.now() - lastClick < 2500 || /media|play|stream|download|file|audio|video/i.test(url))) avisar();
   }
   var f0 = fetch0;
@@ -239,16 +225,22 @@
       if (t.parentNode) t.parentNode.replaceChild(nota, t);
       return;
     }
-    if (Number(localStorage.getItem('bal-nuvem-exp') || 0) < Date.now()) sessao(); else avisar();
+    avisar();
   }, true);
-  // Abriu uma página com o acesso de 1 hora vencido: pede um toque para renovar. Sem isso a nuvem continuava mostrando
-  // a cópia antiga do site (sem as novidades) e os áudios não tocavam, sem avisar nada.
-  function conferirAoAbrir() {
-    if (/^\/entrar/.test(location.pathname)) return;
-    var exp = Number(localStorage.getItem('bal-nuvem-exp') || 0);
-    if (exp > 0 && exp < Date.now()) faixaSessao();
-  }
-  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', conferirAoAbrir); else conferirAoAbrir();
+  ready(function () {
+    if (!/^\/(index\.html)?$/.test(location.pathname)) return;
+    if (document.querySelector('a[href="/api/logout"],a[href^="/api/logout?"]')) return;
+    var root = document.querySelector('.page') || document.body;
+    if (!root) return;
+    var wrap = document.createElement('div');
+    wrap.style.cssText = 'text-align:center;margin:22px 0 4px';
+    var a = document.createElement('a');
+    a.href = '/api/logout';
+    a.textContent = 'Sair da conta';
+    a.style.cssText = 'font-size:13px;color:var(--muted,#9fb0d9);opacity:.8';
+    wrap.appendChild(a);
+    root.appendChild(wrap);
+  });
 })();
 
 // ---------- Tudo o que é leve funciona na nuvem ----------
