@@ -221,7 +221,7 @@ async function driveSize(id, token) {
   } catch {}
   return 0;
 }
-async function driveFile(id, request, type) {
+async function driveFile(id, request, type, soPedaco = false) {
   if (!id) return null;
   const s = await loadState();
   const range = request?.headers?.get('Range');
@@ -241,13 +241,14 @@ async function driveFile(id, request, type) {
     const headers = {Authorization: 'Bearer ' + s.token};
     if (range) headers.Range = range;
     try {
-      const r = await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', {headers});
+      // Pedaço de pacote sai sem o cache do navegador, que só deixa um pedido por vez para o mesmo endereço (as fotos do mês vinham em fila).
+      const r = await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', soPedaco ? {headers, cache: 'no-store'} : {headers});
       if (r.status === 401) {
         s.tokenExp = 0; saveState();
       } else if (r.ok || r.status === 206) {
         const h = new Headers({'Content-Type': type || r.headers.get('Content-Type') || 'application/octet-stream', 'Accept-Ranges': 'bytes'});
         for (const k of ['Content-Length', 'Content-Range']) if (r.headers.get(k)) h.set(k, r.headers.get(k));
-        if (r.status === 206 && !h.has('Content-Range')) {
+        if (!soPedaco && r.status === 206 && !h.has('Content-Range')) {
           const m = /bytes=(\d+)-(\d*)/.exec(range || ''), len = Number(r.headers.get('Content-Length') || 0);
           if (m) {
             const start = Number(m[1]), total = m[2] === '' && len ? start + len : await driveSize(id, s.token);
@@ -690,7 +691,7 @@ async function nuvemConfig() {
 
 // ---------- Ponte ao vivo com o PC (quando o computador estiver ligado) ----------
 const DEFAULT_PC_BASE = 'https://jucabalitu-pc.tailc64345.ts.net';
-let pcSession = null, pcDownUntil = 0, pcSessionPending = null;
+let pcSession = null, pcDownUntil = 0, pcSessionPending = null, pcLentoAte = 0;
 async function resolvePcBase(s) {
   let cfg = nuvemCfg;
   if (!cfg) { try { cfg = await nuvemConfig(); } catch { cfg = {}; } }
@@ -944,8 +945,59 @@ async function gamesApi(s, path, url, request) {
 
 // ---------- Galeria leve: miniaturas de todas as fotos do Jucabalitu, em pacotes por mês no Drive ----------
 // (feitos pelo GALERIA-NUVEM.mjs no PC; só a conta principal recebe o endereço deles.)
-function galeria(s) { try { const g = JSON.parse(s.entries['/__galeria__']?.x || 'null'); return g?.meses && Object.keys(g.meses).length ? g : null; } catch { return null; } }
+let galTexto = null, galLido = null;
+function galeria(s) {
+  const x = s.entries['/__galeria__']?.x || 'null';
+  if (x !== galTexto) { galTexto = x; try { const g = JSON.parse(x); galLido = g?.meses && Object.keys(g.meses).length ? g : null; } catch { galLido = null; } }
+  return galLido;
+}
 const galIndices = new Map();
+// Miniaturas em lote: a tela pede dezenas ao mesmo tempo e elas ficam lado a lado no pacote do mês. Em vez de um pedido
+// ao Drive para cada foto, junta as vizinhas em um pedido só e entrega cada uma assim que os bytes dela chegam.
+const GAL_ESPERA = 25, GAL_VAO = 64 * 1024, GAL_LOTE = 768 * 1024, galFila = new Map(), galVindo = new Map();
+function galMini(pack, chave, de, tam) {
+  let p = galVindo.get(chave);
+  if (!p) {
+    p = new Promise(ok => {
+      let fila = galFila.get(pack);
+      if (!fila) { galFila.set(pack, fila = []); setTimeout(() => { galFila.delete(pack); galLotes(pack, fila, true); }, GAL_ESPERA); }
+      fila.push({de, ate: de + tam, ok});
+    }).finally(() => galVindo.delete(chave));
+    galVindo.set(chave, p);
+  }
+  return p;
+}
+function galLotes(pack, fila, repetir) {
+  fila.sort((a, b) => a.de - b.de);
+  let lote = null;
+  const lotes = [];
+  for (const x of fila) {
+    if (lote && x.de - lote.ate <= GAL_VAO && x.ate - lote.de <= GAL_LOTE) { lote.itens.push(x); lote.ate = Math.max(lote.ate, x.ate); }
+    else lotes.push(lote = {de: x.de, ate: x.ate, itens: [x]});
+  }
+  for (const l of lotes) galBaixa(pack, l).catch(() => {}).then(() => {
+    const faltou = l.itens.filter(x => !x.foi);
+    if (!faltou.length) return;
+    if (repetir) galLotes(pack, faltou, false); else faltou.forEach(x => x.ok(null));
+  });
+}
+async function galBaixa(pack, l) {
+  const tam = l.ate - l.de, r = await driveFile(pack, new Request(new URL('/__galeria_mini__/lote', self.location.href).href, {headers: {Range: `bytes=${l.de}-${l.ate - 1}`}}), 'image/jpeg', true);
+  // 206 = veio só o pedaço pedido. 200 só serve se for exatamente esse pedaço (o pacote inteiro teria as fotos em outro lugar).
+  if (!r || !(r.status === 206 || r.status === 200 && Number(r.headers.get('Content-Length')) === tam)) { try { await r?.body?.cancel(); } catch {} return; }
+  const inicio = /bytes (\d+)-/.exec(r.headers.get('Content-Range') || '');
+  if (inicio && Number(inicio[1]) !== l.de) { try { await r.body?.cancel(); } catch {} return; }
+  const tudo = new Uint8Array(tam), leitor = r.body.getReader();
+  let tem = 0;
+  while (tem < tam) {
+    const {done, value} = await leitor.read();
+    if (done) break;
+    tudo.set(value.length > tam - tem ? value.subarray(0, tam - tem) : value, tem);
+    tem = Math.min(tam, tem + value.length);
+    for (const x of l.itens) if (!x.foi && x.ate - l.de <= tem) { x.foi = true; x.ok(tudo.slice(x.de - l.de, x.ate - l.de)); }
+  }
+  leitor.cancel().catch(() => {});
+}
 function galIndice(g, m) {
   const e = g.meses[m]; if (!e) return Promise.resolve([]);
   const id = e.indice + '~' + (e.v || '');   // v muda quando o mês recebe fotos novas (o endereço no Drive continua o mesmo)
@@ -1042,9 +1094,9 @@ async function galeriaApi(s, path, url, request) {
     if (!e || !it) return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}});
     const chave = new URL(`/__galeria_mini__/${e.pack}/${it[4]}${e.v ? '-' + it[5] : ''}`, self.location.href).href, cache = await caches.open('balitu-arquivos');
     const hit = await cache.match(chave); if (hit) return hit;
-    const r = await driveFile(e.pack, new Request(chave, {headers: {Range: `bytes=${it[4]}-${it[4] + it[5] - 1}`}}), 'image/jpeg');
-    if (!r || r.status >= 300 && r.status !== 206) return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}});
-    const resp = new Response(await r.arrayBuffer(), {headers: {'Content-Type': 'image/jpeg', 'Cache-Control': 'max-age=31536000'}});
+    const bytes = await galMini(e.pack, chave, it[4], it[5]);
+    if (!bytes) return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}});
+    const resp = new Response(bytes, {headers: {'Content-Type': 'image/jpeg', 'Cache-Control': 'max-age=31536000'}});
     cache.put(chave, resp.clone()).catch(() => {});
     return resp;
   }
@@ -1345,9 +1397,11 @@ async function handle(request) {
   // BalituFlix: catálogo e vídeos direto do Drive da Ulbra ou do PC.
   { const f = await flixApi(s, path, url, request); if (f) return f; }
   // Arquivos da Galeria atualizados: tenta do PC primeiro para refletir busca por nome e melhorias na hora.
-  if (path === '/fotos.html' || path === '/app.js') {
-    const rPc = await pcFetch(s, path + url.search, request, 6000);
-    if (rPc && rPc.ok) return rPc;
+  if ((path === '/fotos.html' || path === '/app.js') && Date.now() > pcLentoAte) {
+    const temCopia = Boolean(s.entries[path + url.search] || s.entries[path]), pedido = pcFetch(s, path + url.search, request, 6000);
+    const rPc = temCopia ? await Promise.race([pedido, new Promise(ok => setTimeout(ok, 1200, 'lento'))]) : await pedido;
+    if (rPc === 'lento') pcLentoAte = Date.now() + 30000;
+    else if (rPc && rPc.ok) return rPc;
   }
   // Streams binários diretos do PC (áudio/vídeo/APK/downloads): redireciona com ticket assinado.
   if (PC_STREAM_RE.test(path)) {
