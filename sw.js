@@ -508,6 +508,10 @@ select,input{border:1px solid #ffffff22;border-radius:10px;background:#0d1120;co
 input{flex:1;min-width:180px}
 button.go{border:0;border-radius:10px;padding:10px 18px;background:#3b82f6;color:#fff;font:700 14px inherit;cursor:pointer}
 button.go:disabled{opacity:.5}
+a.tela{display:block;text-align:center;border-radius:14px;padding:15px;background:#3b82f6;color:#fff;font-weight:700;font-size:16px;text-decoration:none}
+a.tela small{display:block;font-weight:400;font-size:12.5px;opacity:.85;margin-top:2px}
+.uso{display:grid;gap:10px}.uso .t{display:flex;justify-content:space-between;gap:10px;font-weight:600}.uso small{display:block;color:#a5b0cc;font-size:12.5px;overflow-wrap:anywhere}
+.uso .b{height:6px;border-radius:99px;background:#ffffff14;overflow:hidden;margin:5px 0 4px}.uso .b i{display:block;height:100%;background:#6ef0a8}
 .hist{display:grid;gap:10px}
 .item{background:#0d1120;border:1px solid #ffffff14;border-radius:12px;padding:12px}
 .item-h{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:#98a5c4;margin-bottom:6px;flex-wrap:wrap}
@@ -517,6 +521,12 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;font:12.5px/1.4 Consolas
 </style></head><body>
 <header><a href="/">← Início</a><b>🖥 PC Control · Nuvem</b><a href="/status.html">Status</a></header>
 <main>
+  <a class="tela" href="/pc/tela/">🖱 Controlar a tela e o mouse<small>Veja a tela do PC e use o mouse e o teclado daqui. Pede a senha do PC Control.</small></a>
+  <section class="card">
+    <h2>Placa de vídeo <span id="gBadge" class="pill">Consultando…</span></h2>
+    <div id="placa" class="uso"></div>
+    <div id="gMeta" class="meta" style="margin-top:10px"></div>
+  </section>
   <section class="card">
     <h2>Estado do computador <span id="badge" class="pill">Consultando…</span></h2>
     <div id="health" class="meta">Lendo último sinal do agente no Firebase…</div>
@@ -550,6 +560,24 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;font:12.5px/1.4 Consolas
 const $=id=>document.getElementById(id);
 let busy=false;
 const ago=ms=>{if(!ms)return 'nunca';const s=Math.max(0,Math.round((Date.now()-ms)/1000));return s<60?s+'s atrás':s<3600?Math.round(s/60)+' min atrás':Math.round(s/3600)+'h atrás';};
+// Placa de vídeo: ao vivo quando o PC responde; senão, o último sinal que o PC mandou para a nuvem.
+let placaViva=0;
+const tempo=ms=>{const m=Math.max(0,Math.round((Date.now()-ms)/60000));return m<1?'começou agora':m<60?'há '+m+' min':'há '+Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');};
+function mostraPlaca(p,vivo){
+  const bd=$('gBadge'),cx=$('placa'),velho=!vivo&&(!p||Date.now()-p.at>300000);cx.replaceChildren();
+  if(!p||!p.ok||velho){bd.textContent='Sem sinal';bd.className='pill warn';$('gMeta').textContent=p&&p.erro&&!velho?p.erro:'O PC não está mandando informações agora.';return;}
+  const u=p.usando||[];bd.textContent=u.length||p.uso>=15?'Em uso · '+p.uso+'%':'Livre';bd.className='pill '+(u.length||p.uso>=15?'warn':'ok');
+  for(const x of u){
+    const d=document.createElement('div'),t=document.createElement('div'),n=document.createElement('span'),v=document.createElement('span'),b=document.createElement('div'),i=document.createElement('i'),s=document.createElement('small');
+    t.className='t';n.textContent=x.nome;v.textContent=x.uso+'%';t.append(n,v);b.className='b';i.style.width=Math.min(100,x.uso)+'%';b.append(i);
+    s.textContent=[x.detalhe,x.desde?tempo(x.desde):'',x.por?'aberto por '+x.por:''].filter(Boolean).join(' · ');d.append(t,b,s);cx.append(d);
+  }
+  if(!u.length){const d=document.createElement('div');d.textContent=p.uso>=15?'Está trabalhando, mas não consegui ver qual programa é.':'Nenhum programa usando a placa agora.';cx.append(d);}
+  $('gMeta').textContent=p.nome+' · '+p.temperatura+' °C · '+p.watts+' W · memória '+(p.memoria[0]/1024).toFixed(1).replace('.',',')+' de '+Math.round(p.memoria[1]/1024)+' GB'+(vivo?'':' · visto '+ago(p.at));
+}
+async function placa(){
+  try{const r=await fetch('/pc/tela/placa',{cache:'no-store'});if(!r.ok)throw 0;mostraPlaca(await r.json(),true);placaViva=Date.now();}catch(e){}
+}
 async function load(){
   try{
     const r=await fetch('/pc/cloud-api/state',{cache:'no-store'});
@@ -563,6 +591,7 @@ async function load(){
       '<div><b>PC:</b> '+(h.hostname||'Jucabalitu-PC')+' · <b>Servidor 8793:</b> '+(h.server8793Up?'<span class="okc">NO AR</span>':'<span class="err">FORA</span>')+' · <b>Tailscale:</b> '+(h.tailscaleIp||'—')+'</div>'+
       '<div><b>GPU:</b> '+(h.gpu||'—')+'</div>'+
       '<div><b>RAM livre:</b> '+(h.ramFreeGb??'—')+' / '+(h.ramTotalGb??'—')+' GB · <b>Ligado há:</b> '+(h.uptimeMin??'—')+' min</div>';
+    if(Date.now()-placaViva>20000)mostraPlaca(h.placa,false);
     if(d.running){$('running').hidden=false;$('running').textContent='⏳ Executando agora: '+d.running.label;}
     else $('running').hidden=true;
     const hist=d.history||[];
@@ -603,9 +632,40 @@ $('cmdForm').addEventListener('submit',e=>{
   $('cmdInput').value='';send({shell:$('shell').value,command:c});
 });
 load();setInterval(()=>{if(!document.hidden)load();},15000);
+placa();setInterval(()=>{if(!document.hidden)placa();},5000);
 </script><script src="/offline.js"></script></body></html>`;
 
-async function pcControlCloud(s, path, request) {
+// ---------- Tela, mouse e teclado do PC ao vivo ----------
+// A página e as imagens vêm do programa Balitu PC Control do computador, que ainda pede a senha dele.
+// O PC só aceita com o login do Firebase desta conta (nunca com link temporário).
+const PC_TELA = /^\/pc\/tela\/(?:(?:placa|placa\.js|manifest\.webmanifest|icone-(?:192|512)\.png)|api\/(?:estado|entrar|sair|tela|comando|trocar-senha))?$/;
+let telaCaiu = false;
+async function pcTela(s, path, url, request) {
+  if (path === '/pc/tela') return Response.redirect('/pc/tela/', 302);
+  if (!PC_TELA.test(path)) return json({error: 'Não encontrado.'}, 404);
+  const pagina = path === '/pc/tela/', dentro = '/pc/' + path.slice('/pc/tela/'.length);
+  const pc = await getPcSession(s), tok = pc && await fbToken().catch(() => null);
+  let r = null;
+  if (tok) {
+    const headers = {'X-Balitu-Cloud-Auth': tok}, init = {method: request.method, headers, signal: AbortSignal.timeout(dentro === '/pc/api/tela' ? 20000 : 12000)};
+    for (const k of ['Content-Type', 'X-Token']) { const v = request.headers.get(k); if (v) headers[k] = v; }
+    // Endereço sempre igual para a imagem: assim o navegador não pede licença (CORS) ao PC a cada quadro.
+    // (Sem "cache: no-store" no pedido: ele faria o navegador esquecer a licença.) Depois de uma queda, pede a imagem inteira de novo.
+    if (dentro === '/pc/api/tela') { if (telaCaiu) url.searchParams.delete('h'); headers['X-Tela'] = url.search.slice(1); }
+    if (request.method !== 'GET' && request.method !== 'HEAD') init.body = await request.clone().arrayBuffer();
+    try { r = await fetch(pc.base + dentro, init); if (pcSession) pcSession.checkedAt = Date.now(); } catch {}
+  }
+  if (dentro === '/pc/api/tela' && (!r || r.status === 200 || r.status >= 500)) telaCaiu = r?.status !== 200;
+  if (!r || (pagina && !r.ok)) {
+    if (!pagina) return json({error: 'O computador não respondeu.'}, 503);
+    return new Response('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PC Control</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0c1125;color:#fff;font:16px/1.45 system-ui,sans-serif;text-align:center;padding:20px}.b{max-width:420px;background:#ffffff10;border:1px solid #ffffff22;border-radius:20px;padding:28px 22px}a{display:inline-block;margin:14px 5px 0;background:#3b82f6;color:#fff;text-decoration:none;padding:10px 20px;border-radius:999px;font-weight:700}a.v{background:#ffffff1c}</style><div class="b"><h2>O computador não respondeu</h2><p>Veja se ele está ligado e com internet. Se acabou de ligar, espere uns minutos.</p><a href="/pc/tela/">Tentar de novo</a><a class="v" href="/pc/">Voltar</a></div></html>', {status: 503, headers: {'Content-Type': 'text/html; charset=utf-8'}});
+  }
+  const h = new Headers({'Cache-Control': 'no-store'});
+  for (const k of ['Content-Type', 'X-Frame', 'X-Desktop', 'X-Screen', 'X-Cursor']) { const v = r.headers.get(k); if (v) h.set(k, v); }
+  return new Response(r.status === 204 ? null : r.body, {status: r.status, headers: h});
+}
+
+async function pcControlCloud(s, path, request, url) {
   if (path !== '/pc' && !path.startsWith('/pc/')) return null;
   if (!s.fb?.user) return null;
   const email = String(s.fb?.email || s.email || '').trim().toLowerCase();
@@ -618,6 +678,7 @@ async function pcControlCloud(s, path, request) {
   if (request.method === 'GET' && (path === '/pc' || path === '/pc/')) {
     return new Response(PC_CLOUD_HTML, {status: 200, headers: {'Content-Type': 'text/html; charset=utf-8'}});
   }
+  if (path === '/pc/tela' || path.startsWith('/pc/tela/')) return pcTela(s, path, url, request);
   const baseDoc = progCol(s);
   if (request.method === 'GET' && path === '/pc/cloud-api/state') {
     try {
@@ -1396,7 +1457,7 @@ async function handle(request) {
   if (path === '/balito-leitor/api/drama/jobs' && request.method === 'GET' && !s.entries[path]) return json({items: []});
   if (path === '/balito-leitor/api/voices' && request.method === 'GET' && !s.entries[path]) return json({voices: []});
   // PC Control Nuvem, Status e Painel de gestão ao vivo (Firebase).
-  { const live = await pcControlCloud(s, path, request); if (live) return live; }
+  { const live = await pcControlCloud(s, path, request, url); if (live) return live; }
   { const live = await statusLive(s, path, url, request); if (live) return live; }
   { const g = await galeriaApi(s, path, url, request).catch(() => null); if (g) return g; }
   { const v = await vozApi(s, path, url, request).catch(() => null); if (v) return v; }
