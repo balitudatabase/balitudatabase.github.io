@@ -58,10 +58,12 @@ async function firebase(tok,email){
  try{
   const r=await (await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key='+FB_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({postBody:'access_token='+encodeURIComponent(tok)+'&providerId=google.com',requestUri:location.origin,returnSecureToken:true})})).json();
   if(!r.idToken)return null;
-  const c=await fetch(FS+'/contas/'+encodeURIComponent(email),{headers:{Authorization:'Bearer '+r.idToken}});
-  if(!c.ok)return null;
-  const d=JSON.parse((await c.json()).fields.json.stringValue);
-  return {idToken:r.idToken,refreshToken:r.refreshToken,exp:Date.now()+(Number(r.expiresIn||3600)-120)*1000,email,user:d.user,role:d.role,permissions:d.permissions||[]};
+  let d=null;
+  try{
+   const c=await fetch(FS+'/contas/'+encodeURIComponent(email),{headers:{Authorization:'Bearer '+r.idToken}});
+   if(c.ok)d=JSON.parse((await c.json()).fields.json.stringValue);
+  }catch{}
+  return {idToken:r.idToken,refreshToken:r.refreshToken,exp:Date.now()+(Number(r.expiresIn||3600)-120)*1000,email,user:d?.user||'',role:d?.role||'',permissions:d?.permissions||[]};
  }catch(e){return null}
 }
 const msg=t=>{const m=document.getElementById('msg');m.textContent=t||'';m.className=t?'msg err':'msg';};
@@ -87,11 +89,14 @@ async function entrar(){
   let conta=null,pasta=null;
   for(const f of await list(tok,"name='balitu-espelho-conta.json'")){const c=await media(tok,f.id);if(c.emails?.includes(email)){conta=c;pasta=f.parents?.[0];break}}
   if(!conta){msg('A conta '+email+' ainda não tem acesso ao Balitu Database. Peça acesso ao administrador.');btn.disabled=false;return}
+  if(fb){fb.user=fb.user||conta.user;fb.role=fb.role||conta.role||(conta.user==='jucabalitu'?'master':'user');}
   document.getElementById('go').textContent='Entrando…';
   const achar=async n=>{const f=(await list(tok,"name='"+n+"' and '"+pasta+"' in parents"))[0];return f?media(tok,f.id):null};
   const catF=(await list(tok,"name='catalogo.json'"))[0];
   const [man,blobs,cat]=await Promise.all([achar('balitu-espelho-manifesto.json'),achar('balitu-espelho-blobs.json'),catF?media(tok,catF.id):null]);
   if(!man){msg('Não encontrei a cópia da sua conta. Tente mais tarde.');btn.disabled=false;return}
+  try{navigator.storage?.persist?.().catch(()=>{})}catch{}
+  try{if(fb?.refreshToken)localStorage.setItem('bal-nuvem-sessao',JSON.stringify({fb,email,pasta,user:conta.user,created:man.created}))}catch{}
   const reg=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
   const sw=(await navigator.serviceWorker.ready).active;
   await new Promise(ok=>{navigator.serviceWorker.addEventListener('message',e=>e.data?.type==='ok'&&ok(),{once:true});sw.postMessage({type:'estado',state:{token:tok,tokenExp,fb,email,pasta,user:conta.user,entries:man.entries,blobs:blobs||{},books:cat?.books||[],created:man.created}})});
@@ -99,6 +104,34 @@ async function entrar(){
  }catch(e){msg(e.message||'Não foi possível entrar.');btn.disabled=false;btn.innerHTML=btnHtml}
 }
 document.getElementById('go').onclick=entrar;
+(async function(){
+ const params=new URLSearchParams(location.search);
+ if(params.get('sair')==='1'){
+  try{['bal-nuvem-sessao','bal-nuvem-exp','bal-nuvem-email','bal-nuvem-ok'].forEach(k=>localStorage.removeItem(k))}catch{}
+  try{if('serviceWorker' in navigator){const r=await navigator.serviceWorker.register('/sw.js',{scope:'/'});const sw=(await navigator.serviceWorker.ready).active;sw?.postMessage({type:'sair'})}}catch{}
+  try{history.replaceState(null,'',location.pathname)}catch{}
+  return;
+ }
+ try{
+  const raw=localStorage.getItem('bal-nuvem-sessao');
+  const sessao=raw?JSON.parse(raw):null;
+  if(!sessao?.fb?.refreshToken||!('serviceWorker' in navigator))return;
+  const btn=document.getElementById('go');btnHtml=btnHtml||btn.innerHTML;btn.disabled=true;btn.textContent='Restaurando sessão…';
+  await navigator.serviceWorker.register('/sw.js',{scope:'/'});
+  const sw=(await navigator.serviceWorker.ready).active;
+  if(!sw){btn.disabled=false;btn.innerHTML=btnHtml;return}
+  const ok=await new Promise(done=>{
+   const t=setTimeout(()=>done(false),12000);
+   const onMsg=e=>{if(e.data?.type==='restaurado'){clearTimeout(t);navigator.serviceWorker.removeEventListener('message',onMsg);done(Boolean(e.data.ok))}};
+   navigator.serviceWorker.addEventListener('message',onMsg);
+   sw.postMessage({type:'restaurar',sessao});
+  });
+  if(ok){location.replace(BASE+volta);return}
+  btn.disabled=false;btn.innerHTML=btnHtml;
+ }catch{
+  const btn=document.getElementById('go');btn.disabled=false;if(btnHtml)btn.innerHTML=btnHtml;
+ }
+})();
 // O Balitu Database agora é só pela nuvem: a tela de entrar não pula mais para o PC.
 if(!('serviceWorker' in navigator)){msg('Este navegador não é compatível. Use o Chrome, Edge ou Safari atualizados.');document.getElementById('go').disabled=true}
 </script>
