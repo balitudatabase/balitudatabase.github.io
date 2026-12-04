@@ -15,6 +15,7 @@ fieldset label{display:flex;align-items:center;gap:12px;min-height:52px;padding:
 fieldset label:has(:checked){border-color:var(--acc);background:var(--panel2)}
 fieldset input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--acc)}
 fieldset strong{flex:1;min-width:0;overflow-wrap:anywhere;font:600 19px/1.2 var(--title)}fieldset small{color:var(--mut);font-size:15px}fieldset small.ok{color:var(--ok)}
+#genero{grid-template-columns:1fr 1fr}#genero legend{margin-bottom:8px}
 .frase{margin-top:20px;padding:18px;border:1px solid var(--line);border-radius:4px;background:var(--panel);font-size:22px;line-height:1.45}
 .frase small{display:block;margin-bottom:8px;color:var(--mut);font-size:15px}
 .gravacao{display:grid;justify-items:center;gap:12px;margin-top:24px;text-align:center}
@@ -27,13 +28,14 @@ fieldset strong{flex:1;min-width:0;overflow-wrap:anywhere;font:600 19px/1.2 var(
 .bt{min-height:52px;padding:10px 18px;border:1px solid var(--line);border-radius:4px;background:none;font-size:17px}
 .bt.forte{border-color:var(--acc);background:var(--acc);color:var(--on);font:700 19px/1.2 var(--title)}.bt:disabled{opacity:.55}
 #estado{margin-top:20px;padding:14px 16px;border:1px solid var(--line);border-radius:4px;background:var(--panel);overflow-wrap:anywhere}
-#acao{display:grid;place-items:center;margin-top:12px;text-decoration:none}
+#acao{display:grid;place-items:center;margin-top:12px;text-decoration:none}#por{width:100%;margin-top:12px}
 #estado.erro{border-color:var(--bad);color:var(--bad)}#estado.ok{border-color:var(--ok);color:var(--ok)}
 </style></head><body><main>
 <a class="voltar" href="/balito-leitor/">← Reader</a>
 <h1>Autorizar voz</h1>
-<p class="intro">A pessoa dona da voz lê a frase abaixo, aqui ou num áudio que ela mandar para você. O PC de casa confere se é a mesma voz e se a frase foi dita.</p>
+<p class="intro">A pessoa dona da voz lê a frase abaixo, aqui ou num áudio que ela mandar para você. O PC de casa confere se é a mesma voz e se a frase foi dita. Se estiver tudo certo, a voz entra no site sozinha.</p>
 <fieldset id="vozes" hidden><legend>Qual voz?</legend></fieldset>
+<fieldset id="genero" hidden><legend>A voz é de</legend><label><input type="radio" name="genero" value="Masculina"><strong>Homem</strong></label><label><input type="radio" name="genero" value="Feminina"><strong>Mulher</strong></label></fieldset>
 <section id="tela" hidden>
 <p class="frase"><small>Leia em voz alta, dizendo o nome no lugar dos pontinhos:</small><span id="frase"></span></p>
 <button id="pedir" class="bt" type="button">Mandar a frase para a pessoa gravar</button>
@@ -42,6 +44,7 @@ fieldset strong{flex:1;min-width:0;overflow-wrap:anywhere;font:600 19px/1.2 var(
 </section>
 <p id="estado" role="status">Procurando as vozes no PC…</p>
 <a id="acao" class="bt forte" hidden></a>
+<button id="por" class="bt forte" type="button" hidden>Pôr no site</button>
 </main>
 <script>
 const $=id=>document.getElementById(id),base='/balito-leitor/api/voices/autorizar',MAXIMO=60,MAXIMO_ARQUIVO=10*1024*1024;
@@ -67,8 +70,9 @@ async function preparar(){
  let repetiu=true;try{repetiu=sessionStorage.getItem('voz-recarregou');sessionStorage.setItem('voz-recarregou','1');}catch{}
  if(!sw.controller&&!repetiu){location.reload();await new Promise(()=>{});}
 }
+const SITUACAO={pronta:'No site',preparando:'Preparando',tirada:'Fora do site'};
 let dados=null,escolhida=null,gravador=null,gravacao=null,endereco=null,espera=null;
-function estado(texto,tipo='',rotulo,href){$('acao').hidden=!href;if(href){$('acao').textContent=rotulo;$('acao').href=href;}$('estado').hidden=!texto;$('estado').textContent=texto||'';$('estado').className=tipo;if(texto)$('estado').scrollIntoView({block:'nearest'});}
+function estado(texto,tipo='',rotulo,href){$('por').hidden=true;$('acao').hidden=!href;if(href){$('acao').textContent=rotulo;$('acao').href=href;}$('estado').hidden=!texto;$('estado').textContent=texto||'';$('estado').className=tipo;if(texto)$('estado').scrollIntoView({block:'nearest'});}
 async function pedir(rota,opcoes){
  let r,d;try{r=await fetch(base+rota,{cache:'no-store',...opcoes});}catch{throw await semPc();}
  if(r.status===401)throw problema('Entre no site com a conta principal para autorizar vozes.','Entrar',NUVEM?'/entrar?volta='+encodeURIComponent(AQUI):'/');
@@ -77,6 +81,9 @@ async function pedir(rota,opcoes){
  if(r.status>=500)throw await semPc();
  if(!r.ok)throw problema(d.error||SEM_PC);if(!Array.isArray(d.vozes))throw await semPc();falhas=0;return d;
 }
+const genero=()=>document.querySelector('#genero input:checked')?.value;
+function semGenero(){if(genero())return false;const por=!$('por').hidden;estado('Marque se a voz é de homem ou de mulher.','erro');$('por').hidden=!por;document.querySelector('#genero input').focus();return true;}
+const rota=()=>'/'+encodeURIComponent(escolhida)+'?voz='+genero();
 const voz=()=>dados?.vozes.find(v=>v.id===escolhida);
 function limpar(){gravacao=null;if(endereco)URL.revokeObjectURL(endereco);endereco=null;$('ouvir').removeAttribute('src');$('revisar').hidden=true;$('gravar').hidden=$('passo').hidden=$('anexar').hidden=false;$('passo').textContent='Toque para gravar';$('arquivo').value='';}
 function revisar(audio,nome){
@@ -87,19 +94,22 @@ function revisar(audio,nome){
 }
 function pintar(){
  const caixa=$('vozes');caixa.querySelectorAll('label').forEach(n=>n.remove());
- if(!dados.vozes.length){caixa.hidden=$('tela').hidden=true;estado('Nenhuma voz precisa de autorização. Só as vozes copiadas de uma gravação aparecem aqui.');return;}
+ if(!dados.vozes.length){caixa.hidden=$('tela').hidden=$('genero').hidden=true;estado('Nenhuma voz precisa de autorização. Só as vozes copiadas de uma gravação aparecem aqui.');return;}
  if(!voz())escolhida=(dados.vozes.find(v=>!v.autorizada)||dados.vozes[0]).id;
  for(const v of dados.vozes){
   const l=document.createElement('label'),i=document.createElement('input'),n=document.createElement('strong'),s=document.createElement('small');
-  i.type='radio';i.name='voz';i.value=v.id;i.checked=v.id===escolhida;i.disabled=Boolean(gravador);i.addEventListener('change',()=>{escolhida=v.id;limpar();pintar();});
-  n.textContent=v.name;s.textContent=v.autorizada?'Autorizada':v.conferindo?'Conferindo':'Falta autorizar';s.className=v.autorizada?'ok':'';l.append(i,n,s);caixa.append(l);
+  i.type='radio';i.name='voz';i.value=v.id;i.checked=v.id===escolhida;i.disabled=Boolean(gravador);i.addEventListener('change',()=>{escolhida=v.id;document.querySelectorAll('#genero input').forEach(i=>i.checked=false);limpar();pintar();});
+  n.textContent=v.name;s.textContent=v.autorizada?SITUACAO[v.site]||'Autorizada':v.conferindo?'Conferindo':'Falta autorizar';s.className=v.autorizada?'ok':'';l.append(i,n,s);caixa.append(l);
  }
  caixa.hidden=false;$('frase').textContent=dados.frase;
- const v=voz();$('tela').hidden=v.autorizada||v.conferindo;
- if(v.autorizada)estado('“'+v.name+'” está autorizada. No PC, abra o atalho “Vozes do Balitu” e toque em “Pôr no site”.','ok');
- else if(v.conferindo)estado('O PC está conferindo a gravação. Leva cerca de um minuto. Pode fechar esta tela e voltar depois.');
+ const v=voz();$('tela').hidden=v.autorizada||v.conferindo;$('genero').hidden=v.conferindo||['pronta','preparando','tirada'].includes(v.site);
+ if(v.autorizada&&v.site==='pronta')estado('“'+v.name+'” já está no site. Escolha essa voz nos textos curtos ou ao criar um audiolivro.','ok','Ouvir as vozes','/balito-leitor/?vozes=1');
+ else if(v.autorizada&&v.site==='tirada')estado('“'+v.name+'” está autorizada, mas foi tirada do site. Para ela voltar, abra no PC o atalho “Vozes do Balitu”.');
+ else if(v.autorizada&&v.site==='preparando')estado('Autorização aceita. O PC está preparando “'+v.name+'” para o site. Leva cerca de um minuto, ou mais se houver um audiolivro em produção. Pode fechar esta tela.','ok');
+ else if(v.conferindo)estado(v.autorizada?'O PC está pondo “'+v.name+'” no site…':'O PC está conferindo a gravação. Leva cerca de um minuto. Pode fechar esta tela e voltar depois.');
+ else if(v.autorizada){estado(v.erro?'“'+v.name+'” está autorizada, mas ainda não entrou no site. '+v.erro:'“'+v.name+'” está autorizada. Falta só pôr no site.',v.erro?'erro':'ok');$('por').hidden=false;}
  else if(v.erro)estado(v.erro,'erro');else estado('');
- clearTimeout(espera);if(dados.vozes.some(x=>x.conferindo))espera=setTimeout(carregar,4000);
+ clearTimeout(espera);if(dados.vozes.some(x=>x.conferindo||x.site==='preparando'))espera=setTimeout(carregar,4000);
 }
 async function carregar(){
  try{dados=await pedir('');if(!gravador&&!gravacao)pintar();}
@@ -135,14 +145,21 @@ $('pedir').addEventListener('click',async()=>{
 });
 $('refazer').addEventListener('click',()=>{limpar();estado('');$('gravar').focus();});
 $('enviar').addEventListener('click',async()=>{
+ if(semGenero())return;
  $('ouvir').pause();$('enviar').disabled=$('refazer').disabled=true;estado('Enviando a gravação para o PC…');
- try{dados=await pedir('/'+encodeURIComponent(escolhida),{method:'POST',headers:{'Content-Type':gravacao.type},body:gravacao});limpar();pintar();}
+ try{dados=await pedir(rota(),{method:'POST',headers:{'Content-Type':gravacao.type},body:gravacao});limpar();pintar();}
  catch(e){
   // A internet pode ter caído depois de o PC já ter recebido. Se não recebeu, a gravação continua na tela para enviar de novo.
   const agora=await pedir('').catch(()=>null),v=agora?.vozes.find(x=>x.id===escolhida);
   if(v?.conferindo||v?.autorizada){dados=agora;limpar();pintar();}else estado(e.message,'erro',e.rotulo,e.href);
  }
  $('enviar').disabled=$('refazer').disabled=false;
+});
+$('por').addEventListener('click',async()=>{
+ if(semGenero())return;
+ $('por').disabled=true;
+ try{dados=await pedir(rota(),{method:'POST'});pintar();}catch(e){estado(e.message,'erro',e.rotulo,e.href);$('por').hidden=false;}
+ $('por').disabled=false;
 });
 addEventListener('pagehide',()=>gravador?.stream.getTracks().forEach(t=>t.stop()));
 preparar().then(carregar,e=>estado(e.message||SEM_PC,'erro'));
