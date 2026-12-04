@@ -17,28 +17,87 @@ const FS = 'https://firestore.googleapis.com/v1/projects/balitu-database/databas
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+function resumoSessao(s) {
+  if (!s?.fb?.refreshToken) return null;
+  return {fb: s.fb, email: s.email || s.fb.email || '', pasta: s.pasta || '', user: s.user || s.fb.user || '', created: s.created || 0};
+}
+async function limparSessao() {
+  state = null; pcSession = null; liveBooks = null; liveProgress = null; liveStatus = null;
+  await Promise.all([
+    caches.delete('balitu-nuvem'),
+    caches.delete('balitu-arquivos'),
+    caches.delete(AUDIO_CACHE),
+  ]).catch(() => {});
+}
+async function hidratarSessao(sessao) {
+  let s = await loadState();
+  if (s?.entries && Object.keys(s.entries).length) {
+    if (!s.fb?.refreshToken && sessao?.fb?.refreshToken) { s.fb = sessao.fb; await saveState(); }
+    return true;
+  }
+  if (!sessao?.fb?.refreshToken) return false;
+  state = {
+    token: '', tokenExp: 0, fb: sessao.fb,
+    email: sessao.email || sessao.fb.email || '',
+    pasta: sessao.pasta || '',
+    user: sessao.user || sessao.fb.user || '',
+    entries: s?.entries || {}, blobs: s?.blobs || {}, books: s?.books || [], created: s?.created || 0,
+  };
+  const tok = await fbToken().catch(() => null);
+  if (!tok) return Boolean(Object.keys(state.entries).length);
+  const rPc = await pcFetch(state, '/nuvem/espelho', null, 15000);
+  if (rPc && rPc.ok) {
+    const j = await rPc.json().catch(() => null);
+    if (j?.entries && Object.keys(j.entries).length) {
+      state.entries = j.entries;
+      if (j.blobs) state.blobs = j.blobs;
+      if (Array.isArray(j.books) && j.books.length) state.books = j.books;
+      if (j.created) state.created = j.created;
+      await saveState();
+      return true;
+    }
+  }
+  return Boolean(Object.keys(state.entries).length);
+}
 self.addEventListener('message', e => {
   if (e.data?.type === 'estado') {
     state = e.data.state;
-    e.waitUntil(caches.open('balitu-nuvem').then(c => c.put(STATE_URL, new Response(JSON.stringify(state)))).then(() => e.source?.postMessage({type: 'ok'})));
+    e.waitUntil(caches.open('balitu-nuvem').then(c => c.put(STATE_URL, new Response(JSON.stringify(state)))).then(() => e.source?.postMessage({type: 'ok', sessao: resumoSessao(state)})));
     e.waitUntil(aquecer(state));
   }
-  // Acesso renovado. O navegador desliga este serviço quando fica parado, e a chave nova pode ser o que o acorda: lê antes o
-  // que está guardado (antes a chave se perdia e o aparelho ficava preso na cópia antiga, sem avisar). Já busca a cópia nova.
   if (e.data?.type === 'token') e.waitUntil(loadState().then(async s => {
     if (!s) return;
     s.token = e.data.token; s.tokenExp = e.data.tokenExp; if (e.data.fb) s.fb = e.data.fb;
     await saveState(); await refreshManifest(s); await aquecer(s);
   }));
-  if (e.data?.type === 'sair') { state = null; caches.delete('balitu-nuvem'); caches.delete('balitu-arquivos'); caches.delete(AUDIO_CACHE); }
+  if (e.data?.type === 'garantir-sessao') e.waitUntil((async () => {
+    let s = await loadState();
+    if (!s && e.data?.sessao?.fb?.refreshToken) {
+      await hidratarSessao(e.data.sessao);
+      s = await loadState();
+    } else if (s && !s.fb?.refreshToken && e.data?.sessao?.fb?.refreshToken) {
+      s.fb = e.data.sessao.fb;
+      await saveState();
+    }
+    e.source?.postMessage({type: 'sessao-salva', sessao: resumoSessao(s)});
+  })());
+  if (e.data?.type === 'restaurar') e.waitUntil((async () => {
+    const ok = await hidratarSessao(e.data?.sessao);
+    e.source?.postMessage({type: 'restaurado', ok});
+  })());
+  if (e.data?.type === 'sair') e.waitUntil((async () => {
+    await limparSessao();
+    const cs = await self.clients.matchAll({type: 'window'});
+    for (const c of cs) c.postMessage({type: 'saiu'});
+  })());
 });
-// Guarda no aparelho, enquanto o acesso ao Drive está valendo, as imagens que dão a cara do site: capas dos audiolivros
-// e da BalituFlix, rostos das fichas e ícones. Assim o site continua bonito mesmo depois que o acesso de 1 hora vence.
-// (As miniaturas da Galeria e os fundos grandes ficam de fora, para não gastar a internet do celular.)
+// Guarda no aparelho imagens essenciais (capas, rostos e ícones), tanto pelo token Drive quanto pelo PC.
 let aquecendo = null;
 const AQUECER = /^\/(balito-leitor\/api\/cover\/|balituflix\/covers\/[0-9a-f]{16}(-poster)?\.jpg|api\/people\/face|api\/games\/(cover|boxart)|icons\/|logo|favicon)/;
 function aquecer(s) {
-  if (aquecendo || !s?.blobs || !s?.entries || !s.token || Date.now() > s.tokenExp) return aquecendo || Promise.resolve();
+  const podeDrive = Boolean(s?.token && Date.now() < Number(s.tokenExp || 0));
+  const podePc = Boolean(s?.fb?.refreshToken);
+  if (aquecendo || !s?.blobs || !s?.entries || (!podeDrive && !podePc)) return aquecendo || Promise.resolve();
   aquecendo = (async () => {
     try {
       const cache = await caches.open('balitu-arquivos');
@@ -47,9 +106,8 @@ function aquecer(s) {
       const um = async () => {
         while (i < ids.length) {
           const id = ids[i++];
-          if (!s.token || Date.now() > s.tokenExp) return;
           if (await cache.match(id)) continue;
-          try { const r = await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', {headers: {Authorization: 'Bearer ' + s.token}}); if (r.ok) await cache.put(id, new Response(await r.blob(), {headers: {'Content-Type': r.headers.get('Content-Type') || 'image/jpeg'}})); } catch {}
+          try { await driveFile(id, new Request(self.location.origin + '/__bg_img__/' + encodeURIComponent(id)), 'image/jpeg'); } catch {}
         }
       };
       await Promise.all([um(), um(), um(), um()]);
@@ -66,46 +124,64 @@ async function loadState() {
   return state;
 }
 async function refreshManifest(s) {
-  if (!s?.token || Date.now() > s.tokenExp) return false;
   if (manifestRefreshing) return manifestRefreshing;
   manifestCheckAt = Date.now();
   manifestRefreshing = (async () => {
-    try {
-      const h = {Authorization: 'Bearer ' + s.token};
-      const qList = async q => {
-        const r = await fetch(DRIVE + '?q=' + encodeURIComponent(q + ' and trashed=false') + '&fields=files(id,parents,modifiedTime)&orderBy=modifiedTime desc&pageSize=10&supportsAllDrives=true&includeItemsFromAllDrives=true', {headers: h});
-        return r.ok ? ((await r.json()).files || []) : [];
-      };
-      let pasta = s.pasta || '';
-      const email = String(s.fb?.email || s.email || '').trim().toLowerCase();
-      if (!pasta && email) {
-        for (const f of await qList("name='balitu-espelho-conta.json'")) {
-          const r = await fetch(DRIVE + f.id + '?alt=media&supportsAllDrives=true', {headers: h});
-          if (!r.ok) continue;
-          const c = await r.json().catch(() => null);
-          if (c?.emails?.includes(email)) { pasta = f.parents?.[0] || ''; break; }
+    if (s?.token && Date.now() < Number(s.tokenExp || 0)) {
+      try {
+        const h = {Authorization: 'Bearer ' + s.token};
+        const qList = async q => {
+          const r = await fetch(DRIVE + '?q=' + encodeURIComponent(q + ' and trashed=false') + '&fields=files(id,parents,modifiedTime)&orderBy=modifiedTime desc&pageSize=10&supportsAllDrives=true&includeItemsFromAllDrives=true', {headers: h});
+          return r.ok ? ((await r.json()).files || []) : [];
+        };
+        let pasta = s.pasta || '';
+        const email = String(s.fb?.email || s.email || '').trim().toLowerCase();
+        if (!pasta && email) {
+          for (const f of await qList("name='balitu-espelho-conta.json'")) {
+            const r = await fetch(DRIVE + f.id + '?alt=media&supportsAllDrives=true', {headers: h});
+            if (!r.ok) continue;
+            const c = await r.json().catch(() => null);
+            if (c?.emails?.includes(email)) { pasta = f.parents?.[0] || ''; break; }
+          }
         }
-      }
-      if (!pasta) return false;
-      const mf = (await qList("name='balitu-espelho-manifesto.json' and '" + pasta + "' in parents"))[0];
-      if (!mf) return false;
-      const modMs = Date.parse(mf.modifiedTime || '') || 0;
-      if (s.created && modMs && modMs <= Number(s.created) + 5000 && Number(s.created) >= MANIFEST_MIN_CREATED) return false;
-      const bf = (await qList("name='balitu-espelho-blobs.json' and '" + pasta + "' in parents"))[0];
-      const [mr, br] = await Promise.all([
-        fetch(DRIVE + mf.id + '?alt=media&supportsAllDrives=true', {headers: h}),
-        bf ? fetch(DRIVE + bf.id + '?alt=media&supportsAllDrives=true', {headers: h}) : Promise.resolve(null),
-      ]);
-      if (!mr.ok) return false;
-      const man = await mr.json();
-      const blobs = br && br.ok ? await br.json().catch(() => null) : null;
-      if (man?.entries) {
-        s.entries = man.entries;
-        if (blobs) s.blobs = blobs;
-        s.pasta = pasta;
-        s.created = Math.max(Number(man.created || 0), modMs || Date.now());
-        await saveState();
-        return true;
+        if (pasta) {
+          const mf = (await qList("name='balitu-espelho-manifesto.json' and '" + pasta + "' in parents"))[0];
+          if (mf) {
+            const modMs = Date.parse(mf.modifiedTime || '') || 0;
+            if (s.created && modMs && modMs <= Number(s.created) + 5000 && Number(s.created) >= MANIFEST_MIN_CREATED) return false;
+            const bf = (await qList("name='balitu-espelho-blobs.json' and '" + pasta + "' in parents"))[0];
+            const [mr, br] = await Promise.all([
+              fetch(DRIVE + mf.id + '?alt=media&supportsAllDrives=true', {headers: h}),
+              bf ? fetch(DRIVE + bf.id + '?alt=media&supportsAllDrives=true', {headers: h}) : Promise.resolve(null),
+            ]);
+            if (mr.ok) {
+              const man = await mr.json();
+              const blobs = br && br.ok ? await br.json().catch(() => null) : null;
+              if (man?.entries) {
+                s.entries = man.entries;
+                if (blobs) s.blobs = blobs;
+                s.pasta = pasta;
+                s.created = Math.max(Number(man.created || 0), modMs || Date.now());
+                await saveState();
+                return true;
+              }
+            }
+          }
+        }
+      } catch {}
+    }
+    try {
+      const rPc = await pcFetch(s, '/nuvem/espelho?since=' + Number(s?.created || 0), null, 15000);
+      if (rPc && rPc.ok) {
+        const j = await rPc.json().catch(() => null);
+        if (j?.updated && j.entries) {
+          s.entries = j.entries;
+          s.blobs = {...(s.blobs || {}), ...(j.blobs || {})};
+          if (Array.isArray(j.books) && j.books.length) s.books = j.books;
+          if (j.created) s.created = j.created;
+          await saveState();
+          return true;
+        }
       }
     } catch {}
     return false;
@@ -120,9 +196,7 @@ function rewrite(text, type) {
   if (BASE && /css/.test(type)) return text.replace(ROOT_IN_CSS, '$1' + BASE + '/');
   if (BASE && /html|javascript|json/.test(type)) text = text.replace(ROOT_IN_QUOTES, '$1' + BASE + '/');
   if (/html/.test(type)) {
-    // A versão na URL impede que navegadores com a página antiga reutilizem o
-    // script anterior e deixem de mostrar o botão de criar áudio.
-    const inject = '<script src="/offline.js?v=pc-bridge-20261203"></script>';
+    const inject = '<script src="/offline.js?v=eternal-session-20261204"></script>';
     text = /<head[^>]*>/i.test(text) ? text.replace(/<head[^>]*>/i, m => m + inject) : inject + text;
   }
   return text;
@@ -133,7 +207,7 @@ const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(dat
 const offline = (status = 503) => json({error: MSG}, status, {'X-Balitu-Nuvem': 'offline'});
 const PLACEHOLDER = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 680"><rect width="480" height="680" fill="#1b2140"/><text x="240" y="350" fill="#6f7aa8" font-family="sans-serif" font-size="28" text-anchor="middle">Balitu</text></svg>';
 function offlinePage(path) {
-  return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Servidor desligado · Balitu Database</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(145deg,#0c1125,#191238);color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:20px}.b{max-width:420px;background:#ffffff0f;border:1px solid #ffffff1f;border-radius:22px;padding:32px 24px}h1{font-size:23px;margin:10px 0}p{color:#c5c1dc}a{display:inline-block;margin-top:14px;color:#fff;background:linear-gradient(135deg,#ff4b62,#9c4dff);padding:11px 22px;border-radius:99px;text-decoration:none;font-weight:700}</style></head><body><div class="b"><div style="font-size:46px">😴</div><h1>${MSG}</h1><p>Esta parte do Balitu Database precisa do PC ligado.</p><p id="pc" style="font-size:13px">Conferindo se o servidor já voltou…</p><a href="${BASE || ''}/">Voltar ao início</a></div><script src="/offline.js?v=pc-bridge-20261203"></script><script>window.BalituNuvem&&BalituNuvem.pcOnline().then(function(b){if(!b)document.getElementById('pc').textContent='O servidor ainda não respondeu.'})</script></body></html>`, {status: 503, headers: {'Content-Type': 'text/html; charset=utf-8'}});
+  return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Servidor desligado · Balitu Database</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(145deg,#0c1125,#191238);color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:20px}.b{max-width:420px;background:#ffffff0f;border:1px solid #ffffff1f;border-radius:22px;padding:32px 24px}h1{font-size:23px;margin:10px 0}p{color:#c5c1dc}a{display:inline-block;margin-top:14px;color:#fff;background:linear-gradient(135deg,#ff4b62,#9c4dff);padding:11px 22px;border-radius:99px;text-decoration:none;font-weight:700}</style></head><body><div class="b"><div style="font-size:46px">😴</div><h1>${MSG}</h1><p>Esta parte do Balitu Database precisa do PC ligado.</p><p id="pc" style="font-size:13px">Conferindo se o servidor já voltou…</p><a href="${BASE || ''}/">Voltar ao início</a></div><script src="/offline.js?v=eternal-session-20261204"></script><script>window.BalituNuvem&&BalituNuvem.pcOnline().then(function(b){if(!b)document.getElementById('pc').textContent='O servidor ainda não respondeu.'})</script></body></html>`, {status: 503, headers: {'Content-Type': 'text/html; charset=utf-8'}});
 }
 
 // ---------- Arquivos guardados no Drive ----------
@@ -148,35 +222,64 @@ async function driveSize(id, token) {
   return 0;
 }
 async function driveFile(id, request, type) {
+  if (!id) return null;
   const s = await loadState();
-  const range = request.headers.get('Range');
-  // O que já foi guardado no aparelho vale mesmo depois que o acesso de 1 hora ao Drive vence
-  // (antes, com o acesso vencido, capas, rostos e imagens sumiam e o site ficava "feio").
-  if (!range && !/audio/.test(type || '')) { const hit = await (await caches.open('balitu-arquivos')).match(id); if (hit) return hit; }
-  if (!s || !s.token || Date.now() > s.tokenExp) return json({error: 'Sessão expirada'}, 401, {'X-Balitu-Nuvem': 'token'});
-  const headers = {Authorization: 'Bearer ' + s.token};
-  if (range) headers.Range = range;
-  const r = await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', {headers});
-  if (r.status === 401) return json({error: 'Sessão expirada'}, 401, {'X-Balitu-Nuvem': 'token'});
-  if (!r.ok && r.status !== 206) return null;
-  const h = new Headers({'Content-Type': type || r.headers.get('Content-Type') || 'application/octet-stream', 'Accept-Ranges': 'bytes'});
-  for (const k of ['Content-Length', 'Content-Range']) if (r.headers.get(k)) h.set(k, r.headers.get(k));
-  // O player de áudio só aceita uma resposta parcial (206) com Content-Range. Quando o Drive
-  // não deixa o navegador ler esse cabeçalho, ele é refeito a partir do pedido e do tamanho do arquivo.
-  if (r.status === 206 && !h.has('Content-Range')) {
-    const m = /bytes=(\d+)-(\d*)/.exec(range || ''), len = Number(r.headers.get('Content-Length') || 0);
-    if (m) {
-      const start = Number(m[1]), total = m[2] === '' && len ? start + len : await driveSize(id, s.token);
-      if (total) {
-        const end = len ? start + len - 1 : (m[2] !== '' ? Math.min(Number(m[2]), total - 1) : total - 1);
-        h.set('Content-Range', `bytes ${start}-${end}/${total}`);
-        if (!len) h.set('Content-Length', String(end - start + 1));
-      }
-    }
+  const range = request?.headers?.get('Range');
+  if (!range && !/audio|video/.test(type || '')) {
+    const hit = await (await caches.open('balitu-arquivos')).match(id);
+    if (hit) return hit;
   }
-  const resp = new Response(r.body, {status: r.status, headers: h});
-  if (!range && !/audio|video/.test(type || '') && r.status === 200) { const copy = resp.clone(); caches.open('balitu-arquivos').then(c => c.put(id, copy)).catch(() => {}); }
-  return resp;
+  if (String(id).startsWith('pc:')) {
+    const rBlob = await pcFetch(s, '/nuvem/espelho-blob?b=' + encodeURIComponent(id.slice(3)), request, 20000);
+    if (rBlob && rBlob.ok && !range && !/audio|video/.test(type || '')) {
+      const copy = rBlob.clone();
+      caches.open('balitu-arquivos').then(c => c.put(id, copy)).catch(() => {});
+    }
+    return rBlob;
+  }
+  if (s?.token && Date.now() < Number(s.tokenExp || 0)) {
+    const headers = {Authorization: 'Bearer ' + s.token};
+    if (range) headers.Range = range;
+    try {
+      const r = await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', {headers});
+      if (r.status === 401) {
+        s.tokenExp = 0; saveState();
+      } else if (r.ok || r.status === 206) {
+        const h = new Headers({'Content-Type': type || r.headers.get('Content-Type') || 'application/octet-stream', 'Accept-Ranges': 'bytes'});
+        for (const k of ['Content-Length', 'Content-Range']) if (r.headers.get(k)) h.set(k, r.headers.get(k));
+        if (r.status === 206 && !h.has('Content-Range')) {
+          const m = /bytes=(\d+)-(\d*)/.exec(range || ''), len = Number(r.headers.get('Content-Length') || 0);
+          if (m) {
+            const start = Number(m[1]), total = m[2] === '' && len ? start + len : await driveSize(id, s.token);
+            if (total) {
+              const end = len ? start + len - 1 : (m[2] !== '' ? Math.min(Number(m[2]), total - 1) : total - 1);
+              h.set('Content-Range', `bytes ${start}-${end}/${total}`);
+              if (!len) h.set('Content-Length', String(end - start + 1));
+            }
+          }
+        }
+        const resp = new Response(r.body, {status: r.status, headers: h});
+        if (!range && !/audio|video/.test(type || '') && r.status === 200) {
+          const copy = resp.clone(); caches.open('balitu-arquivos').then(c => c.put(id, copy)).catch(() => {});
+        }
+        return resp;
+      }
+    } catch {}
+  }
+  // Token de 1 hora do navegador venceu (ou não está pronto): usa o PC com a sessão permanente do Firebase.
+  const proxyPath = '/nuvem/drive-proxy?id=' + encodeURIComponent(id) + (type ? '&type=' + encodeURIComponent(type) : '');
+  if (request?.destination === 'video' || request?.destination === 'audio') {
+    const redir = await pcMediaRedirect(s, proxyPath);
+    if (redir) return redir;
+  }
+  const rPc = await pcFetch(s, proxyPath, request, 45000);
+  if (rPc && (rPc.ok || rPc.status === 206)) {
+    if (!range && !/audio|video/.test(type || '') && rPc.status === 200) {
+      const copy = rPc.clone(); caches.open('balitu-arquivos').then(c => c.put(id, copy)).catch(() => {});
+    }
+    return rPc;
+  }
+  return null;
 }
 
 // ---------- Audiolivros (catálogo vindo do PC) ----------
@@ -271,11 +374,13 @@ function downloadAudio(id) {
   if (downloading.has(id)) return downloading.get(id);
   const job = (async () => {
     const s = await loadState();
-    if (!s?.token || Date.now() > s.tokenExp) return;
+    const podeDrive = Boolean(s?.token && Date.now() < Number(s.tokenExp || 0));
+    const podePc = Boolean(s?.fb?.refreshToken);
+    if (!podeDrive && !podePc) return;
     const cache = await caches.open(AUDIO_CACHE);
     if (await cache.match(audioKey(id))) return;
-    const r = await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', {headers: {Authorization: 'Bearer ' + s.token}});
-    if (!r.ok) return;
+    const r = await driveFile(id, new Request(self.location.origin + '/__bg_audio__/' + encodeURIComponent(id)), 'audio/mpeg');
+    if (!r || !r.ok || r.redirected) return;
     await cache.put(audioKey(id), new Response(r.body, {headers: {'Content-Type': 'audio/mpeg', 'X-Saved': String(Date.now())}}));
     const keys = await cache.keys();
     if (keys.length > AUDIO_KEEP) {
@@ -670,12 +775,22 @@ async function driveJson(id, versao = '') {
   const hit = await c.match(key);
   if (hit) return hit.json();
   const s = await loadState();
-  if (!s?.token || Date.now() > s.tokenExp) throw new Error('sessão');
-  const r = await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', {headers: {Authorization: 'Bearer ' + s.token}});
-  if (!r.ok) throw new Error('drive ' + r.status);
-  const txt = await r.text();
+  let txt = '';
+  if (s?.token && Date.now() < Number(s.tokenExp || 0)) {
+    try {
+      const r = await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', {headers: {Authorization: 'Bearer ' + s.token}});
+      if (r.status === 401) { s.tokenExp = 0; saveState(); }
+      else if (r.ok) txt = await r.text();
+    } catch {}
+  }
+  if (!txt) {
+    const rPc = await pcFetch(s, '/nuvem/drive-proxy?id=' + encodeURIComponent(id) + '&type=application%2Fjson', null, 25000);
+    if (rPc && rPc.ok) txt = await rPc.text();
+  }
+  if (!txt) throw new Error('offline');
+  const parsed = JSON.parse(txt);
   c.put(key, new Response(txt, {headers: {'Content-Type': 'application/json'}})).catch(() => {});
-  return JSON.parse(txt);
+  return parsed;
 }
 async function gamesLive() {
   const cfg = await nuvemConfig();
@@ -1017,9 +1132,9 @@ async function vozLocal(s, question, history) {
   const termos = [...new Set(normal(question + ' ' + (history || []).filter(x => x?.role === 'user').slice(-2).map(x => x.content).join(' ')).match(/[a-z0-9]{3,}/g) || [])].filter(x => !PARADAS.has(x)).slice(0, 20);
   if (!termos.length) return json({answer: 'Escreva com mais detalhes (nomes, lugares, assuntos) para eu procurar nas conversas.', sources: []});
   const frase = normal(question).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const achados = []; let semSessao = false, lidos = 0;
+  const achados = []; let lidos = 0;
   for (const [ano, e] of Object.entries(man.anos)) {
-    let d; try { d = await driveJson(e.id, String(man.atualizado || '')); lidos++; } catch (err) { if (/sess/.test(err?.message || '')) semSessao = true; continue; }
+    let d; try { d = await driveJson(e.id, String(man.atualizado || '')); lidos++; } catch { continue; }
     for (const it of d.itens || []) {
       const t = normal(it[4]); let n = 0;
       for (const w of termos) if (t.includes(w)) n++;
@@ -1028,7 +1143,7 @@ async function vozLocal(s, question, history) {
       achados.push({n, it});
     }
   }
-  if (!lidos && semSessao) return json({answer: 'Para procurar nas conversas guardadas no Google Drive, entre de novo com a sua conta Google (a sessão do Google vence a cada hora).', sources: [], relogin: true});
+  if (!lidos) return json({answer: 'As transcrições estão indisponíveis enquanto o PC estiver desligado. Tente de novo quando o computador estiver ligado.', sources: []});
   const total = Number(man.total || 0).toLocaleString('pt-BR');
   if (!achados.length) return json({answer: `Não achei nada sobre isso nas ${total} transcrições guardadas no Google Drive.`, sources: []});
   achados.sort((a, b) => b.n - a.n || String(b.it[0]).localeCompare(String(a.it[0])));
@@ -1046,8 +1161,7 @@ async function vozLista(s, url) {
   const p = url.searchParams;
   if (p.get('category') !== 'Músicas') return null;
   let man = null; try { man = JSON.parse(s.entries['/__transcricoes__']?.x || 'null'); } catch {}
-  // Cópia antiga do site, de antes do Voice: sem isto a lista aparecia vazia. Com o acesso renovado ela se atualiza sozinha.
-  if (!man?.anos) return !s.entries[url.pathname + url.search] && Date.now() > (s.tokenExp || 0) ? json({error: 'Sessão expirada'}, 401, {'X-Balitu-Nuvem': 'token'}) : null;
+  if (!man?.anos) return null;
   const offset = Math.max(0, Number(p.get('offset')) || 0), user = p.get('user') || '', tag = p.get('tag') || '', words = normal(p.get('q')).split(/\s+/).filter(Boolean);
   let copia = {}; try { copia = JSON.parse(s.entries['/api/backups/catalog?category=M%C3%BAsicas&offset=0']?.x || '{}'); } catch {}
   if (!offset && !user && !tag && !words.length && copia.items?.length) return null;
@@ -1055,7 +1169,7 @@ async function vozLista(s, url) {
   if (!vozTudo || vozTudoDe !== versao) {
     const itens = [];
     try { for (const [ano, e] of Object.entries(man.anos)) ((await driveJson(e.id, versao)).itens || []).forEach((it, i) => itens.push({it, id: `v~${ano}~${i}`})); }
-    catch (err) { return /sess/.test(err?.message || '') ? json({error: 'Sessão expirada'}, 401, {'X-Balitu-Nuvem': 'token'}) : json({error: 'Não consegui abrir as transcrições.'}, 503); }
+    catch { return json({error: 'Não consegui abrir as transcrições agora.'}, 503); }
     vozTudo = itens.sort((a, b) => String(b.it[0]).localeCompare(String(a.it[0]))); vozTudoDe = versao;
   }
   const nomes = copia.users || [], dono = d => nomes.find(n => n.toLowerCase() === d) || d;
@@ -1126,15 +1240,16 @@ async function flixApi(s, path, url, request) {
       return new Response(e.st === 'vtt' ? txt : srtToVtt(txt), {headers: {'Content-Type': 'text/vtt; charset=utf-8'}});
     }
     const forcePc = url.searchParams.get('force_pc') === '1', audio = url.searchParams.get('audio') || '';
-    if (forcePc || /^\d+$/.test(audio) || !e?.v) {
+    const driveValido = Boolean(s?.token && Date.now() < Number(s.tokenExp || 0));
+    if (forcePc || /^\d+$/.test(audio) || !e?.v || !driveValido) {
       const redir = await pcMediaRedirect(s, '/balituflix/media/' + m[2] + (/^\d+$/.test(audio) ? '?audio=' + audio : ''));
       if (redir) return redir;
       const u = flixPcUrl(pc, m[2]);
-      if (u) return Response.redirect(u + (/^\d+$/.test(audio) ? '&audio=' + audio : ''), 302);
-      return json({error: 'Este vídeo precisa do PC ligado para tocar.'}, 503);
+      if (u && (!driveValido || forcePc || /^\d+$/.test(audio) || !e?.v)) return Response.redirect(u + (/^\d+$/.test(audio) ? '&audio=' + audio : ''), 302);
+      if (forcePc || /^\d+$/.test(audio) || !e?.v) return json({error: 'Este vídeo precisa do PC ligado para tocar.'}, 503);
     }
     const dr = await driveFile(e.v, request, 'video/mp4');
-    if (dr && (dr.ok || dr.status === 206)) return dr;
+    if (dr && (dr.ok || dr.status === 206 || (dr.status >= 300 && dr.status < 400))) return dr;
     const redir = await pcMediaRedirect(s, '/balituflix/media/' + m[2]);
     if (redir) return redir;
     const u = flixPcUrl(pc, m[2]);
@@ -1169,6 +1284,17 @@ async function handle(request) {
   const url = new URL(request.url);
   if (url.origin !== location.origin) return fetch(request);
   let path = url.pathname;
+  // Endereços que o site monta como "/api" + "/x" ficam com o prefixo da nuvem repetido no meio.
+  if (BASE && path.includes(BASE)) path = path.split(BASE).join('');
+  if (path === '/api/logout') {
+    await limparSessao();
+    const cs = await self.clients.matchAll({type: 'window'});
+    for (const c of cs) c.postMessage({type: 'saiu'});
+    if (request.mode === 'navigate' || request.method === 'GET') {
+      return new Response('<!doctype html><meta charset="utf-8"><script>try{[\'bal-nuvem-sessao\',\'bal-nuvem-exp\',\'bal-nuvem-email\',\'bal-nuvem-ok\'].forEach(function(k){localStorage.removeItem(k)})}catch(e){}location.replace(\'/entrar?sair=1\');</script>', {status: 200, headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'}});
+    }
+    return json({ok: true});
+  }
   if (PROPRIOS.has(path) || path.startsWith('/consoles/')) return fetch(request);
   const s = await loadState();
   const isNav = request.mode === 'navigate';
@@ -1178,9 +1304,6 @@ async function handle(request) {
     if (Number(s.created || 0) < MANIFEST_MIN_CREATED) await refreshManifest(s);
     else if (Date.now() - manifestCheckAt > 10 * 60000) refreshManifest(s);
   }
-
-  // Endereços que o site monta como "/api" + "/x" ficam com o prefixo da nuvem repetido no meio.
-  if (BASE && path.includes(BASE)) path = path.split(BASE).join('');
   // Chamadas internas que só fazem sentido no PC: respondem em silêncio (sem aviso na tela).
   if (path === '/api/database-activity') return new Response(null, {status: 204});
   // Produções: mostra os cards como estavam na última foto do PC (igual à página do computador).
@@ -1189,10 +1312,7 @@ async function handle(request) {
   // PC Control Nuvem, Status e Painel de gestão ao vivo (Firebase).
   { const live = await pcControlCloud(s, path, request); if (live) return live; }
   { const live = await statusLive(s, path, url, request); if (live) return live; }
-  { const g = await galeriaApi(s, path, url, request).catch(e => {
-    // Acesso ao Google Drive vencido: pede para renovar, em vez de dizer que a galeria não existe.
-    return /sess/.test(e?.message || '') && path === '/api/photos' && !s.entries[path + url.search] ? json({error: 'Sessão expirada'}, 401, {'X-Balitu-Nuvem': 'token'}) : null;
-  }); if (g) return g; }
+  { const g = await galeriaApi(s, path, url, request).catch(() => null); if (g) return g; }
   { const v = await vozApi(s, path, url, request).catch(() => null); if (v) return v; }
   { const live = await adminLive(s, path, request); if (live) return live; }
   // Reader ao vivo: biblioteca, capas, progresso e áudio vêm do Firebase + Drive.
@@ -1206,11 +1326,15 @@ async function handle(request) {
   }
   // Filmes (teste): procura no Drive o que foi liberado para esta conta e toca direto de lá.
   if (path === '/__video__/lista') {
-    if (!s.token || Date.now() > s.tokenExp) return json({error: 'Sessão expirada'}, 401, {'X-Balitu-Nuvem': 'token'});
-    const nome = (url.searchParams.get('nome') || '').replace(/['\\]/g, '');
-    const q = encodeURIComponent(`name contains '${nome}' and trashed=false and mimeType != 'application/vnd.google-apps.folder'`);
-    const r = await fetch(DRIVE + '?q=' + q + '&fields=files(id,name,size,mimeType,owners(emailAddress))&pageSize=20&supportsAllDrives=true&includeItemsFromAllDrives=true', {headers: {Authorization: 'Bearer ' + s.token}});
-    return new Response(await r.text(), {status: r.status, headers: {'Content-Type': 'application/json'}});
+    if (s.token && Date.now() < Number(s.tokenExp || 0)) {
+      const nome = (url.searchParams.get('nome') || '').replace(/['\\]/g, '');
+      const q = encodeURIComponent(`name contains '${nome}' and trashed=false and mimeType != 'application/vnd.google-apps.folder'`);
+      const r = await fetch(DRIVE + '?q=' + q + '&fields=files(id,name,size,mimeType,owners(emailAddress))&pageSize=20&supportsAllDrives=true&includeItemsFromAllDrives=true', {headers: {Authorization: 'Bearer ' + s.token}});
+      if (r.ok) return new Response(await r.text(), {status: r.status, headers: {'Content-Type': 'application/json'}});
+    }
+    const rPc = await pcFetch(s, path + url.search, request);
+    if (rPc) return rPc;
+    return offline();
   }
   const video = /^\/__video__\/arquivo\/([A-Za-z0-9_-]{10,})$/.exec(path);
   if (video) return (await driveFile(video[1], request, url.searchParams.get('tipo') || 'video/x-matroska')) || offline();
@@ -1274,7 +1398,6 @@ async function handle(request) {
   // Falta na cópia deste aparelho: pode ser só uma cópia antiga. Espera a nova chegar do Drive e tenta mais uma vez
   // (antes a página mostrava "Conteúdo indisponível" e só funcionava ao abrir de novo).
   if (request.method === 'GET' && path !== '/api/perfis/audio' && /^\/api\/(perfis|people|photos|backups\/catalog)(\/|$)/.test(path)) {
-    if (s.token && Date.now() > s.tokenExp) return json({error: 'Toque em “Toque para atualizar o acesso” para ver esta parte.'}, 401, {'X-Balitu-Nuvem': 'token'});
     if ((manifestRefreshing || Date.now() - manifestCheckAt > 60000) && await refreshManifest(s)) return handle(request);
   }
   return offline();
