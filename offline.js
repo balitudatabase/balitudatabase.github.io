@@ -49,6 +49,31 @@
     location.replace(base + (caminho || (location.pathname + location.search + location.hash)));
   }
   window.BalituNuvem = {pcOnline: pcOnline, irParaPc: irParaPc};
+  // Rede local: com o Tailscale ligado no aparelho, o endereço do PC é da rede local e o Chrome bloqueia o que a nuvem
+  // busca no PC por baixo (fotos, rostos, fotos de cada pessoa) até o site ter a permissão "Rede local".
+  // Um pedido feito pela própria página faz o Chrome perguntar uma vez. Se a permissão foi negada, mostra como liberar.
+  if (!/^\/entrar/.test(location.pathname)) {
+    var estadoRede = function (nome) {
+      try { return navigator.permissions.query({name: nome}).then(function (s) { return s.state; }, function () { return ''; }); }
+      catch (e) { return Promise.resolve(''); }
+    };
+    Promise.all([estadoRede('local-network'), estadoRede('local-network-access')]).then(function (st) {
+      if (st.indexOf('granted') >= 0) return;
+      if (st.indexOf('denied') < 0) { sonda(PC_FIXO).catch(function () {}); return; }
+      try { if (sessionStorage.getItem('bal-rede-local-aviso')) return; sessionStorage.setItem('bal-rede-local-aviso', '1'); } catch (e) {}
+      ready(function () {
+        var n = document.createElement('div');
+        n.setAttribute('role', 'alert');
+        n.setAttribute('style', 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;width:min(560px,calc(100% - 24px));box-sizing:border-box;background:#0b0f22f2;color:#eef1f8;border:1px solid #ffb84d66;border-radius:16px;padding:14px 16px;font:500 14px/1.45 system-ui,sans-serif;box-shadow:0 10px 30px #0008');
+        n.innerHTML = '<b style="color:#ffcf7a">O Chrome está bloqueando as fotos que vêm do PC.</b><br>Toque no ícone ao lado do endereço do site → <b>Permissões</b> (ou Configurações do site) → <b>Rede local</b> → <b>Permitir</b>. Depois recarregue a página.';
+        var x = document.createElement('button');
+        x.textContent = 'Entendi';
+        x.setAttribute('style', 'display:block;margin:10px 0 0 auto;background:#7b5cff;color:#fff;border:0;border-radius:999px;padding:7px 16px;font:600 14px system-ui,sans-serif');
+        x.onclick = function () { n.remove(); };
+        n.appendChild(x); document.body.appendChild(n);
+      });
+    });
+  }
   // O Reader na nuvem fica igual ao do PC. A autorização de voz fica só no Painel de gestão.
   // Cópia antiga do Reader guardada no aparelho: tira o botão "Autorizar voz" que ela ainda tenha.
   if (/^\/balito-leitor\/(index\.html)?$/.test(location.pathname)) {
