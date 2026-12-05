@@ -49,18 +49,11 @@
     location.replace(base + (caminho || (location.pathname + location.search + location.hash)));
   }
   window.BalituNuvem = {pcOnline: pcOnline, irParaPc: irParaPc};
-  // O Reader na nuvem fica igual ao do PC (sem ajustes de botão ou layout). Só o botão "Autorizar voz" é colocado aqui
-  // enquanto a cópia guardada no aparelho for de antes dele existir.
+  // O Reader na nuvem fica igual ao do PC. A autorização de voz fica só no Painel de gestão.
+  // Cópia antiga do Reader guardada no aparelho: tira o botão "Autorizar voz" que ela ainda tenha.
   if (/^\/balito-leitor\/(index\.html)?$/.test(location.pathname)) {
-    var botaoVoz = function () {
-      var criar = document.getElementById('libraryUpload'), a = document.getElementById('authorizeVoice');
-      if (window.BALITU_READER_CREATE !== true || !criar) return;
-      if (a) { a.href = '/consoles/autorizar.html'; return; }
-      a = document.createElement('a'); a.id = 'authorizeVoice'; a.href = '/consoles/autorizar.html'; a.textContent = 'Autorizar voz';
-      a.setAttribute('style', 'margin-left:auto;padding:10px 8px;white-space:nowrap;font:14px system-ui,sans-serif;color:#9e9eff;text-decoration:underline;text-underline-offset:4px');
-      criar.parentNode.insertBefore(a, criar); criar.style.whiteSpace = 'nowrap';
-    };
-    if (document.readyState === 'loading') addEventListener('DOMContentLoaded', botaoVoz); else botaoVoz();
+    var semBotaoVoz = function () { var a = document.getElementById('authorizeVoice'); if (a) a.remove(); };
+    if (document.readyState === 'loading') addEventListener('DOMContentLoaded', semBotaoVoz); else semBotaoVoz();
   }
   // Ao abrir qualquer página da nuvem: se o PC já voltou, vai para ele.
   // O Balitu Database agora é só pela nuvem: as páginas nunca mais pulam para o PC (o PC não atende visitas de fora).
@@ -265,7 +258,7 @@
   'use strict';
   var PC_EMAIL = 'alaorfrangullysjunior@gmail.com';
   var OK = [
-    /^\/$/, /^\/index\.html$/, /^\/inicio/, /^\/entrar/, /^\/api\/logout$/, /^\/teste-video/, /^\/(consoles\/)?autorizar/,
+    /^\/$/, /^\/index\.html$/, /^\/inicio/, /^\/entrar/, /^\/api\/logout$/, /^\/teste-video/,
     /^\/balito-leitor\//, /^\/balituflix\//, /^\/jogos\.html$/, /^\/balitu-trap\.html$/,
     /^\/admin\.html$/, /^\/status\.html$/,
     /^\/fotos\.html$/, /^\/pessoas\.html$/, /^\/novidades\.html$/,
