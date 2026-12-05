@@ -196,7 +196,7 @@ function rewrite(text, type) {
   if (BASE && /css/.test(type)) return text.replace(ROOT_IN_CSS, '$1' + BASE + '/');
   if (BASE && /html|javascript|json/.test(type)) text = text.replace(ROOT_IN_QUOTES, '$1' + BASE + '/');
   if (/html/.test(type)) {
-    const inject = '<script src="/offline.js?v=painel-voz-20261205"></script>';
+    const inject = '<script src="/offline.js?v=rede-local-20261205"></script>';
     text = /<head[^>]*>/i.test(text) ? text.replace(/<head[^>]*>/i, m => m + inject) : inject + text;
   }
   return text;
@@ -1554,6 +1554,10 @@ async function handle(request) {
   return offline();
 }
 self.addEventListener('fetch', e => {
+  // Pedidos da página direto para o PC passam sem o service worker. Com o Tailscale ligado no aparelho, o endereço
+  // do PC é da rede local: o Chrome só pergunta "permitir acesso à rede local?" quando o pedido sai da própria página
+  // (vindo daqui, ele era bloqueado em silêncio e fotos, rostos e fotos de cada pessoa não chegavam).
+  if (/\.ts\.net$/i.test(new URL(e.request.url).hostname)) return;
   const p = handle(e.request).catch(() => offline());
   e.respondWith(p);
   // Mantém vivo o download do audiolivro para o aparelho.
