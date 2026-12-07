@@ -1412,7 +1412,7 @@ async function flixApi(s, path, url, request) {
   return null;
 }
 
-const PC_STREAM_RE = /^\/(?:api\/(?:backups\/file|drive\/(?:file|play)|perfis\/audio|audio|music\/file|original|download|downloads\/[a-f0-9-]+\/file)|Balitu-App\.apk|JucaFotos\.apk)$/;
+const PC_STREAM_RE = /^\/(?:api\/(?:backups\/file|drive\/(?:file|play)|perfis\/audio|audio|music\/file|original|download|downloads\/[a-f0-9-]+\/file)|Balitu-App\.apk|JucaFotos\.apk|Bloqueador-Chamadas\.apk)$/;
 const PC_LIVE_RE = /^\/(?:api\/(?:search-all|backups(?:\/|$)|drive(?:\/|$)|music(?:\/|$)|downloads(?:\/|$)|audiobooks(?:\/|$)|usage-log|trash(?:\/|$)|duplicates(?:\/|$)|organization\/|continue-cards(?:\/|$)|favorites|share|upload|photos\/(?:delete|set-date)|me\/(?:tema|pessoa-inicio))|balituflix\/(?:cast\.js|upload\.js|clean-ui\.js|admin\/))/;
 const COVER_PATH = /^\/(balituflix\/covers\/|balito-leitor\/api\/cover\/)/;
 let coverIndex = null, coverIndexOf = null;
