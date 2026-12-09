@@ -327,5 +327,8 @@
   function ligarControles() { estado = {}; addEventListener('keydown', desce, true); addEventListener('keyup', sobe, true); cancelAnimationFrame(controleT); controleT = requestAnimationFrame(lerControle); }
   function pararControles() { removeEventListener('keydown', desce, true); removeEventListener('keyup', sobe, true); cancelAnimationFrame(controleT); }
 
+  // Teste com uma conta só em duas abas (liga com localStorage 'balitu-jj-teste' = '1').
+  try { if (localStorage.getItem('balitu-jj-teste') === '1') window.__jjTeste = {receber: receber, info: function () { return {eu: eu, cid: meuCid, partida: partida && {papel: partida.papel, estado: partida.pc.connectionState, dc: partida.dc && partida.dc.readyState}}; }, pendente: function (c) { convitePendente = c; }}; } catch (e) {}
+
   conectar();
 })();
