@@ -342,4 +342,6 @@
     // Nada é escondido: as páginas ficam exatamente como no PC. Só a página que
     // depende do PC mostra o aviso acima quando é aberta.
   });
+  // Jogar junto: quem está online e convites para jogar a 2 (em todas as páginas, menos a de entrar).
+  if (!/^\/entrar/.test(location.pathname)) { var jj = document.createElement('script'); jj.src = '/jogar-junto.js?v=1'; jj.defer = true; (document.head || document.documentElement).appendChild(jj); }
 })();
