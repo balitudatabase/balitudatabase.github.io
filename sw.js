@@ -19,7 +19,7 @@ const PC_CONTROL_EMAIL = 'alaorfrangullysjunior@gmail.com';
 const MANIFEST_MIN_CREATED = 1795723200000;
 let manifestCheckAt = 0, manifestRefreshing = null;
 // Arquivos do próprio site da nuvem (servidos pelo GitHub, nunca pelo service worker).
-const PROPRIOS = new Set(['/sw.js', '/offline.js', '/entrar', '/entrar.html', '/404.html', '/favicon.ico', '/robots.txt', '/teste-video', '/teste-video.html']);
+const PROPRIOS = new Set(['/sw.js', '/offline.js', '/jogar-junto.js', '/entrar', '/entrar.html', '/404.html', '/favicon.ico', '/robots.txt', '/teste-video', '/teste-video.html']);
 let state = null; // {token, tokenExp, user, entries, blobs, books, fb}
 const FB_KEY = 'AIzaSyAOB_pyCITzJGAX_ScV4-QE2tb5YAP_rxo';
 const FS = 'https://firestore.googleapis.com/v1/projects/balitu-database/databases/(default)/documents';
@@ -1493,6 +1493,8 @@ async function handle(request) {
   }
   // Chamadas internas que só fazem sentido no PC: respondem em silêncio (sem aviso na tela).
   if (path === '/api/database-activity') return new Response(null, {status: 204});
+  // Jogar junto: a página pega o login do site para entrar no saguão (quem está online) e na partida em rede.
+  if (path === '/api/nuvem/meu-token' && request.method === 'GET') { const t = await fbToken().catch(() => null); return t ? json({token: t, user: s.fb?.user || ''}, 200, {'Cache-Control': 'no-store'}) : json({error: 'Entre de novo para continuar.'}, 401); }
   // Produções: mostra os cards como estavam na última foto do PC (igual à página do computador).
   { const r = await readerPc(s, path, url, request); if (r) return r; }
   if (path === '/balito-leitor/api/drama/jobs' && request.method === 'GET' && !s.entries[path]) return json({items: []});
