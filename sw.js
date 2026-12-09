@@ -1567,11 +1567,11 @@ async function handle(request) {
     const id = s.blobs[e.b];
     if (id) {
       const r = await driveFile(id, request, e.t);
-      // Rosto que não veio agora: responde erro (em vez do desenho genérico) para a página tentar de novo.
-      if ((!r || r.status >= 400) && path === '/api/people/face') { aquecer(s); return new Response(null, {status: 503}); }
       if (r && r.status < 300 && /text|javascript|json|svg/.test(e.t)) return new Response(rewrite(await r.text(), e.t), {headers: {'Content-Type': e.t}});
-      if (r && r.status >= 400 && /^image\//.test(e.t)) { aquecer(s); return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}}); }
-      if (r) return r;
+      // Rosto que não veio do Drive: tenta o PC logo abaixo (e, se nada der, a página tenta de novo).
+      if (r && r.status >= 400 && /^image\//.test(e.t) && path !== '/api/people/face') { aquecer(s); return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}}); }
+      if (r && r.status < 400) return r;
+      if (r && path !== '/api/people/face') return r;
     }
   }
   const book = /^\/balito-leitor\/api\/book\/([a-f0-9-]{36})$/.exec(path);
@@ -1585,6 +1585,7 @@ async function handle(request) {
     const rPc = await pcFetch(s, path + url.search, request);
     if (rPc && rPc.status !== 502) return rPc;
   }
+  if (path === '/api/people/face') return new Response(null, {status: 503});   // a página tenta de novo em alguns segundos
   if (/^\/balito-leitor\/api\/cover\//.test(path) || request.destination === 'image' || /\.(png|jpe?g|webp|gif|svg)$/i.test(path)) return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}});
   if (isNav || request.destination === 'document') return offlinePage(path);
   // Falta na cópia deste aparelho: pode ser só uma cópia antiga. Espera a nova chegar do Drive e tenta mais uma vez
