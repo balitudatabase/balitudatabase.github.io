@@ -7,7 +7,7 @@ const MSG = 'Conteúdo indisponível no modo nuvem';
 const DRIVE = 'https://www.googleapis.com/drive/v3/files/';
 // Porteiro (Cloudflare Worker, pasta porteiro/ no PC): entrega os arquivos do Drive com o login do site, sem o PC e sem
 // depender do acesso de 1 hora do Google. Vazio = ainda não publicado.
-const PORTEIRO = '';
+const PORTEIRO = 'https://balitu-porteiro.alaorfrangullysjunior.workers.dev';
 async function porteiroFetch(id, extra = {}) {
   if (!PORTEIRO) return null;
   const tok = await fbToken().catch(() => null);
