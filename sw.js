@@ -751,8 +751,9 @@ const AREAS = ['photos', 'files', 'streaming', 'balituflix', 'games'];
 function applyChange(L, c) {
   const user = String(c.user || '').trim(), find = u => L.users.find(x => x.user === u);
   const setGoogle = (u, v) => { if (typeof v !== 'string') return; const e = v.trim().toLowerCase(); for (const x of L.users) x.google = x.user === u ? (e ? [e] : []) : (x.google || []).filter(g => g !== e); };
-  if (c.type === 'save') { const t = find(user); if (t) { t.permissions = c.permissions; if (typeof c.google === 'string') setGoogle(user, c.google); } }
-  else if (c.type === 'create') { L.users.push({user, permissions: c.permissions, fixed: false, google: c.google ? [c.google.trim().toLowerCase()] : [], created: c.at}); }
+  const cota = t => { if (t?.limited && c.quotaGb != null) { t.quotaGb = Number(c.quotaGb); t.limit = Math.round(t.quotaGb * 1073741824); } };
+  if (c.type === 'save') { const t = find(user); if (t) { t.permissions = c.permissions; if (typeof c.google === 'string') setGoogle(user, c.google); cota(t); } }
+  else if (c.type === 'create') { L.users.push({user, permissions: c.permissions, fixed: false, google: c.google ? [c.google.trim().toLowerCase()] : [], created: c.at, limited: true, quotaGb: Number(c.quotaGb ?? L.quotaPadraoGb ?? 1), used: 0}); }
   else if (c.type === 'delete') L.users = L.users.filter(x => x.user !== user);
   else if (c.type === 'approve') { const p = L.pending.find(x => x.user === user); if (p) { L.pending = L.pending.filter(x => x.user !== user); L.users.push({user: c.newUser || user, permissions: c.permissions, fixed: false, google: p.email ? [p.email] : [], created: c.at}); } }
   else if (c.type === 'reject') L.pending = L.pending.filter(x => x.user !== user);
@@ -763,7 +764,9 @@ async function adminListing(s) {
   const docs = await fsList('usuarios');
   const painelDoc = docs.find(d => d.id === '_painel'), painel = painelDoc?.data || {areas: AREAS, master: 'jucabalitu', masterEmails: [], resets: []};
   const L = {areas: painel.areas || AREAS, master: painel.master, masterEmails: painel.masterEmails || [], resets: painel.resets || [], nuvem: true,
-    users: docs.filter(d => d.data && !d.data.pending && !d.id.startsWith('_') && d.data.user !== painel.master).map(d => ({user: d.data.user, permissions: d.data.permissions || [], fixed: !!d.data.fixed, google: d.data.emails || [], created: d.data.created || null})),
+    quotaPadraoGb: painel.quotaPadraoGb || 1,
+    // Espaço no Drive de cada conta: o PC publica o limite e o uso (limited, quotaGb, limit, used).
+    users: docs.filter(d => d.data && !d.data.pending && !d.id.startsWith('_') && d.data.user !== painel.master).map(d => ({user: d.data.user, permissions: d.data.permissions || [], fixed: !!d.data.fixed, google: d.data.emails || [], created: d.data.created || null, limited: !!d.data.limited, quotaGb: d.data.quotaGb ?? null, limit: d.data.limit ?? null, used: d.data.used ?? null, usedPending: d.data.limited && d.data.used == null})),
     pending: docs.filter(d => d.data?.pending).map(d => { const {pending, ...item} = d.data; return item; })};
   // Mudanças feitas aqui que o PC ainda não aplicou.
   s.adminPending = (s.adminPending || []).filter(c => c.at > (painelDoc?.at || 0));
@@ -794,6 +797,11 @@ async function adminLive(s, path, request) {
     if (typeof data.google === 'string') change.google = data.google;
     if (data.newUser) change.newUser = String(data.newUser).trim();
     if (data.email) change.email = String(data.email);
+    if (data.quotaGb !== undefined && data.quotaGb !== '' && data.quotaGb !== null) {
+      const gb = Number(String(data.quotaGb).replace(',', '.'));
+      if (!Number.isFinite(gb) || gb < 0.01 || gb > 10240) return json({error: 'Espaço no Drive: informe de 0,01 a 10240 GB.'}, 400);
+      change.quotaGb = Math.round(gb * 100) / 100;
+    }
     await fsCall('POST', '/alteracoes', {fields: {json: {stringValue: JSON.stringify(change)}}});
     s.adminPending = [...(s.adminPending || []), change]; saveState();
     const L = await adminListing(s);
