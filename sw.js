@@ -5,9 +5,15 @@
 const BASE = ''; // o site da nuvem fica na raiz de balitudatabase.github.io (mesmos caminhos do site do PC)
 const MSG = 'Conteúdo indisponível no modo nuvem';
 const DRIVE = 'https://www.googleapis.com/drive/v3/files/';
-// Chave pública do Google para ler os arquivos do Drive abertos pelo link (sem login). Precisa da Drive API liberada
-// no projeto da chave (Google Cloud → APIs e serviços).
-const DRIVE_KEY = 'AIzaSyAOB_pyCITzJGAX_ScV4-QE2tb5YAP_rxo';
+// Porteiro (Cloudflare Worker, pasta porteiro/ no PC): entrega os arquivos do Drive com o login do site, sem o PC e sem
+// depender do acesso de 1 hora do Google. Vazio = ainda não publicado.
+const PORTEIRO = '';
+async function porteiroFetch(id, extra = {}) {
+  if (!PORTEIRO) return null;
+  const tok = await fbToken().catch(() => null);
+  if (!tok) return null;
+  return fetch(PORTEIRO + '/f/' + encodeURIComponent(id), {...extra, headers: {...(extra.headers || {}), 'X-Balitu-Cloud-Auth': tok}});
+}
 const STATE_URL = '/__balitu_estado__';
 const PC_CONTROL_EMAIL = 'alaorfrangullysjunior@gmail.com';
 const MANIFEST_MIN_CREATED = 1795723200000;
@@ -98,7 +104,7 @@ self.addEventListener('message', e => {
 let aquecendo = null;
 const AQUECER = /^\/(balito-leitor\/api\/cover\/|balituflix\/covers\/[0-9a-f]{16}(-poster)?\.jpg|api\/people\/face|api\/games\/(cover|boxart)|icons\/|logo|favicon)/;
 function aquecer(s) {
-  const podeDrive = true;   // pastas do site no Drive abertas pelo link: o Drive sempre responde, com ou sem login
+  const podeDrive = Boolean(PORTEIRO) || Boolean(s?.token && Date.now() < Number(s.tokenExp || 0));   // o porteiro entrega o Drive com ou sem o acesso de 1 hora
   const podePc = Boolean(s?.fb?.refreshToken);
   if (aquecendo || !s?.blobs || !s?.entries || (!podeDrive && !podePc)) return aquecendo || Promise.resolve();
   aquecendo = (async () => {
@@ -218,8 +224,9 @@ const driveSizes = new Map();
 async function driveSize(id, token) {
   if (driveSizes.has(id)) return driveSizes.get(id);
   try {
-    const r = await fetch(DRIVE + id + '?fields=size&supportsAllDrives=true' + (token ? '' : '&key=' + DRIVE_KEY), token ? {headers: {Authorization: 'Bearer ' + token}} : {});
-    const n = r.ok ? Number((await r.json()).size) : 0;
+    let n = 0;
+    if (token) { const r = await fetch(DRIVE + id + '?fields=size&supportsAllDrives=true', {headers: {Authorization: 'Bearer ' + token}}); n = r.ok ? Number((await r.json()).size) : 0; }
+    else { const r = await porteiroFetch(id, {headers: {Range: 'bytes=0-0'}}); n = r && r.status === 206 ? Number((r.headers.get('Content-Range') || '').split('/')[1]) || 0 : 0; }
     if (n > 0) { driveSizes.set(id, n); return n; }
   } catch {}
   return 0;
@@ -240,17 +247,18 @@ async function driveFile(id, request, type, soPedaco = false) {
     }
     return rBlob;
   }
-  // Primeiro com o login do Google (se ainda vale); depois como arquivo público (pastas do site abertas pelo link desde
-  // 09/12/2026), que funciona para sempre e com o PC desligado.
+  // Primeiro com o acesso de 1 hora do Google (se ainda vale); depois pelo porteiro, que funciona para sempre e com o PC desligado.
   const modos = [];
   if (s?.token && Date.now() < Number(s.tokenExp || 0)) modos.push('token');
-  modos.push('publico');
+  if (PORTEIRO) modos.push('porteiro');
   for (const modo of modos) {
     const headers = modo === 'token' ? {Authorization: 'Bearer ' + s.token} : {};
     if (range) headers.Range = range;
     try {
       // Pedaço de pacote sai sem o cache do navegador, que só deixa um pedido por vez para o mesmo endereço (as fotos do mês vinham em fila).
-      const r = await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true' + (modo === 'publico' ? '&key=' + DRIVE_KEY : ''), soPedaco ? {headers, cache: 'no-store'} : {headers});
+      const init = soPedaco ? {headers, cache: 'no-store'} : {headers};
+      const r = modo === 'porteiro' ? await porteiroFetch(id, init) : await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', init);
+      if (!r) continue;
       if (r.status === 401 && modo === 'token') {
         s.tokenExp = 0; saveState();
       } else if (r.ok || r.status === 206) {
@@ -383,7 +391,7 @@ function downloadAudio(id) {
   if (downloading.has(id)) return downloading.get(id);
   const job = (async () => {
     const s = await loadState();
-    const podeDrive = true;   // pastas do site no Drive abertas pelo link: o Drive sempre responde, com ou sem login
+    const podeDrive = Boolean(PORTEIRO) || Boolean(s?.token && Date.now() < Number(s.tokenExp || 0));   // o porteiro entrega o Drive com ou sem o acesso de 1 hora
     const podePc = Boolean(s?.fb?.refreshToken);
     if (!podeDrive && !podePc) return;
     const cache = await caches.open(AUDIO_CACHE);
@@ -886,8 +894,8 @@ async function driveJson(id, versao = '') {
       else if (r.ok) txt = await r.text();
     } catch {}
   }
-  if (!txt) {   // arquivo público (sem login): funciona com o PC desligado
-    try { const r = await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true&key=' + DRIVE_KEY); if (r.ok) txt = await r.text(); } catch {}
+  if (!txt) {   // pelo porteiro: funciona com o PC desligado
+    try { const r = await porteiroFetch(id); if (r && r.ok) txt = await r.text(); } catch {}
   }
   if (!txt) {
     const rPc = await pcFetch(s, '/nuvem/drive-proxy?id=' + encodeURIComponent(id) + '&type=application%2Fjson', null, 25000);
@@ -1397,7 +1405,7 @@ async function flixApi(s, path, url, request) {
       return new Response(e.st === 'vtt' ? txt : srtToVtt(txt), {headers: {'Content-Type': 'text/vtt; charset=utf-8'}});
     }
     const forcePc = url.searchParams.get('force_pc') === '1', audio = url.searchParams.get('audio') || '';
-    const driveValido = true;   // cópia do vídeo no Drive é pública pelo link: toca com ou sem login
+    const driveValido = Boolean(PORTEIRO) || Boolean(s?.token && Date.now() < Number(s.tokenExp || 0));   // pelo porteiro a cópia no Drive toca sem o acesso de 1 hora
     if (forcePc || /^\d+$/.test(audio) || !e?.v || !driveValido) {
       const redir = await pcMediaRedirect(s, '/balituflix/media/' + m[2] + (/^\d+$/.test(audio) ? '?audio=' + audio : ''));
       if (redir) return redir;
