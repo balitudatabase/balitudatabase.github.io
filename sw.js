@@ -260,7 +260,9 @@ async function driveFile(id, request, type, soPedaco = false) {
     try {
       // Pedaço de pacote sai sem o cache do navegador, que só deixa um pedido por vez para o mesmo endereço (as fotos do mês vinham em fila).
       const init = soPedaco ? {headers, cache: 'no-store'} : {headers};
-      const r = modo === 'porteiro' ? await porteiroFetch(id, init) : await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', init);
+      let r = modo === 'porteiro' ? await porteiroFetch(id, init) : await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', init);
+      // Porteiro ou Drive ocupados por um instante: tenta mais uma vez.
+      if (modo === 'porteiro' && r && [429, 500, 502, 503].includes(r.status)) { await new Promise(ok => setTimeout(ok, 800)); r = await porteiroFetch(id, init); }
       if (!r) continue;
       if (r.status === 401 && modo === 'token') {
         s.tokenExp = 0; saveState();
@@ -312,7 +314,13 @@ function readerBook(s, id) {
 }
 
 // ---------- Dados ao vivo (Firebase Firestore) ----------
-async function fbToken() {
+// Vários pedidos ao mesmo tempo (ex.: os rostinhos) usam a mesma renovação do login, em vez de renovar um por um.
+let fbRenovando = null;
+function fbToken() {
+  if (!fbRenovando) fbRenovando = fbTokenUm().finally(() => { fbRenovando = null; });
+  return fbRenovando;
+}
+async function fbTokenUm() {
   const s = await loadState();
   if (!s?.fb?.refreshToken) return null;
   if (s.fb.idToken && Date.now() < s.fb.exp) return s.fb.idToken;
@@ -1551,6 +1559,8 @@ async function handle(request) {
     const id = s.blobs[e.b];
     if (id) {
       const r = await driveFile(id, request, e.t);
+      // Rosto que não veio agora: responde erro (em vez do desenho genérico) para a página tentar de novo.
+      if ((!r || r.status >= 400) && path === '/api/people/face') { aquecer(s); return new Response(null, {status: 503}); }
       if (r && r.status < 300 && /text|javascript|json|svg/.test(e.t)) return new Response(rewrite(await r.text(), e.t), {headers: {'Content-Type': e.t}});
       if (r && r.status >= 400 && /^image\//.test(e.t)) { aquecer(s); return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}}); }
       if (r) return r;
