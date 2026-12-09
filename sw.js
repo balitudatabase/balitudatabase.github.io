@@ -201,7 +201,10 @@ async function refreshManifest(s) {
 // ---------- Reescrita: endereços "/x" do site passam a ficar dentro de /googlefotos/nuvem/app ----------
 const ROOT_IN_QUOTES = /(["'`])\/(?=[A-Za-z0-9_.~%?#-])(?!googlefotos\/)/g;
 const ROOT_IN_CSS = /(url\(\s*["']?)\/(?=[A-Za-z0-9_.~%?#-])(?!googlefotos\/)/g;
+// Cópias antigas do Reader mandavam o modo nuvem para o player velho (googlefotos/audiolivros.html), que hoje volta para cá: tira essa regra.
+const READER_VELHO = /<script>\/\* No modo nuvem \(PC fora de alcance\)[\s\S]*?<\/script>/;
 function rewrite(text, type) {
+  if (/html/.test(type)) text = text.replace(READER_VELHO, '');
   if (BASE && /css/.test(type)) return text.replace(ROOT_IN_CSS, '$1' + BASE + '/');
   if (BASE && /html|javascript|json/.test(type)) text = text.replace(ROOT_IN_QUOTES, '$1' + BASE + '/');
   if (/html/.test(type)) {
@@ -495,6 +498,7 @@ async function readerPc(s, path, url, request) {
   const r = await pcFetch(s, path + url.search, request, path === '/balito-leitor/api/import' ? ENVIO_MS : pagina ? 6000 : 25000);
   if (jobs && r?.ok) producaoVistaEm = Date.now();
   if (request.method === 'GET' || request.method === 'HEAD') {
+    if (r?.ok && pagina && /html/.test(r.headers.get('Content-Type') || '')) { const t = await r.text(); const h = new Headers(r.headers); h.delete('Content-Length'); h.delete('Content-Encoding'); return new Response(t.replace(READER_VELHO, ''), {status: r.status, headers: h}); }
     if (r?.ok) return r;
     // O PC estava respondendo agora há pouco: não troca a lista pela cópia antiga (fecharia a escolha das vozes).
     if (jobs && Date.now() - producaoVistaEm < 300000) return json({error: 'O computador não respondeu agora. Tentando de novo…'}, 503);
