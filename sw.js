@@ -252,6 +252,9 @@ async function driveSize(id, token) {
   } catch {}
   return 0;
 }
+let imagensAtivas = 0; const imagensFila = [];
+function imagensVez() { return new Promise(ok => { if (imagensAtivas < 6) { imagensAtivas++; ok(); } else imagensFila.push(ok); }); }
+function imagensLibera() { const prox = imagensFila.shift(); if (prox) prox(); else imagensAtivas--; }
 async function driveFile(id, request, type, soPedaco = false) {
   if (!id) return null;
   const s = await loadState();
@@ -278,9 +281,18 @@ async function driveFile(id, request, type, soPedaco = false) {
     try {
       // Pedaço de pacote sai sem o cache do navegador, que só deixa um pedido por vez para o mesmo endereço (as fotos do mês vinham em fila).
       const init = soPedaco ? {headers, cache: 'no-store'} : {headers};
-      let r = modo === 'porteiro' ? await porteiroFetch(id, init) : await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', init);
-      // Porteiro ou Drive ocupados por um instante: tenta mais uma vez.
-      if (modo === 'porteiro' && r && [429, 500, 502, 503].includes(r.status)) { await new Promise(ok => setTimeout(ok, 800)); r = await porteiroFetch(id, init); }
+      // Imagens (fotos das pessoas, miniaturas, capas) vão em fila de no máximo 6 ao mesmo tempo: dezenas de uma vez
+      // esbarravam no limite do Google e muitas fotos ficavam em branco.
+      const imagem = !range && !soPedaco && !/audio|video|json|text|javascript/.test(type || '');
+      if (imagem) await imagensVez();
+      let r;
+      try {
+        r = modo === 'porteiro' ? await porteiroFetch(id, init) : await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', init);
+        // Porteiro ou Drive ocupados: tenta de novo com pausas crescentes (0,8 s, 1,6 s, 3,2 s, 6,4 s).
+        for (let vez = 0; modo === 'porteiro' && r && [429, 500, 502, 503].includes(r.status) && vez < (imagem ? 4 : 1); vez++) {
+          await new Promise(ok => setTimeout(ok, 800 * 2 ** vez)); r = await porteiroFetch(id, init);
+        }
+      } finally { if (imagem) imagensLibera(); }
       if (!r) continue;
       if (r.status === 401 && modo === 'token') {
         s.tokenExp = 0; saveState();
