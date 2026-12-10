@@ -995,7 +995,7 @@ async function gameSave(s, path, url, request) {
   return new Response(out, {headers: {'Content-Type': 'application/octet-stream'}});
 }
 // ---------- Balitu Trap ao vivo na nuvem (progresso salvo no Firestore + cache do aparelho) ----------
-const TRAP_COUNT = 60;
+const TRAP_COUNT = 75;
 const trapElapsed = r => r.elapsedMs + (r.resumedAt === null ? 0 : Math.max(0, Date.now() - r.resumedAt));
 function trapBest(d, r) {
   const c = {completed: r.level - 1, level: Math.min(TRAP_COUNT, r.level), elapsedMs: trapElapsed(r), finished: r.level > TRAP_COUNT, at: Date.now(), deaths: r.deaths || 0};
