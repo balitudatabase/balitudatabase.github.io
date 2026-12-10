@@ -1421,6 +1421,7 @@ async function flixApi(s, path, url, request) {
     const rPc = await pcFetch(s, '/balituflix/api/catalog', request, 7000);
     if (rPc && rPc.ok) return rPc;
   }
+  if (path === '/balituflix/api/continuar') return json({ok: true});   // o player pede o vídeo a partir de um ponto (?t=)
   const cat = await flixLive().catch(() => null), pc = flixPc(s);
   const m = /^\/balituflix\/(media|api\/tracks|api\/subtitle)\/([a-f0-9]{16})$/.exec(path);
   if (m) {
@@ -1443,20 +1444,22 @@ async function flixApi(s, path, url, request) {
       return new Response(e.st === 'vtt' ? txt : srtToVtt(txt), {headers: {'Content-Type': 'text/vtt; charset=utf-8'}});
     }
     const forcePc = url.searchParams.get('force_pc') === '1', audio = url.searchParams.get('audio') || '';
+    const t = /^\d{1,5}$/.test(url.searchParams.get('t') || '') ? url.searchParams.get('t') : '';
+    const extra = (/^\d+$/.test(audio) ? '&audio=' + audio : '') + (t ? '&t=' + t : '');
     const driveValido = Boolean(PORTEIRO) || Boolean(s?.token && Date.now() < Number(s.tokenExp || 0));   // pelo porteiro a cópia no Drive toca sem o acesso de 1 hora
     if (forcePc || /^\d+$/.test(audio) || !e?.v || !driveValido) {
-      const redir = await pcMediaRedirect(s, '/balituflix/media/' + m[2] + (/^\d+$/.test(audio) ? '?audio=' + audio : ''));
+      const redir = await pcMediaRedirect(s, '/balituflix/media/' + m[2] + (extra ? '?' + extra.slice(1) : ''));
       if (redir) return redir;
       const u = flixPcUrl(pc, m[2]);
-      if (u && (!driveValido || forcePc || /^\d+$/.test(audio) || !e?.v)) return Response.redirect(u + (/^\d+$/.test(audio) ? '&audio=' + audio : ''), 302);
+      if (u && (!driveValido || forcePc || /^\d+$/.test(audio) || !e?.v)) return Response.redirect(u + extra, 302);
       if (forcePc || /^\d+$/.test(audio) || !e?.v) return json({error: 'Este vídeo precisa do PC ligado para tocar.'}, 503);
     }
     const dr = await driveFile(e.v, request, 'video/mp4');
     if (dr && (dr.ok || dr.status === 206 || (dr.status >= 300 && dr.status < 400))) return dr;
-    const redir = await pcMediaRedirect(s, '/balituflix/media/' + m[2]);
+    const redir = await pcMediaRedirect(s, '/balituflix/media/' + m[2] + (extra ? '?' + extra.slice(1) : ''));
     if (redir) return redir;
     const u = flixPcUrl(pc, m[2]);
-    if (u) return Response.redirect(u, 302);
+    if (u) return Response.redirect(u + extra, 302);
     return dr || offline();
   }
   if (!cat) return null; // ainda nada na nuvem: usa a cópia das páginas
