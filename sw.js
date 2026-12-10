@@ -100,6 +100,22 @@ self.addEventListener('message', e => {
     for (const c of cs) c.postMessage({type: 'saiu'});
   })());
 });
+// Endereço de cada imagem do espelho. Quando o PC responde, ele manda só endereços "pc:" (que somem com o PC desligado);
+// o envio para o Drive (ENVIAR-ESPELHO-NUVEM.ps1) grava junto o mapa "/__drive_blobs__" com o endereço de cada uma no Drive.
+// O do Drive vem sempre primeiro: assim fotos, rostos e capas aparecem mesmo com o PC desligado.
+let dbTexto = null, dbMapa = {};
+function driveBlobs(s) {
+  const x = s?.entries?.['/__drive_blobs__']?.x || '';
+  if (x !== dbTexto) { dbTexto = x; try { dbMapa = JSON.parse(x) || {}; } catch { dbMapa = {}; } }
+  return dbMapa;
+}
+function blobId(s, b) {
+  const id = s?.blobs?.[b];
+  if (id && !String(id).startsWith('pc:')) return id;
+  return driveBlobs(s)[b] || id;
+}
+// Cache Storage só aceita endereços http(s): "pc:xxx" vira "/__pc_blob__/xxx" (antes essas imagens nunca ficavam guardadas).
+const chaveCache = id => String(id).startsWith('pc:') ? '/__pc_blob__/' + String(id).slice(3) : id;
 // Guarda no aparelho imagens essenciais (capas, rostos e ícones), tanto pelo token Drive quanto pelo PC.
 let aquecendo = null;
 const AQUECER = /^\/(balito-leitor\/api\/cover\/|balituflix\/covers\/[0-9a-f]{16}(-poster)?\.jpg|api\/people\/face|api\/games\/(cover|boxart)|icons\/|logo|favicon)/;
@@ -110,12 +126,12 @@ function aquecer(s) {
   aquecendo = (async () => {
     try {
       const cache = await caches.open('balitu-arquivos');
-      const ids = [...new Set(Object.entries(s.entries).filter(([k, e]) => e?.b && /^image\//.test(e.t || '') && AQUECER.test(k)).map(([, e]) => s.blobs[e.b]).filter(Boolean))];
+      const ids = [...new Set(Object.entries(s.entries).filter(([k, e]) => e?.b && /^image\//.test(e.t || '') && AQUECER.test(k)).map(([, e]) => blobId(s, e.b)).filter(Boolean))];
       let i = 0;
       const um = async () => {
         while (i < ids.length) {
           const id = ids[i++];
-          if (await cache.match(id)) continue;
+          if (await cache.match(chaveCache(id))) continue;
           try { await driveFile(id, new Request(self.location.origin + '/__bg_img__/' + encodeURIComponent(id)), 'image/jpeg'); } catch {}
         }
       };
@@ -172,6 +188,7 @@ async function refreshManifest(s) {
                 s.pasta = pasta;
                 s.created = Math.max(Number(man.created || 0), modMs || Date.now());
                 await saveState();
+                aquecer(s);
                 return true;
               }
             }
@@ -189,6 +206,7 @@ async function refreshManifest(s) {
           if (Array.isArray(j.books) && j.books.length) s.books = j.books;
           if (j.created) s.created = j.created;
           await saveState();
+          aquecer(s);   // já guarda no aparelho rostos e capas pelo Drive, para quando o PC desligar
           return true;
         }
       }
@@ -208,7 +226,7 @@ function rewrite(text, type) {
   if (BASE && /css/.test(type)) return text.replace(ROOT_IN_CSS, '$1' + BASE + '/');
   if (BASE && /html|javascript|json/.test(type)) text = text.replace(ROOT_IN_QUOTES, '$1' + BASE + '/');
   if (/html/.test(type)) {
-    const inject = '<script src="/offline.js?v=rede-local-20261205"></script>';
+    const inject = '<script src="/offline.js?v=servidor-20261210"></script>';
     text = /<head[^>]*>/i.test(text) ? text.replace(/<head[^>]*>/i, m => m + inject) : inject + text;
   }
   return text;
@@ -239,14 +257,14 @@ async function driveFile(id, request, type, soPedaco = false) {
   const s = await loadState();
   const range = request?.headers?.get('Range');
   if (!range && !/audio|video/.test(type || '')) {
-    const hit = await (await caches.open('balitu-arquivos')).match(id);
+    const hit = await (await caches.open('balitu-arquivos')).match(chaveCache(id));
     if (hit) return hit;
   }
   if (String(id).startsWith('pc:')) {
     const rBlob = await pcFetch(s, '/nuvem/espelho-blob?b=' + encodeURIComponent(id.slice(3)), request, 20000);
     if (rBlob && rBlob.ok && !range && !/audio|video/.test(type || '')) {
       const copy = rBlob.clone();
-      caches.open('balitu-arquivos').then(c => c.put(id, copy)).catch(() => {});
+      caches.open('balitu-arquivos').then(c => c.put(chaveCache(id), copy)).catch(() => {});
     }
     return rBlob;
   }
@@ -1566,7 +1584,7 @@ async function handle(request) {
   if (!e) e = coverEntry(s, path);
   if (e) {
     if (e.x != null) return new Response(rewrite(e.x, e.t), {headers: {'Content-Type': e.t + (/charset/.test(e.t) ? '' : '; charset=utf-8')}});
-    const id = s.blobs[e.b];
+    const id = blobId(s, e.b);
     if (id) {
       const r = await driveFile(id, request, e.t);
       if (r && r.status < 300 && /text|javascript|json|svg/.test(e.t)) return new Response(rewrite(await r.text(), e.t), {headers: {'Content-Type': e.t}});
