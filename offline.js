@@ -80,6 +80,43 @@
     var semBotaoVoz = function () { var a = document.getElementById('authorizeVoice'); if (a) a.remove(); };
     if (document.readyState === 'loading') addEventListener('DOMContentLoaded', semBotaoVoz); else semBotaoVoz();
   }
+  // Galeria: botão que mostra se o servidor (PC) está ligado. Verde = ligado (vídeos tocam);
+  // cinza = desligado (as fotos continuam aparecendo pelo Drive, só os vídeos não tocam). Tocar confere de novo.
+  if (/^\/fotos(\.html)?$/.test(location.pathname)) {
+    var botaoPc = null, conferindo = false;
+    var pintar = function (ligado) {
+      if (!botaoPc) return;
+      botaoPc.setAttribute('data-ligado', ligado ? '1' : '0');
+      botaoPc.innerHTML = ligado ? '<i></i>Servidor ligado' : '<i></i>Servidor desligado · vídeos não tocam';
+      botaoPc.title = ligado ? 'O PC está ligado: fotos e vídeos funcionam. Toque para conferir de novo.' : 'O PC está desligado: as fotos aparecem normalmente, só os vídeos não tocam. Toque para conferir de novo.';
+    };
+    var conferir = function (forcar) {
+      if (conferindo) return; conferindo = true;
+      if (forcar) pcCheckAt = 0;
+      if (botaoPc && forcar) botaoPc.innerHTML = '<i></i>Conferindo o servidor…';
+      pcOnline().then(function (b) { conferindo = false; pintar(Boolean(b)); }, function () { conferindo = false; pintar(false); });
+    };
+    var colocar = function () {
+      if (botaoPc && botaoPc.isConnected) return;
+      var alvo = document.querySelector('.person-filter');
+      if (!alvo) return;
+      var st = document.createElement('style');
+      st.textContent = '.bn-servidor{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:7px 13px;font:700 13px system-ui,sans-serif;cursor:pointer;border:1px solid #ffffff2e;background:#ffffff12;color:#c9cfe6}' +
+        '.bn-servidor i{width:9px;height:9px;border-radius:50%;background:#8a90a8}' +
+        '.bn-servidor[data-ligado="1"]{background:#16a34a;border-color:#22c55e;color:#fff}.bn-servidor[data-ligado="1"] i{background:#bbf7d0;box-shadow:0 0 8px #bbf7d0}';
+      document.head.appendChild(st);
+      botaoPc = document.createElement('button');
+      botaoPc.type = 'button'; botaoPc.className = 'bn-servidor'; botaoPc.innerHTML = '<i></i>Conferindo o servidor…';
+      botaoPc.onclick = function () { conferir(true); };
+      alvo.appendChild(botaoPc);
+      conferir(false);
+    };
+    ready(function () {
+      colocar();
+      if (!botaoPc) { var obs = new MutationObserver(function () { colocar(); if (botaoPc) obs.disconnect(); }); obs.observe(document.body, {childList: true, subtree: true}); }
+      setInterval(function () { if (!document.hidden) conferir(true); }, 30000);
+    });
+  }
   // Ao abrir qualquer página da nuvem: se o PC já voltou, vai para ele.
   // O Balitu Database agora é só pela nuvem: as páginas nunca mais pulam para o PC (o PC não atende visitas de fora).
 
