@@ -28,7 +28,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 function resumoSessao(s) {
   if (!s?.fb?.refreshToken) return null;
-  return {fb: s.fb, email: s.email || s.fb.email || '', pasta: s.pasta || '', user: s.user || s.fb.user || '', created: s.created || 0};
+  return {fb: s.fb, email: s.email || s.fb.email || '', pasta: s.pasta || '', novo: !!s.novo, user: s.user || s.fb.user || '', created: s.created || 0};
 }
 async function limparSessao() {
   state = null; pcSession = null; liveBooks = null; liveProgress = null; liveStatus = null;
@@ -48,7 +48,7 @@ async function hidratarSessao(sessao) {
   state = {
     token: '', tokenExp: 0, fb: sessao.fb,
     email: sessao.email || sessao.fb.email || '',
-    pasta: sessao.pasta || '',
+    pasta: sessao.pasta || '', novo: !!sessao.novo,
     user: sessao.user || sessao.fb.user || '',
     entries: s?.entries || {}, blobs: s?.blobs || {}, books: s?.books || [], created: s?.created || 0,
   };
@@ -159,7 +159,7 @@ async function refreshManifest(s) {
           const r = await fetch(DRIVE + '?q=' + encodeURIComponent(q + ' and trashed=false') + '&fields=files(id,parents,modifiedTime)&orderBy=modifiedTime desc&pageSize=10&supportsAllDrives=true&includeItemsFromAllDrives=true', {headers: h});
           return r.ok ? ((await r.json()).files || []) : [];
         };
-        let pasta = s.pasta || '';
+        let pasta = s.novo ? '' : (s.pasta || '');
         const email = String(s.fb?.email || s.email || '').trim().toLowerCase();
         if (!pasta && email) {
           for (const f of await qList("name='balitu-espelho-conta.json'")) {
@@ -185,7 +185,7 @@ async function refreshManifest(s) {
               if (man?.entries) {
                 s.entries = man.entries;
                 if (blobs) s.blobs = blobs;
-                s.pasta = pasta;
+                s.pasta = pasta; s.novo = false;
                 s.created = Math.max(Number(man.created || 0), modMs || Date.now());
                 await saveState();
                 aquecer(s);
@@ -198,6 +198,7 @@ async function refreshManifest(s) {
     }
     try {
       const rPc = await pcFetch(s, '/nuvem/espelho?since=' + Number(s?.created || 0), null, 15000);
+      if (s?.novo) await contaNovaPronta(s);
       if (rPc && rPc.ok) {
         const j = await rPc.json().catch(() => null);
         if (j?.updated && j.entries) {
@@ -360,6 +361,17 @@ async function fbTokenUm() {
   s.fb.idToken = j.id_token; s.fb.refreshToken = j.refresh_token || s.fb.refreshToken; s.fb.exp = Date.now() + (Number(j.expires_in || 3600) - 120) * 1000;
   saveState();
   return s.fb.idToken;
+}
+// Conta nova (2026-12-11): depois que o PC cria a conta e a publica no Firebase, guarda o nome dela (fb.user),
+// que é o que libera salvar os jogos na conta.
+async function contaNovaPronta(s) {
+  if (!s?.fb || s.fb.user) return;
+  try {
+    const email = String(s.fb.email || s.email || '').trim().toLowerCase();
+    const d = email ? await fsCall('GET', '/contas/' + encodeURIComponent(email)) : null;
+    const c = docJson(d);
+    if (c?.user) { s.fb.user = c.user; s.fb.role = c.role || 'user'; s.user = s.user || c.user; await saveState(); }
+  } catch {}
 }
 async function fsCall(method, path, body) {
   const t = await fbToken();
