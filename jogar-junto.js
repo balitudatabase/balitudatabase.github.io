@@ -108,6 +108,13 @@
     '.jj-pad{display:none;position:relative;height:min(42vh,260px);flex:none}.jj-tv.toque .jj-pad{display:block}' +
     '.jj-pad button{position:absolute;border:0;background:#ffffff26;color:#fff;font:800 17px system-ui,sans-serif;border-radius:50%;width:62px;height:62px;touch-action:none}.jj-pad button.on{background:#2ad17a99}' +
     '.jj-pad .q{border-radius:12px}.jj-pad .m{border-radius:99px;width:76px;height:34px;font-size:12px}.jj-pad .o{border-radius:12px;width:76px;height:38px;font-size:14px}' +
+    '.gx-player-top .jj-fab{position:static;margin-left:auto;padding:6px 11px;font:700 12.5px system-ui,sans-serif;box-shadow:none;background:#12172e;color:#c9f7de;border:1px solid #2ad1a155;border-radius:999px;white-space:nowrap}' +
+    '.gx-player-top .jj-fab i{width:8px;height:8px;margin-right:6px}' +
+    '.gx-player-top .jj-selo{position:static;margin-left:auto;padding:4px 5px 4px 10px;font-size:12px;white-space:nowrap}.gx-player-top .jj-selo+.jj-fab{margin-left:0}' +
+    '.gx-player-top .jj-selo button{background:#ff5b6e;color:#fff;padding:4px 9px;border-radius:99px}' +
+    '@media (max-width:560px){.gx-player-top{flex-wrap:wrap}.gx-player-top>strong{flex:1 1 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gx-player-top .jj-selo span{max-width:34vw;overflow:hidden;text-overflow:ellipsis}}' +
+    '.jj-painel.jj-alto{top:56px;bottom:auto;max-height:calc(100vh - 80px)}' +
+    'html.jj-jogando .jj-aviso{top:58px;bottom:auto}' +
     '.jj-dica{padding:6px 12px;background:#0b0f22;color:#9fb0e8;font-size:12px;text-align:center}.jj-tv.toque .jj-dica{display:none}';
   function pronto(f) { if (document.body) f(); else addEventListener('DOMContentLoaded', f); }
   pronto(function () { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); });
@@ -126,16 +133,28 @@
     pronto(function () {
       var fab = document.querySelector('.jj-fab');
       if (!fab) { fab = document.createElement('button'); fab.type = 'button'; fab.className = 'jj-fab'; fab.onclick = function () { painelAberto = !painelAberto; desenharOnline(); }; document.body.appendChild(fab); }
-      fab.innerHTML = '<i></i>Online agora · ' + pessoas.length;
+      // Com o jogo aberto, o botão vai para a barra de cima do jogo (não fica por cima dos controles da tela).
+      var barra = barraDoJogo();
+      if (barra) { if (fab.parentNode !== barra) barra.insertBefore(fab, document.getElementById('exitGame')); fab.classList.add('jj-na-barra'); }
+      else { if (fab.parentNode !== document.body) document.body.appendChild(fab); fab.classList.remove('jj-na-barra'); }
+      fab.innerHTML = '<i></i>' + (barra ? '' : 'Online agora · ') + pessoas.length + (barra ? ' online' : '');
       var painel = document.querySelector('.jj-painel');
       if (!painelAberto) { if (painel) painel.remove(); return; }
       if (!painel) { painel = document.createElement('div'); painel.className = 'jj-painel'; document.body.appendChild(painel); }
+      painel.classList.toggle('jj-alto', !!barra);
       var g = jogoEscolhido();
       painel.innerHTML = '<h3>Quem está online</h3><p class="jj-sub">' + (g ? 'Toque em <b>Chamar</b> para jogar <b>' + esc(limpo(g.name)) + '</b> a 2. Você é o jogador 1 e o jogo roda no seu aparelho.' : 'Escolha um jogo na lista e toque em <b>Chamar</b> para jogar a 2.') + '</p>' +
         (pessoas.length ? pessoas.map(function (p) { return '<div class="jj-p">' + avatar(p) + '<div><b>' + esc(p.nome) + '</b><small>' + esc(onde(p)) + '</small></div><button type="button" data-chamar="' + esc(p.email) + '"' + (g && !partida ? '' : ' disabled') + '>Chamar</button></div>'; }).join('') : '<p class="jj-sub">Ninguém mais está com o site aberto agora.</p>');
       painel.querySelectorAll('[data-chamar]').forEach(function (b) { b.onclick = function () { var p = pessoas.filter(function (x) { return x.email === b.dataset.chamar; })[0]; if (p) chamar(p); }; });
     });
   }
+  function barraDoJogo() { var pl = document.getElementById('player'); return pl && !pl.hidden ? pl.querySelector('.gx-player-top') : null; }
+  // Quando o jogo abre ou fecha, reposiciona o botão de quem está online e o selo da partida.
+  if (naPaginaDeJogos) pronto(function () {
+    var pl = document.getElementById('player'); if (!pl || !window.MutationObserver) return;
+    new MutationObserver(function () { desenharOnline(); if (partida && partida.papel === 'p1' && partida.ligado) selo(partida); document.documentElement.classList.toggle('jj-jogando', !pl.hidden); })
+      .observe(pl, {attributes: true, attributeFilter: ['hidden']});
+  });
   function jogoEscolhido() { try { return partida ? partida.jogo : (jogandoAgora() || (typeof selected !== 'undefined' ? selected : null)); } catch (e) { return null; } }
   // Botão "Jogar a 2" ao lado do "Jogar".
   if (naPaginaDeJogos) pronto(function () {
@@ -161,26 +180,83 @@
   }
   function telaDoJogo() { var e = window.EJS_emulator; return e && e.started && e.gameManager && (e.canvas || document.querySelector('#game canvas')) ? e : null; }
 
+  // Imagem que vai para o amigo: uma cópia pequena da tela do jogo (no máximo 480 linhas, 60 quadros/s).
+  // Antes ia a tela inteira do monitor (até 2560×1440), o que pesava o aparelho e travava o jogo e o som.
+  var ALTURA_MAX = 480;
+  function transmissao(p, emu) {
+    var c = document.createElement('canvas'), g = c.getContext('2d', {alpha: false});
+    var origem = function () { return emu.canvas || document.querySelector('#game canvas'); };
+    function medir() {
+      var o = origem(), w = (o && o.width) || 512, h = (o && o.height) || 448;
+      var alt = Math.min(ALTURA_MAX, h), larg = Math.max(2, Math.round(alt * w / h / 2) * 2);
+      alt = Math.round(alt / 2) * 2;
+      if (c.width !== larg || c.height !== alt) { c.width = larg; c.height = alt; }
+    }
+    medir();
+    var stream = c.captureStream(0), track = stream.getVideoTracks()[0], ultimo = 0;
+    try { track.contentHint = 'motion'; } catch (e) {}
+    (function quadro(agora) {
+      if (partida !== p) return;
+      // Monitores de 120/144 Hz: manda no máximo 60 quadros por segundo.
+      if (!agora || agora - ultimo >= 15) {
+        ultimo = agora || 0;
+        var o = origem();
+        if (o && o.width) { medir(); try { g.drawImage(o, 0, 0, c.width, c.height); if (track.requestFrame) track.requestFrame(); } catch (e) {} }
+      }
+      p.quadroT = requestAnimationFrame(quadro);
+    })();
+    // Se o requestFrame não existir (navegador antigo), usa a captura automática.
+    if (!track.requestFrame) { stream = c.captureStream(60); track = stream.getVideoTracks()[0]; try { track.contentHint = 'motion'; } catch (e) {} }
+    p.paraTransmissao = function () { cancelAnimationFrame(p.quadroT); try { track.stop(); } catch (e) {} };
+    return stream;
+  }
+  // Codec com ajuda da placa de vídeo (H.264) primeiro, quando o aparelho tiver; os outros ficam de reserva.
+  function preferirH264(tr) {
+    try {
+      var caps = RTCRtpSender.getCapabilities && RTCRtpSender.getCapabilities('video');
+      if (!caps || !tr.setCodecPreferences) return;
+      var h = caps.codecs.filter(function (c) { return /h264/i.test(c.mimeType); }), resto = caps.codecs.filter(function (c) { return !/h264/i.test(c.mimeType); });
+      if (h.length) tr.setCodecPreferences(h.concat(resto));
+    } catch (e) {}
+  }
+
   function comecarComoJogador1(id, outro, jogo) {
     var p = novaPartida(id, 'p1', outro, jogo);
     esperar(telaDoJogo, 90000).then(function (emu) {
       if (partida !== p) return;
-      var canvas = emu.canvas || document.querySelector('#game canvas');
-      var imagem = canvas.captureStream(60);
-      imagem.getVideoTracks().forEach(function (t) { try { t.contentHint = 'motion'; } catch (e) {} p.pc.addTrack(t, imagem); });
-      (window.__jjSaidas || []).forEach(function (s) { s.stream.getAudioTracks().forEach(function (t) { p.pc.addTrack(t, imagem); }); });
-      p.dc = p.pc.createDataChannel('controle', {ordered: true});
+      var imagem = transmissao(p, emu);
+      var tv = p.pc.addTransceiver(imagem.getVideoTracks()[0], {direction: 'sendonly', streams: [imagem]});
+      preferirH264(tv);
+      // O som vai separado da imagem: assim a imagem não espera o som (menos atraso) e um não trava o outro.
+      var som = new MediaStream();
+      (window.__jjSaidas || []).forEach(function (s) { s.stream.getAudioTracks().forEach(function (t) { som.addTrack(t); }); });
+      som.getAudioTracks().forEach(function (t) { p.pc.addTransceiver(t, {direction: 'sendonly', streams: [som]}); });
+      // Botões do amigo: sem fila e sem reenvio (um aperto atrasado não serve mais); o amigo manda o estado
+      // de todos os botões várias vezes por segundo, então nada fica "preso".
+      p.dc = p.pc.createDataChannel('controle', {ordered: false, maxRetransmits: 0});
+      p.ultimoSeq = -1;
       p.dc.onmessage = function (e) {
         var m; try { m = JSON.parse(e.data); } catch (x) { return; }
-        if (typeof m.b !== 'number' || m.b < 0 || m.b > 23) return;
-        var v = m.v ? 1 : 0;
-        try { emu.gameManager.functions.simulateInput(1, m.b, v); } catch (x) {}
-        if (v) p.apertados[m.b] = 1; else delete p.apertados[m.b];
+        if (typeof m.s !== 'number' || typeof m.k !== 'number' || m.s <= p.ultimoSeq) return;
+        p.ultimoSeq = m.s;
+        for (var b = 0; b < 12; b++) {
+          var v = (m.k >> b) & 1;
+          if ((p.apertados[b] || 0) === v) continue;
+          try { emu.gameManager.functions.simulateInput(1, b, v); } catch (x) {}
+          if (v) p.apertados[b] = 1; else delete p.apertados[b];
+        }
       };
       p.dc.onopen = function () { aviso(primeiroNome(outro.nome) + ' está no controle 2. Bom jogo!'); };
       return p.pc.createOffer().then(function (o) { return p.pc.setLocalDescription(o); }).then(function () {
-        // Imagem mais fluida: até 3 Mbps e mantém os quadros por segundo.
-        p.pc.getSenders().forEach(function (s) { if (s.track && s.track.kind === 'video') { try { var pr = s.getParameters(); pr.degradationPreference = 'maintain-framerate'; if (pr.encodings && pr.encodings[0]) pr.encodings[0].maxBitrate = 3000000; s.setParameters(pr).catch(function () {}); } catch (e) {} } });
+        p.pc.getSenders().forEach(function (s) {
+          if (!s.track) return;
+          try {
+            var pr = s.getParameters(); if (!pr.encodings || !pr.encodings[0]) pr.encodings = [{}];
+            if (s.track.kind === 'video') { pr.degradationPreference = 'maintain-framerate'; pr.encodings[0].maxBitrate = 2500000; pr.encodings[0].maxFramerate = 60; pr.encodings[0].networkPriority = 'high'; pr.encodings[0].priority = 'high'; }
+            else { pr.encodings[0].maxBitrate = 96000; pr.encodings[0].networkPriority = 'high'; }
+            s.setParameters(pr).catch(function () {});
+          } catch (e) {}
+        });
         enviarSinal(p, {sdp: p.pc.localDescription});
       });
     }).catch(function () { if (partida === p) { aviso('O jogo não abriu a tempo. Tente chamar de novo.'); encerrar(true); } });
@@ -214,7 +290,7 @@
   // ---------- Ligação direta entre os dois aparelhos ----------
   function novaPartida(id, papel, outro, jogo) {
     if (partida) encerrar(true);
-    var p = {id: id, papel: papel, outro: outro, jogo: jogo, pc: new RTCPeerConnection({iceServers: ICE}), dc: null, fila: [], remotoOk: false, apertados: {}, ligado: false};
+    var p = {id: id, papel: papel, outro: outro, jogo: jogo, pc: new RTCPeerConnection({iceServers: ICE, bundlePolicy: 'max-bundle'}), dc: null, fila: [], remotoOk: false, apertados: {}, ligado: false};
     partida = p; contarOnde();
     p.pc.onicecandidate = function (e) { if (e.candidate) enviarSinal(p, {cand: e.candidate}); };
     p.pc.onconnectionstatechange = function () {
@@ -224,7 +300,14 @@
       if (st === 'disconnected' && papel === 'p2' && p.ligado) mensagemTela(p, 'Sinal fraco… tentando continuar.');
     };
     if (papel === 'p2') {
-      p.pc.ontrack = function (e) { var v = p.tela && p.tela.querySelector('video'); if (!v) return; if (!v.srcObject) v.srcObject = e.streams[0] || new MediaStream(); if (!e.streams[0]) v.srcObject.addTrack(e.track); tocar(p); };
+      p.pc.ontrack = function (e) {
+        // Imagem: mostra o quadro assim que chega (sem "colchão" de espera). Som: um colchão curto para não picotar.
+        try { if (e.track.kind === 'video') { e.receiver.playoutDelayHint = 0; if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 0; } } catch (x) {}
+        var v = p.tela && p.tela.querySelector('video'); if (!v) return;
+        if (!v.srcObject) v.srcObject = new MediaStream();
+        if (v.srcObject.getTracks().indexOf(e.track) < 0) v.srcObject.addTrack(e.track);
+        tocar(p);
+      };
       p.pc.ondatachannel = function (e) { p.dc = e.channel; };
     }
     return p;
@@ -247,7 +330,12 @@
     var p = partida; if (!p) return; partida = null;
     if (avisarOutro) enviarSinal(p, {fim: true});
     clearTimeout(p.esperaT);
-    if (p.papel === 'p1') { var emu = window.EJS_emulator; Object.keys(p.apertados).forEach(function (b) { try { emu.gameManager.functions.simulateInput(1, Number(b), 0); } catch (e) {} }); }
+    if (p.papel === 'p1') {
+      var emu = window.EJS_emulator; Object.keys(p.apertados).forEach(function (b) { try { emu.gameManager.functions.simulateInput(1, Number(b), 0); } catch (e) {} });
+      if (p.paraTransmissao) p.paraTransmissao();
+      // Fim da partida a 2: guarda o jogo na conta (para continuar de onde pararam).
+      try { if (typeof window.balituSalvarJogo === 'function') window.balituSalvarJogo(true); } catch (e) {}
+    }
     try { p.pc.close(); } catch (e) {}
     var s = document.querySelector('.jj-selo'); if (s) s.remove();
     pararControles();
@@ -258,7 +346,10 @@
   // Selo do jogador 1: com quem está jogando e o botão para encerrar.
   function selo(p) {
     pronto(function () {
-      var s = document.querySelector('.jj-selo'); if (!s) { s = document.createElement('div'); s.className = 'jj-selo'; document.body.appendChild(s); }
+      var s = document.querySelector('.jj-selo'); if (!s) { s = document.createElement('div'); s.className = 'jj-selo'; }
+      var barra = barraDoJogo();
+      if (barra) { if (s.parentNode !== barra) barra.insertBefore(s, barra.querySelector('.jj-fab') || document.getElementById('exitGame')); }
+      else if (s.parentNode !== document.body) document.body.appendChild(s);
       s.innerHTML = '<span>🎮 Jogando com ' + esc(primeiroNome(p.outro.nome)) + '</span><button type="button">Encerrar</button>';
       s.querySelector('button').onclick = function () { encerrar(true); aviso('Partida a 2 encerrada. Você continua jogando sozinho.'); };
     });
@@ -276,7 +367,7 @@
         '<button class="o" data-b="10" style="left:8px;bottom:12px">L</button><button class="o" data-b="11" style="right:10px;bottom:12px">R</button>' +
         '<button class="m" data-b="2" style="left:calc(50% - 82px);bottom:16px">SELECT</button><button class="m" data-b="3" style="left:calc(50% + 6px);bottom:16px">START</button>' +
       '</div>';
-    document.body.appendChild(t); p.tela = t;
+    document.body.appendChild(t); p.tela = t; document.documentElement.classList.add('jj-jogando');
     t.querySelector('.jj-tv-sair').onclick = function () { if (partida === p) encerrar(true); fecharTela(p); };
     t.querySelectorAll('.jj-pad button').forEach(function (b) {
       var n = Number(b.dataset.b);
@@ -286,7 +377,7 @@
     });
     ligarControles();
   }
-  function fecharTela(p) { if (p.tela) { p.tela.remove(); p.tela = null; } pararControles(); }
+  function fecharTela(p) { if (p.tela) { p.tela.remove(); p.tela = null; } pararControles(); var pl = document.getElementById('player'); document.documentElement.classList.toggle('jj-jogando', !!(pl && !pl.hidden)); }
   function mensagemTela(p, txt) { var m = p.tela && p.tela.querySelector('.jj-tv-msg'); if (!m) return; m.textContent = txt; m.hidden = !txt; }
   function tocar(p) {
     var v = p.tela && p.tela.querySelector('video'); if (!v) return;
@@ -297,11 +388,20 @@
   }
 
   // Botões do jogador 2 -> aparelho do jogador 1 (números do controle do RetroArch, como o emulador usa).
-  var estado = {};
-  function botao(n, v) {
-    if ((estado[n] || 0) === v) return; estado[n] = v;
-    var p = partida; if (p && p.papel === 'p2' && p.dc && p.dc.readyState === 'open') p.dc.send(JSON.stringify({b: n, v: v}));
+  // Manda o estado de TODOS os botões (um número com um bit por botão) na hora em que muda e, enquanto
+  // algo estiver apertado ou acabou de soltar, repete a cada 40 ms: se um pacote se perder, o próximo corrige.
+  var mascara = 0, seq = 0, ultimaMudanca = 0, repeteT = 0;
+  function enviarBotoes() {
+    var p = partida; if (!(p && p.papel === 'p2' && p.dc && p.dc.readyState === 'open')) return;
+    try { p.dc.send('{"s":' + (++seq) + ',"k":' + mascara + '}'); } catch (e) {}
   }
+  function botao(n, v) {
+    var antes = mascara;
+    if (v) mascara |= (1 << n); else mascara &= ~(1 << n);
+    if (mascara === antes) return;
+    ultimaMudanca = Date.now(); enviarBotoes();
+  }
+  function repetirBotoes() { if (mascara || Date.now() - ultimaMudanca < 400) enviarBotoes(); }
   var teclas = {ArrowUp: 4, ArrowDown: 5, ArrowLeft: 6, ArrowRight: 7, x: 0, z: 8, s: 1, a: 9, q: 10, e: 11, Enter: 3, v: 2};
   function tecla(e, v) {
     if (!partida || partida.papel !== 'p2' || !partida.tela) return;
@@ -324,8 +424,8 @@
     }
     controleT = requestAnimationFrame(lerControle);
   }
-  function ligarControles() { estado = {}; addEventListener('keydown', desce, true); addEventListener('keyup', sobe, true); cancelAnimationFrame(controleT); controleT = requestAnimationFrame(lerControle); }
-  function pararControles() { removeEventListener('keydown', desce, true); removeEventListener('keyup', sobe, true); cancelAnimationFrame(controleT); }
+  function ligarControles() { mascara = 0; seq = 0; addEventListener('keydown', desce, true); addEventListener('keyup', sobe, true); cancelAnimationFrame(controleT); controleT = requestAnimationFrame(lerControle); clearInterval(repeteT); repeteT = setInterval(repetirBotoes, 40); }
+  function pararControles() { removeEventListener('keydown', desce, true); removeEventListener('keyup', sobe, true); cancelAnimationFrame(controleT); clearInterval(repeteT); mascara = 0; }
 
   // Teste com uma conta só em duas abas (liga com localStorage 'balitu-jj-teste' = '1').
   try { if (localStorage.getItem('balitu-jj-teste') === '1') window.__jjTeste = {receber: receber, info: function () { return {eu: eu, cid: meuCid, partida: partida && {papel: partida.papel, estado: partida.pc.connectionState, dc: partida.dc && partida.dc.readyState}}; }, pendente: function (c) { convitePendente = c; }}; } catch (e) {}
