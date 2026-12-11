@@ -336,8 +336,21 @@
     } catch (e) { espelho = null; }
     var stream = c.captureStream(0), track = stream.getVideoTracks()[0], ultimo = 0;
     try { track.contentHint = 'motion'; } catch (e) {}
+    // Ritmo certo: com o "vídeo da tela do jogo", desenha e manda cada quadro NOVO do emulador assim que ele sai
+    // (requestVideoFrameCallback), sem repetir nem pular quadro — quadro repetido/pulado era a "engasgada" do Pateta andando.
+    var porQuadro = 0;
+    if (espelho && espelho.requestVideoFrameCallback) (function novo() {
+      if (partida !== p) return;
+      espelho.requestVideoFrameCallback(function (agora) {
+        if (partida !== p) return;
+        if (agora - ultimo >= 14 && espelho.videoWidth) { ultimo = agora; porQuadro = performance.now(); try { desenhar(espelho); if (track.requestFrame) track.requestFrame(); } catch (e) {} }
+        novo();
+      });
+    })();
     (function quadro(agora) {
       if (partida !== p) return;
+      // Se o "quadro novo" está chegando, ele cuida de tudo; este laço só entra quando ele não existe ou parou.
+      if (porQuadro && performance.now() - porQuadro < 250) { p.quadroT = requestAnimationFrame(quadro); return; }
       // Monitores de 120/144 Hz: manda no máximo 60 quadros por segundo.
       if (!agora || agora - ultimo >= 15) {
         ultimo = agora || 0;
@@ -516,7 +529,9 @@
           p.voz.tr = e.transceiver; tocarVoz(p, e.track); return;
         }
         // Imagem: mostra o quadro assim que chega (sem "colchão" de espera). Som: um colchão curto para não picotar.
-        try { if (e.track.kind === 'video') { e.receiver.playoutDelayHint = 0; if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 0; } } catch (x) {}
+        try { if (e.track.kind === 'video') { 
+          // Uma folguinha de 70 ms: quadro que chega um pouco atrasado ainda entra na hora certa, sem a imagem dar tranco.
+          e.receiver.playoutDelayHint = 0.07; if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 70; } } catch (x) {}
         var v = p.tela && p.tela.querySelector('video'); if (!v) return;
         // Cada faixa nova monta o vídeo de novo (no iPhone o vídeo não percebe faixa acrescentada depois).
         var faixas = v.srcObject ? v.srcObject.getTracks() : [];
