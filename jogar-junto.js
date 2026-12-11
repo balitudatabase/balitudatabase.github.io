@@ -334,7 +334,8 @@
     // em muitos celulares (era o "joga um tempo e depois a tela do convidado trava").
     // 576×432 (4:3, o formato das TVs dos videogames): com o celular deitado a imagem ia em 960×480, quase tudo faixa
     // preta, e o codificador do celular não dava conta (caía para ~30 quadros/s e soltava quadro pesado toda hora).
-    c.width = 576; c.height = 432;
+    // 448×336 já é quase o dobro da imagem do Super Nintendo (256×224): não perde detalhe e alivia o celular.
+    c.width = 448; c.height = 336;
     function medir() {}
     // Recorta só a área do jogo: a tela do emulador tem faixas pretas em volta da imagem do videogame. De tempos em
     // tempos procura onde há imagem (numa cópia pequenina) e vai juntando: a área só cresce, então cena escura não corta nada.
@@ -442,7 +443,7 @@
   // O aparelho do amigo não consegue mostrar a imagem em H.264 (fica parado no primeiro quadro): troca para VP8,
   // que todo aparelho mostra, e combina de novo a ligação sem derrubar a partida.
   // Degraus de qualidade [bits por segundo, quadros por segundo]: cada vez que a imagem trava no amigo, desce um degrau.
-  var QUALIDADE = [[1500000, 60], [1000000, 60], [700000, 30], [450000, 30]];
+  var QUALIDADE = [[1200000, 60], [850000, 60], [600000, 30], [400000, 30]];
   // Religa a imagem: desliga e liga o envio de vídeo (o aparelho manda uma imagem inteira nova, que destrava o vídeo
   // do amigo) e baixa um pouco a qualidade se a rede estiver fraca.
   function religarImagem(p) {
@@ -531,7 +532,7 @@
           if (!s.track) return;
           try {
             var pr = s.getParameters(); if (!pr.encodings || !pr.encodings[0]) pr.encodings = [{}];
-            if (s.track.kind === 'video') { pr.degradationPreference = 'maintain-framerate'; pr.encodings[0].maxBitrate = QUALIDADE[0][0]; pr.encodings[0].maxFramerate = QUALIDADE[0][1]; pr.encodings[0].networkPriority = 'high'; pr.encodings[0].priority = 'high'; }
+            if (s.track.kind === 'video') { pr.degradationPreference = 'maintain-resolution'; pr.encodings[0].maxBitrate = QUALIDADE[0][0]; pr.encodings[0].maxFramerate = QUALIDADE[0][1]; pr.encodings[0].networkPriority = 'high'; pr.encodings[0].priority = 'high'; }
             else { pr.encodings[0].maxBitrate = 96000; pr.encodings[0].networkPriority = 'high'; }
             s.setParameters(pr).catch(function () {});
           } catch (e) {}
