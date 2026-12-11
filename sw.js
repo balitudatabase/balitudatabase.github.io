@@ -1429,8 +1429,35 @@ function flixPc(s) {
 const flixPcUrl = (pc, id, tipo = 'media') => pc?.sig?.[id] ? `${pc.base}/balituflix/cast-${tipo}?id=${id}&expires=${pc.exp}&signature=${encodeURIComponent(pc.sig[id])}` : '';
 // Lista de áudios e legendas (e a legenda em si) pedida ao PC. PC desligado = null.
 const flixPedir = u => u ? fetch(u, {signal: AbortSignal.timeout(30000)}).then(r => r.ok ? r : null, () => null) : Promise.resolve(null);
+// Onde parou e o que já viu na BalituFlix (2026-12-10): fica na conta (Firestore, documento pc-flix, que a
+// sincronização do PC ignora), vale em qualquer aparelho e funciona com o PC desligado.
+let flixProgFila = Promise.resolve();
+const FLIX_ID = /^[a-f0-9]{16}$/i;
+async function flixProgresso(s, request) {
+  const vazio = {pos: {}, seen: {}, hist: {}};
+  if (!s?.fb?.user) return request.method === 'GET' ? json(vazio) : json({error: 'Entre com a sua conta.'}, 401);
+  const doc = progCol(s) + '/pc-flix';
+  const ler = async () => { const d = docJson(await fsCall('GET', doc)) || {}; d.pos ||= {}; d.seen ||= {}; d.hist ||= {}; return d; };
+  if (request.method === 'GET') { try { return json(await ler()); } catch { return json(vazio); } }
+  if (request.method !== 'POST') return json({error: 'Método inválido.'}, 405);
+  const b = await request.json().catch(() => ({}));
+  const id = String(b.id || ''), acao = String(b.acao || ''), show = String(b.show || ''), t = Number(b.t);
+  if (!FLIX_ID.test(id) || !['pos', 'visto', 'nao-visto'].includes(acao) || (show && !FLIX_ID.test(show)) || (acao === 'pos' && !(t >= 0 && t < 86400))) return json({error: 'Pedido inválido.'}, 400);
+  const vez = flixProgFila.then(async () => {
+    const d = await ler(), at = Date.now();
+    if (acao === 'pos') { d.pos[id] = {t: Math.round(t * 10) / 10, at}; delete d.seen[id]; }
+    else if (acao === 'visto') { d.seen[id] = at; delete d.pos[id]; }
+    else delete d.seen[id];
+    if (show && acao !== 'nao-visto') d.hist[show] = {episode: id, time: at};
+    for (const [k] of Object.entries(d.pos).sort((x, y) => y[1].at - x[1].at).slice(3000)) delete d.pos[k];
+    await fsPut(doc, d);
+  });
+  flixProgFila = vez.catch(() => {});
+  try { await vez; return json({ok: true}); } catch { return json({error: 'Não consegui guardar agora.'}, 503); }
+}
 async function flixApi(s, path, url, request) {
   if (!path.startsWith('/balituflix/')) return null;
+  if (path === '/balituflix/api/progresso') return flixProgresso(s, request);
   if (path === '/balituflix/api/catalog') {
     const rPc = await pcFetch(s, '/balituflix/api/catalog', request, 7000);
     if (rPc && rPc.ok) return rPc;
