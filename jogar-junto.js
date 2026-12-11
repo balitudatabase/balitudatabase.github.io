@@ -590,8 +590,9 @@
         }
         // Imagem: mostra o quadro assim que chega (sem "colchão" de espera). Som: um colchão curto para não picotar.
         try { if (e.track.kind === 'video') { 
-          // Uma folguinha de 70 ms: quadro que chega um pouco atrasado ainda entra na hora certa, sem a imagem dar tranco.
-          e.receiver.playoutDelayHint = 0.07; if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 70; } } catch (x) {}
+          // Uma folguinha de 40 ms (o navegador aumenta sozinho se a rede oscilar): quadro que chega um pouco atrasado
+          // ainda entra na hora certa, sem a imagem dar tranco, e o controle continua respondendo rápido.
+          e.receiver.playoutDelayHint = 0.04; if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 40; } } catch (x) {}
         var v = p.tela && p.tela.querySelector('video'); if (!v) return;
         // Cada faixa nova monta o vídeo de novo (no iPhone o vídeo não percebe faixa acrescentada depois).
         var faixas = v.srcObject ? v.srcObject.getTracks() : [];
