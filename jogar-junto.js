@@ -480,7 +480,11 @@
       if (partida !== p) return;
       var imagem = transmissao(p, emu);
       var tv = p.pc.addTransceiver(imagem.getVideoTracks()[0], {direction: 'sendonly', streams: [imagem]});
-      preferirH264(tv); p.videoTr = tv;
+      // VP8 primeiro: feito por programa, igual em todo aparelho. O H.264 do celular (peça de vídeo do aparelho) soltava
+      // quadro pesado a cada segundo e mandava em ritmo irregular — era o tranco do Pateta andando. A imagem é pequena
+      // (448×336), então o VP8 não pesa. Se o aparelho não tiver VP8, fica o que houver.
+      if (!preferir(tv, /vp8/i)) preferirH264(tv);
+      p.jaVp8 = true; p.videoTr = tv;
       // O som vai separado da imagem: assim a imagem não espera o som (menos atraso) e um não trava o outro.
       var som = new MediaStream();
       (window.__jjSaidas || []).forEach(function (s) { s.stream.getAudioTracks().forEach(function (t) { som.addTrack(t); }); });
