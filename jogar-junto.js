@@ -316,8 +316,10 @@
   function avisoConvidado(m) {
     var de = m.de || {}; if (!de.email || convidadosAvisados[de.cid]) return;
     // Já estou jogando com essa pessoa (ela só reconectou) ou ela está assistindo: não pergunta de novo.
-    if (partida && partida.outro && partida.outro.email === de.email) return;
-    if (Object.keys(espectadores).some(function (k) { return espectadores[k].quem.email === de.email; })) return;
+    // (O convidado ganha um endereço novo a cada vez que reconecta: compara também pelo nome.)
+    var mesmo = function (q) { return q && (q.email === de.email || (/^convidado:/.test(q.email || '') && /^convidado:/.test(de.email) && q.nome === de.nome)); };
+    if (partida && mesmo(partida.outro)) { partida.outro.email = de.email; partida.outro.cid = de.cid; return; }
+    if (Object.keys(espectadores).some(function (k) { return mesmo(espectadores[k].quem); })) return;
     convidadosAvisados[de.cid] = 1;
     var auto = false; try { auto = sessionStorage.getItem('jj-iniciar-convidado') === de.email; if (auto) sessionStorage.removeItem('jj-iniciar-convidado'); } catch (e) {}
     var comecar = function () {
