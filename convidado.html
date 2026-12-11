@@ -68,7 +68,7 @@
     $('sub').textContent = 'Deixe esta página aberta. Quando o jogo começar, ele abre sozinho aqui.';
     status('Entrando', ''); $('status').innerHTML = 'Entrando<span class="pontos"></span>';
     window.__jjConvidado = {codigo: codigo, nome: nome, status: status};
-    var s = document.createElement('script'); s.src = '/jogar-junto.js?v=14';
+    var s = document.createElement('script'); s.src = '/jogar-junto.js?v=15';
     s.onerror = function () { status('Não consegui carregar o jogo. Confira a internet e recarregue a página.', 'erro'); };
     document.body.appendChild(s);
   };
