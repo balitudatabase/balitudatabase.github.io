@@ -198,6 +198,8 @@
     '.jj-conv img{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none}.jj-conv p{margin:0 0 10px}.jj-conv .jj-acts{display:flex;gap:8px}.jj-conv .jj-nao{background:#ffffff1c;color:#fff}' +
     '.jj-aviso{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:2147483646;background:#0b0f22f2;color:#9ff0d4;border:1px solid #2ad1a155;border-radius:99px;padding:9px 16px;font:600 13px system-ui,sans-serif;max-width:calc(100vw - 30px);text-align:center}' +
     '.jj-dois{margin-left:8px}' +
+    '.jj-p .jj-assistir-btn{background:#ffffff1c;color:#fff;margin-right:6px}.jj-espect{position:fixed;right:12px;top:12px;z-index:2147483500;background:#0b0f22e6;color:#ffd98a;border:1px solid #ffd54a55;border-radius:99px;padding:6px 6px 6px 12px;font:700 12.5px system-ui,sans-serif;display:flex;gap:8px;align-items:center}.jj-espect button{border:0;border-radius:99px;padding:4px 9px;background:#ffffff1f;color:#fff;font:700 12px system-ui,sans-serif;cursor:pointer}' +
+    '.gx-player-top .jj-espect{position:static;padding:4px 5px 4px 10px;white-space:nowrap}' +
     '.jj-selo{position:fixed;left:12px;top:12px;z-index:2147483500;background:#0b0f22e6;color:#c9f7de;border:1px solid #2ad1a155;border-radius:99px;padding:7px 8px 7px 13px;font:700 13px system-ui,sans-serif;display:flex;gap:9px;align-items:center}' +
     '.jj-selo button{border:0;border-radius:99px;padding:5px 10px;background:#ff5b6e;color:#fff;font:700 12px system-ui,sans-serif;cursor:pointer}' +
     '.jj-tv{position:fixed;inset:0;z-index:2147483400;background:#000;display:flex;flex-direction:column;color:#fff;font:14px system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}' +
@@ -257,8 +259,9 @@
       painel.classList.toggle('jj-alto', !!barra);
       var g = jogoEscolhido();
       painel.innerHTML = '<button type="button" class="jj-link-btn"' + (g && !partida ? '' : ' disabled') + '>🔗 Convidar qualquer pessoa por link</button><h3>Quem está online</h3><p class="jj-sub">' + (g ? 'Toque em <b>Chamar</b> para jogar <b>' + esc(limpo(g.name)) + '</b> a 2. Você é o jogador 1 e o jogo roda no seu aparelho.' : 'Escolha um jogo na lista e toque em <b>Chamar</b> para jogar a 2.') + '</p>' +
-        (pessoas.length ? pessoas.map(function (p) { return '<div class="jj-p">' + avatar(p) + '<div><b>' + esc(p.nome) + '</b><small>' + esc(onde(p)) + '</small></div><button type="button" data-chamar="' + esc(p.email) + '"' + (g && !partida ? '' : ' disabled') + '>Chamar</button></div>'; }).join('') : '<p class="jj-sub">Ninguém mais está com o site aberto agora.</p>');
+        (pessoas.length ? pessoas.map(function (p) { return '<div class="jj-p">' + avatar(p) + '<div><b>' + esc(p.nome) + '</b><small>' + esc(onde(p)) + '</small></div>' + (p.jogo && p.jogo.name && !p.convidado ? '<button type="button" class="jj-assistir-btn" data-ver="' + esc(p.email) + '"' + (partida || assistindo ? ' disabled' : '') + '>👀 Assistir</button>' : '') + '<button type="button" data-chamar="' + esc(p.email) + '"' + (g && !partida ? '' : ' disabled') + '>Chamar</button></div>'; }).join('') : '<p class="jj-sub">Ninguém mais está com o site aberto agora.</p>');
       painel.querySelector('.jj-link-btn').onclick = function () { var j = jogoEscolhido(); if (!j) { aviso('Escolha um jogo primeiro.'); return; } if (!mandar({t: 'criar-link', jogo: jogoDe(j)})) aviso('Sem conexão com o saguão agora. Tente de novo em instantes.'); else aviso('Criando o link…'); };
+      painel.querySelectorAll('[data-ver]').forEach(function (b) { b.onclick = function () { var p = pessoas.filter(function (x) { return x.email === b.dataset.ver; })[0]; if (p) assistir(p); }; });
       painel.querySelectorAll('[data-chamar]').forEach(function (b) { b.onclick = function () { var p = pessoas.filter(function (x) { return x.email === b.dataset.chamar; })[0]; if (p) chamar(p); }; });
     });
   }
@@ -345,7 +348,8 @@
   // Imagem que vai para o amigo: uma cópia pequena da tela do jogo (no máximo 480 linhas, 60 quadros/s).
   // Antes ia a tela inteira do monitor (até 2560×1440), o que pesava o aparelho e travava o jogo e o som.
   var ALTURA_MAX = 480;
-  function transmissao(p, emu) {
+  function transmissao(p, emu, viva, semGancho) {
+    viva = viva || function () { return partida === p; };
     var c = document.createElement('canvas'), g = c.getContext('2d', {alpha: false});
     var origem = function () { return emu.canvas || document.querySelector('#game canvas'); };
     // Tamanho FIXO durante a partida inteira: se a tela do jogo mudar de tamanho (girar o celular, tela cheia, barra do
@@ -401,11 +405,11 @@
     // (requestVideoFrameCallback), sem repetir nem pular quadro — quadro repetido/pulado era a "engasgada" do Pateta andando.
     var porQuadro = 0, porDesenho = 0, desenhoOk = null, ultimoDes = 0;
     // 1º jeito (o melhor): copia a tela do jogo no instante em que o emulador acaba de desenhar cada quadro.
-    var D = window.__jjDesenho;
+    var D = semGancho ? null : window.__jjDesenho;
     if (D) {
       D.alvo = origem();
       D.aviso = function () {
-        if (partida !== p) { D.aviso = null; return; }
+        if (!viva()) { D.aviso = null; return; }
         var o = origem(); if (!o) return; if (D.alvo !== o) { D.alvo = o; desenhoOk = null; }
         var agora = performance.now(); if (agora - ultimoDes < 14) return; ultimoDes = agora;
         try {
@@ -418,16 +422,16 @@
       };
     }
     if (espelho && espelho.requestVideoFrameCallback) (function novo() {
-      if (partida !== p) return;
+      if (!viva()) return;
       espelho.requestVideoFrameCallback(function (agora) {
-        if (partida !== p) return;
+        if (!viva()) return;
         if (porDesenho && performance.now() - porDesenho < 250) { novo(); return; }
         if (agora - ultimo >= 14 && espelho.videoWidth) { ultimo = agora; porQuadro = performance.now(); try { desenhar(espelho); if (track.requestFrame) track.requestFrame(); } catch (e) {} }
         novo();
       });
     })();
     (function quadro(agora) {
-      if (partida !== p) return;
+      if (!viva()) return;
       // Se o "quadro novo" está chegando, ele cuida de tudo; este laço só entra quando ele não existe ou parou.
       if ((porDesenho && performance.now() - porDesenho < 250) || (porQuadro && performance.now() - porQuadro < 250)) { p.quadroT = requestAnimationFrame(quadro); return; }
       // Monitores de 120/144 Hz: manda no máximo 60 quadros por segundo.
@@ -639,6 +643,7 @@
   }
   function enviarSinal(p, dados) { mandar({t: 'sinal', id: p.id, para: p.outro.email, cid: p.outro.cid, dados: dados}); }
   function sinal(m) {
+    if (String(m.id || '').indexOf('ver-') === 0) { sinalAssistir(m); return; }
     var p = partida, d = m.dados || {};
     if (!p || p.id !== m.id || m.de.email !== p.outro.email) return;
     if (m.de.cid) p.outro.cid = m.de.cid;
@@ -1228,6 +1233,155 @@
     try { emu.play(); } catch (e) {}
     setTimeout(function () { try { if (typeof window.balituSalvarJogo === 'function') window.balituSalvarJogo(true); } catch (e) {} }, 1500);
   }
+
+
+  // ---------- Assistir quem está jogando (2026-12-11) ----------
+  // Quem assiste pede pela lista de quem está online; o aparelho de quem joga manda só a imagem e o som do jogo
+  // (sem controle, sem microfone). Até 4 pessoas assistindo. Quem joga vê quem está assistindo e pode parar.
+  var assistindo = null, espectadores = {}, MAX_ESPECT = 4;
+  function idNovo() { return 'ver-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+  function sinalVer(id, para, cid, dados) { return mandar({t: 'sinal', id: id, para: para, cid: cid, dados: dados}); }
+  // De onde vem a imagem: na partida a 2 "passo a passo" é a janelinha do jogo; senão, o jogo normal da página.
+  function fonteDoJogo() {
+    try { if (partida && partida.M && partida.motorEl) { var e = partida.motorEl.contentWindow.EJS_emulator; if (e && e.started && e.canvas) return {emu: e, dentro: true}; } } catch (x) {}
+    var t = telaDoJogo(); return t ? {emu: t, dentro: false} : null;
+  }
+  function sinalAssistir(m) {
+    var d = m.dados || {}, id = String(m.id), de = m.de || {};
+    var a = assistindo;
+    if (a && a.id === id) {   // sou quem assiste
+      if (de.email !== a.alvo.email) return;
+      // A pessoa pode estar com o site aberto em mais de uma aba: fica com a primeira que responder.
+      if (a.cidFixo && de.cid && de.cid !== a.cidFixo) { if (d.sdp) sinalVer(id, de.email, de.cid, {fim: true}); return; }
+      if (de.cid && !a.cidFixo && (d.sdp || d.nao)) { a.cidFixo = de.cid; a.alvo.cid = de.cid; }
+      if (d.nao) { msgAssistir(a, d.nao); return; }
+      if (d.fim) { msgAssistir(a, primeiroNome(a.alvo.nome) + ' parou de jogar (ou parou a transmissão).'); setTimeout(function () { if (assistindo === a) pararAssistir(false); }, 3500); return; }
+      if (d.sdp) a.pc.setRemoteDescription(d.sdp).then(function () {
+        a.remotoOk = true; a.fila.splice(0).forEach(function (c) { a.pc.addIceCandidate(c).catch(function () {}); });
+        return a.pc.createAnswer().then(function (r) { return a.pc.setLocalDescription(r); }).then(function () { sinalVer(a.id, a.alvo.email, a.alvo.cid, {sdp: a.pc.localDescription}); });
+      }).catch(function () {});
+      if (d.cand) { if (a.remotoOk) a.pc.addIceCandidate(d.cand).catch(function () {}); else a.fila.push(d.cand); }
+      return;
+    }
+    var e = espectadores[id];   // sou quem joga
+    if (d.assistir && !e) { comecarTransmitirPara(id, de); return; }
+    if (!e || de.email !== e.quem.email) return;
+    if (d.fim) { pararEspectador(id, false); return; }
+    if (d.sdp) e.pc.setRemoteDescription(d.sdp).then(function () { e.remotoOk = true; e.fila.splice(0).forEach(function (c) { e.pc.addIceCandidate(c).catch(function () {}); }); }).catch(function () {});
+    if (d.cand) { if (e.remotoOk) e.pc.addIceCandidate(d.cand).catch(function () {}); else e.fila.push(d.cand); }
+  }
+  // ----- Lado de quem joga -----
+  function comecarTransmitirPara(id, quem) {
+    if (CONV) { sinalVer(id, quem.email, quem.cid, {nao: 'Essa pessoa não pode transmitir o jogo.'}); return; }
+    var f = fonteDoJogo();
+    if (!f) return;   // esta aba não está com jogo aberto (outra aba pode estar): não responde
+    if (Object.keys(espectadores).length >= MAX_ESPECT) { sinalVer(id, quem.email, quem.cid, {nao: 'Já tem ' + MAX_ESPECT + ' pessoas assistindo. Tente daqui a pouco.'}); return; }
+    var e = {id: id, quem: {email: quem.email, cid: quem.cid, nome: quem.nome}, pc: new RTCPeerConnection({iceServers: ICE, bundlePolicy: 'max-bundle'}), fila: [], remotoOk: false};
+    espectadores[id] = e;
+    e.pc.onicecandidate = function (ev) { if (ev.candidate) sinalVer(id, e.quem.email, e.quem.cid, {cand: ev.candidate}); };
+    e.pc.onconnectionstatechange = function () { var st = e.pc.connectionState; if (st === 'failed' || st === 'closed') pararEspectador(id, false); };
+    ligarImagemEspect(e, f);
+    var som = new MediaStream();
+    (window.__jjSaidas || []).forEach(function (s) { s.stream.getAudioTracks().forEach(function (t) { som.addTrack(t); }); });
+    som.getAudioTracks().forEach(function (t) { e.pc.addTransceiver(t, {direction: 'sendonly', streams: [som]}); });
+    e.pc.createOffer().then(function (o) { return e.pc.setLocalDescription(o); }).then(function () {
+      try { var s = e.tv.sender, pr = s.getParameters(); if (!pr.encodings || !pr.encodings[0]) pr.encodings = [{}]; pr.degradationPreference = 'maintain-framerate'; pr.encodings[0].maxBitrate = 700000; pr.encodings[0].maxFramerate = 30; s.setParameters(pr).catch(function () {}); } catch (x) {}
+      sinalVer(id, e.quem.email, e.quem.cid, {sdp: e.pc.localDescription});
+    }).catch(function () { pararEspectador(id, true); });
+    aviso('👀 ' + primeiroNome(quem.nome) + ' está assistindo você jogar.');
+    seloEspect(); vigiarFonte();
+  }
+  function ligarImagemEspect(e, f) {
+    if (e.para) e.para();
+    var h = {}, vivo = true;
+    var st = transmissao(h, f.emu, function () { return vivo && espectadores[e.id] === e; }, true);
+    e.para = function () { vivo = false; if (h.paraTransmissao) h.paraTransmissao(); };
+    e.emu = f.emu;
+    var tr = st.getVideoTracks()[0];
+    if (e.tv) { e.tv.sender.replaceTrack(tr).catch(function () {}); }
+    else { e.tv = e.pc.addTransceiver(tr, {direction: 'sendonly', streams: [st]}); preferir(e.tv, /vp8/i); }
+  }
+  // A imagem muda de lugar quando a partida a 2 começa ou acaba (troca a faixa sem religar); sem jogo, encerra.
+  var fonteT = 0;
+  function vigiarFonte() {
+    if (fonteT) return;
+    fonteT = setInterval(function () {
+      var ids = Object.keys(espectadores); if (!ids.length) { clearInterval(fonteT); fonteT = 0; return; }
+      var f = fonteDoJogo();
+      ids.forEach(function (id) { var e = espectadores[id]; if (!f) pararEspectador(id, true); else if (f.emu !== e.emu) ligarImagemEspect(e, f); });
+    }, 2000);
+  }
+  function pararEspectador(id, avisar) {
+    var e = espectadores[id]; if (!e) return; delete espectadores[id];
+    if (avisar) sinalVer(id, e.quem.email, e.quem.cid, {fim: true});
+    try { if (e.para) e.para(); } catch (x) {}
+    try { e.pc.close(); } catch (x) {}
+    seloEspect();
+  }
+  function pararTodosEspect() { Object.keys(espectadores).forEach(function (id) { pararEspectador(id, true); }); }
+  function seloEspect() {
+    pronto(function () {
+      var ids = Object.keys(espectadores), s = document.querySelector('.jj-espect');
+      if (!ids.length) { if (s) s.remove(); return; }
+      if (!s) { s = document.createElement('div'); s.className = 'jj-espect'; }
+      var barra = barraDoJogo();
+      if (barra) { if (s.parentNode !== barra) barra.insertBefore(s, barra.querySelector('.jj-fab') || document.getElementById('exitGame')); }
+      else if (s.parentNode !== document.body) document.body.appendChild(s);
+      var nomes = ids.map(function (id) { return primeiroNome(espectadores[id].quem.nome); });
+      s.innerHTML = '<span title="' + esc(nomes.join(', ')) + '">👀 ' + (ids.length === 1 ? esc(nomes[0]) + ' assistindo' : ids.length + ' assistindo') + '</span><button type="button">Parar</button>';
+      s.querySelector('button').onclick = function () { pararTodosEspect(); aviso('Ninguém mais está assistindo.'); };
+    });
+  }
+  // ----- Lado de quem assiste -----
+  function assistir(pessoa) {
+    if (partida) { aviso('Saia da partida a 2 antes de assistir alguém.'); return; }
+    if (assistindo) pararAssistir(true);
+    painelAberto = false; desenharOnline();
+    var a = {id: idNovo(), alvo: {email: pessoa.email, cid: pessoa.cid, nome: pessoa.nome}, jogo: pessoa.jogo, pc: new RTCPeerConnection({iceServers: ICE, bundlePolicy: 'max-bundle'}), fila: [], remotoOk: false};
+    assistindo = a;
+    a.pc.onicecandidate = function (ev) { if (ev.candidate) sinalVer(a.id, a.alvo.email, a.alvo.cid, {cand: ev.candidate}); };
+    a.pc.onconnectionstatechange = function () {
+      var st = a.pc.connectionState;
+      if (st === 'connected') { a.ligado = true; msgAssistir(a, ''); }
+      if (st === 'failed') msgAssistir(a, 'A ligação com ' + primeiroNome(a.alvo.nome) + ' caiu.');
+    };
+    a.pc.ontrack = function (ev) {
+      try { if (ev.track.kind === 'video') { ev.receiver.playoutDelayHint = 0.15; } } catch (x) {}
+      var v = a.tela && a.tela.querySelector('video'); if (!v) return;
+      var faixas = v.srcObject ? v.srcObject.getTracks() : [];
+      if (faixas.indexOf(ev.track) < 0) v.srcObject = new MediaStream(faixas.concat([ev.track]));
+      tocarAssistir(a);
+    };
+    telaAssistir(a);
+    if (!sinalVer(a.id, a.alvo.email, a.alvo.cid, {assistir: true}) && !(ws && ws.readyState === 1)) msgAssistir(a, 'Sem conexão com o site agora. Tente de novo em instantes.');
+    a.esperaT = setTimeout(function () { if (assistindo === a && !a.ligado) msgAssistir(a, primeiroNome(a.alvo.nome) + ' não respondeu. Pode ser que tenha fechado o jogo.'); }, 20000);
+  }
+  function telaAssistir(a) {
+    var t = document.createElement('div'); t.className = 'jj-tv jj-assistindo';
+    t.innerHTML = '<div class="jj-tv-top"><b>👀 ' + esc(primeiroNome(a.alvo.nome)) + ' jogando ' + esc(limpo(a.jogo && a.jogo.name)) + '</b>' +
+      '<span class="jj-voz"><button type="button" class="jj-vz jj-vz-som off" data-a="ver-som" title="Som do jogo desligado. Toque para ligar.">' + SVG_SOM + '</button>' +
+      '<button type="button" class="jj-vz jj-vz-tela" data-a="tela" title="Tela cheia">' + SVG_TELA + '</button></span>' +
+      '<button type="button" class="jj-tv-sair">Sair</button></div>' +
+      '<video playsinline autoplay muted></video><div class="jj-tv-msg">Pedindo a imagem do jogo para ' + esc(primeiroNome(a.alvo.nome)) + '…</div>';
+    document.body.appendChild(t); a.tela = t;
+    t.querySelector('.jj-tv-sair').onclick = function () { pararAssistir(true); };
+    t.querySelector('[data-a="ver-som"]').onclick = function (ev) {
+      ev.stopPropagation(); var v = t.querySelector('video'), b = ev.currentTarget;
+      v.muted = !v.muted; if (!v.muted) v.play().catch(function () {});
+      b.classList.toggle('on', !v.muted); b.classList.toggle('off', v.muted); b.title = v.muted ? 'Som do jogo desligado. Toque para ligar.' : 'Som do jogo ligado. Toque para desligar.';
+    };
+  }
+  function tocarAssistir(a) { var v = a.tela && a.tela.querySelector('video'); if (v) v.play().catch(function () {}); }
+  function msgAssistir(a, txt) { var m = a.tela && a.tela.querySelector('.jj-tv-msg'); if (!m) return; m.textContent = txt; m.hidden = !txt; }
+  function pararAssistir(avisar) {
+    var a = assistindo; if (!a) return; assistindo = null;
+    clearTimeout(a.esperaT);
+    if (avisar) sinalVer(a.id, a.alvo.email, a.alvo.cid, {fim: true});
+    try { a.pc.close(); } catch (x) {}
+    if (a.tela) a.tela.remove();
+    desenharOnline();
+  }
+  addEventListener('pagehide', function () { pararTodosEspect(); if (assistindo) pararAssistir(true); });
 
   // ---------- Tela do jogador 2 ----------
   function abrirTela(p) {
