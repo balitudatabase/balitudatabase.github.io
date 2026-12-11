@@ -20,16 +20,33 @@
   if (naPaginaDeJogos && window.AudioNode && !AudioNode.prototype.__jj) {
     var liga0 = AudioNode.prototype.connect;
     window.__jjSaidas = [];
+    var desliga0 = AudioNode.prototype.disconnect;
+    window.__jjGanhos = [];
+    // O som do jogo passa por um "volume do aparelho" (para abaixar enquanto vocês conversam) e também vai,
+    // no volume normal, para a saída de transmissão (o amigo ouve o jogo igual).
     AudioNode.prototype.connect = function (destino) {
-      var r = liga0.apply(this, arguments);
       try {
         if (window.AudioDestinationNode && destino instanceof AudioDestinationNode) {
           var ctx = destino.context;
-          if (!ctx.__jjSaida) { ctx.__jjSaida = ctx.createMediaStreamDestination(); window.__jjSaidas.push(ctx.__jjSaida); }
+          if (!ctx.__jjSaida) {
+            ctx.__jjSaida = ctx.createMediaStreamDestination(); window.__jjSaidas.push(ctx.__jjSaida);
+            ctx.__jjGanho = ctx.createGain(); liga0.call(ctx.__jjGanho, destino); window.__jjGanhos.push(ctx.__jjGanho);
+          }
           liga0.call(this, ctx.__jjSaida);
+          var a = Array.prototype.slice.call(arguments); a[0] = ctx.__jjGanho; liga0.apply(this, a);
+          return destino;
         }
       } catch (e) {}
-      return r;
+      return liga0.apply(this, arguments);
+    };
+    AudioNode.prototype.disconnect = function (destino) {
+      try {
+        if (window.AudioDestinationNode && destino instanceof AudioDestinationNode && destino.context.__jjGanho) {
+          var ctx = destino.context; try { desliga0.call(this, ctx.__jjSaida); } catch (e) {}
+          return desliga0.call(this, ctx.__jjGanho);
+        }
+      } catch (e) {}
+      return desliga0.apply(this, arguments);
     };
     AudioNode.prototype.__jj = true;
   }
@@ -128,6 +145,14 @@
     '.jj-selo{position:fixed;left:12px;top:12px;z-index:2147483500;background:#0b0f22e6;color:#c9f7de;border:1px solid #2ad1a155;border-radius:99px;padding:7px 8px 7px 13px;font:700 13px system-ui,sans-serif;display:flex;gap:9px;align-items:center}' +
     '.jj-selo button{border:0;border-radius:99px;padding:5px 10px;background:#ff5b6e;color:#fff;font:700 12px system-ui,sans-serif;cursor:pointer}' +
     '.jj-tv{position:fixed;inset:0;z-index:2147483400;background:#000;display:flex;flex-direction:column;color:#fff;font:14px system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}' +
+    '.jj-voz{display:inline-flex;gap:6px;align-items:center}.jj-vz{position:relative;width:34px;height:34px;padding:0!important;border:1px solid #ffffff2e!important;border-radius:50%!important;background:#141a36!important;color:#eaf2ff!important;display:inline-grid;place-items:center;cursor:pointer;flex:none}' +
+    '.jj-vz svg{width:19px;height:19px}.jj-vz.on{background:#11402c!important;border-color:#2ad17a!important;color:#9ff5c6!important}.jj-vz-tela{background:#0f3340!important;border-color:#3de8ff88!important;color:#3de8ff!important}' +
+    '.jj-vz.off{color:#c7cbe0!important}.jj-vz.off::after{content:"";position:absolute;inset:6px;background:linear-gradient(45deg,transparent 44%,#ff2d55 44%,#ff2d55 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,#ff2d55 44%,#ff2d55 56%,transparent 56%);filter:drop-shadow(0 0 2px #000)}' +
+    '.jj-vz.fala{box-shadow:0 0 0 3px #2ad17a88,0 0 14px #2ad17a;animation:jjFala .8s ease-in-out infinite alternate}@keyframes jjFala{to{box-shadow:0 0 0 5px #2ad17a44,0 0 20px #2ad17a}}' +
+    '.gx-player-top .jj-selo .jj-voz{margin:0 2px}.gx-player-top .jj-selo .jj-vz{width:30px;height:30px}' +
+    '.jj-chamado{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:2147483646;display:flex;gap:10px;align-items:center;max-width:min(560px,calc(100vw - 20px));padding:11px 12px 11px 16px;border-radius:14px;background:#3a0d16f5;border:1px solid #ff5b6e;color:#ffe1e5;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 10px 34px #000c;animation:jjPulo .4s ease-out}' +
+    '.jj-chamado button{border:0;border-radius:99px;padding:8px 13px;font:800 13px system-ui,sans-serif;cursor:pointer;flex:none}.jj-chamado .jj-ouvir{background:#2ad17a;color:#04121a}.jj-chamado .jj-fechar{background:transparent;color:#ffb3bd;padding:6px}' +
+    '@keyframes jjPulo{from{transform:translate(-50%,-14px);opacity:0}}.jj-tv.jj-cheia{position:fixed!important;inset:0!important;z-index:2147483600!important}' +
     '.jj-tv-top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#0b0f22}.jj-tv-top b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jj-tv-sair{background:#ff5b6e;color:#fff}' +
     '.jj-tv video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}' +
     '.jj-tv-msg{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);text-align:center;background:#0b0f22e6;padding:14px 18px;border-radius:14px;max-width:85vw}' +
@@ -151,7 +176,8 @@
   var avisoT = 0;
   function aviso(txt) {
     pronto(function () {
-      var n = document.querySelector('.jj-aviso'); if (!n) { n = document.createElement('div'); n.className = 'jj-aviso'; document.body.appendChild(n); }
+      var n = document.querySelector('.jj-aviso'); if (!n) { n = document.createElement('div'); n.className = 'jj-aviso'; }
+      var dono = document.fullscreenElement || document.webkitFullscreenElement || document.body; if (n.parentNode !== dono) dono.appendChild(n);   // em tela cheia o aviso aparece dentro dela
       n.textContent = txt; clearTimeout(avisoT); avisoT = setTimeout(function () { n.remove(); }, 6000);
     });
   }
@@ -310,6 +336,10 @@
       var som = new MediaStream();
       (window.__jjSaidas || []).forEach(function (s) { s.stream.getAudioTracks().forEach(function (t) { som.addTrack(t); }); });
       som.getAudioTracks().forEach(function (t) { p.pc.addTransceiver(t, {direction: 'sendonly', streams: [som]}); });
+      // Voz: um canal de áudio de ida e volta, mudo até alguém ligar o microfone (troca a faixa sem renegociar).
+      var vozMs = new MediaStream(); p.vozId = vozMs.id;
+      p.voz.tr = p.pc.addTransceiver('audio', {direction: 'sendrecv', streams: [vozMs]});
+      ligarEstado(p, p.pc.createDataChannel('estado'));
       // Botões do amigo: sem fila e sem reenvio (um aperto atrasado não serve mais); o amigo manda o estado
       // de todos os botões várias vezes por segundo, então nada fica "preso".
       p.dc = p.pc.createDataChannel('controle', {ordered: false, maxRetransmits: 0});
@@ -336,7 +366,7 @@
             s.setParameters(pr).catch(function () {});
           } catch (e) {}
         });
-        enviarSinal(p, {sdp: p.pc.localDescription});
+        enviarSinal(p, {sdp: p.pc.localDescription, voz: p.vozId});
       });
     }).catch(function () { if (partida === p) { aviso('O jogo não abriu a tempo. Tente chamar de novo.'); encerrar(true); } });
   }
@@ -371,7 +401,8 @@
   // ---------- Ligação direta entre os dois aparelhos ----------
   function novaPartida(id, papel, outro, jogo) {
     if (partida) encerrar(true);
-    var p = {id: id, papel: papel, outro: outro, jogo: jogo, pc: new RTCPeerConnection({iceServers: ICE, bundlePolicy: 'max-bundle'}), dc: null, fila: [], remotoOk: false, apertados: {}, ligado: false};
+    var p = {id: id, papel: papel, outro: outro, jogo: jogo, pc: new RTCPeerConnection({iceServers: ICE, bundlePolicy: 'max-bundle'}), dc: null, fila: [], remotoOk: false, apertados: {}, ligado: false,
+      voz: {tr: null, mic: null, micOn: false, ouvir: true, outroOuve: true, outroMic: false, outroFala: false, euFalo: false, eleFala: false, chamadoEm: 0}};
     partida = p; contarOnde();
     p.pc.onicecandidate = function (e) { if (e.candidate) enviarSinal(p, {cand: e.candidate}); };
     p.pc.onconnectionstatechange = function () {
@@ -380,8 +411,13 @@
       if (st === 'failed') { if (papel === 'p2') mensagemTela(p, 'A ligação caiu. Peça para chamarem de novo.'); else { aviso('A ligação com ' + primeiroNome(outro.nome) + ' caiu.'); encerrar(false); } }
       if (st === 'disconnected' && papel === 'p2' && p.ligado) mensagemTela(p, 'Sinal fraco… tentando continuar.');
     };
+    if (papel === 'p1') p.pc.ontrack = function (e) { if (e.track.kind === 'audio') tocarVoz(p, e.track); };
     if (papel === 'p2') {
       p.pc.ontrack = function (e) {
+        if (p.vozId && e.streams && e.streams[0] && e.streams[0].id === p.vozId) {
+          try { e.transceiver.direction = 'sendrecv'; } catch (x) {}
+          p.voz.tr = e.transceiver; tocarVoz(p, e.track); return;
+        }
         // Imagem: mostra o quadro assim que chega (sem "colchão" de espera). Som: um colchão curto para não picotar.
         try { if (e.track.kind === 'video') { e.receiver.playoutDelayHint = 0; if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 0; } } catch (x) {}
         var v = p.tela && p.tela.querySelector('video'); if (!v) return;
@@ -389,7 +425,7 @@
         if (v.srcObject.getTracks().indexOf(e.track) < 0) v.srcObject.addTrack(e.track);
         tocar(p);
       };
-      p.pc.ondatachannel = function (e) { p.dc = e.channel; };
+      p.pc.ondatachannel = function (e) { if (e.channel.label === 'estado') ligarEstado(p, e.channel); else p.dc = e.channel; };
     }
     return p;
   }
@@ -404,6 +440,7 @@
       encerrar(false); return;
     }
     if (d.sdp) {
+      if (d.voz) p.vozId = d.voz;
       p.pc.setRemoteDescription(d.sdp).then(function () {
         p.remotoOk = true; p.fila.splice(0).forEach(function (c) { p.pc.addIceCandidate(c).catch(function () {}); });
         if (d.sdp.type === 'offer') return p.pc.createAnswer().then(function (a) { return p.pc.setLocalDescription(a); }).then(function () { enviarSinal(p, {sdp: p.pc.localDescription}); });
@@ -421,6 +458,7 @@
       // Fim da partida a 2: guarda o jogo na conta (para continuar de onde pararam).
       try { if (typeof window.balituSalvarJogo === 'function') window.balituSalvarJogo(true); } catch (e) {}
     }
+    pararVoz(p);
     try { p.pc.close(); } catch (e) {}
     var s = document.querySelector('.jj-selo'); if (s) s.remove();
     pararControles();
@@ -435,15 +473,147 @@
       var barra = barraDoJogo();
       if (barra) { if (s.parentNode !== barra) barra.insertBefore(s, barra.querySelector('.jj-fab') || document.getElementById('exitGame')); }
       else if (s.parentNode !== document.body) document.body.appendChild(s);
-      s.innerHTML = '<span>🎮 Jogando com ' + esc(primeiroNome(p.outro.nome)) + '</span><button type="button">Encerrar</button>';
-      s.querySelector('button').onclick = function () { encerrar(true); aviso('Partida a 2 encerrada. Você continua jogando sozinho.'); };
+      s.innerHTML = '<span>🎮 Jogando com ' + esc(primeiroNome(p.outro.nome)) + '</span>' + botoesVoz(p, false) + '<button type="button" class="jj-encerrar">Encerrar</button>';
+      s.querySelector('.jj-encerrar').onclick = function () { encerrar(true); aviso('Partida a 2 encerrada. Você continua jogando sozinho.'); };
     });
   }
+
+  // ---------- Voz durante a partida (2026-12-11) ----------
+  // 🎤 microfone: só manda a sua voz quando estiver ligado (começa desligado). 🔊 alto-falante: com o X vermelho você
+  // não ouve o amigo. Enquanto o microfone estiver ligado e você falar (ou o amigo falar), o som do jogo fica mudo no
+  // seu aparelho. Se você falar e o amigo estiver com o alto-falante desligado, aparece um aviso para ele.
+  var SVG_MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>';
+  var SVG_SOM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg>';
+  var SVG_TELA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>';
+  function botoesVoz(p, comTela) {
+    var v = p.voz, nome = esc(primeiroNome(p.outro.nome));
+    return '<span class="jj-voz">' +
+      '<button type="button" class="jj-vz jj-vz-mic' + (v.micOn ? ' on' : ' off') + (v.micOn && v.euFalo ? ' fala' : '') + '" data-a="mic" title="' + (v.micOn ? 'Microfone ligado: ' + nome + ' ouve você. Toque para desligar.' : 'Microfone desligado: toque para falar com ' + nome + '.') + '">' + SVG_MIC + '</button>' +
+      '<button type="button" class="jj-vz jj-vz-som' + (v.ouvir ? ' on' : ' off') + (v.ouvir && v.eleFala ? ' fala' : '') + '" data-a="som" title="' + (v.ouvir ? 'Você está ouvindo ' + nome + '. Toque para não ouvir.' : 'Você não está ouvindo ' + nome + '. Toque para ouvir.') + '">' + SVG_SOM + '</button>' +
+      (comTela ? '<button type="button" class="jj-vz jj-vz-tela" data-a="tela" title="Tela cheia">' + SVG_TELA + '</button>' : '') +
+      (v.outroMic && !v.outroOuve ? '' : '') + '</span>';
+  }
+  function redesenharVoz(p) {
+    if (partida !== p) return;
+    document.querySelectorAll('.jj-voz').forEach(function (el) {
+      var tmp = document.createElement('div'); tmp.innerHTML = botoesVoz(p, !!el.querySelector('.jj-vz-tela'));
+      el.replaceWith(tmp.firstChild);
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.jj-vz'); if (!b) return;
+    e.preventDefault(); var p = partida, a = b.dataset.a;
+    if (a === 'tela') { var alvo = b.closest('.jj-tv') || document.getElementById('player'); if (window.balituTelaCheia) window.balituTelaCheia(alvo); else telaCheia(alvo); return; }
+    if (!p) return;
+    if (a === 'mic') { if (p.voz.micOn) desligarMic(p); else ligarMic(p); }
+    else if (a === 'som') { p.voz.ouvir = !p.voz.ouvir; aplicarOuvir(p); mandarEstado(p); redesenharVoz(p); if (p.voz.ouvir) fecharChamado(p); }
+  }, true);
+  function telaCheia(el) {
+    var d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    if (el.classList.contains('jj-cheia')) { el.classList.remove('jj-cheia'); return; }
+    var f = el.requestFullscreen || el.webkitRequestFullscreen, plano = function () { el.classList.add('jj-cheia'); };
+    if (!f) return plano();
+    try { Promise.resolve(f.call(el, {navigationUI: 'hide'})).then(function () { try { screen.orientation.lock('landscape').catch(function () {}); } catch (x) {} }).catch(plano); } catch (x) { plano(); }
+  }
+  function ctxVoz(p) {
+    if (!p.voz.ctx) { try { p.voz.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+    if (p.voz.ctx.state === 'suspended') p.voz.ctx.resume().catch(function () {});
+    return p.voz.ctx;
+  }
+  function medidor(p, track) {
+    var ctx = ctxVoz(p); if (!ctx) return null;
+    try { var an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(new MediaStream([track])).connect(an); return {an: an, buf: new Float32Array(an.fftSize)}; } catch (e) { return null; }
+  }
+  function nivel(m) { if (!m) return 0; m.an.getFloatTimeDomainData(m.buf); var t = 0; for (var i = 0; i < m.buf.length; i++) t += m.buf[i] * m.buf[i]; return Math.sqrt(t / m.buf.length); }
+  function tocarVoz(p, track) {
+    if (!p.voz.audio) { var a = document.createElement('audio'); a.autoplay = true; a.setAttribute('playsinline', ''); a.style.display = 'none'; document.body.appendChild(a); p.voz.audio = a; }
+    p.voz.audio.srcObject = new MediaStream([track]); aplicarOuvir(p);
+    p.voz.audio.play().catch(function () {});
+    p.voz.medeEle = medidor(p, track); vigiarFala(p);
+  }
+  function aplicarOuvir(p) { if (p.voz.audio) { p.voz.audio.muted = !p.voz.ouvir; if (p.voz.ouvir) p.voz.audio.play().catch(function () {}); } volumeDoJogo(p); }
+  function ligarMic(p) {
+    if (!p.voz.tr) { aviso('Espere a ligação com ' + primeiroNome(p.outro.nome) + ' terminar de conectar.'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { aviso('Este navegador não deixa usar o microfone.'); return; }
+    ctxVoz(p);
+    navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}}).then(function (st) {
+      if (partida !== p) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+      var t = st.getAudioTracks()[0]; p.voz.mic = t; p.voz.micOn = true;
+      return p.voz.tr.sender.replaceTrack(t).then(function () {
+        try { var pr = p.voz.tr.sender.getParameters(); if (!pr.encodings || !pr.encodings[0]) pr.encodings = [{}]; pr.encodings[0].maxBitrate = 32000; pr.encodings[0].networkPriority = 'high'; p.voz.tr.sender.setParameters(pr).catch(function () {}); } catch (x) {}
+        p.voz.medeEu = medidor(p, t); vigiarFala(p); mandarEstado(p); redesenharVoz(p);
+        aviso('🎤 Microfone ligado: ' + primeiroNome(p.outro.nome) + ' ouve você.' + (p.voz.outroOuve ? '' : ' (o alto-falante dele está desligado agora)'));
+      });
+    }).catch(function () { aviso('Não consegui usar o microfone. Libere o microfone para este site (cadeado ao lado do endereço) e tente de novo.'); });
+  }
+  function desligarMic(p) {
+    var t = p.voz.mic; p.voz.mic = null; p.voz.micOn = false; p.voz.euFalo = false; p.voz.medeEu = null;
+    try { if (p.voz.tr) p.voz.tr.sender.replaceTrack(null); } catch (e) {}
+    if (t) t.stop();
+    mandarEstado(p); volumeDoJogo(p); redesenharVoz(p);
+  }
+  function pararVoz(p) {
+    clearInterval(p.voz.vigiaT); if (p.voz.mic) p.voz.mic.stop();
+    if (p.voz.audio) { p.voz.audio.srcObject = null; p.voz.audio.remove(); }
+    try { if (p.voz.ctx) p.voz.ctx.close(); } catch (e) {}
+    fecharChamado(p); p.voz.euFalo = p.voz.eleFala = false; p.voz.micOn = false; volumeDoJogo(p, true);
+  }
+  // Olha 10 vezes por segundo quem está falando (com uma folga para não piscar entre as palavras).
+  function vigiarFala(p) {
+    if (p.voz.vigiaT) return;
+    var euAte = 0, eleAte = 0;
+    p.voz.vigiaT = setInterval(function () {
+      if (partida !== p) { clearInterval(p.voz.vigiaT); return; }
+      var agora = Date.now(), v = p.voz;
+      if (v.micOn && nivel(v.medeEu) > 0.018) euAte = agora + 700;
+      if (nivel(v.medeEle) > 0.018) eleAte = agora + 700;
+      var eu = v.micOn && agora < euAte, ele = agora < eleAte;
+      if (eu !== v.euFalo || ele !== v.eleFala) {
+        if (eu && !v.euFalo) mandarEstadoJa(p, {fala: true});
+        if (!eu && v.euFalo) mandarEstadoJa(p, {fala: false});
+        v.euFalo = eu; v.eleFala = ele; volumeDoJogo(p); redesenharVoz(p);
+      }
+      // Estou falando e o amigo não está ouvindo: avisa ele (no máximo a cada 15 s).
+      if (eu && !v.outroOuve && agora - v.chamadoEm > 15000) { v.chamadoEm = agora; mandarEstadoJa(p, {chamando: true}); aviso(primeiroNome(p.outro.nome) + ' está com o alto-falante desligado. Mandei um aviso para ele.'); }
+    }, 100);
+  }
+  // Som do jogo no SEU aparelho: mudo enquanto você fala (microfone ligado) ou enquanto o amigo fala e você está ouvindo.
+  function volumeDoJogo(p, normal) {
+    var v = p.voz, mudo = !normal && ((v.micOn && v.euFalo) || (v.ouvir && v.eleFala)), alvo = mudo ? 0 : 1;
+    if (v.volAtual === alvo) return; v.volAtual = alvo;
+    if (p.papel === 'p1') (window.__jjGanhos || []).forEach(function (g) { try { g.gain.setTargetAtTime(alvo, g.context.currentTime, mudo ? 0.05 : 0.25); } catch (e) {} });
+    else { var vid = p.tela && p.tela.querySelector('video'); if (vid) vid.volume = alvo; }
+  }
+  function ligarEstado(p, ch) {
+    p.est = ch;
+    ch.onopen = function () { mandarEstado(p); };
+    ch.onmessage = function (e) {
+      var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      var v = p.voz;
+      if (typeof m.ouve === 'boolean') v.outroOuve = m.ouve;
+      if (typeof m.mic === 'boolean') { if (m.mic && !v.outroMic && v.ouvir) aviso('🎤 ' + primeiroNome(p.outro.nome) + ' ligou o microfone.'); v.outroMic = m.mic; }
+      if (m.chamando && !v.ouvir) mostrarChamado(p);
+      redesenharVoz(p);
+    };
+  }
+  function mandarEstadoJa(p, o) { try { if (p.est && p.est.readyState === 'open') p.est.send(JSON.stringify(o)); } catch (e) {} }
+  function mandarEstado(p) { mandarEstadoJa(p, {ouve: p.voz.ouvir, mic: p.voz.micOn}); }
+  function mostrarChamado(p) {
+    fecharChamado(p);
+    var n = document.createElement('div'); n.className = 'jj-chamado';
+    n.innerHTML = '<span>🔇 <b>' + esc(primeiroNome(p.outro.nome)) + '</b> está falando com você, mas o seu alto-falante está desligado.</span><button type="button" class="jj-ouvir">🔊 Ouvir</button><button type="button" class="jj-fechar" aria-label="Fechar">✕</button>';
+    (document.fullscreenElement || p.tela || document.body).appendChild(n); p.voz.chamado = n;
+    n.querySelector('.jj-ouvir').onclick = function () { p.voz.ouvir = true; aplicarOuvir(p); mandarEstado(p); redesenharVoz(p); fecharChamado(p); };
+    n.querySelector('.jj-fechar').onclick = function () { fecharChamado(p); };
+    try { navigator.vibrate && navigator.vibrate([60, 60, 60]); } catch (e) {}
+    clearTimeout(p.voz.chamadoT); p.voz.chamadoT = setTimeout(function () { fecharChamado(p); }, 12000);
+  }
+  function fecharChamado(p) { if (p.voz.chamado) { p.voz.chamado.remove(); p.voz.chamado = null; } }
 
   // ---------- Tela do jogador 2 ----------
   function abrirTela(p) {
     var t = document.createElement('div'); t.className = 'jj-tv' + (matchMedia('(pointer: coarse)').matches ? ' toque' : '');
-    t.innerHTML = '<div class="jj-tv-top"><b>🎮 ' + esc(limpo(p.jogo && p.jogo.name)) + ' · com ' + esc(primeiroNome(p.outro.nome)) + ' (você é o jogador 2)</b><button type="button" class="jj-tv-sair">Sair</button></div>' +
+    t.innerHTML = '<div class="jj-tv-top"><b>🎮 ' + esc(limpo(p.jogo && p.jogo.name)) + ' · com ' + esc(primeiroNome(p.outro.nome)) + ' (você é o jogador 2)</b>' + botoesVoz(p, true) + '<button type="button" class="jj-tv-sair">Sair</button></div>' +
       '<video playsinline autoplay></video><div class="jj-tv-msg">Ligando com ' + esc(primeiroNome(p.outro.nome)) + '… o jogo abre no aparelho dele e aparece aqui.</div>' +
       '<div class="jj-dica">Teclado: setas · Z = A · X = B · A = X · S = Y · Q/E = L/R · Enter = Start · V = Select · ou um controle ligado no aparelho</div>' +
       '<div class="jj-pad">' +
