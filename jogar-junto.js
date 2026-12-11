@@ -786,7 +786,7 @@
     var segura = !normal && !falando && agora - (v.ultimaFala || 0) < 6000;
     clearTimeout(v.voltaT);
     if (segura && v.jogoOn) v.voltaT = setTimeout(function () { if (partida === p) volumeDoJogo(p); }, 6000 - (agora - v.ultimaFala) + 30);
-    var mudo = falando || segura, alvo = normal ? 1 : (v.jogoOn && !mudo ? 1 : 0);
+    var mudo = falando || segura, alvo = normal ? 1 : (v.jogoOn && !mudo ? 0.5 : 0);   // ligado = metade do volume (o volume do celular nem sempre controla o jogo)
     if (v.volAtual === alvo) return; v.volAtual = alvo;
     if (p.M) p.M.volume(alvo);
     else if (p.papel === 'p1') (window.__jjGanhos || []).forEach(function (g) { try { g.gain.setTargetAtTime(alvo, g.context.currentTime, alvo ? 0.25 : 0.05); } catch (e) {} });
