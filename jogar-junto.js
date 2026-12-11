@@ -27,6 +27,7 @@
     var estiloPad = document.createElement('style');
     // As 3 linhas do canto (menu do emulador) somem: no lugar fica o botão "☰ Menu" na barra de cima.
     estiloPad.textContent = '.ejs_virtualGamepad_open{display:none!important}' +
+      '@media (orientation:portrait){.ejs_virtualGamepad_left .b_l,.ejs_virtualGamepad_top .b_l{top:auto!important;bottom:-88px!important;left:4px!important;right:auto!important}.ejs_virtualGamepad_right .b_r,.ejs_virtualGamepad_top .b_r{top:auto!important;bottom:-88px!important;right:4px!important;left:auto!important}.ejs_virtualGamepad_bottom{bottom:34px!important}}' +
       '@media (orientation:landscape){.ejs_virtualGamepad_bottom{left:0!important;width:100%!important;margin-left:0!important;bottom:-40px!important}' +
       '.ejs_virtualGamepad_bottom .b_select,.ejs_virtualGamepad_bottom .b_mode{left:12px!important;right:auto!important;top:0!important;width:64px!important}' +
       '.ejs_virtualGamepad_bottom .b_start{left:auto!important;right:12px!important;top:0!important;width:64px!important}' +
@@ -229,6 +230,9 @@
     '.gx-player-top .jj-fab i{width:8px;height:8px;margin-right:6px}' +
     '.gx-player-top .jj-selo{position:static;margin-left:auto;padding:4px 5px 4px 10px;font-size:12px;white-space:nowrap}.gx-player-top .jj-selo+.jj-fab{margin-left:0}' +
     '.gx-player-top .jj-selo button{background:#ff5b6e;color:#fff;padding:4px 9px;border-radius:99px}' +
+    '@media (max-width:560px){.gx-player-top{flex-wrap:wrap!important;justify-content:flex-start!important;gap:6px!important;padding:8px 10px!important}' +
+    '.gx-player-top>button,.gx-player-top>.jj-fab,.gx-player-top>.jj-selo,.gx-player-top>.jj-menu-ejs{flex:none!important;height:34px!important;box-sizing:border-box!important;margin:0!important;padding:0 11px!important;font-size:12.5px!important;display:inline-flex!important;align-items:center!important;border-radius:999px!important}' +
+    '.gx-player-top>.gx-cheia-btn{order:1;width:34px!important;padding:0!important;justify-content:center}.gx-player-top>.gx-cheia-btn span{display:none}.gx-player-top>.jj-menu-ejs{order:2}.gx-player-top>.jj-selo{order:3}.gx-player-top>.jj-fab{order:4}.gx-player-top>#exitGame{order:5;margin-left:auto!important}}' +
     '@media (max-width:560px){.gx-player-top{flex-wrap:wrap}.gx-player-top>strong{flex:1 1 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gx-player-top .jj-selo span{max-width:34vw;overflow:hidden;text-overflow:ellipsis}}' +
     '.jj-painel.jj-alto{top:56px;bottom:auto;max-height:calc(100vh - 80px)}' +
     'html.jj-jogando .jj-aviso{top:58px;bottom:auto}' +
@@ -1036,7 +1040,7 @@
       '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#game{width:100%;height:100%}' +
       '.b_speed_fast,.b_speed_slow,.b_speed_rewind{display:none!important}' +
       '.ejs_virtualGamepad_open{display:none!important}' +
-
+      '@media (orientation:portrait){.ejs_virtualGamepad_left .b_l,.ejs_virtualGamepad_top .b_l{top:auto!important;bottom:-88px!important;left:4px!important;right:auto!important}.ejs_virtualGamepad_right .b_r,.ejs_virtualGamepad_top .b_r{top:auto!important;bottom:-88px!important;right:4px!important;left:auto!important}.ejs_virtualGamepad_bottom{bottom:34px!important}}' +
       '@media (orientation:landscape){.ejs_virtualGamepad_bottom{left:0!important;width:100%!important;margin-left:0!important;bottom:-40px!important}.ejs_virtualGamepad_bottom .b_select,.ejs_virtualGamepad_bottom .b_mode{left:12px!important;right:auto!important;width:64px!important}.ejs_virtualGamepad_bottom .b_start{left:auto!important;right:12px!important;width:64px!important}}</style></head><body><div id="game"></div>' +
       '<script>(' + motorDentro.toString() + ')();<\/script></body></html>';
   }
