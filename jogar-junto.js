@@ -292,13 +292,20 @@
   function transmissao(p, emu) {
     var c = document.createElement('canvas'), g = c.getContext('2d', {alpha: false});
     var origem = function () { return emu.canvas || document.querySelector('#game canvas'); };
-    function medir() {
-      var o = origem(), w = (o && o.width) || 512, h = (o && o.height) || 448;
-      var alt = Math.min(ALTURA_MAX, h), larg = Math.max(2, Math.round(alt * w / h / 2) * 2);
-      alt = Math.round(alt / 2) * 2;
-      if (c.width !== larg || c.height !== alt) { c.width = larg; c.height = alt; }
+    // Tamanho FIXO durante a partida inteira: se a tela do jogo mudar de tamanho (girar o celular, tela cheia, barra do
+    // navegador), a imagem enviada continua igual e só é encaixada dentro dela. Mudar o tamanho no meio trava o vídeo
+    // em muitos celulares (era o "joga um tempo e depois a tela do convidado trava").
+    (function () {
+      var o = origem(), w = (o && o.width) || 512, h = (o && o.height) || 448, prop = Math.min(2, Math.max(1, w / h));
+      c.height = ALTURA_MAX; c.width = Math.round(ALTURA_MAX * prop / 2) * 2;
+    })();
+    function medir() {}
+    function desenhar(o) {
+      var ow = o.width, oh = o.height; if (!ow || !oh) return;
+      var esc = Math.min(c.width / ow, c.height / oh), dw = Math.round(ow * esc), dh = Math.round(oh * esc), dx = (c.width - dw) >> 1, dy = (c.height - dh) >> 1;
+      if (dw !== c.width || dh !== c.height) { g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); }
+      g.drawImage(o, dx, dy, dw, dh);
     }
-    medir();
     var stream = c.captureStream(0), track = stream.getVideoTracks()[0], ultimo = 0;
     try { track.contentHint = 'motion'; } catch (e) {}
     (function quadro(agora) {
@@ -307,7 +314,7 @@
       if (!agora || agora - ultimo >= 15) {
         ultimo = agora || 0;
         var o = origem();
-        if (o && o.width) { medir(); try { g.drawImage(o, 0, 0, c.width, c.height); if (track.requestFrame) track.requestFrame(); } catch (e) {} }
+        if (o && o.width) { try { desenhar(o); if (track.requestFrame) track.requestFrame(); } catch (e) {} }
       }
       p.quadroT = requestAnimationFrame(quadro);
     })();
@@ -329,6 +336,29 @@
   }
   // O aparelho do amigo não consegue mostrar a imagem em H.264 (fica parado no primeiro quadro): troca para VP8,
   // que todo aparelho mostra, e combina de novo a ligação sem derrubar a partida.
+  // Degraus de qualidade [bits por segundo, quadros por segundo]: cada vez que a imagem trava no amigo, desce um degrau.
+  var QUALIDADE = [[1800000, 60], [1200000, 60], [800000, 30], [500000, 30]];
+  // Religa a imagem: desliga e liga o envio de vídeo (o aparelho manda uma imagem inteira nova, que destrava o vídeo
+  // do amigo) e baixa um pouco a qualidade se a rede estiver fraca.
+  function religarImagem(p) {
+    var s = p.videoTr && p.videoTr.sender; if (!s || p.religando) return;
+    p.religando = true; p.nivel = Math.min(QUALIDADE.length - 1, (p.nivel || 0) + 1); p.travouEm = Date.now();
+    // Passou 1 minuto sem travar: sobe um degrau de qualidade de novo.
+    if (!p.subirT) p.subirT = setInterval(function () {
+      if (partida !== p) { clearInterval(p.subirT); return; }
+      if (!p.nivel || Date.now() - p.travouEm < 60000) return;
+      p.nivel--; p.travouEm = Date.now() - 30000;
+      try { var pr = s.getParameters(); pr.encodings[0].maxBitrate = QUALIDADE[p.nivel][0]; pr.encodings[0].maxFramerate = QUALIDADE[p.nivel][1]; s.setParameters(pr).catch(function () {}); } catch (e) {}
+    }, 10000);
+    var q = QUALIDADE[p.nivel];
+    var mudar = function (ativo) {
+      var pr = s.getParameters(); if (!pr.encodings || !pr.encodings[0]) return Promise.resolve();
+      pr.encodings[0].active = ativo; pr.encodings[0].maxBitrate = q[0]; pr.encodings[0].maxFramerate = q[1];
+      return s.setParameters(pr);
+    };
+    mudar(false).then(function () { return new Promise(function (ok) { setTimeout(ok, 150); }); }).then(function () { return mudar(true); })
+      .catch(function () {}).then(function () { setTimeout(function () { p.religando = false; }, 1500); });
+  }
   function trocarParaVp8(p) {
     if (p.papel !== 'p1' || p.jaVp8 || !p.videoTr) return;
     p.jaVp8 = true;
@@ -377,7 +407,7 @@
           if (!s.track) return;
           try {
             var pr = s.getParameters(); if (!pr.encodings || !pr.encodings[0]) pr.encodings = [{}];
-            if (s.track.kind === 'video') { pr.degradationPreference = 'maintain-framerate'; pr.encodings[0].maxBitrate = 2500000; pr.encodings[0].maxFramerate = 60; pr.encodings[0].networkPriority = 'high'; pr.encodings[0].priority = 'high'; }
+            if (s.track.kind === 'video') { pr.degradationPreference = 'maintain-framerate'; pr.encodings[0].maxBitrate = QUALIDADE[0][0]; pr.encodings[0].maxFramerate = QUALIDADE[0][1]; pr.encodings[0].networkPriority = 'high'; pr.encodings[0].priority = 'high'; }
             else { pr.encodings[0].maxBitrate = 96000; pr.encodings[0].networkPriority = 'high'; }
             s.setParameters(pr).catch(function () {});
           } catch (e) {}
@@ -476,7 +506,7 @@
       // Fim da partida a 2: guarda o jogo na conta (para continuar de onde pararam).
       try { if (typeof window.balituSalvarJogo === 'function') window.balituSalvarJogo(true); } catch (e) {}
     }
-    pararVoz(p); clearInterval(p.olhoT);
+    pararVoz(p); clearInterval(p.olhoT); clearInterval(p.subirT);
     if (p.visT) document.removeEventListener('visibilitychange', p.visT);
     try { p.pc.close(); } catch (e) {}
     var s = document.querySelector('.jj-selo'); if (s) s.remove();
@@ -612,7 +642,7 @@
       if (typeof m.ouve === 'boolean') v.outroOuve = m.ouve;
       if (typeof m.mic === 'boolean') { if (m.mic && !v.outroMic && v.ouvir) aviso('🎤 ' + primeiroNome(p.outro.nome) + ' ligou o microfone.'); v.outroMic = m.mic; }
       if (m.chamando && !v.ouvir) mostrarChamado(p);
-      if (m.codec === 'vp8') trocarParaVp8(p);
+      if (m.codec === 'vp8' || m.religar) { if (p.papel === 'p1') { if (!p.jaVp8 && m.codec === 'vp8') trocarParaVp8(p); else religarImagem(p); } }
       if (typeof m.pausa === 'boolean' && p.papel === 'p2') {
         p.outroPausou = m.pausa;
         mensagemTela(p, m.pausa ? '⏸ ' + primeiroNome(p.outro.nome) + ' saiu da tela do jogo (abriu outro app ou apagou a tela). O jogo continua quando ele voltar.' : '');
@@ -660,16 +690,22 @@
   // Jogador 2: se a imagem parar de chegar por alguns segundos, diz o que está acontecendo em vez de só congelar.
   function olharImagem(p, v) {
     if (p.olhoT || !v.getVideoPlaybackQuality) return;
-    var ultimo = -1, paradoDesde = 0, avisei = false;
+    var ultimo = -1, paradoDesde = 0, avisei = false, pedidoEm = 0, tentativas = 0;
     p.olhoT = setInterval(function () {
       if (partida !== p || !p.tela) { clearInterval(p.olhoT); return; }
       if (document.visibilityState === 'hidden' || !p.ligado) return;
       if (v.paused) { v.play().catch(function () { botaoVer(p, true); }); return; }
       var n = v.getVideoPlaybackQuality().totalVideoFrames, agora = Date.now();
-      if (n !== ultimo) { ultimo = n; paradoDesde = agora; if (avisei) { avisei = false; if (!p.outroPausou) mensagemTela(p, ''); } return; }
-      // Chegam pacotes mas a imagem não anda: o aparelho não está conseguindo mostrar esse formato de vídeo.
-      if (!p.pediuVp8 && !p.outroPausou && agora - paradoDesde > 3000) { p.pediuVp8 = true; mandarEstadoJa(p, {codec: 'vp8'}); mensagemTela(p, 'Ajustando a imagem para o seu aparelho…'); avisei = true; paradoDesde = agora; return; }
-      if ((!avisei || (p.pediuVp8 && !p.mostrouParou && agora - paradoDesde > 6000)) && !p.outroPausou && agora - paradoDesde > 4000) { avisei = true; if (p.pediuVp8) p.mostrouParou = true; mensagemTela(p, 'A imagem parou de chegar do aparelho de ' + primeiroNome(p.outro.nome) + '. Esperando o sinal voltar… (se ele saiu da tela do jogo, volta quando ele voltar)'); }
+      if (n !== ultimo) { ultimo = n; paradoDesde = agora; pedidoEm = 0; tentativas = 0; if (avisei) { avisei = false; if (!p.outroPausou) mensagemTela(p, ''); } return; }
+      if (p.outroPausou || agora - paradoDesde < 2500) return;
+      // A imagem travou: pede ao aparelho do anfitrião para religar a imagem (na 1ª vez também troca para VP8, que todo
+      // aparelho mostra). Repete a cada 5 s enquanto continuar travada.
+      if (!pedidoEm || agora - pedidoEm > 5000) {
+        pedidoEm = agora; tentativas++;
+        mandarEstadoJa(p, p.pediuVp8 ? {religar: true} : {codec: 'vp8', religar: true}); p.pediuVp8 = true;
+        avisei = true;
+        mensagemTela(p, tentativas <= 3 ? 'A imagem travou. Religando…' : 'A imagem parou de chegar do aparelho de ' + primeiroNome(p.outro.nome) + '. Continuo tentando… (se ele saiu da tela do jogo, volta quando ele voltar)');
+      }
     }, 1000);
   }
   function mensagemTela(p, txt) { var m = p.tela && p.tela.querySelector('.jj-tv-msg'); if (!m) return; m.textContent = txt; m.hidden = !txt; }
