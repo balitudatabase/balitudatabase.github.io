@@ -192,7 +192,7 @@
     '.jj-chamado button{border:0;border-radius:99px;padding:8px 13px;font:800 13px system-ui,sans-serif;cursor:pointer;flex:none}.jj-chamado .jj-ouvir{background:#2ad17a;color:#04121a}.jj-chamado .jj-fechar{background:transparent;color:#ffb3bd;padding:6px}' +
     '@keyframes jjPulo{from{transform:translate(-50%,-14px);opacity:0}}.jj-tv.jj-cheia{position:fixed!important;inset:0!important;z-index:2147483600!important}' +
     '.jj-tv-top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#0b0f22}.jj-tv-top b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jj-tv-sair{background:#ff5b6e;color:#fff}' +
-    '.jj-tv video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}' +
+    '.jj-tv video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}.jj-tv iframe.jj-motor{flex:1;min-height:0;width:100%;border:0;background:#000;display:block}' +
     '.jj-tv-msg{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);text-align:center;background:#0b0f22e6;padding:14px 18px;border-radius:14px;max-width:85vw}' +
     '.jj-som{position:absolute;right:12px;top:52px;border:0;border-radius:99px;padding:8px 12px;background:#ffd54a;color:#201600;font:700 13px system-ui,sans-serif}' +
     '.jj-pad{display:none;position:relative;height:min(42vh,260px);flex:none}.jj-tv.toque .jj-pad{display:block}' +
@@ -478,6 +478,16 @@
     var p = novaPartida(id, 'p1', outro, jogo);
     esperar(telaDoJogo, 90000).then(function (emu) {
       if (partida !== p) return;
+      return prepararPasso(p, emu).then(function (passo) {
+        if (partida !== p) { voltarAoPrincipal(p); return; }
+        if (passo) return comecarPasso1(p, emu);
+        return comecarVideo(p, emu);
+      });
+    }).catch(function () { if (partida === p) { aviso('O jogo não abriu a tempo. Tente chamar de novo.'); encerrar(true); } });
+  }
+  // Modo "vídeo" (consoles maiores: o jogador 1 transmite a imagem e o som).
+  function comecarVideo(p, emu) {
+      var outro = p.outro;
       var imagem = transmissao(p, emu);
       var tv = p.pc.addTransceiver(imagem.getVideoTracks()[0], {direction: 'sendonly', streams: [imagem]});
       // VP8 primeiro: feito por programa, igual em todo aparelho. O H.264 do celular (peça de vídeo do aparelho) soltava
@@ -543,7 +553,6 @@
         });
         enviarSinal(p, {sdp: p.pc.localDescription, voz: p.vozId});
       });
-    }).catch(function () { if (partida === p) { aviso('O jogo não abriu a tempo. Tente chamar de novo.'); encerrar(true); } });
   }
 
   // ---------- Convite recebido (jogador 2) ----------
@@ -605,7 +614,7 @@
         e.track.addEventListener('unmute', function () { tocar(p); });
         tocar(p); olharImagem(p, v);
       };
-      p.pc.ondatachannel = function (e) { if (e.channel.label === 'estado') ligarEstado(p, e.channel); else p.dc = e.channel; };
+      p.pc.ondatachannel = function (e) { var l = e.channel.label; if (l === 'estado') ligarEstado(p, e.channel); else if (l === 'passo' || l === 'passo-k') ligarCanalPasso(p, e.channel); else p.dc = e.channel; };
     }
     return p;
   }
@@ -636,8 +645,11 @@
       var emu = window.EJS_emulator; Object.keys(p.apertados).forEach(function (b) { try { emu.gameManager.functions.simulateInput(1, Number(b), 0); } catch (e) {} });
       if (p.paraTransmissao) p.paraTransmissao();
       // Fim da partida a 2: guarda o jogo na conta (para continuar de onde pararam).
-      try { if (typeof window.balituSalvarJogo === 'function') window.balituSalvarJogo(true); } catch (e) {}
+      if (p.pausouPrincipal) voltarAoPrincipal(p);
+      else try { if (typeof window.balituSalvarJogo === 'function') window.balituSalvarJogo(true); } catch (e) {}
+      if (p.tela) fecharTela(p);
     }
+    if (p.ls) { p.ls.fim = true; clearInterval(p.ls.reserva); }
     pararVoz(p); clearInterval(p.olhoT); clearInterval(p.subirT);
     if (p.visT) document.removeEventListener('visibilitychange', p.visT);
     try { p.pc.close(); } catch (e) {}
@@ -762,7 +774,8 @@
   function volumeDoJogo(p, normal) {
     var v = p.voz, mudo = !normal && ((v.micOn && v.euFalo) || (v.ouvir && v.eleFala)), alvo = mudo ? 0 : 1;
     if (v.volAtual === alvo) return; v.volAtual = alvo;
-    if (p.papel === 'p1') (window.__jjGanhos || []).forEach(function (g) { try { g.gain.setTargetAtTime(alvo, g.context.currentTime, mudo ? 0.05 : 0.25); } catch (e) {} });
+    if (p.M) p.M.volume(alvo);
+    else if (p.papel === 'p1') (window.__jjGanhos || []).forEach(function (g) { try { g.gain.setTargetAtTime(alvo, g.context.currentTime, mudo ? 0.05 : 0.25); } catch (e) {} });
     else { var vid = p.tela && p.tela.querySelector('video'); if (vid) vid.volume = alvo; }
   }
   function ligarEstado(p, ch) {
@@ -796,10 +809,385 @@
   }
   function fecharChamado(p) { if (p.voz.chamado) { p.voz.chamado.remove(); p.voz.chamado = null; } }
 
+  // ---------- Jogo a 2 "passo a passo" (2026-12-11) ----------
+  // Os DOIS aparelhos rodam o mesmo jogo, quadro a quadro, juntos. Só os botões viajam pela internet (uns poucos bytes),
+  // então a imagem fica lisa nos dois (é desenhada no próprio aparelho) e não depende da internet para não engasgar.
+  // Como funciona: no começo o jogador 1 manda o arquivo do jogo e o ponto em que está; os dois carregam o mesmo ponto;
+  // cada quadro só roda quando os botões dos dois para aquele quadro já chegaram (o botão vale uns quadros depois de
+  // apertado: o tempo de chegar ao outro). A cada 2 s os dois comparam uma "impressão digital" do jogo; se algum dia
+  // diferirem, o jogador 1 manda o ponto dele e o amigo se acerta sozinho.
+  // Descoberta que fez isso funcionar: o emulador, com "audio_sync" ligado, mexe no tempo do jogo conforme o som do
+  // aparelho e cada aparelho saía diferente; com ele desligado e o quadro controlado aqui, 3600 quadros saem idênticos.
+  var PASSO_CORES = {snes: 1, nes: 1, segaMD: 1, segaMS: 1, segaGG: 1, gb: 1, gbc: 1, gba: 1};
+  var PASSO_MAX = 16 * 1024 * 1024;
+  var PER = 1000 / 60.0988;            // um quadro do videogame (SNES/NES: 60,1 por segundo)
+  var PEDACO = 16 * 1024;
+  var naoUsarPasso = false; try { naoUsarPasso = localStorage.getItem('balitu-jj-video') === '1'; } catch (e) {}
+
+  // Roda DENTRO da janelinha do emulador (outra página: por isso não usa nada de fora daqui).
+  function motorDentro() {
+    var M = window.__passo = {hold: false, pend: null, acorda: null, aplicado: [0, 0], local: 0, analog: 0, eixos: {}};
+    var guardado;
+    Object.defineProperty(window, 'EJS_GameManager', {configurable: true, get: function () { return guardado; }, set: function (K) {
+      guardado = K;
+      if (K && K.prototype && !K.prototype.__passoCfg) {
+        var o = K.prototype.getRetroArchCfg;
+        K.prototype.getRetroArchCfg = function () { return o.apply(this, arguments) + 'audio_sync = "false"\n'; };
+        K.prototype.__passoCfg = true;
+      }
+    }});
+    var raf0 = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = function (f) {
+      if (f && f.name === 'MainLoop_runner' && M.hold) { M.pend = f; var a = M.acorda; M.acorda = null; if (a) a(); return 0; }
+      return raf0(f);
+    };
+    function gm() { return window.EJS_emulator.gameManager; }
+    function esperaPend() {
+      if (M.pend) return Promise.resolve();
+      return new Promise(function (r) { var t = setTimeout(function () { M.acorda = null; r(); }, 400); M.acorda = function () { clearTimeout(t); r(); }; });
+    }
+    // Avança exatamente 1 quadro (o freio interno do emulador às vezes roda 0 quadros numa volta: repete até subir 1).
+    M.avancar = function () {
+      var g = gm(), f0 = g.getFrameNum(), voltas = 0;
+      function volta() {
+        if (g.getFrameNum() !== f0 || voltas++ > 50) return Promise.resolve(g.getFrameNum() - f0);
+        return esperaPend().then(function () { var f = M.pend; if (f) { M.pend = null; f(); } return esperaPend(); }).then(volta);
+      }
+      return volta();
+    };
+    M.aplicar = function (m0, m1) {
+      var sim = gm().functions.simulateInput, m = [m0 | 0, m1 | 0];
+      for (var p = 0; p < 2; p++) {
+        if (m[p] === M.aplicado[p]) continue;
+        for (var b = 0; b < 12; b++) { var v = (m[p] >> b) & 1; if (((M.aplicado[p] >> b) & 1) !== v) sim(p, b, v); }
+        M.aplicado[p] = m[p];
+      }
+    };
+    M.passo = function (m0, m1) { M.aplicar(m0, m1); return M.avancar(); };
+    M.estado = function () { var s = gm().getState(); return s instanceof Uint8Array ? s.slice() : new Uint8Array(s); };
+    M.carregar = function (st) { gm().loadState(st); };
+    // Impressão digital do jogo (lida de 4 em 4 bytes: rápida até no celular).
+    M.hash = function () {
+      var s = gm().getState(), n = s.length >> 2, h = 0x811c9dc5, i = 0;
+      if (!(s instanceof Uint8Array)) s = new Uint8Array(s);
+      if ((s.byteOffset & 3) === 0) { var w = new Int32Array(s.buffer, s.byteOffset, n); for (i = 0; i < n; i++) { h ^= w[i]; h = Math.imul(h, 16777619); } i = n << 2; }
+      for (; i < s.length; i++) { h ^= s[i]; h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(16) + s.length;
+    };
+    M.volume = function (v) { try { window.EJS_emulator.setVolume(v); } catch (e) {} };
+    // Botões deste aparelho (teclado, controle, tela de toque): NÃO entram direto no jogo; viram o "meu" pedido,
+    // que entra no quadro combinado com o outro aparelho.
+    var mapaEixo = {16: 7, 17: 6, 18: 5, 19: 4};
+    M.entrada = function (idx, val) {
+      if (idx < 12) { if (val) M.local |= 1 << idx; else M.local &= ~(1 << idx); return; }
+      if (mapaEixo[idx] !== undefined) {
+        M.eixos[idx] = Math.abs(val) > 16000 ? 1 : 0;
+        M.analog = 0; for (var k in mapaEixo) if (M.eixos[k]) M.analog |= 1 << mapaEixo[k];
+      }
+      // 24 em diante: atalhos (salvar/carregar/acelerar) — desligados na partida a 2, senão os aparelhos se separam.
+    };
+    M.meus = function () { return M.local | M.analog; };
+    M.iniciar = function (rom, core, nome) {
+      return new Promise(function (ok, falha) {
+        window.EJS_player = '#game'; window.EJS_core = core; window.EJS_gameUrl = URL.createObjectURL(new Blob([rom]));
+        window.EJS_gameName = nome || 'jogo'; window.EJS_gameID = 'balitu-a2-' + core;
+        window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/'; window.EJS_startOnLoaded = true; window.EJS_language = 'pt-BR';
+        window.EJS_Buttons = {playPause: false, play: false, pause: false, restart: false, settings: false, saveState: false, loadState: false,
+          screenRecord: false, cheat: false, saveSavFiles: false, loadSavFiles: false, quickSave: false, quickLoad: false, cacheManager: false,
+          exitEmulation: false, netplay: false, diskButton: false, contextMenu: false};
+        window.EJS_onGameStart = function () {
+          var g = gm();
+          g.simulateInput = function (pl, idx, val) { M.entrada(idx, val); };
+          // O emulador só ouve o teclado quando a área do jogo está em foco: tecla apertada em qualquer outro lugar
+          // desta janelinha é repassada para ela.
+          var alvo = (window.EJS_emulator.elements && window.EJS_emulator.elements.parent) || document.getElementById('game');
+          M.focar = function () { try { if (!alvo.hasAttribute('tabindex')) alvo.setAttribute('tabindex', '0'); alvo.focus({preventScroll: true}); } catch (e) {} };
+          ['keydown', 'keyup'].forEach(function (tp) {
+            document.addEventListener(tp, function (e) {
+              if (alvo.contains(e.target)) return;
+              alvo.dispatchEvent(new KeyboardEvent(tp, {key: e.key, code: e.code, keyCode: e.keyCode, which: e.which, repeat: e.repeat, bubbles: true}));
+              e.preventDefault();
+            });
+          });
+          M.focar();
+          M.hold = true;
+          var n = 0; (function espera() { if (M.pend || n++ > 40) ok(); else setTimeout(espera, 50); })();
+        };
+        var s = document.createElement('script'); s.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
+        s.onerror = function () { falha(new Error('emulador')); };
+        document.body.appendChild(s);
+      });
+    };
+  }
+  function paginaMotor() {
+    return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">' +
+      '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#game{width:100%;height:100%}</style></head><body><div id="game"></div>' +
+      '<script>(' + motorDentro.toString() + ')();<\/script></body></html>';
+  }
+  // Põe a janelinha do emulador na tela da partida e devolve o motor quando estiver pronta.
+  function abrirMotor(p) {
+    if (p.motorP) return p.motorP;
+    var t = p.tela; if (!t) return Promise.reject(new Error('sem tela'));
+    var v = t.querySelector('video'); if (v) v.remove();
+    ['.jj-pad', '.jj-dica', '.jj-ver', '.jj-som'].forEach(function (s) { var e = t.querySelector(s); if (e) e.remove(); });
+    t.classList.remove('toque');
+    var f = document.createElement('iframe'); f.className = 'jj-motor'; f.setAttribute('allow', 'autoplay; fullscreen; gamepad');
+    t.insertBefore(f, t.querySelector('.jj-tv-msg'));
+    p.motorEl = f;
+    p.motorP = new Promise(function (ok) { f.onload = function () { ok(f.contentWindow.__passo); }; f.srcdoc = paginaMotor(); });
+    // Toque na tela da partida: o teclado volta para o jogo.
+    t.addEventListener('pointerdown', function (e) { if (e.target === t || e.target.classList.contains('jj-tv-msg')) focar(p); });
+    return p.motorP;
+  }
+
+  // Canais da partida passo a passo: 'passo' (seguro, em ordem: arquivo do jogo, avisos) e 'passo-k' (botões: rápido,
+  // sem fila; cada mensagem repete os botões ainda não confirmados, então um pacote perdido é coberto pelo seguinte).
+  function ligarCanalPasso(p, ch) {
+    if (ch.label === 'passo') {
+      p.cc = ch; ch.binaryType = 'arraybuffer';
+      ch.onmessage = function (e) {
+        if (typeof e.data !== 'string') { recebendoPedaco(p, new Uint8Array(e.data)); return; }
+        var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+        mensagemPasso(p, m);
+      };
+    } else { p.kc = ch; ch.onmessage = function (e) { if (typeof e.data === 'string') chegaramBotoes(p, e.data); }; }
+  }
+  function mandarCtl(p, o) { try { if (p.cc && p.cc.readyState === 'open') { p.cc.send(JSON.stringify(o)); return true; } } catch (e) {} return false; }
+  // Manda bytes grandes em pedaços, sem encher a fila do canal (celular fraco não aguenta tudo de uma vez).
+  function mandarBytes(p, bytes, progresso) {
+    var ch = p.cc, i = 0; ch.bufferedAmountLowThreshold = 256 * 1024;
+    return new Promise(function (ok, falha) {
+      function vai() {
+        if (partida !== p || ch.readyState !== 'open') { falha(new Error('canal')); return; }
+        while (i < bytes.length) {
+          if (ch.bufferedAmount > 1024 * 1024) { ch.onbufferedamountlow = function () { ch.onbufferedamountlow = null; vai(); }; return; }
+          ch.send(bytes.subarray(i, Math.min(i + PEDACO, bytes.length))); i += PEDACO;
+          if (progresso) progresso(Math.min(1, i / bytes.length));
+        }
+        ok();
+      }
+      vai();
+    });
+  }
+  function recebendoPedaco(p, b) {
+    var r = p.recebe; if (!r) return;
+    r.buf.set(b.subarray(0, Math.min(b.length, r.buf.length - r.n)), r.n); r.n += b.length;
+    if (r.prog) r.prog(Math.min(1, r.n / r.buf.length));
+    if (r.n >= r.buf.length) { p.recebe = null; r.fim(r.buf); }
+  }
+  function receberBytes(p, tam, prog) {
+    return new Promise(function (ok) { p.recebe = {buf: new Uint8Array(tam), n: 0, prog: prog, fim: ok}; if (!tam) { p.recebe = null; ok(new Uint8Array(0)); } });
+  }
+  function focar(p) { try { p.motorEl.focus(); if (p.M && p.M.focar) p.M.focar(); } catch (e) {} }
+  function pct(x) { return Math.round(x * 100) + '%'; }
+
+  // ----- Jogador 1: prepara a partida passo a passo (ou devolve false para usar o modo "vídeo") -----
+  function prepararPasso(p, emu) {
+    var core = window.EJS_core;
+    if (naoUsarPasso || !PASSO_CORES[core] || !window.EJS_gameUrl) return Promise.resolve(false);
+    var url = String(window.EJS_gameUrl);
+    return fetch(url, {credentials: 'include'}).then(function (r) {
+      if (!r.ok) throw new Error('rom ' + r.status);
+      return r.arrayBuffer();
+    }).then(function (ab) {
+      if (!ab.byteLength || ab.byteLength > PASSO_MAX) return false;
+      var st0 = emu.gameManager.getState(); st0 = st0 instanceof Uint8Array ? st0.slice() : new Uint8Array(st0);
+      p.passo = {rom: new Uint8Array(ab), core: core, nome: window.EJS_gameName || '', st0: st0};
+      try { emu.pause(); } catch (e) {}
+      p.pausouPrincipal = true;
+      return true;
+    }).catch(function () { return false; });
+  }
+  function comecarPasso1(p, emu) {
+    var vozMs = new MediaStream(); p.vozId = vozMs.id;
+    p.voz.tr = p.pc.addTransceiver('audio', {direction: 'sendrecv', streams: [vozMs]});
+    ligarEstado(p, p.pc.createDataChannel('estado'));
+    ligarCanalPasso(p, p.pc.createDataChannel('passo'));
+    ligarCanalPasso(p, p.pc.createDataChannel('passo-k', {ordered: false, maxRetransmits: 0}));
+    var caixa = document.querySelector('.jj-linkbox'); if (caixa) caixa.remove();
+    abrirTela(p);
+    mensagemTela(p, 'Esperando ' + primeiroNome(p.outro.nome) + ' entrar…');
+    var motorPronto = abrirMotor(p).then(function (M) {
+      p.M = M;
+      return M.iniciar(p.passo.rom.slice().buffer, p.passo.core, p.passo.nome).then(function () { return M; });
+    });
+    p.cc.onopen = function () {
+      var P = p.passo, nome = primeiroNome(p.outro.nome);
+      mandarCtl(p, {t: 'jogo', core: P.core, nome: P.nome, rom: P.rom.length, est: P.st0.length});
+      mensagemTela(p, 'Mandando o jogo para ' + nome + '… 0%');
+      mandarBytes(p, P.rom, function (x) { mensagemTela(p, 'Mandando o jogo para ' + nome + '… ' + pct(x * 0.85)); })
+        .then(function () { return mandarBytes(p, P.st0); })
+        .then(function () { mensagemTela(p, nome + ' está abrindo o jogo…'); return Promise.all([motorPronto, new Promise(function (ok) { p.quandoPronto = ok; })]); })
+        .then(function () { return medirIdaVolta(p); })
+        .then(function (rtt) {
+          if (partida !== p) return;
+          var D = Math.max(2, Math.min(10, Math.ceil((rtt / 2) / PER) + 2));
+          mandarCtl(p, {t: 'vai', D: D});
+          setTimeout(function () { if (partida === p) rodarPasso(p, 0, D, P.st0); }, rtt / 2);
+        })
+        .catch(function () { if (partida === p) mensagemTela(p, 'Não consegui mandar o jogo. Saia e chame de novo.'); });
+    };
+    p.dc = null;
+    p.visT = function () { mandarEstadoJa(p, {pausa: document.visibilityState === 'hidden'}); };
+    document.addEventListener('visibilitychange', p.visT);
+    return p.pc.createOffer().then(function (o) { return p.pc.setLocalDescription(o); }).then(function () {
+      enviarSinal(p, {sdp: p.pc.localDescription, voz: p.vozId});
+    });
+  }
+  function medirIdaVolta(p) {
+    var amostras = [], n = 0;
+    return new Promise(function (ok) {
+      p.pong = function (m) { amostras.push(performance.now() - m.em); if (++n < 5) ping(); else { p.pong = null; ok(Math.min.apply(null, amostras)); } };
+      function ping() { mandarCtl(p, {t: 'ping', em: performance.now()}); }
+      ping();
+      setTimeout(function () { if (p.pong) { p.pong = null; ok(amostras.length ? Math.min.apply(null, amostras) : 150); } }, 4000);
+    });
+  }
+
+  // ----- Mensagens de controle (os dois lados) -----
+  function mensagemPasso(p, m) {
+    var nome = primeiroNome(p.outro.nome);
+    if (m.t === 'ping') { mandarCtl(p, {t: 'pong', em: m.em}); return; }
+    if (m.t === 'pong') { if (p.pong) p.pong(m); return; }
+    if (m.t === 'pronto') { if (p.quandoPronto) p.quandoPronto(); return; }
+    if (m.t === 'jogo' && p.papel === 'p2') {
+      p.passo = {core: m.core, nome: m.nome};
+      var motor = abrirMotor(p);
+      mensagemTela(p, 'Recebendo o jogo de ' + nome + '… 0%');
+      receberBytes(p, m.rom, function (x) { mensagemTela(p, 'Recebendo o jogo de ' + nome + '… ' + pct(x * 0.85)); }).then(function (rom) {
+        p.passo.rom = rom;
+        return receberBytes(p, m.est);
+      }).then(function (st) {
+        p.passo.st0 = st;
+        mensagemTela(p, 'Abrindo o jogo…');
+        return motor.then(function (M) { p.M = M; return M.iniciar(p.passo.rom.buffer, p.passo.core, p.passo.nome); });
+      }).then(function () {
+        mensagemTela(p, 'Quase lá…'); mandarCtl(p, {t: 'pronto'});
+        focar(p);
+      }).catch(function () { mensagemTela(p, 'Não consegui abrir o jogo aqui. Peça para chamarem de novo.'); });
+      return;
+    }
+    if (m.t === 'vai' && p.papel === 'p2') { rodarPasso(p, 1, m.D, p.passo.st0); return; }
+    if (m.t === 'mais') { var Lm = p.ls; if (Lm && Lm.D < 10) Lm.D++; return; }
+    if (m.t === 'h') { var L = p.ls; if (!L) return; L.hOutro[m.f] = m.h; conferir(p, m.f); return; }
+    if (m.t === 're' && p.papel === 'p2') {
+      var L2 = p.ls; if (!L2) return;
+      L2.pausa = true;
+      receberBytes(p, m.tam).then(function (st) { quandoLivre(L2, function () {
+        p.M.carregar(st); L2.F = m.g + 1; L2.h = {}; L2.hOutro = {}; L2.t0 = performance.now() - L2.F * PER;
+        mandarCtl(p, {t: 're-ok'}); L2.pausa = false;
+      }); });
+      return;
+    }
+    if (m.t === 're-ok' && p.papel === 'p1') { var L3 = p.ls; if (L3 && L3.acertando) { L3.acertando = false; L3.pausa = false; L3.t0 = performance.now() - L3.F * PER; } }
+  }
+  function quandoLivre(L, f) { (function olha() { if (!L.ocupado) f(); else setTimeout(olha, 2); })(); }
+
+  // ----- O relógio da partida: roda um quadro quando os botões dos dois para ele já chegaram -----
+  function rodarPasso(p, eu, D, st0) {
+    var M = p.M; if (!M || p.ls) return;
+    var L = p.ls = {eu: eu, D: D, F: 0, ins: [{}, {}], contig: D - 1, ackOutro: -1, ultimoMeu: D - 1, t0: 0, ocupado: false, pausa: false,
+      h: {}, hOutro: {}, esperaDesde: 0, avisouEspera: false, ultimoEnvio: 0, acertos: 0, fim: false};
+    for (var f = 0; f < D; f++) { L.ins[0][f] = 0; L.ins[1][f] = 0; }
+    M.carregar(st0);
+    mensagemTela(p, '');
+    focar(p);
+    aviso(primeiroNome(p.outro.nome) + (eu === 0 ? ' está no controle 2' : ' está no controle 1') + '. Bom jogo!');
+    L.t0 = performance.now();
+    var raf = window.requestAnimationFrame.bind(window);
+    function tick() {
+      if (p.ls !== L || L.fim) return;
+      raf(tick); L.ultimoTick = performance.now();
+      andar();
+    }
+    // Celular com a tela em segundo plano não chama o requestAnimationFrame: um relógio de reserva mantém os botões indo.
+    L.reserva = setInterval(function () { if (p.ls !== L || L.fim) { clearInterval(L.reserva); return; } if (performance.now() - (L.ultimoTick || 0) > 100) andar(); if (performance.now() - L.ultimoEnvio > 60) enviarMeus(p, L); }, 50);
+    raf(tick);
+    p.andar = andar;
+    function andar() {
+      if (L.ocupado || L.pausa || L.fim) return;
+      var agora = performance.now(), alvo = Math.floor((agora - L.t0) / PER);
+      if (alvo - L.F > 4) { L.t0 = agora - L.F * PER; alvo = L.F; }
+      rodar(alvo, 3);
+      if (agora - L.ultimoEnvio > 34) enviarMeus(p, L);
+    }
+    function rodar(alvo, max) {
+      if (L.F > alvo || max <= 0 || L.pausa || L.fim || p.ls !== L) return;
+      var f = L.F;
+      decidirMeu(p, L, f + L.D);
+      if (L.ins[1 - eu][f] === undefined) {
+        var agora = performance.now();
+        if (!L.esperaDesde) {
+          L.esperaDesde = agora;
+          // Esperou pelos botões do outro: se acontece toda hora, pede para ele mandar com 1 quadro a mais de folga.
+          L.travadas = (L.travadas || []).filter(function (t) { return agora - t < 5000; }); L.travadas.push(agora);
+          if (L.travadas.length >= 3 && agora - (L.pediuMais || 0) > 3000) { L.pediuMais = agora; L.travadas = []; mandarCtl(p, {t: 'mais'}); }
+        }
+        else if (!L.avisouEspera && agora - L.esperaDesde > 1500) { L.avisouEspera = true; if (!p.outroPausou) mensagemTela(p, 'Esperando ' + primeiroNome(p.outro.nome) + '… (internet lenta ou saiu da tela)'); }
+        return;
+      }
+      if (L.esperaDesde) { L.esperaDesde = 0; if (L.avisouEspera) { L.avisouEspera = false; if (!p.outroPausou) mensagemTela(p, ''); } L.t0 = performance.now() - f * PER; alvo = f; }
+      L.ocupado = true;
+      M.passo(L.ins[0][f], L.ins[1][f]).then(function () {
+        L.ocupado = false;
+        if (p.ls !== L || L.F !== f) return;   // um acerto (troca de ponto) aconteceu no meio
+        L.F = f + 1;
+        if (f > 0 && f % 240 === 0) { L.h[f] = M.hash(); mandarCtl(p, {t: 'h', f: f, h: L.h[f]}); conferir(p, f); }
+        if (f > 900) { delete L.ins[0][f - 900]; delete L.ins[1][f - 900]; delete L.h[f - 900]; delete L.hOutro[f - 900]; }
+        rodar(alvo, max - 1);
+      }, function () { L.ocupado = false; });
+    }
+  }
+  // Para conferir de fora (console do navegador): como está a partida passo a passo.
+  window.__jjPasso = function () { var p = partida, L = p && p.ls; return L ? {papel: p.papel, quadro: L.F, atrasoQuadros: L.D, acertos: L.acertos, conferidos: L.conferidos || 0, esperando: !!L.esperaDesde, botoesDoOutroAte: L.contig} : null; };
+  function decidirMeu(p, L, f) {
+    var meus = L.ins[L.eu];
+    if (meus[f] !== undefined) return;
+    for (var g = L.ultimoMeu + 1; g <= f; g++) if (meus[g] === undefined) meus[g] = p.M.meus();
+    if (f > L.ultimoMeu) L.ultimoMeu = f;
+    enviarMeus(p, L);
+  }
+  // Mensagem de botões: "confirmação,primeiro quadro,botões…" — manda tudo o que o outro ainda não confirmou (no máx. 60).
+  function enviarMeus(p, L) {
+    if (!p.kc || p.kc.readyState !== 'open') return;
+    var ini = Math.max(L.ackOutro + 1, L.ultimoMeu - 59), ks = [];
+    for (var f = ini; f <= L.ultimoMeu; f++) ks.push(L.ins[L.eu][f] | 0);
+    try { p.kc.send(L.contig + ',' + ini + (ks.length ? ',' + ks.join(',') : '')); L.ultimoEnvio = performance.now(); } catch (e) {}
+  }
+  function chegaramBotoes(p, txt) {
+    var L = p.ls; if (!L) return;
+    var a = txt.split(','), ack = +a[0], ini = +a[1], dele = L.ins[1 - L.eu], novo = false;
+    if (ack > L.ackOutro) L.ackOutro = ack;
+    for (var i = 2; i < a.length; i++) { var f = ini + i - 2; if (dele[f] === undefined && f >= L.F - 900) { dele[f] = +a[i]; novo = true; } }
+    while (dele[L.contig + 1] !== undefined) L.contig++;
+    if (novo && L.esperaDesde && p.andar) p.andar();
+  }
+  // Impressão digital: se os dois jogos ficaram diferentes, o jogador 1 manda o ponto dele e o amigo se acerta.
+  function conferir(p, f) {
+    var L = p.ls; if (!L || L.h[f] === undefined || L.hOutro[f] === undefined) return;
+    L.conferidos = (L.conferidos || 0) + 1;
+    if (L.h[f] === L.hOutro[f] || p.papel !== 'p1' || L.acertando) return;
+    L.acertando = true; L.pausa = true; L.acertos++;
+    quandoLivre(L, function () {
+      var st = p.M.estado(), g = L.F - 1;
+      mandarCtl(p, {t: 're', g: g, tam: st.length});
+      mandarBytes(p, st).then(function () { p.M.carregar(st); L.h = {}; L.hOutro = {}; }).catch(function () {});
+    });
+  }
+  // Fim da partida no aparelho do jogador 1: o jogo de verdade (que ficou parado) continua de onde a partida parou.
+  function voltarAoPrincipal(p) {
+    var emu = window.EJS_emulator; if (!p.pausouPrincipal || !emu) return;
+    var st = null;
+    try { if (p.ls && p.M) st = p.M.estado(); } catch (e) {}
+    try { if (st && st.length) emu.gameManager.loadState(st); } catch (e) {}
+    try { emu.play(); } catch (e) {}
+    setTimeout(function () { try { if (typeof window.balituSalvarJogo === 'function') window.balituSalvarJogo(true); } catch (e) {} }, 1500);
+  }
+
   // ---------- Tela do jogador 2 ----------
   function abrirTela(p) {
     var t = document.createElement('div'); t.className = 'jj-tv' + (matchMedia('(pointer: coarse)').matches ? ' toque' : '');
-    t.innerHTML = '<div class="jj-tv-top"><b>🎮 ' + esc(limpo(p.jogo && p.jogo.name)) + ' · com ' + esc(primeiroNome(p.outro.nome)) + ' (você é o jogador 2)</b>' + botoesVoz(p, true) + '<button type="button" class="jj-tv-sair">Sair</button></div>' +
+    t.innerHTML = '<div class="jj-tv-top"><b>🎮 ' + esc(limpo(p.jogo && p.jogo.name)) + ' · com ' + esc(primeiroNome(p.outro.nome)) + ' (você é o jogador ' + (p.papel === 'p1' ? 1 : 2) + ')</b>' + botoesVoz(p, true) + '<button type="button" class="jj-tv-sair">Sair</button></div>' +
       '<video playsinline autoplay></video><div class="jj-tv-msg">Ligando com ' + esc(primeiroNome(p.outro.nome)) + '… o jogo abre no aparelho dele e aparece aqui.</div>' +
       '<div class="jj-dica">Teclado: setas · Z = A · X = B · A = X · S = Y · Q/E = L/R · Enter = Start · V = Select · ou um controle ligado no aparelho</div>' +
       '<div class="jj-pad">' +
@@ -884,8 +1272,10 @@
   function repetirBotoes() { if (mascara || Date.now() - ultimaMudanca < 400) enviarBotoes(); }
   var teclas = {ArrowUp: 4, ArrowDown: 5, ArrowLeft: 6, ArrowRight: 7, x: 0, z: 8, s: 1, a: 9, q: 10, e: 11, Enter: 3, v: 2};
   function tecla(e, v) {
-    if (!partida || partida.papel !== 'p2' || !partida.tela) return;
+    if (!partida || !partida.tela) return;
     var n = teclas[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (n === undefined) return;
+    if (partida.M) { e.preventDefault(); e.stopPropagation(); partida.M.entrada(n, v); return; }
+    if (partida.papel !== 'p2') return;
     e.preventDefault(); e.stopPropagation(); botao(n, v);
   }
   var desce = function (e) { tecla(e, 1); }, sobe = function (e) { tecla(e, 0); };
@@ -894,6 +1284,7 @@
   var mapaControle = {0: 0, 1: 8, 2: 1, 3: 9, 4: 10, 5: 11, 8: 2, 9: 3, 12: 4, 13: 5, 14: 6, 15: 7};
   function lerControle() {
     var gps = navigator.getGamepads ? navigator.getGamepads() : [];
+    if (partida && partida.M) { controleT = requestAnimationFrame(lerControle); return; }   // passo a passo: o emulador lê o controle
     var pad = null; for (var i = 0; i < gps.length; i++) if (gps[i] && gps[i].connected) { pad = gps[i]; break; }
     if (pad) {
       var agora = {};
