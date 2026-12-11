@@ -879,14 +879,15 @@
     // que entra no quadro combinado com o outro aparelho.
     var mapaEixo = {16: 7, 17: 6, 18: 5, 19: 4};
     M.entrada = function (idx, val) {
-      if (idx < 12) { if (val) M.local |= 1 << idx; else M.local &= ~(1 << idx); return; }
+      if (idx < 12) { if (val) { M.local |= 1 << idx; M.preso |= 1 << idx; } else M.local &= ~(1 << idx); return; }
       if (mapaEixo[idx] !== undefined) {
         M.eixos[idx] = Math.abs(val) > 16000 ? 1 : 0;
         M.analog = 0; for (var k in mapaEixo) if (M.eixos[k]) M.analog |= 1 << mapaEixo[k];
       }
       // 24 em diante: atalhos (salvar/carregar/acelerar) — desligados na partida a 2, senão os aparelhos se separam.
     };
-    M.meus = function () { return M.local | M.analog; };
+    M.preso = 0; // toque mais curto que um quadro: guarda até o próximo quadro, senão some
+    M.meus = function () { var v = M.local | M.analog | M.preso; M.preso = 0; return v; };
     M.iniciar = function (rom, core, nome) {
       return new Promise(function (ok, falha) {
         window.EJS_player = '#game'; window.EJS_core = core; window.EJS_gameUrl = URL.createObjectURL(new Blob([rom]));
