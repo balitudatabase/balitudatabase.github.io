@@ -19,7 +19,7 @@ const PC_CONTROL_EMAIL = 'alaorfrangullysjunior@gmail.com';
 const MANIFEST_MIN_CREATED = 1795723200000;
 let manifestCheckAt = 0, manifestRefreshing = null;
 // Arquivos do próprio site da nuvem (servidos pelo GitHub, nunca pelo service worker).
-const PROPRIOS = new Set(['/sw.js', '/offline.js', '/jogar-junto.js', '/entrar', '/entrar.html', '/404.html', '/favicon.ico', '/robots.txt', '/teste-video', '/teste-video.html']);
+const PROPRIOS = new Set(['/sw.js', '/offline.js', '/jogar-junto.js', '/convidado', '/convidado.html', '/entrar', '/entrar.html', '/404.html', '/favicon.ico', '/robots.txt', '/teste-video', '/teste-video.html']);
 let state = null; // {token, tokenExp, user, entries, blobs, books, fb}
 const FB_KEY = 'AIzaSyAOB_pyCITzJGAX_ScV4-QE2tb5YAP_rxo';
 const FS = 'https://firestore.googleapis.com/v1/projects/balitu-database/databases/(default)/documents';
