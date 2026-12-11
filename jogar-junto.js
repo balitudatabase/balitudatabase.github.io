@@ -161,7 +161,7 @@
       if (CONV && m.email) { eu = m.email; meuNome = primeiroNome(m.nome); convAnfitriao = m.anfitriao || null; CONV.jogoLink = m.jogo || null; if (CONV.modo === 'jogar') convStatus('Pronto, ' + primeiroNome(m.nome) + '! Esperando ' + primeiroNome(convAnfitriao && convAnfitriao.nome) + ' começar' + (m.jogo && m.jogo.name ? ' o ' + limpo(m.jogo.name) : ' o jogo') + '…', 'ok'); else convPerguntar(); }
     }
     else if (m.t === 'online') {
-      pessoas = (m.pessoas || []).filter(function (p) { return p.email !== eu; }); desenharOnline();
+      pessoas = (m.pessoas || []).filter(function (p) { return p.email !== eu; }); desenharOnline(); pontoJogos();
       if (CONV && convAnfitriao && !partida && CONV.modo === 'jogar') { var la = pessoas.some(function (p) { return p.email === convAnfitriao.email; }); convStatus(la ? primeiroNome(convAnfitriao.nome) + ' já sabe que você chegou. Esperando ' + (primeiroNome(convAnfitriao.nome)) + ' começar…' : primeiroNome(convAnfitriao.nome) + ' não está com o site aberto agora. Assim que entrar, recebe o aviso de que você está esperando.', la ? 'ok' : ''); }
     }
     else if (m.t === 'convite') { if (CONV || (pedidoJogar && pedidoJogar.email === (m.de && m.de.email) && Date.now() < pedidoJogar.ate)) { pedidoJogar = null; aceitarConvite(m); } else mostrarConvite(m); }
@@ -247,6 +247,21 @@
     });
   }
   function avatar(p) { return p.foto ? '<img src="' + esc(p.foto) + '" alt="" referrerpolicy="no-referrer">' : '<span class="jj-av">' + esc(primeiroNome(p.nome)[0]) + '</span>'; }
+
+  // Página inicial: bolinha azul na linha "Jogos" quando alguém está jogando agora (2026-12-11).
+  function pontoJogos() {
+    if (location.pathname !== '/' && location.pathname !== '/index.html') return;
+    pronto(function () {
+      var linha = document.querySelector('a.it[href="/jogos.html"]'); if (!linha) return;
+      var ic = linha.querySelector('.ic') || linha, quem = pessoas.filter(function (p) { return p.jogo && p.jogo.name; });
+      var b = ic.querySelector(':scope>.jj-ponto-azul');
+      if (!quem.length) { if (b) b.remove(); linha.removeAttribute('data-jj-jogando'); return; }
+      if (!document.getElementById('jj-ponto-css')) { var st = document.createElement('style'); st.id = 'jj-ponto-css'; st.textContent = '.jj-ponto-azul{position:absolute;bottom:-3px;right:-3px;width:14px;height:14px;border-radius:50%;background:#2196ff;box-shadow:0 0 0 2px #fff,0 0 10px #2196ffcc;z-index:6;pointer-events:none;animation:jjPontoAz 1.6s ease-in-out infinite}@keyframes jjPontoAz{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}'; document.head.appendChild(st); }
+      if (!b) { b = document.createElement('i'); b.className = 'jj-ponto-azul'; ic.appendChild(b); if (getComputedStyle(ic).position === 'static') ic.style.position = 'relative'; }
+      var nomes = quem.map(function (p) { return primeiroNome(p.nome) + ' (' + limpo(p.jogo.name) + ')'; });
+      linha.setAttribute('data-jj-jogando', String(quem.length)); linha.title = 'Jogando agora: ' + nomes.join(', ');
+    });
+  }
 
   // Lista de quem está online (só na página de Jogos).
   function desenharOnline() {
