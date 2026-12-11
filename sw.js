@@ -16,7 +16,7 @@ async function porteiroFetch(id, extra = {}) {
 }
 const STATE_URL = '/__balitu_estado__';
 const PC_CONTROL_EMAIL = 'alaorfrangullysjunior@gmail.com';
-const MANIFEST_MIN_CREATED = 1795723200000;
+const MANIFEST_MIN_CREATED = 1796999700000; // 2026-12-11 11:35: cópia com o conserto do arcade (jogos.js v22)
 let manifestCheckAt = 0, manifestRefreshing = null;
 // Arquivos do próprio site da nuvem (servidos pelo GitHub, nunca pelo service worker).
 const PROPRIOS = new Set(['/sw.js', '/offline.js', '/jogar-junto.js', '/convidado', '/convidado.html', '/entrar', '/entrar.html', '/404.html', '/favicon.ico', '/robots.txt', '/teste-video', '/teste-video.html']);
