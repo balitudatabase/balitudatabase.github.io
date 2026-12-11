@@ -1465,7 +1465,7 @@
     // perfeitos, igual ao jogador 2). Jogo sozinho: vai a imagem em vídeo.
     e.rc = e.pc.createDataChannel('ver-rep'); e.rc.binaryType = 'arraybuffer';
     e.rc.onopen = function () { if (e.modo === 'rep') repEnviarJogo(e); };
-    e.rc.onmessage = function (ev) { if (typeof ev.data !== 'string') return; var m; try { m = JSON.parse(ev.data); } catch (x) { return; } if (m.t === 're' && e.rep && !e.rep.enviando) repFoto(e); };
+    e.rc.onmessage = function (ev) { if (typeof ev.data !== 'string') return; var m; try { m = JSON.parse(ev.data); } catch (x) { return; } if (m.t === 're' && e.rep && (!e.rep.enviando || Date.now() - (e.rep.fotoEm || 0) > 5000)) repFoto(e); };
     if (repPossivel()) { e.modo = 'rep'; e.tv = e.pc.addTransceiver('video', {direction: 'sendonly'}); preferir(e.tv, /vp8/i); e.emu = f.emu; }
     else { e.modo = 'video'; ligarImagemEspect(e, f); }
     var vozMs = new MediaStream(); e.vozId = vozMs.id;
@@ -1635,13 +1635,13 @@
   }
   function repFoto(e) {
     var R = e.rep, p = R && R.p, L = p && p.ls; if (!L || L.fim) return;
-    R.enviando = true;
+    R.enviando = true; R.fotoEm = Date.now();
     quandoLivre(L, function () {
       if (e.rep !== R || p.ls !== L) return;
       var st; try { st = p.M.estado(); } catch (x) { return; }
       R.desde = L.F; R.buf = []; R.hs = [];
       mandarRep(e, {t: 'est', tam: st.length, f: L.F});
-      mandarBytesCanal(e.rc, st).then(function () { R.enviando = false; }).catch(function () {});
+      mandarBytesCanal(e.rc, st).then(function () { R.enviando = false; }).catch(function () { R.enviando = false; });
     });
   }
   function repQuadro(p, L, f) {
@@ -1727,37 +1727,54 @@
       f.srcdoc = paginaMotor();
     });
   }
-  // O relógio de quem assiste: roda os quadros que chegaram, uns 4 quadros (~65 ms) atrás de quem joga, para nunca engasgar.
+  // O relógio de quem assiste (2026-12-11, v24): toca os quadros num ritmo LISO, com uma folga de botões (D quadros)
+  // que se ajusta à internet. Nunca roda mais de 2 quadros por vez (correr 3-4 de uma vez fazia a imagem pular e, no
+  // celular com o som ligado, o aparelho ficava cada vez mais atrás até travar). Atrás demais: pede uma foto nova e
+  // pula para o presente. Faltou botão: espera a folga encher de novo antes de voltar (sem anda-para-anda).
   function verRepRodar(a, f0) {
     var M = a.M; if (!M) return;
-    var R = a.R = {F: f0, f0: f0, t0: 0, ocupado: false, pausa: false, fim: false, esperando: true}; a.segundaFoto = false;
+    var R = a.R = {F: f0, ocupado: false, pausa: false, fim: false, esperando: true, D: a.folga || 8, acc: 0, ult: 0, calmo: performance.now()};
     function andar() {
-      if (R.fim || R.ocupado || R.pausa) return;
-      var agora = performance.now();
-      if (a.q[R.F] === undefined) { if (!R.esperando) R.esperando = true; return; }
-      if (R.esperando) { R.esperando = false; R.t0 = agora - (R.F - 4) * PER; }
-      var alvo = Math.floor((agora - R.t0) / PER), fila = a.ult - R.F, max = 3;
-      if (fila > 10) { alvo = Math.max(alvo, R.F + 1); max = 4; R.t0 -= PER / 3; }   // ficou atrás: corre um pouco até chegar perto
-      if (alvo - R.F > 8) { R.t0 = agora - R.F * PER; alvo = R.F; }
-      rodar(alvo, max);
+      if (R.fim || R.ocupado || R.pausa || a.R !== R) return;
+      var agora = performance.now(), dt = Math.min(100, agora - (R.ult || agora)); R.ult = agora;
+      var fila = a.ult - R.F + 1;
+      if (R.esperando) {   // enchendo a folga
+        if (fila < R.D) return;
+        R.esperando = false; R.acc = 0; R.calmo = agora; return;
+      }
+      if (a.q[R.F] === undefined) {   // faltou botão: aumenta a folga e espera encher
+        R.esperando = true; R.D = a.folga = Math.min(30, R.D + 3); R.calmo = agora; return;
+      }
+      if (fila > 150 && !R.pediu && a.rc && a.rc.readyState === 'open') { R.pediu = true; R.pausa = true; R.pediuEm = agora; a.rc.send(JSON.stringify({t: 're'})); return; }
+      if (agora - R.calmo > 12000 && R.D > 6) { R.D = a.folga = R.D - 1; R.calmo = agora; }   // internet boa há um tempo: folga menor
+      var erro = fila - R.D, ritmo = erro > 20 ? 1.2 : erro > 3 ? 1.06 : erro < -3 ? 0.95 : 1;
+      R.acc = Math.min(2, R.acc + dt / PER * ritmo);
+      var n = Math.min(2, Math.floor(R.acc));
+      if (n > 0) { R.acc -= n; rodar(n); }
     }
-    function rodar(alvo, max) {
-      if (R.fim || R.pausa || R.F > alvo || max <= 0 || a.R !== R) return;
-      var f = R.F, k = a.q[f]; if (k === undefined) { R.esperando = true; return; }
+    function rodar(n) {
+      if (R.fim || R.pausa || n <= 0 || a.R !== R) return;
+      var f = R.F, k = a.q[f]; if (k === undefined) return;
       R.ocupado = true;
       M.passo(k[0], k[1]).then(function () {
         R.ocupado = false; if (a.R !== R || R.F !== f) return;
         R.F = f + 1; delete a.q[f];
         if (a.hs[f] !== undefined) {
-          if (M.hash() !== a.hs[f] && !R.pediu && a.rc && a.rc.readyState === 'open') { a.diferencas = (a.diferencas || 0) + 1; R.pediu = true; R.pausa = true; a.rc.send(JSON.stringify({t: 're'})); }
+          if (M.hash() !== a.hs[f] && !R.pediu && a.rc && a.rc.readyState === 'open') { a.diferencas = (a.diferencas || 0) + 1; R.pediu = true; R.pausa = true; R.pediuEm = performance.now(); a.rc.send(JSON.stringify({t: 're'})); }
           delete a.hs[f];
         }
-        rodar(alvo, max - 1);
+        rodar(n - 1);
       }, function () { R.ocupado = false; });
     }
-    R.anda = andar;
+    R.anda = function () {};
     (function tick() { if (R.fim || a.R !== R) return; requestAnimationFrame(tick); R.ultimoTick = performance.now(); andar(); })();
-    R.reserva = setInterval(function () { if (R.fim || a.R !== R) { clearInterval(R.reserva); return; } if (performance.now() - (R.ultimoTick || 0) > 100) andar(); }, 30);
+    R.reserva = setInterval(function () {
+      if (R.fim || a.R !== R) { clearInterval(R.reserva); return; }
+      var agora = performance.now();
+      // Pediu uma foto e ela não veio em 5 s: pede de novo (antes ficava parado para sempre).
+      if (R.pediu && agora - (R.pediuEm || 0) > 5000 && a.rc && a.rc.readyState === 'open') { R.pediuEm = agora; a.rc.send(JSON.stringify({t: 're'})); }
+      if (agora - (R.ultimoTick || 0) > 100) andar();
+    }, 30);
   }
   function verRepParar(a, manterTela) {
     if (a.R) { a.R.fim = true; clearInterval(a.R.reserva); a.R = null; }
@@ -1765,7 +1782,7 @@
     if (a.motorEl) { a.motorEl.remove(); a.motorEl = null; }
     if (!manterTela && a.tela) { var v = a.tela.querySelector('video'); if (v) v.style.display = ''; }
   }
-  window.__jjAssistindo = function () { var a = assistindo; return a ? {modo: a.R ? 'jogo-no-aparelho' : 'video', quadro: a.R && a.R.F, fila: a.R ? a.ult - a.R.F : null, pediuFoto: !!(a.R && a.R.pediu), diferencas: a.diferencas || 0} : null; };
+  window.__jjAssistindo = function () { var a = assistindo; return a ? {modo: a.R ? 'jogo-no-aparelho' : 'video', quadro: a.R && a.R.F, fila: a.R ? a.ult - a.R.F : null, folga: a.R ? a.R.D : null, pediuFoto: !!(a.R && a.R.pediu), diferencas: a.diferencas || 0} : null; };
 
   // ---------- Convidado escolhe: jogar ou assistir (2026-12-11) ----------
   // O convidado pergunta a quem convidou se já tem 2 jogando; com 2 jogando, só dá para assistir.
