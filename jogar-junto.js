@@ -200,6 +200,7 @@
   function mostrarLink(m) {
     pronto(function () {
       painelAberto = false; desenharOnline();
+      var av = document.querySelector('.jj-aviso'); if (av) av.remove();
       var url = SITE_NUVEM + '/convidado.html#' + m.codigo, jogo = limpo(m.jogo && m.jogo.name) || 'um jogo';
       var texto = meuNome + ' chamou você para jogar ' + jogo + ' comigo no Balitu Games! Abra o link e escreva seu nome: ' + url;
       var n = document.querySelector('.jj-linkbox'); if (n) n.remove();
