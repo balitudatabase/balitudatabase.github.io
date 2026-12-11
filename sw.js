@@ -989,6 +989,8 @@ async function gameSave(s, path, url, request) {
     const data = new Uint8Array(await request.arrayBuffer()), at = Date.now();
     if (!data.length) return json({error: 'Vazio'}, 400);
     await c.put(local, new Response(data, {headers: {'Content-Type': 'application/octet-stream', 'X-At': String(at)}}));
+    // Salvamento rápido (a cada 10 s): só no aparelho. A conta recebe a cada minuto, ao sair e no fim da partida a 2.
+    if (url.searchParams.get('local') === '1') return json({ok: true, updatedAt: at, soNoAparelho: true});
     try {
       const parts = Math.ceil(data.length / SAVE_CHUNK);
       for (let i = 0; i < parts; i++) await fsCall('PATCH', doc + '~' + i, {fields: {d: {stringValue: b64(data.subarray(i * SAVE_CHUNK, (i + 1) * SAVE_CHUNK))}}});
