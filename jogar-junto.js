@@ -14,6 +14,25 @@
   var convitePendente = null;   // convite que eu mandei: {id, para, jogo}
   var partida = null;           // {id, papel: 'p1'|'p2', outro: {email, cid, nome}, pc, dc, jogo, ...}
   var naPaginaDeJogos = /\/jogos(\.html)?$/.test(location.pathname);
+  // Conserto (2026-12-11): a partida a 2 deixava o emulador gravado como "mudo" para todos os jogos. Desfaz uma vez.
+  try {
+    if (!localStorage.getItem('balitu-jj-somfix1')) {
+      var cfgEjs = JSON.parse(localStorage.getItem('ejs-settings') || 'null');
+      if (cfgEjs && (cfgEjs.muted || !cfgEjs.volume)) { cfgEjs.muted = false; if (!cfgEjs.volume) cfgEjs.volume = 0.5; localStorage.setItem('ejs-settings', JSON.stringify(cfgEjs)); }
+      localStorage.setItem('balitu-jj-somfix1', '1');
+    }
+  } catch (e) {}
+  // Celular deitado: Select/Start (e Rápido/Lento) do emulador vão para os cantos de baixo, fora da imagem do jogo.
+  if (naPaginaDeJogos) {
+    var estiloPad = document.createElement('style');
+    estiloPad.textContent = '@media (orientation:landscape){.ejs_virtualGamepad_bottom{left:0!important;width:100%!important;margin-left:0!important;bottom:-40px!important}' +
+      '.ejs_virtualGamepad_bottom .b_select,.ejs_virtualGamepad_bottom .b_mode{left:12px!important;right:auto!important;top:0!important;width:64px!important}' +
+      '.ejs_virtualGamepad_bottom .b_start{left:auto!important;right:12px!important;top:0!important;width:64px!important}' +
+      '.ejs_virtualGamepad_bottom .b_speed_fast{left:12px!important;right:auto!important;top:-42px!important;width:64px!important}' +
+      '.ejs_virtualGamepad_bottom .b_speed_slow{left:auto!important;right:12px!important;top:-42px!important;width:64px!important}' +
+      '.ejs_virtualGamepad_bottom .b_speed_rewind{display:none!important}}';
+    (document.head || document.documentElement).appendChild(estiloPad);
+  }
 
   // ---------- Imagem do jogo (para mandar ao amigo) ----------
   // A tela do emulador usa a placa de vídeo (WebGL). No celular o navegador apaga essa tela logo depois de mostrar cada
@@ -888,7 +907,15 @@
       for (; i < s.length; i++) { h ^= s[i]; h = Math.imul(h, 16777619); }
       return (h >>> 0).toString(16) + s.length;
     };
-    M.volume = function (v) { try { window.EJS_emulator.setVolume(v); } catch (e) {} };
+    // Volume da partida a 2: mexe só no som desta janelinha. NÃO usa setVolume do emulador, porque ele grava
+    // "mudo" nas configurações gerais do aparelho e o jogo sozinho abria mudo depois.
+    M.vol = null;
+    function aplicaVol() {
+      if (M.vol === null) return;
+      try { var c = window.EJS_emulator.Module.AL.currentCtx; for (var k in c.sources) { var g = c.sources[k].gain.gain; if (g.value !== M.vol) g.value = M.vol; } } catch (e) {}
+    }
+    setInterval(aplicaVol, 400);
+    M.volume = function (v) { M.vol = v; aplicaVol(); };
     // Botões deste aparelho (teclado, controle, tela de toque): NÃO entram direto no jogo; viram o "meu" pedido,
     // que entra no quadro combinado com o outro aparelho.
     var mapaEixo = {16: 7, 17: 6, 18: 5, 19: 4};
