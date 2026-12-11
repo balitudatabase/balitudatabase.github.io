@@ -25,7 +25,9 @@
   // Celular deitado: Select/Start (e Rápido/Lento) do emulador vão para os cantos de baixo, fora da imagem do jogo.
   if (naPaginaDeJogos) {
     var estiloPad = document.createElement('style');
-    estiloPad.textContent = '@media (orientation:landscape){.ejs_virtualGamepad_bottom{left:0!important;width:100%!important;margin-left:0!important;bottom:-40px!important}' +
+    // As 3 linhas do canto (menu do emulador) somem: no lugar fica o botão "☰ Menu" na barra de cima.
+    estiloPad.textContent = '.ejs_virtualGamepad_open{display:none!important}' +
+      '@media (orientation:landscape){.ejs_virtualGamepad_bottom{left:0!important;width:100%!important;margin-left:0!important;bottom:-40px!important}' +
       '.ejs_virtualGamepad_bottom .b_select,.ejs_virtualGamepad_bottom .b_mode{left:12px!important;right:auto!important;top:0!important;width:64px!important}' +
       '.ejs_virtualGamepad_bottom .b_start{left:auto!important;right:12px!important;top:0!important;width:64px!important}' +
       '.ejs_virtualGamepad_bottom .b_speed_fast{left:12px!important;right:auto!important;top:-42px!important;width:64px!important}' +
@@ -86,7 +88,10 @@
           var ctx = destino.context;
           if (!ctx.__jjSaida) {
             ctx.__jjSaida = ctx.createMediaStreamDestination(); window.__jjSaidas.push(ctx.__jjSaida);
-            ctx.__jjGanho = ctx.createGain(); liga0.call(ctx.__jjGanho, destino); window.__jjGanhos.push(ctx.__jjGanho);
+            ctx.__jjGanho = ctx.createGain(); window.__jjGanhos.push(ctx.__jjGanho);
+            ctx.__jjRota = ctx.createGain(); liga0.call(ctx.__jjGanho, ctx.__jjRota); liga0.call(ctx.__jjRota, destino);
+            ctx.__jjLaco = ctx.createMediaStreamDestination(); liga0.call(ctx.__jjGanho, ctx.__jjLaco);
+            (window.__jjRotas = window.__jjRotas || []).push({rota: ctx.__jjRota, laco: ctx.__jjLaco});
           }
           liga0.call(this, ctx.__jjSaida);
           var a = Array.prototype.slice.call(arguments); a[0] = ctx.__jjGanho; liga0.apply(this, a);
@@ -198,6 +203,7 @@
     '.jj-conv img{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none}.jj-conv p{margin:0 0 10px}.jj-conv .jj-acts{display:flex;gap:8px}.jj-conv .jj-nao{background:#ffffff1c;color:#fff}' +
     '.jj-aviso{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:2147483646;background:#0b0f22f2;color:#9ff0d4;border:1px solid #2ad1a155;border-radius:99px;padding:9px 16px;font:600 13px system-ui,sans-serif;max-width:calc(100vw - 30px);text-align:center}' +
     '.jj-dois{margin-left:8px}' +
+    '.jj-menu-ejs,.gx-player-top .jj-menu-ejs,.jj-tv-top .jj-menu-ejs{border:0!important;border-radius:999px!important;padding:7px 14px!important;background:linear-gradient(135deg,#ffd54a,#ff9f1a)!important;color:#241500!important;font:800 14px system-ui,sans-serif!important;cursor:pointer;box-shadow:0 0 0 2px #fff6,0 0 14px #ffb02e77!important;white-space:nowrap;flex:none;margin:0 6px}' +
     '.jj-p .jj-assistir-btn{background:#ffffff1c;color:#fff;margin-right:6px}.jj-espect{position:fixed;right:12px;top:12px;z-index:2147483500;background:#0b0f22e6;color:#ffd98a;border:1px solid #ffd54a55;border-radius:99px;padding:6px 6px 6px 12px;font:700 12.5px system-ui,sans-serif;display:flex;gap:8px;align-items:center}.jj-espect button{border:0;border-radius:99px;padding:4px 9px;background:#ffffff1f;color:#fff;font:700 12px system-ui,sans-serif;cursor:pointer}' +
     '.gx-player-top .jj-espect{position:static;padding:4px 5px 4px 10px;white-space:nowrap}' +
     '.jj-selo{position:fixed;left:12px;top:12px;z-index:2147483500;background:#0b0f22e6;color:#c9f7de;border:1px solid #2ad1a155;border-radius:99px;padding:7px 8px 7px 13px;font:700 13px system-ui,sans-serif;display:flex;gap:9px;align-items:center}' +
@@ -267,10 +273,20 @@
     });
   }
   function barraDoJogo() { var pl = document.getElementById('player'); return pl && !pl.hidden ? pl.querySelector('.gx-player-top') : null; }
+  // Botão "☰ Menu" (abre o menu do emulador: som, controle na tela, opções) bem à vista na barra de cima.
+  function botaoMenu(emu) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'jj-menu-ejs'; b.innerHTML = '☰ Menu'; b.title = 'Opções do jogo (som, controle na tela, configurações)';
+    b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); var x = emu(); if (x && x.menu && x.menu.toggle) x.menu.toggle(); else aviso('O jogo ainda está abrindo.'); };
+    return b;
+  }
+  function menuNaBarra() {
+    var barra = barraDoJogo(); if (!barra || barra.querySelector('.jj-menu-ejs')) return;
+    barra.insertBefore(botaoMenu(function () { return window.EJS_emulator; }), barra.querySelector('.jj-fab') || document.getElementById('exitGame'));
+  }
   // Quando o jogo abre ou fecha, reposiciona o botão de quem está online e o selo da partida.
   if (naPaginaDeJogos) pronto(function () {
     var pl = document.getElementById('player'); if (!pl || !window.MutationObserver) return;
-    new MutationObserver(function () { contarOnde(); setTimeout(contarOnde, 1500); desenharOnline(); if (partida && partida.papel === 'p1' && partida.ligado) selo(partida); document.documentElement.classList.toggle('jj-jogando', !pl.hidden); })
+    new MutationObserver(function () { menuNaBarra(); contarOnde(); setTimeout(contarOnde, 1500); desenharOnline(); if (partida && partida.papel === 'p1' && partida.ligado) selo(partida); document.documentElement.classList.toggle('jj-jogando', !pl.hidden); })
       .observe(pl, {attributes: true, attributeFilter: ['hidden']});
   });
   function jogoEscolhido() { try { return partida ? partida.jogo : (jogandoAgora() || (typeof selected !== 'undefined' ? selected : null)); } catch (e) { return null; } }
@@ -936,6 +952,23 @@
     }
     setInterval(aplicaVol, 400);
     M.volume = function (v) { M.vol = v; aplicaVol(); };
+    // Som desta janelinha: alto-falante (pela "rota") e uma cópia para o laço do volume do celular.
+    try {
+      var lg0 = AudioNode.prototype.connect;
+      AudioNode.prototype.connect = function (destino) {
+        try {
+          if (window.AudioDestinationNode && destino instanceof AudioDestinationNode) {
+            var ctx = destino.context;
+            if (!ctx.__rota) { ctx.__rota = ctx.createGain(); lg0.call(ctx.__rota, destino); ctx.__laco = ctx.createMediaStreamDestination(); M.ctxSom = ctx; }
+            lg0.call(this, ctx.__laco);
+            var a = Array.prototype.slice.call(arguments); a[0] = ctx.__rota; return lg0.apply(this, a);
+          }
+        } catch (e) {}
+        return lg0.apply(this, arguments);
+      };
+    } catch (e) {}
+    M.laco = function () { return M.ctxSom ? M.ctxSom.__laco.stream : null; };
+    M.rota = function (v) { if (M.ctxSom) M.ctxSom.__rota.gain.value = v; };
     // Botões deste aparelho (teclado, controle, tela de toque): NÃO entram direto no jogo; viram o "meu" pedido,
     // que entra no quadro combinado com o outro aparelho.
     var mapaEixo = {16: 7, 17: 6, 18: 5, 19: 4};
@@ -972,6 +1005,8 @@
             });
           });
           M.focar();
+          // No menu da partida fica só "Configurações do Controle" (o "Mudo" do emulador gravava mudo para todos os jogos).
+          try { [].forEach.call(window.EJS_emulator.elements.menu.querySelectorAll('button'), function (bt) { var tx = (bt.querySelector('.ejs_menu_text') || bt).textContent || ''; if (!/control/i.test(tx)) bt.style.setProperty('display', 'none', 'important'); }); } catch (e) {}
           M.hold = true;
           var n = 0; (function espera() { if (M.pend || n++ > 40) ok(); else setTimeout(espera, 50); })();
         };
@@ -985,6 +1020,8 @@
     return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">' +
       '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#game{width:100%;height:100%}' +
       '.b_speed_fast,.b_speed_slow,.b_speed_rewind{display:none!important}' +
+      '.ejs_virtualGamepad_open{display:none!important}' +
+
       '@media (orientation:landscape){.ejs_virtualGamepad_bottom{left:0!important;width:100%!important;margin-left:0!important;bottom:-40px!important}.ejs_virtualGamepad_bottom .b_select,.ejs_virtualGamepad_bottom .b_mode{left:12px!important;right:auto!important;width:64px!important}.ejs_virtualGamepad_bottom .b_start{left:auto!important;right:12px!important;width:64px!important}}</style></head><body><div id="game"></div>' +
       '<script>(' + motorDentro.toString() + ')();<\/script></body></html>';
   }
@@ -995,6 +1032,7 @@
     var v = t.querySelector('video'); if (v) v.remove();
     ['.jj-pad', '.jj-dica', '.jj-ver', '.jj-som'].forEach(function (s) { var e = t.querySelector(s); if (e) e.remove(); });
     t.classList.remove('toque');
+    var topo = t.querySelector('.jj-tv-top'); if (topo && !topo.querySelector('.jj-menu-ejs')) topo.insertBefore(botaoMenu(function () { try { return p.motorEl.contentWindow.EJS_emulator; } catch (e) { return null; } }), topo.querySelector('.jj-tv-sair'));
     var f = document.createElement('iframe'); f.className = 'jj-motor'; f.setAttribute('allow', 'autoplay; fullscreen; gamepad');
     t.insertBefore(f, t.querySelector('.jj-tv-msg'));
     p.motorEl = f;
@@ -1262,6 +1300,55 @@
     setTimeout(function () { try { if (typeof window.balituSalvarJogo === 'function') window.balituSalvarJogo(true); } catch (e) {} }, 1500);
   }
 
+
+
+  // ---------- Volume do celular comanda o som do jogo (2026-12-11) ----------
+  // No Android, com o microfone ligado o celular entra em "modo ligação": os botões de volume passam a mexer no
+  // volume da LIGAÇÃO e o som do jogo (que toca como mídia) não muda. Enquanto o microfone estiver ligado, o som do
+  // jogo passa por uma "ligação" dentro do próprio aparelho e toca como a voz do amigo: os botões de volume mexem nos dois.
+  var ANDROID = /Android/i.test(navigator.userAgent), laco = null;
+  function micAtivo() {
+    var t1 = partida && partida.voz && partida.voz.mic, t2 = micEsp.track;
+    return !!((t1 && t1.readyState === 'live') || (t2 && t2.readyState === 'live'));
+  }
+  function fonteSom() {
+    if (partida && partida.M && partida.M.laco) { var st = partida.M.laco(); if (st) return {chave: 'M', stream: st, rota: partida.M.rota}; }
+    var r = (window.__jjRotas || [])[0];
+    if (r && telaDoJogo()) return {chave: 'P', stream: r.laco.stream, rota: function (v) { (window.__jjRotas || []).forEach(function (x) { x.rota.gain.value = v; }); }};
+    return null;
+  }
+  function abrirLaco(f) {
+    var L = {chave: f.chave, f: f, pc1: new RTCPeerConnection(), pc2: new RTCPeerConnection()};
+    var a = document.createElement('audio'); a.autoplay = true; a.setAttribute('playsinline', ''); a.style.display = 'none'; document.body.appendChild(a); L.audio = a;
+    L.pc1.onicecandidate = function (e) { if (e.candidate) L.pc2.addIceCandidate(e.candidate).catch(function () {}); };
+    L.pc2.onicecandidate = function (e) { if (e.candidate) L.pc1.addIceCandidate(e.candidate).catch(function () {}); };
+    L.pc2.ontrack = function (e) {
+      try { e.receiver.playoutDelayHint = 0; if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 0; } catch (x) {}
+      a.srcObject = new MediaStream([e.track]);
+      a.onplaying = function () { if (laco === L) f.rota(0); };   // só cala o caminho normal quando o laço já está tocando
+      a.play().catch(function () {});
+    };
+    f.stream.getAudioTracks().forEach(function (t) { L.pc1.addTrack(t, f.stream); });
+    L.pc1.createOffer().then(function (o) { o.sdp = o.sdp.replace(/(a=fmtp:\d+ .*minptime=\d+.*)/, '$1;stereo=1;maxaveragebitrate=128000'); return L.pc1.setLocalDescription(o); })
+      .then(function () { return L.pc2.setRemoteDescription(L.pc1.localDescription); })
+      .then(function () { return L.pc2.createAnswer(); })
+      .then(function (r) { r.sdp = r.sdp.replace(/(a=fmtp:\d+ .*minptime=\d+.*)/, '$1;stereo=1;maxaveragebitrate=128000'); return L.pc2.setLocalDescription(r); })
+      .then(function () { return L.pc1.setRemoteDescription(L.pc2.localDescription); })
+      .catch(function () { fecharLaco(); });
+    laco = L;
+  }
+  function fecharLaco() {
+    var L = laco; if (!L) return; laco = null;
+    try { L.f.rota(1); } catch (e) {}
+    try { L.pc1.close(); L.pc2.close(); } catch (e) {}
+    if (L.audio) { L.audio.srcObject = null; L.audio.remove(); }
+  }
+  setInterval(function () {
+    var quer = (ANDROID || window.__jjForcarLaco) && micAtivo(), f = quer ? fonteSom() : null;
+    if (f && laco && (laco.chave !== f.chave || laco.f.stream !== f.stream)) fecharLaco();
+    if (f && !laco) abrirLaco(f);
+    else if (!f && laco) fecharLaco();
+  }, 1000);
 
   // ---------- Assistir quem está jogando (2026-12-11) ----------
   // Quem assiste pede pela lista de quem está online; o aparelho de quem joga manda só a imagem e o som do jogo
