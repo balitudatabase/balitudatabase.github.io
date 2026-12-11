@@ -153,11 +153,11 @@
   function receber(m) {
     if (m.t === 'eu') {
       meuCid = m.cid;
-      if (CONV && m.email) { eu = m.email; meuNome = primeiroNome(m.nome); convAnfitriao = m.anfitriao || null; convStatus('Pronto, ' + primeiroNome(m.nome) + '! Esperando ' + primeiroNome(convAnfitriao && convAnfitriao.nome) + ' começar' + (m.jogo && m.jogo.name ? ' o ' + limpo(m.jogo.name) : ' o jogo') + '…', 'ok'); }
+      if (CONV && m.email) { eu = m.email; meuNome = primeiroNome(m.nome); convAnfitriao = m.anfitriao || null; CONV.jogoLink = m.jogo || null; if (CONV.modo === 'jogar') convStatus('Pronto, ' + primeiroNome(m.nome) + '! Esperando ' + primeiroNome(convAnfitriao && convAnfitriao.nome) + ' começar' + (m.jogo && m.jogo.name ? ' o ' + limpo(m.jogo.name) : ' o jogo') + '…', 'ok'); else convPerguntar(); }
     }
     else if (m.t === 'online') {
       pessoas = (m.pessoas || []).filter(function (p) { return p.email !== eu; }); desenharOnline();
-      if (CONV && convAnfitriao && !partida) { var la = pessoas.some(function (p) { return p.email === convAnfitriao.email; }); convStatus(la ? primeiroNome(convAnfitriao.nome) + ' já sabe que você chegou. Esperando ' + (primeiroNome(convAnfitriao.nome)) + ' começar…' : primeiroNome(convAnfitriao.nome) + ' não está com o site aberto agora. Assim que entrar, recebe o aviso de que você está esperando.', la ? 'ok' : ''); }
+      if (CONV && convAnfitriao && !partida && CONV.modo === 'jogar') { var la = pessoas.some(function (p) { return p.email === convAnfitriao.email; }); convStatus(la ? primeiroNome(convAnfitriao.nome) + ' já sabe que você chegou. Esperando ' + (primeiroNome(convAnfitriao.nome)) + ' começar…' : primeiroNome(convAnfitriao.nome) + ' não está com o site aberto agora. Assim que entrar, recebe o aviso de que você está esperando.', la ? 'ok' : ''); }
     }
     else if (m.t === 'convite') { if (CONV) aceitarConvite(m); else mostrarConvite(m); }
     else if (m.t === 'convidado') chegouConvidado(m);
@@ -307,8 +307,13 @@
     });
   }
   // Alguém abriu o meu link: mostra o aviso para começar (ou, se eu tinha pedido, começa sozinho).
-  var convidadosAvisados = {};
+  var convidadosAvisados = {}, convChegou = {}, convEscolhe = {};
   function chegouConvidado(m) {
+    var de = m.de || {}; if (!de.email) return;
+    convChegou[de.cid] = m;
+    setTimeout(function () { if (!convEscolhe[de.cid]) avisoConvidado(m); }, 3000);
+  }
+  function avisoConvidado(m) {
     var de = m.de || {}; if (!de.email || convidadosAvisados[de.cid]) return; convidadosAvisados[de.cid] = 1;
     var auto = false; try { auto = sessionStorage.getItem('jj-iniciar-convidado') === de.email; if (auto) sessionStorage.removeItem('jj-iniciar-convidado'); } catch (e) {}
     var comecar = function () {
@@ -596,7 +601,7 @@
     });
   }
   function aceitarConvite(m) {
-    if (partida) { mandar({t: 'resposta', id: m.id, para: m.de.email, cid: m.de.cid, aceito: false}); return; }
+    if (partida || assistindo) { mandar({t: 'resposta', id: m.id, para: m.de.email, cid: m.de.cid, aceito: false}); return; }
     if (!mandar({t: 'resposta', id: m.id, para: m.de.email, cid: m.de.cid, aceito: true})) { aviso('Sem conexão agora. Peça para chamarem de novo.'); return; }
     var p = novaPartida(m.id, 'p2', m.de, m.jogo);
     abrirTela(p);
@@ -643,6 +648,7 @@
   }
   function enviarSinal(p, dados) { mandar({t: 'sinal', id: p.id, para: p.outro.email, cid: p.outro.cid, dados: dados}); }
   function sinal(m) {
+    if (String(m.id || '').indexOf('ver-info-') === 0) { sinalInfo(m); return; }
     if (String(m.id || '').indexOf('ver-') === 0) { sinalAssistir(m); return; }
     var p = partida, d = m.dados || {};
     if (!p || p.id !== m.id || m.de.email !== p.outro.email) return;
@@ -1415,8 +1421,53 @@
     if (a.vozAudio) { a.vozAudio.srcObject = null; a.vozAudio.remove(); }
     liberarMicEsp();
     desenharOnline();
+    if (CONV && CONV.modo === 'assistir') { CONV.modo = 'escolher'; CONV.info = null; convPerguntar(); }
   }
   addEventListener('pagehide', function () { pararTodosEspect(); if (assistindo) pararAssistir(true); });
+
+
+  // ---------- Convidado escolhe: jogar ou assistir (2026-12-11) ----------
+  // O convidado pergunta a quem convidou se já tem 2 jogando; com 2 jogando, só dá para assistir.
+  function sinalInfo(m) {
+    var d = m.dados || {}, de = m.de || {}, id = String(m.id);
+    if (!CONV) {   // sou quem convidou
+      if (!de.email || !de.cid) return;
+      convEscolhe[de.cid] = true;
+      if (d.info) { var f = fonteDoJogo(); sinalVer(id, de.email, de.cid, {resp: {livre: !partida, temJogo: !!f, jogo: (partida ? partida.jogo : jogandoAgora()) ? limpo((partida ? partida.jogo : jogandoAgora()).name) : ''}}); }
+      if (d.quer === 'jogar') { delete convidadosAvisados[de.cid]; avisoConvidado(convChegou[de.cid] || {de: de, jogo: null}); }
+      return;
+    }
+    if (d.resp && convAnfitriao && de.email === convAnfitriao.email) {   // sou o convidado
+      var r = d.resp, atual = CONV.info;
+      if (!atual || atual.id !== id || r.temJogo || !atual.temJogo) CONV.info = {id: id, livre: r.livre, temJogo: r.temJogo, jogo: r.jogo};
+      if (CONV.mostrarEscolha) CONV.mostrarEscolha(CONV.info, convAnfitriao.nome);
+    }
+  }
+  var perguntaT = 0;
+  function convPerguntar() {
+    if (!CONV || !convAnfitriao) return;
+    clearTimeout(perguntaT);
+    if (CONV.modo && CONV.modo !== 'escolher') return;
+    CONV.modo = 'escolher';
+    var id = 'ver-info-' + Math.random().toString(36).slice(2, 10);
+    sinalVer(id, convAnfitriao.email, '', {info: true});
+    if (CONV.mostrarEscolha && !CONV.info) CONV.mostrarEscolha(null, convAnfitriao.nome);
+    perguntaT = setTimeout(convPerguntar, 4000);
+  }
+  // Chamado pela página do convidado quando a pessoa toca em Jogar ou Assistir.
+  window.__jjEscolher = function (o) {
+    if (!CONV || !convAnfitriao) return;
+    clearTimeout(perguntaT);
+    var nome = primeiroNome(convAnfitriao.nome);
+    if (o === 'jogar') {
+      CONV.modo = 'jogar';
+      sinalVer('ver-info-' + Math.random().toString(36).slice(2, 10), convAnfitriao.email, '', {quer: 'jogar'});
+      convStatus('Pronto! ' + nome + ' recebeu o aviso. Esperando ' + nome + ' começar o jogo…', 'ok');
+    } else {
+      CONV.modo = 'assistir';
+      assistir({email: convAnfitriao.email, cid: '', nome: convAnfitriao.nome, jogo: {name: (CONV.info && CONV.info.jogo) || (CONV.jogoLink && CONV.jogoLink.name) || 'o jogo'}});
+    }
+  };
 
   // ---------- Tela do jogador 2 ----------
   function abrirTela(p) {
