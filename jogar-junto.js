@@ -1239,6 +1239,25 @@
   // Quem assiste pede pela lista de quem está online; o aparelho de quem joga manda só a imagem e o som do jogo
   // (sem controle, sem microfone). Até 4 pessoas assistindo. Quem joga vê quem está assistindo e pode parar.
   var assistindo = null, espectadores = {}, MAX_ESPECT = 4;
+  // Conversa no "assistir": um microfone só (liga sozinho; o 🎤 desliga e liga sem fechar), usado por quem joga
+  // (para todos que assistem) ou por quem assiste.
+  var micEsp = {track: null, on: true, p: null};
+  function micEspect() {
+    if (micEsp.p) return micEsp.p;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.resolve(null);
+    micEsp.p = navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}}).then(function (st) {
+      micEsp.track = st.getAudioTracks()[0]; micEsp.track.enabled = micEsp.on; return micEsp.track;
+    }).catch(function () { micEsp.p = null; aviso('Não consegui usar o microfone para conversar. Libere o microfone para este site (cadeado ao lado do endereço).'); return null; });
+    return micEsp.p;
+  }
+  function liberarMicEsp() { if (Object.keys(espectadores).length || assistindo) return; if (micEsp.track) micEsp.track.stop(); micEsp.track = null; micEsp.p = null; }
+  function trocarMicEsp() { micEsp.on = !micEsp.on; if (micEsp.track) micEsp.track.enabled = micEsp.on; seloEspect(); desenharMicAssistir(); aviso(micEsp.on ? '🎤 Microfone ligado.' : '🎤 Microfone desligado.'); }
+  function botaoMicEsp() { return '<button type="button" class="jj-vz jj-vz-mic ' + (micEsp.on ? 'on' : 'off') + '" data-a="ver-mic" title="' + (micEsp.on ? 'Microfone ligado. Toque para desligar.' : 'Microfone desligado. Toque para falar.') + '">' + SVG_MIC + '</button>'; }
+  function tocarVozEsp(dono, track) {
+    if (!dono.vozAudio) { var a = document.createElement('audio'); a.autoplay = true; a.setAttribute('playsinline', ''); a.style.display = 'none'; document.body.appendChild(a); dono.vozAudio = a; }
+    dono.vozAudio.srcObject = new MediaStream([track]); dono.vozAudio.play().catch(function () {});
+  }
+  document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('[data-a="ver-mic"]'); if (!b) return; ev.preventDefault(); ev.stopPropagation(); trocarMicEsp(); }, true);
   function idNovo() { return 'ver-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   function sinalVer(id, para, cid, dados) { return mandar({t: 'sinal', id: id, para: para, cid: cid, dados: dados}); }
   // De onde vem a imagem: na partida a 2 "passo a passo" é a janelinha do jogo; senão, o jogo normal da página.
@@ -1256,6 +1275,7 @@
       if (de.cid && !a.cidFixo && (d.sdp || d.nao)) { a.cidFixo = de.cid; a.alvo.cid = de.cid; }
       if (d.nao) { msgAssistir(a, d.nao); return; }
       if (d.fim) { msgAssistir(a, primeiroNome(a.alvo.nome) + ' parou de jogar (ou parou a transmissão).'); setTimeout(function () { if (assistindo === a) pararAssistir(false); }, 3500); return; }
+      if (d.voz) a.vozId = d.voz;
       if (d.sdp) a.pc.setRemoteDescription(d.sdp).then(function () {
         a.remotoOk = true; a.fila.splice(0).forEach(function (c) { a.pc.addIceCandidate(c).catch(function () {}); });
         return a.pc.createAnswer().then(function (r) { return a.pc.setLocalDescription(r); }).then(function () { sinalVer(a.id, a.alvo.email, a.alvo.cid, {sdp: a.pc.localDescription}); });
@@ -1281,12 +1301,16 @@
     e.pc.onicecandidate = function (ev) { if (ev.candidate) sinalVer(id, e.quem.email, e.quem.cid, {cand: ev.candidate}); };
     e.pc.onconnectionstatechange = function () { var st = e.pc.connectionState; if (st === 'failed' || st === 'closed') pararEspectador(id, false); };
     ligarImagemEspect(e, f);
+    var vozMs = new MediaStream(); e.vozId = vozMs.id;
+    e.vozTr = e.pc.addTransceiver('audio', {direction: 'sendrecv', streams: [vozMs]});
+    e.pc.ontrack = function (ev) { if (ev.track.kind === 'audio') tocarVozEsp(e, ev.track); };
+    micEspect().then(function (t) { if (t && espectadores[id] === e) e.vozTr.sender.replaceTrack(t).catch(function () {}); });
     var som = new MediaStream();
     (window.__jjSaidas || []).forEach(function (s) { s.stream.getAudioTracks().forEach(function (t) { som.addTrack(t); }); });
     som.getAudioTracks().forEach(function (t) { e.pc.addTransceiver(t, {direction: 'sendonly', streams: [som]}); });
     e.pc.createOffer().then(function (o) { return e.pc.setLocalDescription(o); }).then(function () {
       try { var s = e.tv.sender, pr = s.getParameters(); if (!pr.encodings || !pr.encodings[0]) pr.encodings = [{}]; pr.degradationPreference = 'maintain-framerate'; pr.encodings[0].maxBitrate = 700000; pr.encodings[0].maxFramerate = 30; s.setParameters(pr).catch(function () {}); } catch (x) {}
-      sinalVer(id, e.quem.email, e.quem.cid, {sdp: e.pc.localDescription});
+      sinalVer(id, e.quem.email, e.quem.cid, {sdp: e.pc.localDescription, voz: e.vozId});
     }).catch(function () { pararEspectador(id, true); });
     aviso('👀 ' + primeiroNome(quem.nome) + ' está assistindo você jogar.');
     seloEspect(); vigiarFonte();
@@ -1316,7 +1340,8 @@
     if (avisar) sinalVer(id, e.quem.email, e.quem.cid, {fim: true});
     try { if (e.para) e.para(); } catch (x) {}
     try { e.pc.close(); } catch (x) {}
-    seloEspect();
+    if (e.vozAudio) { e.vozAudio.srcObject = null; e.vozAudio.remove(); }
+    seloEspect(); liberarMicEsp();
   }
   function pararTodosEspect() { Object.keys(espectadores).forEach(function (id) { pararEspectador(id, true); }); }
   function seloEspect() {
@@ -1328,8 +1353,8 @@
       if (barra) { if (s.parentNode !== barra) barra.insertBefore(s, barra.querySelector('.jj-fab') || document.getElementById('exitGame')); }
       else if (s.parentNode !== document.body) document.body.appendChild(s);
       var nomes = ids.map(function (id) { return primeiroNome(espectadores[id].quem.nome); });
-      s.innerHTML = '<span title="' + esc(nomes.join(', ')) + '">👀 ' + (ids.length === 1 ? esc(nomes[0]) + ' assistindo' : ids.length + ' assistindo') + '</span><button type="button">Parar</button>';
-      s.querySelector('button').onclick = function () { pararTodosEspect(); aviso('Ninguém mais está assistindo.'); };
+      s.innerHTML = '<span title="' + esc(nomes.join(', ')) + '">👀 ' + (ids.length === 1 ? esc(nomes[0]) + ' assistindo' : ids.length + ' assistindo') + '</span>' + botaoMicEsp() + '<button type="button" class="jj-esp-parar">Parar</button>';
+      s.querySelector('.jj-esp-parar').onclick = function () { pararTodosEspect(); aviso('Ninguém mais está assistindo.'); };
     });
   }
   // ----- Lado de quem assiste -----
@@ -1346,6 +1371,13 @@
       if (st === 'failed') msgAssistir(a, 'A ligação com ' + primeiroNome(a.alvo.nome) + ' caiu.');
     };
     a.pc.ontrack = function (ev) {
+      // Voz de quem joga: toca à parte (o botão de som do jogo não cala a conversa) e devolve o meu microfone.
+      if (a.vozId && ev.streams && ev.streams[0] && ev.streams[0].id === a.vozId) {
+        try { ev.transceiver.direction = 'sendrecv'; } catch (x) {}
+        tocarVozEsp(a, ev.track);
+        micEspect().then(function (t) { if (t && assistindo === a) ev.transceiver.sender.replaceTrack(t).catch(function () {}); });
+        return;
+      }
       try { if (ev.track.kind === 'video') { ev.receiver.playoutDelayHint = 0.15; } } catch (x) {}
       var v = a.tela && a.tela.querySelector('video'); if (!v) return;
       var faixas = v.srcObject ? v.srcObject.getTracks() : [];
@@ -1359,7 +1391,7 @@
   function telaAssistir(a) {
     var t = document.createElement('div'); t.className = 'jj-tv jj-assistindo';
     t.innerHTML = '<div class="jj-tv-top"><b>👀 ' + esc(primeiroNome(a.alvo.nome)) + ' jogando ' + esc(limpo(a.jogo && a.jogo.name)) + '</b>' +
-      '<span class="jj-voz"><button type="button" class="jj-vz jj-vz-som off" data-a="ver-som" title="Som do jogo desligado. Toque para ligar.">' + SVG_SOM + '</button>' +
+      '<span class="jj-voz">' + botaoMicEsp() + '<button type="button" class="jj-vz jj-vz-jogo off" data-a="ver-som" title="Som do jogo desligado. Toque para ligar.">' + SVG_JOGO + '</button>' +
       '<button type="button" class="jj-vz jj-vz-tela" data-a="tela" title="Tela cheia">' + SVG_TELA + '</button></span>' +
       '<button type="button" class="jj-tv-sair">Sair</button></div>' +
       '<video playsinline autoplay muted></video><div class="jj-tv-msg">Pedindo a imagem do jogo para ' + esc(primeiroNome(a.alvo.nome)) + '…</div>';
@@ -1371,6 +1403,7 @@
       b.classList.toggle('on', !v.muted); b.classList.toggle('off', v.muted); b.title = v.muted ? 'Som do jogo desligado. Toque para ligar.' : 'Som do jogo ligado. Toque para desligar.';
     };
   }
+  function desenharMicAssistir() { var a = assistindo, b = a && a.tela && a.tela.querySelector('[data-a="ver-mic"]'); if (b) b.outerHTML = botaoMicEsp(); }
   function tocarAssistir(a) { var v = a.tela && a.tela.querySelector('video'); if (v) v.play().catch(function () {}); }
   function msgAssistir(a, txt) { var m = a.tela && a.tela.querySelector('.jj-tv-msg'); if (!m) return; m.textContent = txt; m.hidden = !txt; }
   function pararAssistir(avisar) {
@@ -1379,6 +1412,8 @@
     if (avisar) sinalVer(a.id, a.alvo.email, a.alvo.cid, {fim: true});
     try { a.pc.close(); } catch (x) {}
     if (a.tela) a.tela.remove();
+    if (a.vozAudio) { a.vozAudio.srcObject = null; a.vozAudio.remove(); }
+    liberarMicEsp();
     desenharOnline();
   }
   addEventListener('pagehide', function () { pararTodosEspect(); if (assistindo) pararAssistir(true); });
