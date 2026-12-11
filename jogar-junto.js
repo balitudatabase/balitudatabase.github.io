@@ -312,16 +312,37 @@
     // Tamanho FIXO durante a partida inteira: se a tela do jogo mudar de tamanho (girar o celular, tela cheia, barra do
     // navegador), a imagem enviada continua igual e só é encaixada dentro dela. Mudar o tamanho no meio trava o vídeo
     // em muitos celulares (era o "joga um tempo e depois a tela do convidado trava").
-    (function () {
-      var o = origem(), w = (o && o.width) || 512, h = (o && o.height) || 448, prop = Math.min(2, Math.max(1, w / h));
-      c.height = ALTURA_MAX; c.width = Math.round(ALTURA_MAX * prop / 2) * 2;
-    })();
+    // 576×432 (4:3, o formato das TVs dos videogames): com o celular deitado a imagem ia em 960×480, quase tudo faixa
+    // preta, e o codificador do celular não dava conta (caía para ~30 quadros/s e soltava quadro pesado toda hora).
+    c.width = 576; c.height = 432;
     function medir() {}
+    // Recorta só a área do jogo: a tela do emulador tem faixas pretas em volta da imagem do videogame. De tempos em
+    // tempos procura onde há imagem (numa cópia pequenina) e vai juntando: a área só cresce, então cena escura não corta nada.
+    var mini = document.createElement('canvas'), mg = mini.getContext('2d', {willReadFrequently: true}), caixa = null, caixaDe = '', olhadoEm = 0;
+    function procurarJogo(o, ow, oh) {
+      var chave = ow + 'x' + oh; if (chave !== caixaDe) { caixa = null; caixaDe = chave; olhadoEm = 0; }
+      var agora = Date.now(); if (agora - olhadoEm < (caixa ? 1500 : 300)) return; olhadoEm = agora;
+      try {
+        var mw = 96, mh = Math.max(8, Math.round(96 * oh / ow)); mini.width = mw; mini.height = mh;
+        mg.drawImage(o, 0, 0, mw, mh); var d = mg.getImageData(0, 0, mw, mh).data;
+        var x0 = mw, y0 = mh, x1 = -1, y1 = -1;
+        for (var y = 0; y < mh; y++) for (var x = 0; x < mw; x++) { var i = (y * mw + x) * 4; if (d[i] + d[i + 1] + d[i + 2] > 36) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+        if (x1 < 0) return;
+        var nx = (x0 - 1) / mw * ow, ny = (y0 - 1) / mh * oh, nw = (x1 + 2) / mw * ow - nx, nh = (y1 + 2) / mh * oh - ny;
+        if (caixa) { var ax = Math.min(caixa.x, nx), ay = Math.min(caixa.y, ny); nw = Math.max(caixa.x + caixa.w, nx + nw) - ax; nh = Math.max(caixa.y + caixa.h, ny + nh) - ay; nx = ax; ny = ay; }
+        nx = Math.max(0, nx); ny = Math.max(0, ny); nw = Math.min(ow - nx, nw); nh = Math.min(oh - ny, nh);
+        if (nw * nh > ow * oh * 0.12) caixa = {x: nx, y: ny, w: nw, h: nh};
+      } catch (e) {}
+    }
+    var ultimaCaixa = '';
     function desenhar(o) {
       var ow = o.videoWidth || o.width, oh = o.videoHeight || o.height; if (!ow || !oh) return;
-      var esc = Math.min(c.width / ow, c.height / oh), dw = Math.round(ow * esc), dh = Math.round(oh * esc), dx = (c.width - dw) >> 1, dy = (c.height - dh) >> 1;
-      if (dw !== c.width || dh !== c.height) { g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); }
-      g.drawImage(o, dx, dy, dw, dh);
+      procurarJogo(o, ow, oh);
+      var sx = 0, sy = 0, sw = ow, sh = oh; if (caixa) { sx = caixa.x; sy = caixa.y; sw = caixa.w; sh = caixa.h; }
+      var esc = Math.min(c.width / sw, c.height / sh), dw = Math.round(sw * esc), dh = Math.round(sh * esc), dx = (c.width - dw) >> 1, dy = (c.height - dh) >> 1;
+      var k = [sx, sy, sw, sh].map(Math.round).join(',');
+      if (k !== ultimaCaixa || dw !== c.width || dh !== c.height) { g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); ultimaCaixa = k; }
+      g.drawImage(o, sx, sy, sw, sh, dx, dy, dw, dh);
     }
     // A imagem do emulador vem por um "vídeo da tela do jogo" feito pelo próprio navegador (captureStream): ele grava
     // cada quadro na hora em que aparece, então funciona também no celular, onde copiar a tela direto saía preto.
@@ -382,7 +403,7 @@
   // O aparelho do amigo não consegue mostrar a imagem em H.264 (fica parado no primeiro quadro): troca para VP8,
   // que todo aparelho mostra, e combina de novo a ligação sem derrubar a partida.
   // Degraus de qualidade [bits por segundo, quadros por segundo]: cada vez que a imagem trava no amigo, desce um degrau.
-  var QUALIDADE = [[1800000, 60], [1200000, 60], [800000, 30], [500000, 30]];
+  var QUALIDADE = [[1500000, 60], [1000000, 60], [700000, 30], [450000, 30]];
   // Religa a imagem: desliga e liga o envio de vídeo (o aparelho manda uma imagem inteira nova, que destrava o vídeo
   // do amigo) e baixa um pouco a qualidade se a rede estiver fraca.
   function religarImagem(p) {
