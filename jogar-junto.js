@@ -15,6 +15,23 @@
   var partida = null;           // {id, papel: 'p1'|'p2', outro: {email, cid, nome}, pc, dc, jogo, ...}
   var naPaginaDeJogos = /\/jogos(\.html)?$/.test(location.pathname);
 
+  // ---------- Imagem do jogo (para mandar ao amigo) ----------
+  // A tela do emulador usa a placa de vídeo (WebGL). No celular o navegador apaga essa tela logo depois de mostrar cada
+  // quadro, e a cópia que vai para o amigo saía preta (ou ficava parada no último quadro bom, a "tela de início").
+  // Pedir para o navegador GUARDAR o quadro (preserveDrawingBuffer) faz a cópia sempre pegar a imagem certa.
+  if (naPaginaDeJogos && window.HTMLCanvasElement && !HTMLCanvasElement.prototype.__jjGuarda) {
+    var pegaCtx0 = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (tipo, op) {
+      if (/^(webgl2?|experimental-webgl)$/.test(String(tipo))) {
+        var o = {}; if (op && typeof op === 'object') for (var k in op) o[k] = op[k];
+        o.preserveDrawingBuffer = true;
+        return pegaCtx0.call(this, tipo, o);
+      }
+      return pegaCtx0.apply(this, arguments);
+    };
+    HTMLCanvasElement.prototype.__jjGuarda = true;
+  }
+
   // ---------- Som do jogo (para mandar ao amigo) ----------
   // O emulador liga o som na saída do aparelho; aqui cada ligação também vai para uma "saída de transmissão".
   if (naPaginaDeJogos && window.AudioNode && !AudioNode.prototype.__jj) {
