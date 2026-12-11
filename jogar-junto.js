@@ -196,8 +196,10 @@
     '.jj-fab i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2ad17a;margin-right:7px;box-shadow:0 0 8px #2ad17a}' +
     '.jj-painel{position:fixed;right:14px;bottom:134px;z-index:2147483000;width:min(340px,calc(100vw - 28px));max-height:60vh;overflow:auto;background:#0f1428f7;color:#eef1ff;border:1px solid #ffffff22;border-radius:18px;padding:14px;font:14px/1.4 system-ui,sans-serif;box-shadow:0 12px 40px #000a}' +
     '.jj-painel h3{margin:0 0 4px;font-size:16px}.jj-painel .jj-sub{margin:0 0 10px;color:#aab3d6;font-size:12.5px}' +
-    '.jj-p{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #ffffff12}.jj-p img,.jj-p .jj-av{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#2a3157;display:grid;place-items:center;font-weight:700;flex:none}' +
-    '.jj-p div{flex:1;min-width:0}.jj-p b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jj-p small{color:#9fb0e8}' +
+    '.jj-p{display:block;padding:11px;margin:0 0 9px;border:1px solid #ffffff14;border-radius:14px;background:#ffffff08}.jj-p.jj-joga{border-color:#2ad17a40;background:linear-gradient(160deg,#2ad17a14,#ffffff06)}.jj-p-top{display:flex;align-items:center;gap:11px}.jj-p img,.jj-p .jj-av{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#2a3157;display:grid;place-items:center;font-weight:700;flex:none}' +
+    '.jj-p .jj-p-tx{flex:1;min-width:0}.jj-p b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jj-p small{display:block;color:#9fb0e8;font-size:12.5px;line-height:1.35;margin-top:1px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.jj-p small em{font-style:normal;color:#d9f7e7;font-weight:600}.jj-vivo{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2ad17a;box-shadow:0 0 0 3px #2ad17a33;margin-right:6px;vertical-align:1px}' +
+    '.jj-p-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.jj-p-acoes.jj-um{grid-template-columns:1fr}.jj-p .jj-p-acoes button{width:100%;margin:0;padding:10px 8px;border-radius:11px;font:700 13.5px system-ui,sans-serif;white-space:nowrap}.jj-p .jj-p-acoes .jj-b2{background:#ffffff17;color:#fff;border:1px solid #ffffff22}' +
+    '.jj-cab{display:flex;align-items:center;gap:8px;margin:0 0 2px}.jj-cab h3{flex:1;margin:0}.jj-cab h3 span{display:inline-block;min-width:22px;padding:1px 7px;margin-left:4px;border-radius:99px;background:#2ad17a26;color:#7ff0b5;font-size:12.5px;text-align:center;vertical-align:2px}.jj-painel .jj-fechar{border:0;background:#ffffff14;color:#cfd6f5;width:30px;height:30px;border-radius:50%;font-size:14px;cursor:pointer;flex:none}.jj-vazio{margin:6px 0 12px;padding:14px;border-radius:12px;background:#ffffff08;color:#aab3d6;text-align:center;font-size:13px}' +
     '.jj-p button,.jj-conv button,.jj-tv-sair{border:0;border-radius:999px;padding:8px 13px;font:700 13px system-ui,sans-serif;cursor:pointer;background:linear-gradient(135deg,#2ad17a,#1aa0c8);color:#06121a}' +
     '.jj-p button:disabled{opacity:.45;cursor:default}' +
     '.jj-conv{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:2147483600;width:min(380px,calc(100vw - 24px));background:#101631fa;color:#fff;border:1px solid #2ad1a166;border-radius:18px;padding:16px;font:15px/1.45 system-ui,sans-serif;box-shadow:0 14px 50px #000c;display:flex;gap:12px;align-items:flex-start}' +
@@ -236,7 +238,7 @@
     '@media (max-width:560px){.gx-player-top{flex-wrap:wrap}.gx-player-top>strong{flex:1 1 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gx-player-top .jj-selo span{max-width:34vw;overflow:hidden;text-overflow:ellipsis}}' +
     '.jj-painel.jj-alto{top:56px;bottom:auto;max-height:calc(100vh - 80px)}' +
     'html.jj-jogando .jj-aviso{top:58px;bottom:auto}' +
-    '.jj-link-btn{display:block;width:100%;margin:0 0 12px;border:1px dashed #2ad1a199;border-radius:12px;padding:10px;background:#2ad17a1a;color:#c9f7de;font:700 13.5px system-ui,sans-serif;cursor:pointer}.jj-link-btn:disabled{opacity:.45;cursor:default}' +
+    '.jj-link-btn{display:block;width:100%;margin:4px 0 0;border:1px dashed #2ad1a199;border-radius:12px;padding:10px;background:#2ad17a1a;color:#c9f7de;font:700 13.5px system-ui,sans-serif;cursor:pointer}.jj-link-btn:disabled{opacity:.45;cursor:default}' +
     '.jj-linkbox small{color:#aab3d6}.jj-link-url{width:100%;box-sizing:border-box;border:1px solid #ffffff2a;border-radius:10px;background:#070a1a;color:#9ff0d4;padding:8px 10px;font:13px ui-monospace,monospace}' +
     '.jj-zap{border-radius:999px;padding:8px 13px;font:700 13px system-ui,sans-serif;background:#25d366;color:#04140a;text-decoration:none}.jj-conv .jj-share{background:#ffffff1c;color:#fff}' +
     '.jj-dica{padding:6px 12px;background:#0b0f22;color:#9fb0e8;font-size:12px;text-align:center}.jj-tv.toque .jj-dica{display:none}';
@@ -283,8 +285,23 @@
       if (!painel) { painel = document.createElement('div'); painel.className = 'jj-painel'; document.body.appendChild(painel); }
       painel.classList.toggle('jj-alto', !!barra);
       var g = jogoEscolhido();
-      painel.innerHTML = '<button type="button" class="jj-link-btn"' + (g && !partida ? '' : ' disabled') + '>🔗 Convidar qualquer pessoa por link</button><h3>Quem está online</h3><p class="jj-sub">' + (g ? 'Toque em <b>Chamar</b> para jogar <b>' + esc(limpo(g.name)) + '</b> a 2. Você é o jogador 1 e o jogo roda no seu aparelho.' : 'Escolha um jogo na lista e toque em <b>Chamar</b> para jogar a 2.') + '</p>' +
-        (pessoas.length ? pessoas.map(function (p) { return '<div class="jj-p">' + avatar(p) + '<div><b>' + esc(p.nome) + '</b><small>' + esc(onde(p)) + '</small></div>' + (p.jogo && p.jogo.name && !p.convidado ? '<button type="button" class="jj-assistir-btn" data-ver="' + esc(p.email) + '"' + (partida || assistindo ? ' disabled' : '') + '>👀 Assistir</button><button type="button" class="jj-assistir-btn" data-pedir="' + esc(p.email) + '"' + (partida ? ' disabled' : '') + '>🎮 Pedir para jogar</button>' : '') + '<button type="button" data-chamar="' + esc(p.email) + '"' + (g && !partida ? '' : ' disabled') + '>Chamar</button></div>'; }).join('') : '<p class="jj-sub">Ninguém mais está com o site aberto agora.</p>');
+      var podeChamar = g && !partida;
+      // Cartão por pessoa: foto + nome + onde está; embaixo, botões do mesmo tamanho (nada espremido ao lado do nome).
+      var cartao = function (p) {
+        var joga = !!(p.jogo && p.jogo.name && !p.convidado);
+        var acoes = joga
+          ? '<button type="button" class="jj-b2" data-ver="' + esc(p.email) + '"' + (partida || assistindo ? ' disabled' : '') + '>👀 Assistir</button>' +
+            '<button type="button" class="jj-b1" data-pedir="' + esc(p.email) + '"' + (partida ? ' disabled' : '') + '>🎮 Pedir para jogar</button>'
+          : '<button type="button" class="jj-b1" data-chamar="' + esc(p.email) + '"' + (podeChamar ? '' : ' disabled') + '>🎮 Chamar para jogar</button>';
+        return '<div class="jj-p' + (joga ? ' jj-joga' : '') + '"><div class="jj-p-top">' + avatar(p) + '<div class="jj-p-tx"><b>' + esc(p.nome) + '</b><small>' +
+          (joga ? '<i class="jj-vivo"></i>Jogando <em>' + esc(limpo(p.jogo.name)) + '</em>' : esc(onde(p))) + '</small></div></div>' +
+          '<div class="jj-p-acoes' + (joga ? '' : ' jj-um') + '">' + acoes + '</div></div>';
+      };
+      painel.innerHTML = '<div class="jj-cab"><h3>Quem está online <span>' + pessoas.length + '</span></h3><button type="button" class="jj-fechar" aria-label="Fechar">✕</button></div>' +
+        '<p class="jj-sub">' + (g ? 'Chame alguém para jogar <b>' + esc(limpo(g.name)) + '</b> com você.' : 'Assista quem está jogando, ou escolha um jogo para chamar alguém.') + '</p>' +
+        (pessoas.length ? '<div class="jj-lista">' + pessoas.map(cartao).join('') + '</div>' : '<p class="jj-vazio">Ninguém mais está com o site aberto agora.</p>') +
+        '<button type="button" class="jj-link-btn"' + (podeChamar ? '' : ' disabled') + '>🔗 ' + (podeChamar ? 'Convidar qualquer pessoa por link' : 'Escolha um jogo para convidar por link') + '</button>';
+      painel.querySelector('.jj-fechar').onclick = function () { painelAberto = false; desenharOnline(); };
       painel.querySelector('.jj-link-btn').onclick = function () { var j = jogoEscolhido(); if (!j) { aviso('Escolha um jogo primeiro.'); return; } if (!mandar({t: 'criar-link', jogo: jogoDe(j)})) aviso('Sem conexão com o saguão agora. Tente de novo em instantes.'); else aviso('Criando o link…'); };
       painel.querySelectorAll('[data-pedir]').forEach(function (b) { b.onclick = function () { var p = pessoas.filter(function (x) { return x.email === b.dataset.pedir; })[0]; if (p) pedirParaJogar(p); }; });
       painel.querySelectorAll('[data-ver]').forEach(function (b) { b.onclick = function () { var p = pessoas.filter(function (x) { return x.email === b.dataset.ver; })[0]; if (p) assistir(p); }; });
