@@ -318,11 +318,22 @@
     })();
     function medir() {}
     function desenhar(o) {
-      var ow = o.width, oh = o.height; if (!ow || !oh) return;
+      var ow = o.videoWidth || o.width, oh = o.videoHeight || o.height; if (!ow || !oh) return;
       var esc = Math.min(c.width / ow, c.height / oh), dw = Math.round(ow * esc), dh = Math.round(oh * esc), dx = (c.width - dw) >> 1, dy = (c.height - dh) >> 1;
       if (dw !== c.width || dh !== c.height) { g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); }
       g.drawImage(o, dx, dy, dw, dh);
     }
+    // A imagem do emulador vem por um "vídeo da tela do jogo" feito pelo próprio navegador (captureStream): ele grava
+    // cada quadro na hora em que aparece, então funciona também no celular, onde copiar a tela direto saía preto.
+    var espelho = null;
+    try {
+      var o0 = origem();
+      if (o0 && o0.captureStream) {
+        espelho = document.createElement('video'); espelho.muted = true; espelho.playsInline = true; espelho.setAttribute('playsinline', '');
+        espelho.style.cssText = 'position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1';
+        espelho.srcObject = o0.captureStream(60); document.body.appendChild(espelho); espelho.play().catch(function () {});
+      }
+    } catch (e) { espelho = null; }
     var stream = c.captureStream(0), track = stream.getVideoTracks()[0], ultimo = 0;
     try { track.contentHint = 'motion'; } catch (e) {}
     (function quadro(agora) {
@@ -331,13 +342,17 @@
       if (!agora || agora - ultimo >= 15) {
         ultimo = agora || 0;
         var o = origem();
-        if (o && o.width) { try { desenhar(o); if (track.requestFrame) track.requestFrame(); } catch (e) {} }
+        if (espelho && espelho.readyState >= 2 && espelho.videoWidth) { try { desenhar(espelho); if (track.requestFrame) track.requestFrame(); } catch (e) {} }
+        else if (o && o.width) { try { desenhar(o); if (track.requestFrame) track.requestFrame(); } catch (e) {} }
       }
       p.quadroT = requestAnimationFrame(quadro);
     })();
     // Se o requestFrame não existir (navegador antigo), usa a captura automática.
     if (!track.requestFrame) { stream = c.captureStream(60); track = stream.getVideoTracks()[0]; try { track.contentHint = 'motion'; } catch (e) {} }
-    p.paraTransmissao = function () { cancelAnimationFrame(p.quadroT); try { track.stop(); } catch (e) {} };
+    p.paraTransmissao = function () {
+      cancelAnimationFrame(p.quadroT); try { track.stop(); } catch (e) {}
+      if (espelho) { try { espelho.srcObject.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} espelho.remove(); }
+    };
     return stream;
   }
   // Codec com ajuda da placa de vídeo (H.264) primeiro, quando o aparelho tiver; os outros ficam de reserva.
