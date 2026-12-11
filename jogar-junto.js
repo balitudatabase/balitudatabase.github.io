@@ -501,7 +501,7 @@
       som.getAudioTracks().forEach(function (t) { p.pc.addTransceiver(t, {direction: 'sendonly', streams: [som]}); });
       // Voz: um canal de áudio de ida e volta, mudo até alguém ligar o microfone (troca a faixa sem renegociar).
       var vozMs = new MediaStream(); p.vozId = vozMs.id;
-      p.voz.tr = p.pc.addTransceiver('audio', {direction: 'sendrecv', streams: [vozMs]});
+      p.voz.tr = p.pc.addTransceiver('audio', {direction: 'sendrecv', streams: [vozMs]}); micAuto(p);
       ligarEstado(p, p.pc.createDataChannel('estado'));
       // Botões do amigo: sem fila e sem reenvio (um aperto atrasado não serve mais); o amigo manda o estado
       // de todos os botões várias vezes por segundo, então nada fica "preso".
@@ -586,7 +586,7 @@
   function novaPartida(id, papel, outro, jogo) {
     if (partida) encerrar(true);
     var p = {id: id, papel: papel, outro: outro, jogo: jogo, pc: new RTCPeerConnection({iceServers: ICE, bundlePolicy: 'max-bundle'}), dc: null, fila: [], remotoOk: false, apertados: {}, ligado: false,
-      voz: {tr: null, mic: null, micOn: false, ouvir: true, outroOuve: true, outroMic: false, outroFala: false, euFalo: false, eleFala: false, chamadoEm: 0}};
+      voz: {tr: null, mic: null, micOn: false, ouvir: true, jogoOn: false, ultimaFala: 0, outroOuve: true, outroMic: false, outroFala: false, euFalo: false, eleFala: false, chamadoEm: 0}};
     partida = p; contarOnde();
     p.pc.onicecandidate = function (e) { if (e.candidate) enviarSinal(p, {cand: e.candidate}); };
     p.pc.onconnectionstatechange = function () {
@@ -600,7 +600,7 @@
       p.pc.ontrack = function (e) {
         if (p.vozId && e.streams && e.streams[0] && e.streams[0].id === p.vozId) {
           try { e.transceiver.direction = 'sendrecv'; } catch (x) {}
-          p.voz.tr = e.transceiver; tocarVoz(p, e.track); return;
+          p.voz.tr = e.transceiver; tocarVoz(p, e.track); micAuto(p); return;
         }
         // Imagem: mostra o quadro assim que chega (sem "colchão" de espera). Som: um colchão curto para não picotar.
         try { if (e.track.kind === 'video') { 
@@ -672,17 +672,19 @@
   }
 
   // ---------- Voz durante a partida (2026-12-11) ----------
-  // 🎤 microfone: só manda a sua voz quando estiver ligado (começa desligado). 🔊 alto-falante: com o X vermelho você
+  // 🎤 microfone: só manda a sua voz quando estiver ligado (na partida a 2 já começa ligado). 🔊 alto-falante: com o X vermelho você
   // não ouve o amigo. Enquanto o microfone estiver ligado e você falar (ou o amigo falar), o som do jogo fica mudo no
   // seu aparelho. Se você falar e o amigo estiver com o alto-falante desligado, aparece um aviso para ele.
   var SVG_MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>';
   var SVG_SOM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg>';
+  var SVG_JOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 6h10a5 5 0 0 1 0 10c-1.3 0-2.4-.6-3.2-1.5h-3.6A4.3 4.3 0 0 1 7 16 5 5 0 0 1 7 6zm-.5 3v1.5H5v1h1.5V13h1v-1.5H9v-1H7.5V9h-1zm9.8.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>';
   var SVG_TELA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>';
   function botoesVoz(p, comTela) {
     var v = p.voz, nome = esc(primeiroNome(p.outro.nome));
     return '<span class="jj-voz">' +
       '<button type="button" class="jj-vz jj-vz-mic' + (v.micOn ? ' on' : ' off') + (v.micOn && v.euFalo ? ' fala' : '') + '" data-a="mic" title="' + (v.micOn ? 'Microfone ligado: ' + nome + ' ouve você. Toque para desligar.' : 'Microfone desligado: toque para falar com ' + nome + '.') + '">' + SVG_MIC + '</button>' +
       '<button type="button" class="jj-vz jj-vz-som' + (v.ouvir ? ' on' : ' off') + (v.ouvir && v.eleFala ? ' fala' : '') + '" data-a="som" title="' + (v.ouvir ? 'Você está ouvindo ' + nome + '. Toque para não ouvir.' : 'Você não está ouvindo ' + nome + '. Toque para ouvir.') + '">' + SVG_SOM + '</button>' +
+      '<button type="button" class="jj-vz jj-vz-jogo' + (v.jogoOn ? ' on' : ' off') + '" data-a="jogo" title="' + (v.jogoOn ? 'Som do jogo ligado (abaixa enquanto vocês falam). Toque para desligar.' : 'Som do jogo desligado. Toque para ligar.') + '">' + SVG_JOGO + '</button>' +
       (comTela ? '<button type="button" class="jj-vz jj-vz-tela" data-a="tela" title="Tela cheia">' + SVG_TELA + '</button>' : '') +
       (v.outroMic && !v.outroOuve ? '' : '') + '</span>';
   }
@@ -699,6 +701,7 @@
     if (a === 'tela') { var alvo = b.closest('.jj-tv') || document.getElementById('player'); if (window.balituTelaCheia) window.balituTelaCheia(alvo); else telaCheia(alvo); return; }
     if (!p) return;
     if (a === 'mic') { if (p.voz.micOn) desligarMic(p); else ligarMic(p); }
+    else if (a === 'jogo') { p.voz.jogoOn = !p.voz.jogoOn; p.voz.volAtual = null; volumeDoJogo(p); redesenharVoz(p); }
     else if (a === 'som') { p.voz.ouvir = !p.voz.ouvir; aplicarOuvir(p); mandarEstado(p); redesenharVoz(p); if (p.voz.ouvir) fecharChamado(p); }
   }, true);
   function telaCheia(el) {
@@ -739,6 +742,8 @@
       });
     }).catch(function () { aviso('Não consegui usar o microfone. Libere o microfone para este site (cadeado ao lado do endereço) e tente de novo.'); });
   }
+  // Na partida a 2 o microfone já começa ligado (uma vez; se a pessoa desligar, fica desligado).
+  function micAuto(p) { if (p.voz.autoMic) return; p.voz.autoMic = true; setTimeout(function () { if (partida === p && !p.voz.micOn) ligarMic(p); }, 300); }
   function desligarMic(p) {
     var t = p.voz.mic; p.voz.mic = null; p.voz.micOn = false; p.voz.euFalo = false; p.voz.medeEu = null;
     try { if (p.voz.tr) p.voz.tr.sender.replaceTrack(null); } catch (e) {}
@@ -761,6 +766,7 @@
       if (v.micOn && nivel(v.medeEu) > 0.018) euAte = agora + 700;
       if (nivel(v.medeEle) > 0.018) eleAte = agora + 700;
       var eu = v.micOn && agora < euAte, ele = agora < eleAte;
+      if (eu || (ele && v.ouvir)) v.ultimaFala = agora;
       if (eu !== v.euFalo || ele !== v.eleFala) {
         if (eu && !v.euFalo) mandarEstadoJa(p, {fala: true});
         if (!eu && v.euFalo) mandarEstadoJa(p, {fala: false});
@@ -770,12 +776,20 @@
       if (eu && !v.outroOuve && agora - v.chamadoEm > 15000) { v.chamadoEm = agora; mandarEstadoJa(p, {chamando: true}); aviso(primeiroNome(p.outro.nome) + ' está com o alto-falante desligado. Mandei um aviso para ele.'); }
     }, 100);
   }
-  // Som do jogo no SEU aparelho: mudo enquanto você fala (microfone ligado) ou enquanto o amigo fala e você está ouvindo.
+  // Som do jogo no SEU aparelho: começa DESLIGADO na partida a 2 (botão 🎮). Ligado, fica mudo enquanto você fala
+  // (microfone ligado) ou o amigo fala (você ouvindo), e só volta 6 s depois da última fala.
   function volumeDoJogo(p, normal) {
-    var v = p.voz, mudo = !normal && ((v.micOn && v.euFalo) || (v.ouvir && v.eleFala)), alvo = mudo ? 0 : 1;
+    var v = p.voz, agora = Date.now();
+    var falando = !normal && ((v.micOn && v.euFalo) || (v.ouvir && v.eleFala));
+    if (falando || v.falava) v.ultimaFala = agora;   // conta os 6 s a partir do FIM da fala
+    v.falava = falando;
+    var segura = !normal && !falando && agora - (v.ultimaFala || 0) < 6000;
+    clearTimeout(v.voltaT);
+    if (segura && v.jogoOn) v.voltaT = setTimeout(function () { if (partida === p) volumeDoJogo(p); }, 6000 - (agora - v.ultimaFala) + 30);
+    var mudo = falando || segura, alvo = normal ? 1 : (v.jogoOn && !mudo ? 1 : 0);
     if (v.volAtual === alvo) return; v.volAtual = alvo;
     if (p.M) p.M.volume(alvo);
-    else if (p.papel === 'p1') (window.__jjGanhos || []).forEach(function (g) { try { g.gain.setTargetAtTime(alvo, g.context.currentTime, mudo ? 0.05 : 0.25); } catch (e) {} });
+    else if (p.papel === 'p1') (window.__jjGanhos || []).forEach(function (g) { try { g.gain.setTargetAtTime(alvo, g.context.currentTime, alvo ? 0.25 : 0.05); } catch (e) {} });
     else { var vid = p.tela && p.tela.querySelector('video'); if (vid) vid.volume = alvo; }
   }
   function ligarEstado(p, ch) {
@@ -895,7 +909,7 @@
         window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/'; window.EJS_startOnLoaded = true; window.EJS_language = 'pt-BR';
         window.EJS_Buttons = {playPause: false, play: false, pause: false, restart: false, settings: false, saveState: false, loadState: false,
           screenRecord: false, cheat: false, saveSavFiles: false, loadSavFiles: false, quickSave: false, quickLoad: false, cacheManager: false,
-          exitEmulation: false, netplay: false, diskButton: false, contextMenu: false};
+          exitEmulation: false, netplay: false, diskButton: false, contextMenu: false, fullscreen: false, mute: false, volume: false};
         window.EJS_onGameStart = function () {
           var g = gm();
           g.simulateInput = function (pl, idx, val) { M.entrada(idx, val); };
@@ -922,7 +936,9 @@
   }
   function paginaMotor() {
     return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">' +
-      '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#game{width:100%;height:100%}</style></head><body><div id="game"></div>' +
+      '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#game{width:100%;height:100%}' +
+      '.b_speed_fast,.b_speed_slow,.b_speed_rewind{display:none!important}' +
+      '@media (orientation:landscape){.ejs_virtualGamepad_bottom{left:0!important;width:100%!important;margin-left:0!important;bottom:-40px!important}.ejs_virtualGamepad_bottom .b_select,.ejs_virtualGamepad_bottom .b_mode{left:12px!important;right:auto!important;width:64px!important}.ejs_virtualGamepad_bottom .b_start{left:auto!important;right:12px!important;width:64px!important}}</style></head><body><div id="game"></div>' +
       '<script>(' + motorDentro.toString() + ')();<\/script></body></html>';
   }
   // Põe a janelinha do emulador na tela da partida e devolve o motor quando estiver pronta.
@@ -1001,7 +1017,7 @@
   }
   function comecarPasso1(p, emu) {
     var vozMs = new MediaStream(); p.vozId = vozMs.id;
-    p.voz.tr = p.pc.addTransceiver('audio', {direction: 'sendrecv', streams: [vozMs]});
+    p.voz.tr = p.pc.addTransceiver('audio', {direction: 'sendrecv', streams: [vozMs]}); micAuto(p);
     ligarEstado(p, p.pc.createDataChannel('estado'));
     ligarCanalPasso(p, p.pc.createDataChannel('passo'));
     ligarCanalPasso(p, p.pc.createDataChannel('passo-k', {ordered: false, maxRetransmits: 0}));
@@ -1087,6 +1103,7 @@
   // ----- O relógio da partida: roda um quadro quando os botões dos dois para ele já chegaram -----
   function rodarPasso(p, eu, D, st0) {
     var M = p.M; if (!M || p.ls) return;
+    p.voz.volAtual = null; volumeDoJogo(p);   // começa com o som do jogo como estiver no botão 🎮 (desligado)
     var L = p.ls = {eu: eu, D: D, F: 0, ins: [{}, {}], contig: D - 1, ackOutro: -1, ultimoMeu: D - 1, t0: 0, ocupado: false, pausa: false,
       h: {}, hOutro: {}, esperaDesde: 0, avisouEspera: false, ultimoEnvio: 0, acertos: 0, fim: false};
     for (var f = 0; f < D; f++) { L.ins[0][f] = 0; L.ins[1][f] = 0; }
