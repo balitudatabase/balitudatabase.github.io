@@ -25,6 +25,10 @@
   .status.erro{background:#ff5b6e22;color:#ffc2ca}
   .status.ok{background:#2ad17a1f}
   .status:empty{display:none}
+  .escolha{display:grid;gap:10px;margin-top:4px}.escolha[hidden]{display:none}
+  .escolha button{margin-top:0}
+  .escolha .ver{background:#ffffff1c;color:#fff}
+  .escolha small{display:block;color:#ffc2ca;font-size:13px;min-height:1em}
   .dica{margin-top:18px;font-size:13px;color:#8f9bc6}
   .pontos::after{content:'';animation:pontos 1.4s steps(4) infinite}
   @keyframes pontos{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
@@ -36,12 +40,17 @@
     <p class="marca">Balitu <b>Games</b></p>
     <div class="controle" aria-hidden="true">🎮</div>
     <h1 id="titulo">Você foi convidado para jogar!</h1>
-    <p id="sub">Escreva seu nome e entre. O jogo aparece aqui quando quem convidou você começar.</p>
+    <p id="sub">Escreva seu nome. Depois escolha se quer jogar ou só assistir.</p>
     <form id="form" autocomplete="on">
       <label for="nome">Seu nome</label>
       <input id="nome" name="nome" maxlength="30" autocomplete="given-name" enterkeyhint="go" placeholder="Ex.: Ana" required>
-      <button id="entrar" type="submit">Entrar no jogo</button>
+      <button id="entrar" type="submit">Continuar</button>
     </form>
+    <div id="escolha" class="escolha" hidden>
+      <button id="bJogar" type="button" disabled>🎮 Jogar</button>
+      <button id="bVer" class="ver" type="button" disabled>👀 Assistir</button>
+      <small id="porque"></small>
+    </div>
     <div id="status" class="status" role="status" aria-live="polite"></div>
     <p class="dica" id="dica">No computador: setas, Z, X, A, S, Q, E, Enter e V. No celular aparecem os botões na tela. Um controle ligado no aparelho também funciona.</p>
   </div>
@@ -65,9 +74,22 @@
     try { localStorage.setItem('balitu-convidado-nome', nome); } catch (x) {}
     $('form').hidden = true;
     $('titulo').textContent = 'Oi, ' + nome.split(' ')[0] + '!';
-    $('sub').textContent = 'Deixe esta página aberta. Quando o jogo começar, ele abre sozinho aqui.';
+    $('sub').textContent = 'Você quer jogar ou só assistir?';
     status('Entrando', ''); $('status').innerHTML = 'Entrando<span class="pontos"></span>';
-    window.__jjConvidado = {codigo: codigo, nome: nome, status: status};
+    var C = window.__jjConvidado = {codigo: codigo, nome: nome, status: status, modo: ''};
+    // Mostra as duas opções; com 2 pessoas já jogando, só "Assistir" fica liberado.
+    C.mostrarEscolha = function (info, quem) {
+      if (C.modo !== 'escolher') return;
+      var q = String(quem || 'quem convidou').split(' ')[0];
+      $('escolha').hidden = false; $('sub').textContent = 'Você quer jogar ou só assistir?';
+      if (!info) { status('Perguntando a ' + q + '…', ''); $('bJogar').disabled = $('bVer').disabled = true; $('porque').textContent = ''; return; }
+      status('', '');
+      $('bJogar').disabled = !info.livre; $('bVer').disabled = !info.temJogo;
+      $('bJogar').textContent = info.livre ? '🎮 Jogar' + (info.jogo ? ' ' + info.jogo : '') : '🎮 Jogar (já tem 2 jogando)';
+      $('porque').textContent = !info.livre ? 'Já tem duas pessoas jogando agora: você pode assistir.' : (!info.temJogo ? q + ' ainda não abriu o jogo: para assistir, espere começar.' : '');
+    };
+    $('bJogar').onclick = function () { $('escolha').hidden = true; $('sub').textContent = 'Deixe esta página aberta. Quando o jogo começar, ele abre sozinho aqui.'; window.__jjEscolher && window.__jjEscolher('jogar'); };
+    $('bVer').onclick = function () { $('escolha').hidden = true; $('sub').textContent = 'Abrindo a imagem do jogo…'; window.__jjEscolher && window.__jjEscolher('assistir'); };
     var s = document.createElement('script'); s.src = '/jogar-junto.js?v=18&t=' + Math.floor(Date.now() / 60000);
     s.onerror = function () { status('Não consegui carregar o jogo. Confira a internet e recarregue a página.', 'erro'); };
     document.body.appendChild(s);
