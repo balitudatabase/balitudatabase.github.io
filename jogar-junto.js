@@ -314,7 +314,11 @@
     setTimeout(function () { if (!convEscolhe[de.cid]) avisoConvidado(m); }, 3000);
   }
   function avisoConvidado(m) {
-    var de = m.de || {}; if (!de.email || convidadosAvisados[de.cid]) return; convidadosAvisados[de.cid] = 1;
+    var de = m.de || {}; if (!de.email || convidadosAvisados[de.cid]) return;
+    // Já estou jogando com essa pessoa (ela só reconectou) ou ela está assistindo: não pergunta de novo.
+    if (partida && partida.outro && partida.outro.email === de.email) return;
+    if (Object.keys(espectadores).some(function (k) { return espectadores[k].quem.email === de.email; })) return;
+    convidadosAvisados[de.cid] = 1;
     var auto = false; try { auto = sessionStorage.getItem('jj-iniciar-convidado') === de.email; if (auto) sessionStorage.removeItem('jj-iniciar-convidado'); } catch (e) {}
     var comecar = function () {
       if (partida) { aviso('Termine a partida atual antes de chamar ' + primeiroNome(de.nome) + '.'); return; }
@@ -324,7 +328,7 @@
     };
     if (auto && naPaginaDeJogos) { setTimeout(comecar, 600); return; }
     pronto(function () {
-      var n = document.createElement('div'); n.className = 'jj-conv'; n.dataset.id = 'link-' + de.cid;
+      var n = document.createElement('div'); n.className = 'jj-conv'; n.dataset.id = 'link-' + de.cid; n.dataset.email = de.email;
       n.innerHTML = '<div><p><b>' + esc(primeiroNome(de.nome)) + '</b> abriu o seu link e está esperando para jogar' + (m.jogo && m.jogo.name ? ' <b>' + esc(limpo(m.jogo.name)) + '</b>' : '') + ' (convidado, jogador 2).</p>' +
         '<div class="jj-acts"><button type="button" class="jj-sim">🎮 Jogar agora</button><button type="button" class="jj-nao">Agora não</button></div></div>';
       document.body.appendChild(n);
@@ -616,6 +620,7 @@
     var p = {id: id, papel: papel, outro: outro, jogo: jogo, pc: new RTCPeerConnection({iceServers: ICE, bundlePolicy: 'max-bundle'}), dc: null, fila: [], remotoOk: false, apertados: {}, ligado: false,
       voz: {tr: null, mic: null, micOn: false, ouvir: true, jogoOn: false, ultimaFala: 0, outroOuve: true, outroMic: false, outroFala: false, euFalo: false, eleFala: false, chamadoEm: 0}};
     partida = p; contarOnde();
+    document.querySelectorAll('.jj-conv[data-email]').forEach(function (n) { if (n.dataset.email === outro.email) n.remove(); });   // o aviso "esperando para jogar" some quando a partida começa
     p.pc.onicecandidate = function (e) { if (e.candidate) enviarSinal(p, {cand: e.candidate}); };
     p.pc.onconnectionstatechange = function () {
       var st = p.pc.connectionState;
