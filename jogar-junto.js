@@ -423,11 +423,30 @@
         var m; try { m = JSON.parse(e.data); } catch (x) { return; }
         if (typeof m.s !== 'number' || typeof m.k !== 'number' || m.s <= p.ultimoSeq) return;
         p.ultimoSeq = m.s;
+        // Um toque rápido (aperta e solta em poucos milésimos) caía entre dois quadros do jogo e o jogo nem via:
+        // todo aperto fica valendo pelo menos 70 ms (uns 4 quadros) antes de soltar.
+        if (!p.apertouEm) p.apertouEm = {};
+        if (!p.soltarT) p.soltarT = {};
         for (var b = 0; b < 12; b++) {
           var v = (m.k >> b) & 1;
+          if (v && p.soltarT[b]) { clearTimeout(p.soltarT[b]); delete p.soltarT[b]; }
           if ((p.apertados[b] || 0) === v) continue;
-          try { emu.gameManager.functions.simulateInput(1, b, v); } catch (x) {}
-          if (v) p.apertados[b] = 1; else delete p.apertados[b];
+          if (v) {
+            try { emu.gameManager.functions.simulateInput(1, b, 1); } catch (x) {}
+            p.apertados[b] = 1; p.apertouEm[b] = Date.now();
+          } else {
+            var falta = 70 - (Date.now() - (p.apertouEm[b] || 0));
+            if (falta > 0) {
+              if (!p.soltarT[b]) p.soltarT[b] = setTimeout((function (bb) { return function () {
+                delete p.soltarT[bb];
+                try { emu.gameManager.functions.simulateInput(1, bb, 0); } catch (x) {}
+                delete p.apertados[bb];
+              }; })(b), falta);
+            } else {
+              try { emu.gameManager.functions.simulateInput(1, b, 0); } catch (x) {}
+              delete p.apertados[b];
+            }
+          }
         }
       };
       p.dc.onopen = function () { aviso(primeiroNome(outro.nome) + ' está no controle 2. Bom jogo!'); };
