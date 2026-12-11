@@ -32,6 +32,26 @@
     HTMLCanvasElement.prototype.__jjGuarda = true;
   }
 
+  // Quadro pronto: avisa no instante em que o emulador termina de desenhar um quadro (logo depois dos comandos de
+  // desenho da placa de vídeo, ainda antes de o navegador mostrar e apagar a tela). Copiar NESSA hora pega a imagem
+  // certa até no celular e manda exatamente um quadro por quadro do jogo — sem repetir nem pular (as "engasgadas").
+  if (naPaginaDeJogos && !window.__jjDesenho) {
+    window.__jjDesenho = {alvo: null, aviso: null, pendente: false};
+    var marcarDesenho = function (gl) {
+      var d = window.__jjDesenho; if (!d.aviso || d.pendente || gl.canvas !== d.alvo) return;
+      d.pendente = true;
+      Promise.resolve().then(function () { d.pendente = false; try { if (d.aviso) d.aviso(); } catch (e) {} });
+    };
+    [window.WebGLRenderingContext, window.WebGL2RenderingContext].forEach(function (K) {
+      if (!K || !K.prototype || K.prototype.__jjDes) return;
+      ['drawArrays', 'drawElements'].forEach(function (nome) {
+        var orig = K.prototype[nome]; if (typeof orig !== 'function') return;
+        K.prototype[nome] = function () { var r = orig.apply(this, arguments); marcarDesenho(this); return r; };
+      });
+      K.prototype.__jjDes = true;
+    });
+  }
+
   // ---------- Som do jogo (para mandar ao amigo) ----------
   // O emulador liga o som na saída do aparelho; aqui cada ligação também vai para uma "saída de transmissão".
   if (naPaginaDeJogos && window.AudioNode && !AudioNode.prototype.__jj) {
@@ -359,11 +379,29 @@
     try { track.contentHint = 'motion'; } catch (e) {}
     // Ritmo certo: com o "vídeo da tela do jogo", desenha e manda cada quadro NOVO do emulador assim que ele sai
     // (requestVideoFrameCallback), sem repetir nem pular quadro — quadro repetido/pulado era a "engasgada" do Pateta andando.
-    var porQuadro = 0;
+    var porQuadro = 0, porDesenho = 0, desenhoOk = null, ultimoDes = 0;
+    // 1º jeito (o melhor): copia a tela do jogo no instante em que o emulador acaba de desenhar cada quadro.
+    var D = window.__jjDesenho;
+    if (D) {
+      D.alvo = origem();
+      D.aviso = function () {
+        if (partida !== p) { D.aviso = null; return; }
+        var o = origem(); if (!o) return; if (D.alvo !== o) { D.alvo = o; desenhoOk = null; }
+        var agora = performance.now(); if (agora - ultimoDes < 14) return; ultimoDes = agora;
+        try {
+          desenhar(o);
+          // Confere uma vez se a cópia saiu com imagem (e não preta); se sair preta, fica com o "vídeo da tela".
+          if (desenhoOk === null) { var px = g.getImageData(c.width >> 1, c.height >> 1, 8, 8).data, soma = 0; for (var k = 0; k < px.length; k += 4) soma += px[k] + px[k + 1] + px[k + 2]; if (soma > 0) desenhoOk = true; else if (espelho && espelho.videoWidth && !((D.pretos = (D.pretos || 0) + 1) % 30)) { try { mini.width = 16; mini.height = 16; mg.drawImage(espelho, 0, 0, 16, 16); var ep = mg.getImageData(4, 4, 8, 8).data, es = 0; for (var k2 = 0; k2 < ep.length; k2 += 4) es += ep[k2] + ep[k2 + 1] + ep[k2 + 2]; if (es > 300) desenhoOk = false; } catch (e) {} } }
+          if (desenhoOk === false) return;
+          porDesenho = agora; ultimo = agora; if (track.requestFrame) track.requestFrame();
+        } catch (e) {}
+      };
+    }
     if (espelho && espelho.requestVideoFrameCallback) (function novo() {
       if (partida !== p) return;
       espelho.requestVideoFrameCallback(function (agora) {
         if (partida !== p) return;
+        if (porDesenho && performance.now() - porDesenho < 250) { novo(); return; }
         if (agora - ultimo >= 14 && espelho.videoWidth) { ultimo = agora; porQuadro = performance.now(); try { desenhar(espelho); if (track.requestFrame) track.requestFrame(); } catch (e) {} }
         novo();
       });
@@ -371,7 +409,7 @@
     (function quadro(agora) {
       if (partida !== p) return;
       // Se o "quadro novo" está chegando, ele cuida de tudo; este laço só entra quando ele não existe ou parou.
-      if (porQuadro && performance.now() - porQuadro < 250) { p.quadroT = requestAnimationFrame(quadro); return; }
+      if ((porDesenho && performance.now() - porDesenho < 250) || (porQuadro && performance.now() - porQuadro < 250)) { p.quadroT = requestAnimationFrame(quadro); return; }
       // Monitores de 120/144 Hz: manda no máximo 60 quadros por segundo.
       if (!agora || agora - ultimo >= 15) {
         ultimo = agora || 0;
@@ -385,6 +423,7 @@
     if (!track.requestFrame) { stream = c.captureStream(60); track = stream.getVideoTracks()[0]; try { track.contentHint = 'motion'; } catch (e) {} }
     p.paraTransmissao = function () {
       cancelAnimationFrame(p.quadroT); try { track.stop(); } catch (e) {}
+      if (D && D.aviso) D.aviso = null;
       if (espelho) { try { espelho.srcObject.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} espelho.remove(); }
     };
     return stream;
