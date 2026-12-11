@@ -356,6 +356,9 @@
         }
       };
       p.dc.onopen = function () { aviso(primeiroNome(outro.nome) + ' está no controle 2. Bom jogo!'); };
+      // Saiu da tela do jogo (outro app, tela apagada): o navegador pausa o jogo. Avisa o amigo em vez de a imagem só congelar.
+      p.visT = function () { mandarEstadoJa(p, {pausa: document.visibilityState === 'hidden'}); };
+      document.addEventListener('visibilitychange', p.visT);
       return p.pc.createOffer().then(function (o) { return p.pc.setLocalDescription(o); }).then(function () {
         p.pc.getSenders().forEach(function (s) {
           if (!s.track) return;
@@ -423,7 +426,7 @@
         var v = p.tela && p.tela.querySelector('video'); if (!v) return;
         if (!v.srcObject) v.srcObject = new MediaStream();
         if (v.srcObject.getTracks().indexOf(e.track) < 0) v.srcObject.addTrack(e.track);
-        tocar(p);
+        tocar(p); olharImagem(p, v);
       };
       p.pc.ondatachannel = function (e) { if (e.channel.label === 'estado') ligarEstado(p, e.channel); else p.dc = e.channel; };
     }
@@ -458,7 +461,8 @@
       // Fim da partida a 2: guarda o jogo na conta (para continuar de onde pararam).
       try { if (typeof window.balituSalvarJogo === 'function') window.balituSalvarJogo(true); } catch (e) {}
     }
-    pararVoz(p);
+    pararVoz(p); clearInterval(p.olhoT);
+    if (p.visT) document.removeEventListener('visibilitychange', p.visT);
     try { p.pc.close(); } catch (e) {}
     var s = document.querySelector('.jj-selo'); if (s) s.remove();
     pararControles();
@@ -586,13 +590,17 @@
   }
   function ligarEstado(p, ch) {
     p.est = ch;
-    ch.onopen = function () { mandarEstado(p); };
+    ch.onopen = function () { mandarEstado(p); if (p.papel === 'p1' && document.visibilityState === 'hidden') mandarEstadoJa(p, {pausa: true}); };
     ch.onmessage = function (e) {
       var m; try { m = JSON.parse(e.data); } catch (x) { return; }
       var v = p.voz;
       if (typeof m.ouve === 'boolean') v.outroOuve = m.ouve;
       if (typeof m.mic === 'boolean') { if (m.mic && !v.outroMic && v.ouvir) aviso('🎤 ' + primeiroNome(p.outro.nome) + ' ligou o microfone.'); v.outroMic = m.mic; }
       if (m.chamando && !v.ouvir) mostrarChamado(p);
+      if (typeof m.pausa === 'boolean' && p.papel === 'p2') {
+        p.outroPausou = m.pausa;
+        mensagemTela(p, m.pausa ? '⏸ ' + primeiroNome(p.outro.nome) + ' saiu da tela do jogo (abriu outro app ou apagou a tela). O jogo continua quando ele voltar.' : '');
+      }
       redesenharVoz(p);
     };
   }
@@ -633,6 +641,18 @@
     ligarControles();
   }
   function fecharTela(p) { if (p.tela) { p.tela.remove(); p.tela = null; } pararControles(); var pl = document.getElementById('player'); document.documentElement.classList.toggle('jj-jogando', !!(pl && !pl.hidden)); }
+  // Jogador 2: se a imagem parar de chegar por alguns segundos, diz o que está acontecendo em vez de só congelar.
+  function olharImagem(p, v) {
+    if (p.olhoT || !v.getVideoPlaybackQuality) return;
+    var ultimo = -1, paradoDesde = 0, avisei = false;
+    p.olhoT = setInterval(function () {
+      if (partida !== p || !p.tela) { clearInterval(p.olhoT); return; }
+      if (document.visibilityState === 'hidden' || !p.ligado) return;
+      var n = v.getVideoPlaybackQuality().totalVideoFrames, agora = Date.now();
+      if (n !== ultimo) { ultimo = n; paradoDesde = agora; if (avisei) { avisei = false; if (!p.outroPausou) mensagemTela(p, ''); } return; }
+      if (!avisei && !p.outroPausou && agora - paradoDesde > 4000) { avisei = true; mensagemTela(p, 'A imagem parou de chegar do aparelho de ' + primeiroNome(p.outro.nome) + '. Esperando o sinal voltar… (se ele saiu da tela do jogo, volta quando ele voltar)'); }
+    }, 1000);
+  }
   function mensagemTela(p, txt) { var m = p.tela && p.tela.querySelector('.jj-tv-msg'); if (!m) return; m.textContent = txt; m.hidden = !txt; }
   function tocar(p) {
     var v = p.tela && p.tela.querySelector('video'); if (!v) return;
