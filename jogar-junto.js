@@ -209,6 +209,12 @@
     '.jj-menu-ejs,.gx-player-top .jj-menu-ejs,.jj-tv-top .jj-menu-ejs{border:0!important;border-radius:999px!important;padding:7px 14px!important;background:linear-gradient(135deg,#ffd54a,#ff9f1a)!important;color:#241500!important;font:800 14px system-ui,sans-serif!important;cursor:pointer;box-shadow:0 0 0 2px #fff6,0 0 14px #ffb02e77!important;white-space:nowrap;flex:none;margin:0 6px}' +
     '.jj-p .jj-assistir-btn{background:#ffffff1c;color:#fff;margin-right:6px}.jj-espect{position:fixed;right:12px;top:12px;z-index:2147483500;background:#0b0f22e6;color:#ffd98a;border:1px solid #ffd54a55;border-radius:99px;padding:6px 6px 6px 12px;font:700 12.5px system-ui,sans-serif;display:flex;gap:8px;align-items:center}.jj-espect button{border:0;border-radius:99px;padding:4px 9px;background:#ffffff1f;color:#fff;font:700 12px system-ui,sans-serif;cursor:pointer}' +
     '.gx-player-top .jj-espect{position:static;padding:4px 5px 4px 10px;white-space:nowrap}' +
+    '.jj-espect .jj-esp-qtd{background:transparent!important;color:#ffd98a!important;border:0;padding:0 6px 0 0!important;font:700 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap}' +
+    '.jj-esp-lista{position:fixed;right:12px;top:60px;z-index:2147483646;width:min(320px,calc(100vw - 24px));background:#101631f7;color:#fff;border:1px solid #ffd54a55;border-radius:16px;padding:12px;font:14px system-ui,sans-serif;box-shadow:0 12px 34px #000a}' +
+    '.jj-esp-cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.jj-esp-cab b{color:#ffd98a}.jj-esp-x{border:0;background:#ffffff1c;color:#fff;width:30px;height:30px;border-radius:99px;cursor:pointer;font-size:14px}' +
+    '.jj-esp-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #ffffff14}.jj-esp-nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}' +
+    '.jj-esp-mut{border:0;border-radius:99px;padding:7px 12px;font:700 13px system-ui,sans-serif;cursor:pointer;background:#2ad17a;color:#06121a;white-space:nowrap}.jj-esp-mut.mudo{background:#ff5b6e;color:#fff}' +
+    '.jj-esp-lista small{display:block;margin-top:8px;color:#9aa3c7;font-size:12px}' +
     '.jj-selo{position:fixed;left:12px;top:12px;z-index:2147483500;background:#0b0f22e6;color:#c9f7de;border:1px solid #2ad1a155;border-radius:99px;padding:7px 8px 7px 13px;font:700 13px system-ui,sans-serif;display:flex;gap:9px;align-items:center}' +
     '.jj-selo button{border:0;border-radius:99px;padding:5px 10px;background:#ff5b6e;color:#fff;font:700 12px system-ui,sans-serif;cursor:pointer}' +
     '.jj-tv{position:fixed;inset:0;z-index:2147483400;background:#000;display:flex;flex-direction:column;color:#fff;font:14px system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}' +
@@ -678,7 +684,7 @@
   function novaPartida(id, papel, outro, jogo) {
     if (partida) encerrar(true);
     var p = {id: id, papel: papel, outro: outro, jogo: jogo, pc: new RTCPeerConnection({iceServers: ICE, bundlePolicy: 'max-bundle'}), dc: null, fila: [], remotoOk: false, apertados: {}, ligado: false,
-      voz: {tr: null, mic: null, micOn: false, ouvir: true, jogoOn: false, ultimaFala: 0, outroOuve: true, outroMic: false, outroFala: false, euFalo: false, eleFala: false, chamadoEm: 0}};
+      voz: {tr: null, mic: null, micOn: false, ouvir: true, jogoOn: true, ultimaFala: 0, outroOuve: true, outroMic: false, outroFala: false, euFalo: false, eleFala: false, chamadoEm: 0}};
     partida = p; contarOnde();
     document.querySelectorAll('.jj-conv[data-email]').forEach(function (n) { if (n.dataset.email === outro.email) n.remove(); });   // o aviso "esperando para jogar" some quando a partida começa
     p.pc.onicecandidate = function (e) { if (e.candidate) enviarSinal(p, {cand: e.candidate}); };
@@ -1238,7 +1244,7 @@
   // ----- O relógio da partida: roda um quadro quando os botões dos dois para ele já chegaram -----
   function rodarPasso(p, eu, D, st0) {
     var M = p.M; if (!M || p.ls) return;
-    p.voz.volAtual = null; volumeDoJogo(p);   // começa com o som do jogo como estiver no botão 🎮 (desligado)
+    p.voz.volAtual = null; volumeDoJogo(p);   // começa com o som do jogo LIGADO (pedido do Alaor, 2026-12-11)
     var L = p.ls = {eu: eu, D: D, F: 0, ins: [{}, {}], contig: D - 1, ackOutro: -1, ultimoMeu: D - 1, t0: 0, ocupado: false, pausa: false,
       h: {}, hOutro: {}, esperaDesde: 0, avisouEspera: false, ultimoEnvio: 0, acertos: 0, fim: false};
     for (var f = 0; f < D; f++) { L.ins[0][f] = 0; L.ins[1][f] = 0; }
@@ -1417,6 +1423,60 @@
   function tocarVozEsp(dono, track) {
     if (!dono.vozAudio) { var a = document.createElement('audio'); a.autoplay = true; a.setAttribute('playsinline', ''); a.style.display = 'none'; document.body.appendChild(a); dono.vozAudio = a; }
     dono.vozAudio.srcObject = new MediaStream([track]); dono.vozAudio.play().catch(function () {});
+    dono.vozAudio.muted = !!(dono.quem && mutadosEsp[dono.quem.email]);
+    dono.mede = medidorGeral(track); vigiaGeral();
+  }
+  // Quem você mutou na lista de quem assiste (vale para esta visita do site, também se a pessoa sair e voltar).
+  var mutadosEsp = {};
+  // ---------- Som do jogo fica mudo 6 s quando alguém fala (2026-12-11) ----------
+  // Vale para quem joga (a voz de quem assiste e o seu microfone da conversa) e para quem assiste (a voz de quem
+  // joga e o seu microfone). Na partida a 2 junta com a voz do amigo (volumeDoJogo já conta os 6 s).
+  var ctxGeral = null, falaGeral = 0, vigiaGeralT = 0, mudoSozinho = false;
+  function medidorGeral(track) {
+    try {
+      if (!ctxGeral) ctxGeral = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctxGeral.state === 'suspended') ctxGeral.resume().catch(function () {});
+      var an = ctxGeral.createAnalyser(); an.fftSize = 512; ctxGeral.createMediaStreamSource(new MediaStream([track])).connect(an);
+      return {an: an, buf: new Float32Array(an.fftSize)};
+    } catch (e) { return null; }
+  }
+  var medeMicEsp = null;
+  function alguemFalando() {
+    var tem = false;
+    if (micEsp.track && micEsp.on && micEsp.track.readyState === 'live') {
+      if (!medeMicEsp || medeMicEsp.track !== micEsp.track) { medeMicEsp = medidorGeral(micEsp.track); if (medeMicEsp) medeMicEsp.track = micEsp.track; }
+      if (nivel(medeMicEsp) > 0.018) tem = true;
+    }
+    for (var id in espectadores) { var e = espectadores[id]; if (e.mede && !mutadosEsp[e.quem.email] && nivel(e.mede) > 0.018) tem = true; }
+    if (assistindo && assistindo.mede && nivel(assistindo.mede) > 0.018) tem = true;
+    return tem;
+  }
+  function vigiaGeral() {
+    if (vigiaGeralT) return;
+    vigiaGeralT = setInterval(function () {
+      var algum = Object.keys(espectadores).length || assistindo;
+      if (!algum) { clearInterval(vigiaGeralT); vigiaGeralT = 0; if (mudoSozinho) somSozinho(1); return; }
+      var agora = Date.now();
+      if (alguemFalando()) falaGeral = agora;
+      var segura = agora - falaGeral < 6000;
+      if (partida && partida.voz) {
+        if (segura) { partida.voz.ultimaFala = Math.max(partida.voz.ultimaFala || 0, falaGeral); }
+        volumeDoJogo(partida);
+      } else if (Object.keys(espectadores).length) somSozinho(segura ? 0 : 1);
+      if (assistindo) volumeAssistir(assistindo);
+    }, 100);
+  }
+  // Jogo sozinho (sem partida a 2) com gente assistindo: cala o jogo da página enquanto alguém fala.
+  function somSozinho(v) {
+    if ((v === 0) === mudoSozinho) return; mudoSozinho = v === 0;
+    (window.__jjGanhos || []).forEach(function (g) { try { g.gain.setTargetAtTime(v, g.context.currentTime, v ? 0.25 : 0.05); } catch (e) {} });
+  }
+  // Som do jogo de quem assiste: ligado = 0,6; mudo enquanto alguém fala e 6 s depois.
+  function volumeAssistir(a) {
+    var alvo = a.somOn && Date.now() - falaGeral >= 6000 ? 0.6 : 0;
+    if (a.volAtual === alvo) return; a.volAtual = alvo;
+    if (a.M) a.M.volume(alvo);
+    var v = a.tela && a.tela.querySelector('video'); if (v) { v.muted = alvo === 0; v.volume = alvo ? 1 : 0; }
   }
   document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('[data-a="ver-mic"]'); if (!b) return; ev.preventDefault(); ev.stopPropagation(); trocarMicEsp(); }, true);
   function idNovo() { return 'ver-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
@@ -1529,11 +1589,36 @@
       var barra = barraDoJogo();
       if (barra) { if (s.parentNode !== barra) barra.insertBefore(s, barra.querySelector('.jj-fab') || document.getElementById('exitGame')); }
       else if (s.parentNode !== document.body) document.body.appendChild(s);
-      var nomes = ids.map(function (id) { return primeiroNome(espectadores[id].quem.nome); });
-      s.innerHTML = '<span title="' + esc(nomes.join(', ')) + '">👀 ' + (ids.length === 1 ? esc(nomes[0]) + ' assistindo' : ids.length + ' assistindo') + '</span>' + botaoMicEsp() + '<button type="button" class="jj-esp-parar">Parar</button>';
+      var nomes = ids.map(function (id) { return primeiroNome(espectadores[id].quem.nome); }), mut = ids.filter(function (id) { return mutadosEsp[espectadores[id].quem.email]; }).length;
+      s.innerHTML = '<button type="button" class="jj-esp-qtd" title="Ver quem está assistindo e mutar">👀 ' + ids.length + ' assistindo' + (mut ? ' · 🔇' + mut : '') + ' ▾</button>' + botaoMicEsp() + '<button type="button" class="jj-esp-parar">Parar</button>';
       s.querySelector('.jj-esp-parar').onclick = function () { pararTodosEspect(); aviso('Ninguém mais está assistindo.'); };
+      s.querySelector('.jj-esp-qtd').onclick = function (ev) { ev.stopPropagation(); listaEspect(!document.querySelector('.jj-esp-lista')); };
+      if (document.querySelector('.jj-esp-lista')) listaEspect(true);
     });
   }
+  // Lista de quem está assistindo: cada pessoa com o botão para mutar (você deixa de ouvir a voz dela).
+  function listaEspect(abrir) {
+    var L = document.querySelector('.jj-esp-lista'), ids = Object.keys(espectadores);
+    if (!abrir || !ids.length) { if (L) L.remove(); return; }
+    if (!L) { L = document.createElement('div'); L.className = 'jj-esp-lista'; document.body.appendChild(L); }
+    L.innerHTML = '<div class="jj-esp-cab"><b>👀 ' + ids.length + (ids.length === 1 ? ' pessoa assistindo' : ' pessoas assistindo') + '</b><button type="button" class="jj-esp-x" aria-label="Fechar">✕</button></div>' +
+      ids.map(function (id) {
+        var e = espectadores[id], m = !!mutadosEsp[e.quem.email];
+        return '<div class="jj-esp-item"><span class="jj-esp-nome">' + esc(e.quem.nome || 'Convidado') + '</span>' +
+          '<button type="button" class="jj-esp-mut' + (m ? ' mudo' : '') + '" data-id="' + esc(id) + '">' + (m ? '🔇 Mutado' : '🔊 Ouvindo') + '</button></div>';
+      }).join('') + '<small>Mutado: você não ouve a voz dessa pessoa. Ela continua assistindo.</small>';
+    L.querySelector('.jj-esp-x').onclick = function () { listaEspect(false); };
+    L.querySelectorAll('.jj-esp-mut').forEach(function (b) {
+      b.onclick = function (ev) {
+        ev.stopPropagation(); var e = espectadores[b.dataset.id]; if (!e) return;
+        var em = e.quem.email; mutadosEsp[em] = !mutadosEsp[em]; if (!mutadosEsp[em]) delete mutadosEsp[em];
+        for (var k in espectadores) if (espectadores[k].quem.email === em && espectadores[k].vozAudio) espectadores[k].vozAudio.muted = !!mutadosEsp[em];
+        aviso((mutadosEsp[em] ? '🔇 Você não ouve mais ' : '🔊 Você volta a ouvir ') + primeiroNome(e.quem.nome) + '.');
+        seloEspect();
+      };
+    });
+  }
+  document.addEventListener('click', function (ev) { var L = document.querySelector('.jj-esp-lista'); if (L && !L.contains(ev.target) && !(ev.target.closest && ev.target.closest('.jj-esp-qtd'))) L.remove(); });
   // ----- Lado de quem assiste -----
   function assistir(pessoa) {
     if (partida) { aviso('Saia da partida a 2 antes de assistir alguém.'); return; }
@@ -1569,23 +1654,22 @@
   function telaAssistir(a) {
     var t = document.createElement('div'); t.className = 'jj-tv jj-assistindo';
     t.innerHTML = '<div class="jj-tv-top"><b>👀 ' + esc(primeiroNome(a.alvo.nome)) + ' jogando ' + esc(limpo(a.jogo && a.jogo.name)) + '</b>' +
-      '<span class="jj-voz">' + botaoMicEsp() + '<button type="button" class="jj-vz jj-vz-jogo off" data-a="ver-som" title="Som do jogo desligado. Toque para ligar.">' + SVG_JOGO + '</button>' +
+      '<span class="jj-voz">' + botaoMicEsp() + '<button type="button" class="jj-vz jj-vz-jogo on" data-a="ver-som" title="Som do jogo ligado (fica mudo 6 s quando alguém fala). Toque para desligar.">' + SVG_JOGO + '</button>' +
       '<button type="button" class="jj-vz jj-vz-tela" data-a="tela" title="Tela cheia">' + SVG_TELA + '</button></span>' +
       (CONV ? '' : '<button type="button" class="jj-tv-sair jj-pedir-tv" style="background:linear-gradient(135deg,#2ad17a,#1aa0c8);color:#06121a">🎮 Jogar junto</button>') +
       '<button type="button" class="jj-tv-sair">Sair</button></div>' +
       '<video playsinline autoplay muted></video><div class="jj-tv-msg">Pedindo a imagem do jogo para ' + esc(primeiroNome(a.alvo.nome)) + '…</div>';
-    document.body.appendChild(t); a.tela = t;
+    document.body.appendChild(t); a.tela = t; a.somOn = true;
     t.querySelector('.jj-tv-sair:not(.jj-pedir-tv)').onclick = function () { pararAssistir(true); };
     var bp = t.querySelector('.jj-pedir-tv'); if (bp) bp.onclick = function () { pedirParaJogar(a.alvo); };
     t.querySelector('[data-a="ver-som"]').onclick = function (ev) {
       ev.stopPropagation(); var v = t.querySelector('video'), b = ev.currentTarget;
-      a.somOn = !a.somOn; v.muted = !a.somOn; if (!v.muted) v.play().catch(function () {});
-      if (a.M) a.M.volume(a.somOn ? 0.6 : 0);
-      b.classList.toggle('on', a.somOn); b.classList.toggle('off', !a.somOn); b.title = a.somOn ? 'Som do jogo ligado. Toque para desligar.' : 'Som do jogo desligado. Toque para ligar.';
+      a.somOn = !a.somOn; a.volAtual = null; volumeAssistir(a); if (a.somOn) v.play().catch(function () {});
+      b.classList.toggle('on', a.somOn); b.classList.toggle('off', !a.somOn); b.title = a.somOn ? 'Som do jogo ligado (fica mudo 6 s quando alguém fala). Toque para desligar.' : 'Som do jogo desligado. Toque para ligar.';
     };
   }
   function desenharMicAssistir() { var a = assistindo, b = a && a.tela && a.tela.querySelector('[data-a="ver-mic"]'); if (b) b.outerHTML = botaoMicEsp(); }
-  function tocarAssistir(a) { var v = a.tela && a.tela.querySelector('video'); if (v) v.play().catch(function () {}); }
+  function tocarAssistir(a) { var v = a.tela && a.tela.querySelector('video'); if (v) v.play().then(function () { a.volAtual = null; volumeAssistir(a); }).catch(function () {}); }
   function msgAssistir(a, txt) { var m = a.tela && a.tela.querySelector('.jj-tv-msg'); if (!m) return; m.textContent = txt; m.hidden = !txt; }
   function pararAssistir(avisar) {
     var a = assistindo; if (!a) return; assistindo = null;
@@ -1686,7 +1770,7 @@
       var motor = verRepMotor(a);
       a.motorOk = verRepReceber(a, m.rom, function (x) { msgAssistir(a, 'Recebendo o jogo de ' + nome + '… ' + pct(x)); }).then(function (rom) {
         msgAssistir(a, 'Abrindo o jogo…');
-        return motor.then(function (M) { M.volume(a.somOn ? 0.6 : 0); return M.iniciar(rom.buffer, m.core, m.nome).then(function () { a.M = M; M.volume(a.somOn ? 0.6 : 0); return M; }); });
+        return motor.then(function (M) { M.volume(0); return M.iniciar(rom.buffer, m.core, m.nome).then(function () { a.M = M; a.volAtual = null; volumeAssistir(a); return M; }); });
       });
       a.motorOk.catch(function () { msgAssistir(a, 'Não consegui abrir o jogo aqui. Saia e tente assistir de novo.'); });
       return;
@@ -1748,8 +1832,9 @@
       if (fila > 150 && !R.pediu && a.rc && a.rc.readyState === 'open') { R.pediu = true; R.pausa = true; R.pediuEm = agora; a.rc.send(JSON.stringify({t: 're'})); return; }
       if (agora - R.calmo > 12000 && R.D > 6) { R.D = a.folga = R.D - 1; R.calmo = agora; }   // internet boa há um tempo: folga menor
       var erro = fila - R.D, ritmo = erro > 20 ? 1.2 : erro > 3 ? 1.06 : erro < -3 ? 0.95 : 1;
-      R.acc = Math.min(2, R.acc + dt / PER * ritmo);
-      var n = Math.min(2, Math.floor(R.acc));
+      var teto = erro > 20 ? 3 : 2;   // muito atrás (aparelho com tela a 30 por segundo): até 3, só até chegar perto
+      R.acc = Math.min(teto, R.acc + dt / PER * ritmo);
+      var n = Math.min(teto, Math.floor(R.acc));
       if (n > 0) { R.acc -= n; rodar(n); }
     }
     function rodar(n) {
