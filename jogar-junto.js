@@ -145,6 +145,7 @@
     '.jj-selo{position:fixed;left:12px;top:12px;z-index:2147483500;background:#0b0f22e6;color:#c9f7de;border:1px solid #2ad1a155;border-radius:99px;padding:7px 8px 7px 13px;font:700 13px system-ui,sans-serif;display:flex;gap:9px;align-items:center}' +
     '.jj-selo button{border:0;border-radius:99px;padding:5px 10px;background:#ff5b6e;color:#fff;font:700 12px system-ui,sans-serif;cursor:pointer}' +
     '.jj-tv{position:fixed;inset:0;z-index:2147483400;background:#000;display:flex;flex-direction:column;color:#fff;font:14px system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}' +
+    '.jj-ver{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 28px;border:2px solid #2ad17a;border-radius:20px;background:#04121ae8;color:#9ff5c6;font:900 46px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 0 30px #2ad17a88}.jj-ver span{font:800 16px system-ui,sans-serif;color:#eaf2ff}' +
     '.jj-voz{display:inline-flex;gap:6px;align-items:center}.jj-vz{position:relative;width:34px;height:34px;padding:0!important;border:1px solid #ffffff2e!important;border-radius:50%!important;background:#141a36!important;color:#eaf2ff!important;display:inline-grid;place-items:center;cursor:pointer;flex:none}' +
     '.jj-vz svg{width:19px;height:19px}.jj-vz.on{background:#11402c!important;border-color:#2ad17a!important;color:#9ff5c6!important}.jj-vz-tela{background:#0f3340!important;border-color:#3de8ff88!important;color:#3de8ff!important}' +
     '.jj-vz.off{color:#c7cbe0!important}.jj-vz.off::after{content:"";position:absolute;inset:6px;background:linear-gradient(45deg,transparent 44%,#ff2d55 44%,#ff2d55 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,#ff2d55 44%,#ff2d55 56%,transparent 56%);filter:drop-shadow(0 0 2px #000)}' +
@@ -316,13 +317,25 @@
     return stream;
   }
   // Codec com ajuda da placa de vídeo (H.264) primeiro, quando o aparelho tiver; os outros ficam de reserva.
-  function preferirH264(tr) {
+  function preferirH264(tr) { preferir(tr, /h264/i); }
+  function preferir(tr, re) {
     try {
       var caps = RTCRtpSender.getCapabilities && RTCRtpSender.getCapabilities('video');
-      if (!caps || !tr.setCodecPreferences) return;
-      var h = caps.codecs.filter(function (c) { return /h264/i.test(c.mimeType); }), resto = caps.codecs.filter(function (c) { return !/h264/i.test(c.mimeType); });
-      if (h.length) tr.setCodecPreferences(h.concat(resto));
+      if (!caps || !tr.setCodecPreferences) return false;
+      var h = caps.codecs.filter(function (c) { return re.test(c.mimeType); }), resto = caps.codecs.filter(function (c) { return !re.test(c.mimeType); });
+      if (h.length) { tr.setCodecPreferences(h.concat(resto)); return true; }
     } catch (e) {}
+    return false;
+  }
+  // O aparelho do amigo não consegue mostrar a imagem em H.264 (fica parado no primeiro quadro): troca para VP8,
+  // que todo aparelho mostra, e combina de novo a ligação sem derrubar a partida.
+  function trocarParaVp8(p) {
+    if (p.papel !== 'p1' || p.jaVp8 || !p.videoTr) return;
+    p.jaVp8 = true;
+    if (!preferir(p.videoTr, /vp8/i)) return;
+    p.pc.createOffer().then(function (o) { return p.pc.setLocalDescription(o); }).then(function () {
+      enviarSinal(p, {sdp: p.pc.localDescription, voz: p.vozId});
+    }).catch(function () {});
   }
 
   function comecarComoJogador1(id, outro, jogo) {
@@ -331,7 +344,7 @@
       if (partida !== p) return;
       var imagem = transmissao(p, emu);
       var tv = p.pc.addTransceiver(imagem.getVideoTracks()[0], {direction: 'sendonly', streams: [imagem]});
-      preferirH264(tv);
+      preferirH264(tv); p.videoTr = tv;
       // O som vai separado da imagem: assim a imagem não espera o som (menos atraso) e um não trava o outro.
       var som = new MediaStream();
       (window.__jjSaidas || []).forEach(function (s) { s.stream.getAudioTracks().forEach(function (t) { som.addTrack(t); }); });
@@ -424,8 +437,10 @@
         // Imagem: mostra o quadro assim que chega (sem "colchão" de espera). Som: um colchão curto para não picotar.
         try { if (e.track.kind === 'video') { e.receiver.playoutDelayHint = 0; if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 0; } } catch (x) {}
         var v = p.tela && p.tela.querySelector('video'); if (!v) return;
-        if (!v.srcObject) v.srcObject = new MediaStream();
-        if (v.srcObject.getTracks().indexOf(e.track) < 0) v.srcObject.addTrack(e.track);
+        // Cada faixa nova monta o vídeo de novo (no iPhone o vídeo não percebe faixa acrescentada depois).
+        var faixas = v.srcObject ? v.srcObject.getTracks() : [];
+        if (faixas.indexOf(e.track) < 0) { v.srcObject = new MediaStream(faixas.concat([e.track])); }
+        e.track.addEventListener('unmute', function () { tocar(p); });
         tocar(p); olharImagem(p, v);
       };
       p.pc.ondatachannel = function (e) { if (e.channel.label === 'estado') ligarEstado(p, e.channel); else p.dc = e.channel; };
@@ -597,6 +612,7 @@
       if (typeof m.ouve === 'boolean') v.outroOuve = m.ouve;
       if (typeof m.mic === 'boolean') { if (m.mic && !v.outroMic && v.ouvir) aviso('🎤 ' + primeiroNome(p.outro.nome) + ' ligou o microfone.'); v.outroMic = m.mic; }
       if (m.chamando && !v.ouvir) mostrarChamado(p);
+      if (m.codec === 'vp8') trocarParaVp8(p);
       if (typeof m.pausa === 'boolean' && p.papel === 'p2') {
         p.outroPausou = m.pausa;
         mensagemTela(p, m.pausa ? '⏸ ' + primeiroNome(p.outro.nome) + ' saiu da tela do jogo (abriu outro app ou apagou a tela). O jogo continua quando ele voltar.' : '');
@@ -648,16 +664,37 @@
     p.olhoT = setInterval(function () {
       if (partida !== p || !p.tela) { clearInterval(p.olhoT); return; }
       if (document.visibilityState === 'hidden' || !p.ligado) return;
+      if (v.paused) { v.play().catch(function () { botaoVer(p, true); }); return; }
       var n = v.getVideoPlaybackQuality().totalVideoFrames, agora = Date.now();
       if (n !== ultimo) { ultimo = n; paradoDesde = agora; if (avisei) { avisei = false; if (!p.outroPausou) mensagemTela(p, ''); } return; }
-      if (!avisei && !p.outroPausou && agora - paradoDesde > 4000) { avisei = true; mensagemTela(p, 'A imagem parou de chegar do aparelho de ' + primeiroNome(p.outro.nome) + '. Esperando o sinal voltar… (se ele saiu da tela do jogo, volta quando ele voltar)'); }
+      // Chegam pacotes mas a imagem não anda: o aparelho não está conseguindo mostrar esse formato de vídeo.
+      if (!p.pediuVp8 && !p.outroPausou && agora - paradoDesde > 3000) { p.pediuVp8 = true; mandarEstadoJa(p, {codec: 'vp8'}); mensagemTela(p, 'Ajustando a imagem para o seu aparelho…'); avisei = true; paradoDesde = agora; return; }
+      if ((!avisei || (p.pediuVp8 && !p.mostrouParou && agora - paradoDesde > 6000)) && !p.outroPausou && agora - paradoDesde > 4000) { avisei = true; if (p.pediuVp8) p.mostrouParou = true; mensagemTela(p, 'A imagem parou de chegar do aparelho de ' + primeiroNome(p.outro.nome) + '. Esperando o sinal voltar… (se ele saiu da tela do jogo, volta quando ele voltar)'); }
     }, 1000);
   }
   function mensagemTela(p, txt) { var m = p.tela && p.tela.querySelector('.jj-tv-msg'); if (!m) return; m.textContent = txt; m.hidden = !txt; }
+  // O jogo do convidado começa sem ele tocar na tela, e alguns celulares (iPhone, economia de bateria) não deixam o
+  // vídeo tocar sozinho: a tela fica parada no primeiro quadro. Qualquer toque ou tecla tenta de novo, e se continuar
+  // parado aparece um botão grande "Toque para ver o jogo".
+  function botaoVer(p, mostrar) {
+    var b = p.tela && p.tela.querySelector('.jj-ver');
+    if (!mostrar) { if (b) b.remove(); return; }
+    if (b || !p.tela) return;
+    b = document.createElement('button'); b.type = 'button'; b.className = 'jj-ver'; b.innerHTML = '▶<span>Toque aqui para ver o jogo</span>';
+    b.onclick = function () { var v = p.tela && p.tela.querySelector('video'); if (!v) return; v.muted = false; v.play().then(function () { botaoVer(p, false); var s = p.tela && p.tela.querySelector('.jj-som'); if (s) s.remove(); }).catch(function () { v.muted = true; v.play().then(function () { botaoVer(p, false); }).catch(function () {}); }); };
+    p.tela.appendChild(b);
+  }
   function tocar(p) {
     var v = p.tela && p.tela.querySelector('video'); if (!v) return;
+    if (!p.toqueLigado && p.tela) {
+      p.toqueLigado = true;
+      var tenta = function () { if (v.paused) v.play().catch(function () {}); };
+      p.tela.addEventListener('pointerdown', tenta, true); addEventListener('keydown', tenta, true);
+      v.addEventListener('playing', function () { botaoVer(p, false); });
+      v.addEventListener('pause', function () { if (partida === p && p.tela) setTimeout(function () { if (v.paused && partida === p) v.play().catch(function () { botaoVer(p, true); }); }, 300); });
+    }
     v.play().catch(function () {
-      v.muted = true; v.play().catch(function () {});
+      v.muted = true; v.play().catch(function () { botaoVer(p, true); });
       if (!p.tela.querySelector('.jj-som')) { var b = document.createElement('button'); b.className = 'jj-som'; b.textContent = '🔊 Ligar o som'; b.onclick = function () { v.muted = false; v.play().catch(function () {}); b.remove(); }; p.tela.appendChild(b); }
     });
   }
