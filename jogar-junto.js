@@ -44,7 +44,24 @@
   }
 
   // ---------- Saguão ----------
+  // Convidado por link (convidado.html): entra só com o código do link e o nome, sem conta no site.
+  var CONV = window.__jjConvidado || null, convAnfitriao = null, convAbriu = false, convFalhas = 0;
+  function convStatus(txt, tipo) { try { if (CONV && CONV.status) CONV.status(txt, tipo || ''); } catch (e) {} }
+  function conectarConvidado() {
+    convAbriu = false;
+    try { ws = new WebSocket(WS + '/saguao?convite=' + encodeURIComponent(CONV.codigo) + '&nome=' + encodeURIComponent(CONV.nome)); } catch (e) { setTimeout(conectarConvidado, 10000); return; }
+    ws.onopen = function () { convAbriu = true; convFalhas = 0; tentativas = 0; clearInterval(pingT); pingT = setInterval(function () { mandar('ping'); }, 30000); };
+    ws.onmessage = function (e) { if (e.data === 'pong') return; var m; try { m = JSON.parse(e.data); } catch (x) { return; } receber(m); };
+    ws.onclose = function () {
+      clearInterval(pingT); ws = null;
+      if (CONV.fim) return;
+      if (!convAbriu && ++convFalhas >= 2) { convStatus('Não consegui entrar com este link. Ele vale 24 horas e aceita até 4 pessoas: peça um link novo para quem convidou você.', 'erro'); setTimeout(conectarConvidado, 60000); return; }
+      if (!partida) convStatus('Reconectando…');
+      setTimeout(conectarConvidado, Math.min(20000, 2000 * (++tentativas)));
+    };
+  }
   function conectar() {
+    if (CONV) { conectarConvidado(); return; }
     token().then(function (t) {
       if (!t) { setTimeout(conectar, 60000); return; }
       var d = dadosDoToken(t); eu = String(d.email || '').toLowerCase(); meuNome = primeiroNome(d.name || eu.split('@')[0]);
@@ -61,9 +78,18 @@
   setInterval(contarOnde, 60000);
 
   function receber(m) {
-    if (m.t === 'eu') meuCid = m.cid;
-    else if (m.t === 'online') { pessoas = (m.pessoas || []).filter(function (p) { return p.email !== eu; }); desenharOnline(); }
-    else if (m.t === 'convite') mostrarConvite(m);
+    if (m.t === 'eu') {
+      meuCid = m.cid;
+      if (CONV && m.email) { eu = m.email; meuNome = primeiroNome(m.nome); convAnfitriao = m.anfitriao || null; convStatus('Pronto, ' + primeiroNome(m.nome) + '! Esperando ' + primeiroNome(convAnfitriao && convAnfitriao.nome) + ' começar' + (m.jogo && m.jogo.name ? ' o ' + limpo(m.jogo.name) : ' o jogo') + '…', 'ok'); }
+    }
+    else if (m.t === 'online') {
+      pessoas = (m.pessoas || []).filter(function (p) { return p.email !== eu; }); desenharOnline();
+      if (CONV && convAnfitriao && !partida) { var la = pessoas.some(function (p) { return p.email === convAnfitriao.email; }); convStatus(la ? primeiroNome(convAnfitriao.nome) + ' já sabe que você chegou. Esperando ' + (primeiroNome(convAnfitriao.nome)) + ' começar…' : primeiroNome(convAnfitriao.nome) + ' não está com o site aberto agora. Assim que entrar, recebe o aviso de que você está esperando.', la ? 'ok' : ''); }
+    }
+    else if (m.t === 'convite') { if (CONV) aceitarConvite(m); else mostrarConvite(m); }
+    else if (m.t === 'convidado') chegouConvidado(m);
+    else if (m.t === 'link') mostrarLink(m);
+    else if (m.t === 'link-apagado') { if (CONV) { CONV.fim = true; convStatus('Este convite foi cancelado por quem enviou.', 'erro'); } }
     else if (m.t === 'enviado') { if (convitePendente && !convitePendente.id) convitePendente.id = m.id; aviso('Convite enviado. Esperando a resposta…'); }
     else if (m.t === 'ausente') { convitePendente = null; aviso('Essa pessoa saiu do site agora.'); }
     else if (m.t === 'resposta') {
@@ -81,6 +107,7 @@
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   function limpo(nome) { return String(nome || '').replace(/^\s*\d{1,5}\s*[-._)]?\s+(?=\S)/, '').replace(/\s*[\[(][^\])]*[\])]/g, '').trim() || nome; }
   function onde(p) {
+    if (p.convidado) return 'convidado pelo seu link';
     if (p.jogo && p.jogo.name) return 'jogando ' + limpo(p.jogo.name);
     var mapa = {'/jogos.html': 'nos Jogos', '/jogos': 'nos Jogos', '/balito-leitor/': 'no Reader', '/fotos.html': 'nas Fotos', '/balituflix/': 'no Flix', '/xadrez.html': 'no Xadrez', '/': 'no início'};
     return mapa[p.pagina] || 'no site';
@@ -115,6 +142,9 @@
     '@media (max-width:560px){.gx-player-top{flex-wrap:wrap}.gx-player-top>strong{flex:1 1 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gx-player-top .jj-selo span{max-width:34vw;overflow:hidden;text-overflow:ellipsis}}' +
     '.jj-painel.jj-alto{top:56px;bottom:auto;max-height:calc(100vh - 80px)}' +
     'html.jj-jogando .jj-aviso{top:58px;bottom:auto}' +
+    '.jj-link-btn{display:block;width:100%;margin:0 0 12px;border:1px dashed #2ad1a199;border-radius:12px;padding:10px;background:#2ad17a1a;color:#c9f7de;font:700 13.5px system-ui,sans-serif;cursor:pointer}.jj-link-btn:disabled{opacity:.45;cursor:default}' +
+    '.jj-linkbox small{color:#aab3d6}.jj-link-url{width:100%;box-sizing:border-box;border:1px solid #ffffff2a;border-radius:10px;background:#070a1a;color:#9ff0d4;padding:8px 10px;font:13px ui-monospace,monospace}' +
+    '.jj-zap{border-radius:999px;padding:8px 13px;font:700 13px system-ui,sans-serif;background:#25d366;color:#04140a;text-decoration:none}.jj-conv .jj-share{background:#ffffff1c;color:#fff}' +
     '.jj-dica{padding:6px 12px;background:#0b0f22;color:#9fb0e8;font-size:12px;text-align:center}.jj-tv.toque .jj-dica{display:none}';
   function pronto(f) { if (document.body) f(); else addEventListener('DOMContentLoaded', f); }
   pronto(function () { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); });
@@ -143,8 +173,9 @@
       if (!painel) { painel = document.createElement('div'); painel.className = 'jj-painel'; document.body.appendChild(painel); }
       painel.classList.toggle('jj-alto', !!barra);
       var g = jogoEscolhido();
-      painel.innerHTML = '<h3>Quem está online</h3><p class="jj-sub">' + (g ? 'Toque em <b>Chamar</b> para jogar <b>' + esc(limpo(g.name)) + '</b> a 2. Você é o jogador 1 e o jogo roda no seu aparelho.' : 'Escolha um jogo na lista e toque em <b>Chamar</b> para jogar a 2.') + '</p>' +
+      painel.innerHTML = '<button type="button" class="jj-link-btn"' + (g && !partida ? '' : ' disabled') + '>🔗 Convidar qualquer pessoa por link</button><h3>Quem está online</h3><p class="jj-sub">' + (g ? 'Toque em <b>Chamar</b> para jogar <b>' + esc(limpo(g.name)) + '</b> a 2. Você é o jogador 1 e o jogo roda no seu aparelho.' : 'Escolha um jogo na lista e toque em <b>Chamar</b> para jogar a 2.') + '</p>' +
         (pessoas.length ? pessoas.map(function (p) { return '<div class="jj-p">' + avatar(p) + '<div><b>' + esc(p.nome) + '</b><small>' + esc(onde(p)) + '</small></div><button type="button" data-chamar="' + esc(p.email) + '"' + (g && !partida ? '' : ' disabled') + '>Chamar</button></div>'; }).join('') : '<p class="jj-sub">Ninguém mais está com o site aberto agora.</p>');
+      painel.querySelector('.jj-link-btn').onclick = function () { var j = jogoEscolhido(); if (!j) { aviso('Escolha um jogo primeiro.'); return; } if (!mandar({t: 'criar-link', jogo: jogoDe(j)})) aviso('Sem conexão com o saguão agora. Tente de novo em instantes.'); else aviso('Criando o link…'); };
       painel.querySelectorAll('[data-chamar]').forEach(function (b) { b.onclick = function () { var p = pessoas.filter(function (x) { return x.email === b.dataset.chamar; })[0]; if (p) chamar(p); }; });
     });
   }
@@ -163,6 +194,53 @@
     b.onclick = function () { painelAberto = true; desenharOnline(); };
     jogar.insertAdjacentElement('afterend', b);
   });
+
+  // ---------- Convite por link ----------
+  var SITE_NUVEM = 'https://balitudatabase.github.io';
+  function mostrarLink(m) {
+    pronto(function () {
+      painelAberto = false; desenharOnline();
+      var url = SITE_NUVEM + '/convidado.html#' + m.codigo, jogo = limpo(m.jogo && m.jogo.name) || 'um jogo';
+      var texto = meuNome + ' chamou você para jogar ' + jogo + ' comigo no Balitu Games! Abra o link e escreva seu nome: ' + url;
+      var n = document.querySelector('.jj-linkbox'); if (n) n.remove();
+      n = document.createElement('div'); n.className = 'jj-conv jj-linkbox';
+      n.innerHTML = '<div style="flex:1;min-width:0"><p><b>🔗 Link para jogar ' + esc(jogo) + '</b><br><small>Quem abrir escreve só o nome e entra como jogador 2. Vale 24 horas. Quando a pessoa chegar, aparece um aviso aqui.</small></p>' +
+        '<input class="jj-link-url" readonly value="' + esc(url) + '">' +
+        '<div class="jj-acts" style="flex-wrap:wrap;margin-top:8px"><button type="button" class="jj-copiar">Copiar</button><a class="jj-zap" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(texto) + '">WhatsApp</a>' +
+        (navigator.share ? '<button type="button" class="jj-share">Enviar…</button>' : '') + '<button type="button" class="jj-nao">Fechar</button></div></div>';
+      document.body.appendChild(n);
+      var campo = n.querySelector('.jj-link-url'); campo.onclick = function () { campo.select(); };
+      n.querySelector('.jj-copiar').onclick = function () {
+        var ok = function () { aviso('Link copiado. Cole no WhatsApp ou onde quiser.'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, function () { campo.select(); try { document.execCommand('copy'); ok(); } catch (e) {} });
+        else { campo.select(); try { document.execCommand('copy'); ok(); } catch (e) {} }
+      };
+      var sh = n.querySelector('.jj-share'); if (sh) sh.onclick = function () { navigator.share({title: 'Jogar ' + jogo, text: meuNome + ' chamou você para jogar ' + jogo + '!', url: url}).catch(function () {}); };
+      n.querySelector('.jj-nao').onclick = function () { n.remove(); };
+    });
+  }
+  // Alguém abriu o meu link: mostra o aviso para começar (ou, se eu tinha pedido, começa sozinho).
+  var convidadosAvisados = {};
+  function chegouConvidado(m) {
+    var de = m.de || {}; if (!de.email || convidadosAvisados[de.cid]) return; convidadosAvisados[de.cid] = 1;
+    var auto = false; try { auto = sessionStorage.getItem('jj-iniciar-convidado') === de.email; if (auto) sessionStorage.removeItem('jj-iniciar-convidado'); } catch (e) {}
+    var comecar = function () {
+      if (partida) { aviso('Termine a partida atual antes de chamar ' + primeiroNome(de.nome) + '.'); return; }
+      if (!naPaginaDeJogos) { try { sessionStorage.setItem('jj-iniciar-convidado', de.email); } catch (e) {} location.href = '/jogos.html'; return; }
+      if (!jogandoAgora() && m.jogo) { try { var g = (typeof games !== 'undefined' && games.get && games.get(m.jogo.id)) || m.jogo; selected = g; } catch (e) {} }
+      chamar({email: de.email, nome: de.nome, foto: '', cid: de.cid});
+    };
+    if (auto && naPaginaDeJogos) { setTimeout(comecar, 600); return; }
+    pronto(function () {
+      var n = document.createElement('div'); n.className = 'jj-conv'; n.dataset.id = 'link-' + de.cid;
+      n.innerHTML = '<div><p><b>' + esc(primeiroNome(de.nome)) + '</b> abriu o seu link e está esperando para jogar' + (m.jogo && m.jogo.name ? ' <b>' + esc(limpo(m.jogo.name)) + '</b>' : '') + ' (convidado, jogador 2).</p>' +
+        '<div class="jj-acts"><button type="button" class="jj-sim">🎮 Jogar agora</button><button type="button" class="jj-nao">Agora não</button></div></div>';
+      document.body.appendChild(n);
+      try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) {}
+      n.querySelector('.jj-nao').onclick = function () { n.remove(); delete convidadosAvisados[de.cid]; };
+      n.querySelector('.jj-sim').onclick = function () { n.remove(); comecar(); };
+    });
+  }
 
   // ---------- Chamar (jogador 1) ----------
   function chamar(p) {
@@ -275,15 +353,17 @@
       document.body.appendChild(n); conviteAberto = n;
       try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) {}
       n.querySelector('.jj-nao').onclick = function () { mandar({t: 'resposta', id: m.id, para: m.de.email, cid: m.de.cid, aceito: false}); fecharConvite(); };
-      n.querySelector('.jj-sim').onclick = function () {
-        fecharConvite();
-        if (!mandar({t: 'resposta', id: m.id, para: m.de.email, cid: m.de.cid, aceito: true})) { aviso('Sem conexão agora. Peça para chamarem de novo.'); return; }
-        var p = novaPartida(m.id, 'p2', m.de, m.jogo);
-        abrirTela(p);
-        p.esperaT = setTimeout(function () { if (partida === p && !p.ligado) { mensagemTela(p, 'Não consegui ligar com ' + primeiroNome(m.de.nome) + '. Peça para chamarem de novo.'); } }, 100000);
-      };
+      n.querySelector('.jj-sim').onclick = function () { fecharConvite(); aceitarConvite(m); };
       setTimeout(function () { if (conviteAberto === n) fecharConvite(); }, 120000);
     });
+  }
+  function aceitarConvite(m) {
+    if (partida) { mandar({t: 'resposta', id: m.id, para: m.de.email, cid: m.de.cid, aceito: false}); return; }
+    if (!mandar({t: 'resposta', id: m.id, para: m.de.email, cid: m.de.cid, aceito: true})) { aviso('Sem conexão agora. Peça para chamarem de novo.'); return; }
+    var p = novaPartida(m.id, 'p2', m.de, m.jogo);
+    abrirTela(p);
+    convStatus('Jogando com ' + primeiroNome(m.de.nome) + '.', 'ok');
+    p.esperaT = setTimeout(function () { if (partida === p && !p.ligado) { mensagemTela(p, 'Não consegui ligar com ' + primeiroNome(m.de.nome) + '. Peça para chamarem de novo.'); } }, 100000);
   }
   function fecharConvite(id) { if (conviteAberto && (!id || conviteAberto.dataset.id === id)) { conviteAberto.remove(); conviteAberto = null; } }
 
@@ -317,7 +397,11 @@
     var p = partida, d = m.dados || {};
     if (!p || p.id !== m.id || m.de.email !== p.outro.email) return;
     if (m.de.cid) p.outro.cid = m.de.cid;
-    if (d.fim) { if (p.papel === 'p2') mensagemTela(p, 'A partida terminou.'); else aviso(primeiroNome(p.outro.nome) + ' saiu da partida.'); encerrar(false); return; }
+    if (d.fim) {
+      if (p.papel === 'p2') { mensagemTela(p, 'A partida terminou.'); if (CONV) setTimeout(function () { fecharTela(p); convStatus('A partida terminou. Se ' + primeiroNome(p.outro.nome) + ' chamar de novo, o jogo abre sozinho aqui.', 'ok'); }, 2500); }
+      else aviso(primeiroNome(p.outro.nome) + ' saiu da partida.');
+      encerrar(false); return;
+    }
     if (d.sdp) {
       p.pc.setRemoteDescription(d.sdp).then(function () {
         p.remotoOk = true; p.fila.splice(0).forEach(function (c) { p.pc.addIceCandidate(c).catch(function () {}); });
@@ -368,7 +452,7 @@
         '<button class="m" data-b="2" style="left:calc(50% - 82px);bottom:16px">SELECT</button><button class="m" data-b="3" style="left:calc(50% + 6px);bottom:16px">START</button>' +
       '</div>';
     document.body.appendChild(t); p.tela = t; document.documentElement.classList.add('jj-jogando');
-    t.querySelector('.jj-tv-sair').onclick = function () { if (partida === p) encerrar(true); fecharTela(p); };
+    t.querySelector('.jj-tv-sair').onclick = function () { if (partida === p) encerrar(true); fecharTela(p); if (CONV) convStatus('Você saiu da partida. Quando ' + primeiroNome(p.outro.nome) + ' chamar de novo, o jogo abre sozinho aqui.', 'ok'); };
     t.querySelectorAll('.jj-pad button').forEach(function (b) {
       var n = Number(b.dataset.b);
       var on = function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} b.classList.add('on'); botao(n, 1); try { navigator.vibrate && navigator.vibrate(8); } catch (x) {} };
