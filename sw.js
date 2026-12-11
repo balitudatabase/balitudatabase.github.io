@@ -979,9 +979,13 @@ async function gameSave(s, path, url, request) {
   const id = url.searchParams.get('id') || '';
   const key = await saveKey(id), doc = progCol(s) + '/jogo~' + key;
   const c = await caches.open('balitu-jogos-saves'), local = '/__save__/' + key;
-  const meta = async () => { try { return docJson(await fsCall('GET', doc)); } catch { return undefined; } };
+  // 2026-12-11: se a conta não puder ser lida agora (internet, login vencido), NÃO responde "sem jogo salvo":
+  // antes o jogo abria do início e o salvamento automático gravava por cima do progresso.
+  const ERRO = {erro: true};
+  const meta = async () => { try { return docJson(await fsCall('GET', doc)); } catch { return ERRO; } };
   if (path === '/api/games/state-info') {
     const m = await meta(), h = await c.match(local), localAt = h ? Number(h.headers.get('X-At')) || 0 : 0;
+    if (m === ERRO && !h) return json({error: 'Não consegui ler a sua conta agora.'}, 503);
     const at = Math.max(m?.updatedAt || 0, localAt);
     return json(at ? {exists: true, updatedAt: at} : {exists: false});
   }
@@ -1001,7 +1005,8 @@ async function gameSave(s, path, url, request) {
   }
   // Abrir o jogo salvo: usa a cópia do aparelho se for a mais nova; senão baixa da conta.
   const m = await meta(), h = await c.match(local), localAt = h ? Number(h.headers.get('X-At')) || 0 : 0;
-  if (h && localAt >= (m?.updatedAt || 0)) return new Response(await h.arrayBuffer(), {headers: {'Content-Type': 'application/octet-stream'}});
+  if (m === ERRO && !h) return json({error: 'Não consegui ler a sua conta agora.'}, 503);
+  if (h && (m === ERRO || localAt >= (m?.updatedAt || 0))) return new Response(await h.arrayBuffer(), {headers: {'Content-Type': 'application/octet-stream'}});
   if (!m?.parts) return json({error: 'Sem jogo salvo'}, 404);
   const out = new Uint8Array(m.size); let pos = 0;
   for (let i = 0; i < m.parts; i++) { const d = await fsCall('GET', doc + '~' + i); const u = unb64(d?.fields?.d?.stringValue || ''); out.set(u, pos); pos += u.length; }
