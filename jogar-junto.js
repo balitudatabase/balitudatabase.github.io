@@ -27,7 +27,7 @@
     var estiloPad = document.createElement('style');
     // As 3 linhas do canto (menu do emulador) somem: no lugar fica o botão "☰ Menu" na barra de cima.
     estiloPad.textContent = '.ejs_virtualGamepad_open{display:none!important}' +
-      '@media (orientation:portrait){.ejs_virtualGamepad_left .b_l,.ejs_virtualGamepad_top .b_l{top:auto!important;bottom:-88px!important;left:4px!important;right:auto!important}.ejs_virtualGamepad_right .b_r,.ejs_virtualGamepad_top .b_r{top:auto!important;bottom:-88px!important;right:4px!important;left:auto!important}.ejs_virtualGamepad_bottom{bottom:34px!important}}@media (orientation:landscape){.ejs_virtualGamepad_left .b_l,.ejs_virtualGamepad_right .b_r{top:-44px!important}}.ejs_virtualGamepad_parent .b_l,.ejs_virtualGamepad_parent .b_r{font-size:17px!important;line-height:29px!important;text-align:center!important;font-weight:800!important}' +
+      '@media (orientation:portrait){.ejs_virtualGamepad_left .b_l{top:-40px!important;bottom:auto!important;left:-6px!important;right:auto!important}.ejs_virtualGamepad_right .b_r{top:-40px!important;bottom:auto!important;right:-6px!important;left:auto!important}.ejs_virtualGamepad_bottom{bottom:34px!important}}@media (orientation:landscape){.ejs_virtualGamepad_left .b_l,.ejs_virtualGamepad_right .b_r{top:-44px!important}}.ejs_virtualGamepad_parent .b_l,.ejs_virtualGamepad_parent .b_r{font-size:17px!important;line-height:29px!important;text-align:center!important;font-weight:800!important}' +
       '@media (orientation:landscape){.ejs_virtualGamepad_bottom{left:0!important;width:100%!important;margin-left:0!important;bottom:-40px!important}' +
       '.ejs_virtualGamepad_bottom .b_select,.ejs_virtualGamepad_bottom .b_mode{left:12px!important;right:auto!important;top:0!important;width:64px!important}' +
       '.ejs_virtualGamepad_bottom .b_start{left:auto!important;right:12px!important;top:0!important;width:64px!important}' +
@@ -35,6 +35,47 @@
       '.ejs_virtualGamepad_bottom .b_speed_slow{left:auto!important;right:12px!important;top:-42px!important;width:64px!important}' +
       '.ejs_virtualGamepad_bottom .b_speed_rewind{display:none!important}}';
     (document.head || document.documentElement).appendChild(estiloPad);
+    botoesDeToque();
+  }
+
+  // Botões de jogar na tela do celular (2026-12-12, "não aparecem no iPhone"). O emulador os escondia em dois casos:
+  // a tela mudar de tamanho bem na hora de o jogo abrir (barra do Safari) e o iPhone/iPad em "site para computador".
+  // Aqui eles ligam sempre que o aparelho é de toque; só somem se a pessoa desligar no Menu. Também vale dentro da
+  // janelinha da partida a 2 (a função é copiada para lá: não pode usar nada de fora dela).
+  function botoesDeToque() {
+    var n = navigator, ua = n.userAgent || '', toques = n.maxTouchPoints || 0;
+    var celular = /iP(hone|od|ad)|Android/i.test(ua) || (/Macintosh/.test(ua) && toques > 1) || (toques > 0 && window.matchMedia && matchMedia('(pointer:coarse)').matches);
+    if (!celular) return;
+    var emu = null, quer = true;
+    var contexto = function () { try { return emu.Module.AL.currentCtx.audioCtx; } catch (e) { return null; } };
+    // Celular em pé: L e R ficam encostados nos cantos de baixo da IMAGEM do jogo (que fica no alto), não da tela toda.
+    var lugarLR = function (e, v) {
+      var l = v.querySelector('.ejs_virtualGamepad_left .b_l'), d = v.querySelector('.ejs_virtualGamepad_right .b_r'); if (!l || !d || !e.canvas) return;
+      if (window.innerWidth >= window.innerHeight) { l.style.removeProperty('top'); d.style.removeProperty('top'); return; }
+      var c = e.canvas.getBoundingClientRect(), esq = l.parentNode.getBoundingClientRect(), dir = d.parentNode.getBoundingClientRect(); if (!c.width || !esq.height) return;
+      var aspecto = 0; try { aspecto = e.gameManager.getVideoDimensions('aspect'); } catch (x) {} if (!(aspecto > 0.4 && aspecto < 3)) aspecto = 4 / 3;
+      var fimImagem = c.top + Math.min(c.height, c.width / aspecto), y = Math.min(fimImagem + 6, Math.min(esq.top, dir.top) - l.offsetHeight - 6);
+      [[l, esq], [d, dir]].forEach(function (a) { var t = Math.round(y - a[1].top) + 'px'; if (a[0].style.getPropertyValue('top') !== t || a[0].style.getPropertyPriority('top') !== 'important') a[0].style.setProperty('top', t, 'important'); });
+    };
+    setInterval(function () {
+      var e = window.EJS_emulator; if (!e || !e.started || !e.virtualGamepad) return;
+      if (e !== emu) {
+        emu = e; quer = true;
+        var troca = e.toggleVirtualGamepad;
+        try { e.changeSettingOption('virtual-gamepad', 'enabled'); } catch (x) {}
+        [['l', 'L'], ['r', 'R']].forEach(function (q) { var b = e.virtualGamepad.querySelector('.b_' + q[0]); if (b && /^(ESQ|DIR)$/i.test(b.textContent)) b.textContent = q[1]; });   // a tradução escrevia ESQ/DIR
+        try { e.menu.close(); } catch (x) {}   // o menu abria por cima dos botões no começo do jogo
+        e.toggleVirtualGamepad = function (mostra) { quer = !!mostra; return troca.call(this, mostra); };
+      }
+      var v = e.virtualGamepad;
+      if (quer && (v.style.display === 'none' || v.style.opacity === '0')) { v.style.display = ''; v.style.opacity = ''; }
+      if (quer) lugarLR(e, v);
+      // iPhone: o aviso "Click to resume" cobre os botões; com o som já ligado ele não serve para nada.
+      var c = contexto(), pop = e.currentPopup;
+      if (pop && c && c.state === 'running' && pop.querySelectorAll('button').length === 1 && /resume/i.test(pop.textContent)) { try { e.closePopup(); } catch (x) {} }
+    }, 300);
+    // O iPhone só liga o som quando o dedo sai da tela: qualquer toque já serve.
+    ['touchend', 'click'].forEach(function (tp) { window.addEventListener(tp, function () { var c = emu && contexto(); if (c && c.state !== 'running' && c.resume) { try { c.resume().catch(function () {}); } catch (e) {} } }, {capture: true, passive: true}); });
   }
 
   // ---------- Imagem do jogo (para mandar ao amigo) ----------
@@ -1087,9 +1128,9 @@
       '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#game{width:100%;height:100%}' +
       '.b_speed_fast,.b_speed_slow,.b_speed_rewind{display:none!important}' +
       '.ejs_virtualGamepad_open{display:none!important}' +
-      '@media (orientation:portrait){.ejs_virtualGamepad_left .b_l,.ejs_virtualGamepad_top .b_l{top:auto!important;bottom:-88px!important;left:4px!important;right:auto!important}.ejs_virtualGamepad_right .b_r,.ejs_virtualGamepad_top .b_r{top:auto!important;bottom:-88px!important;right:4px!important;left:auto!important}.ejs_virtualGamepad_bottom{bottom:34px!important}}@media (orientation:landscape){.ejs_virtualGamepad_left .b_l,.ejs_virtualGamepad_right .b_r{top:-44px!important}}.ejs_virtualGamepad_parent .b_l,.ejs_virtualGamepad_parent .b_r{font-size:17px!important;line-height:29px!important;text-align:center!important;font-weight:800!important}' +
+      '@media (orientation:portrait){.ejs_virtualGamepad_left .b_l{top:-40px!important;bottom:auto!important;left:-6px!important;right:auto!important}.ejs_virtualGamepad_right .b_r{top:-40px!important;bottom:auto!important;right:-6px!important;left:auto!important}.ejs_virtualGamepad_bottom{bottom:34px!important}}@media (orientation:landscape){.ejs_virtualGamepad_left .b_l,.ejs_virtualGamepad_right .b_r{top:-44px!important}}.ejs_virtualGamepad_parent .b_l,.ejs_virtualGamepad_parent .b_r{font-size:17px!important;line-height:29px!important;text-align:center!important;font-weight:800!important}' +
       '@media (orientation:landscape){.ejs_virtualGamepad_bottom{left:0!important;width:100%!important;margin-left:0!important;bottom:-40px!important}.ejs_virtualGamepad_bottom .b_select,.ejs_virtualGamepad_bottom .b_mode{left:12px!important;right:auto!important;width:64px!important}.ejs_virtualGamepad_bottom .b_start{left:auto!important;right:12px!important;width:64px!important}}</style></head><body><div id="game"></div>' +
-      '<script>(' + motorDentro.toString() + ')();<\/script></body></html>';
+      '<script>(' + botoesDeToque.toString() + ')();(' + motorDentro.toString() + ')();<\/script></body></html>';
   }
   // Põe a janelinha do emulador na tela da partida e devolve o motor quando estiver pronta.
   function abrirMotor(p) {
