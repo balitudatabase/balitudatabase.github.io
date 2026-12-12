@@ -1472,6 +1472,25 @@ async function flixProgresso(s, request) {
   flixProgFila = vez.catch(() => {});
   try { await vez; return json({ok: true}); } catch { return json({error: 'Não consegui guardar agora.'}, 503); }
 }
+// Treino de Inglês (2026-12-12): progresso na conta (Firestore, documento pc-ingles; o PC junta com o dele em lib/ingles.mjs).
+let inglesFila = Promise.resolve();
+async function inglesProgresso(s, request) {
+  if (!s?.fb?.user) return json({error: 'Entre com a sua conta.'}, 401);
+  const doc = progCol(s) + '/pc-ingles', ks = ['m1', 'm2'];
+  const ler = async () => { const d = docJson(await fsCall('GET', doc)) || {}; d.m1 ||= {}; d.m2 ||= {}; d.d2 ||= 0; return d; };
+  if (request.method === 'GET') { try { return json(await ler(), 200, {'Cache-Control': 'no-store'}); } catch { return json({error: 'Não consegui ler agora.'}, 503); } }
+  if (request.method !== 'POST') return json({error: 'Método inválido.'}, 405);
+  const b = await request.json().catch(() => null), limite = Math.floor(Date.now() / 60000) + 1440;
+  if (!b || ks.some(k => Object.entries(b[k] || {}).some(([id, r]) => !/^[a-z0-9]{4,10}$/.test(id) || !Array.isArray(r) || r.length !== 6 || !r.every(x => Number.isFinite(x) && x >= 0) || r[5] > limite))) return json({error: 'Pedido inválido.'}, 400);
+  const vez = inglesFila.then(async () => {
+    const d = await ler();
+    for (const k of ks) for (const [id, r] of Object.entries(b[k] || {})) { const v = d[k][id]; if (!v || r[5] > v[5] || (r[5] === v[5] && r[0] + r[1] > v[0] + v[1])) d[k][id] = r; }
+    if (Number(b.d2) > 0) d.d2 = d.d2 ? Math.min(d.d2, Number(b.d2)) : Number(b.d2);
+    await fsPut(doc, d);
+  });
+  inglesFila = vez.catch(() => {});
+  try { await vez; return json({ok: true}); } catch { return json({error: 'Não consegui guardar agora.'}, 503); }
+}
 async function flixApi(s, path, url, request) {
   if (!path.startsWith('/balituflix/')) return null;
   if (path === '/balituflix/api/progresso') return flixProgresso(s, request);
@@ -1570,6 +1589,7 @@ async function handle(request) {
     if (Number(s.created || 0) < MANIFEST_MIN_CREATED) await refreshManifest(s);
     else if (Date.now() - manifestCheckAt > 10 * 60000) refreshManifest(s);
   }
+  if (path === '/api/ingles/progresso') return inglesProgresso(s, request);
   // Chamadas internas que só fazem sentido no PC: respondem em silêncio (sem aviso na tela).
   if (path === '/api/database-activity') return new Response(null, {status: 204});
   // Jogar junto: a página pega o login do site para entrar no saguão (quem está online) e na partida em rede.
