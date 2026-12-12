@@ -235,12 +235,14 @@
     '.jj-pad button{position:absolute;border:0;background:#ffffff26;color:#fff;font:800 17px system-ui,sans-serif;border-radius:50%;width:62px;height:62px;touch-action:none}.jj-pad button.on{background:#2ad17a99}' +
     '.jj-pad .q{border-radius:12px}.jj-pad .m{border-radius:99px;width:76px;height:34px;font-size:12px}.jj-pad .o{border-radius:12px;width:76px;height:38px;font-size:14px}' +
     '.gx-player-top .jj-fab{position:static;margin-left:auto;padding:6px 11px;font:700 12.5px system-ui,sans-serif;box-shadow:none;background:#12172e;color:#c9f7de;border:1px solid #2ad1a155;border-radius:999px;white-space:nowrap}' +
-    '.gx-player-top .jj-fab i{width:8px;height:8px;margin-right:6px}' +
+    '.gx-player-top>.jj-fab{background:#2ad17a!important;color:#04140a!important;border:0!important;flex:none}.jj-fab .jj-qtd{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:#04140a;color:#7ff0b5;font-size:11.5px;line-height:18px;text-align:center}' +
+    '.gx-player-top>strong{min-width:0;flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gx-player-top>button{flex:none;white-space:nowrap}@media (max-width:950px){.gx-player-top>.gx-cheia-btn span{display:none}}' +
+    '.jj-link-btn.jj-link-alto{margin:0 0 12px;border:0;background:#2ad17a;color:#04140a;padding:12px}' +
     '.gx-player-top .jj-selo{position:static;margin-left:auto;padding:4px 5px 4px 10px;font-size:12px;white-space:nowrap}.gx-player-top .jj-selo+.jj-fab{margin-left:0}' +
     '.gx-player-top .jj-selo button{background:#ff5b6e;color:#fff;padding:4px 9px;border-radius:99px}' +
     '@media (max-width:560px){.gx-player-top{flex-wrap:wrap!important;justify-content:flex-start!important;gap:6px!important;padding:8px 10px!important}' +
     '.gx-player-top>button,.gx-player-top>.jj-fab,.gx-player-top>.jj-selo,.gx-player-top>.jj-menu-ejs{flex:none!important;height:34px!important;box-sizing:border-box!important;margin:0!important;padding:0 11px!important;font-size:12.5px!important;display:inline-flex!important;align-items:center!important;border-radius:999px!important}' +
-    '.gx-player-top>.gx-cheia-btn{order:1;width:34px!important;padding:0!important;justify-content:center}.gx-player-top>.gx-cheia-btn span{display:none}.gx-player-top>.jj-menu-ejs{order:2}.gx-player-top>.jj-selo{order:3}.gx-player-top>.jj-fab{order:4}.gx-player-top>#exitGame{order:5;margin-left:auto!important}}' +
+    '.gx-player-top>.gx-cheia-btn{order:1;width:34px!important;padding:0!important;justify-content:center}.gx-player-top>.gx-cheia-btn span{display:none}.gx-player-top>.jj-menu-ejs{order:2}.gx-player-top>.jj-selo{order:5}.gx-player-top>.jj-fab{order:3}.gx-player-top>#exitGame{order:4;margin-left:auto!important}}' +
     '@media (max-width:560px){.gx-player-top{flex-wrap:wrap}.gx-player-top>strong{flex:1 1 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gx-player-top .jj-selo span{max-width:34vw;overflow:hidden;text-overflow:ellipsis}}' +
     '.jj-painel.jj-alto{top:56px;bottom:auto;max-height:calc(100vh - 80px)}' +
     'html.jj-jogando .jj-aviso{top:58px;bottom:auto}' +
@@ -285,13 +287,18 @@
       var barra = barraDoJogo();
       if (barra) { if (fab.parentNode !== barra) barra.insertBefore(fab, document.getElementById('exitGame')); fab.classList.add('jj-na-barra'); }
       else { if (fab.parentNode !== document.body) document.body.appendChild(fab); fab.classList.remove('jj-na-barra'); }
-      fab.innerHTML = '<i></i>' + (barra ? '' : 'Online agora · ') + pessoas.length + (barra ? ' online' : '');
+      fab.innerHTML = barra ? '👥 Convidar' + (pessoas.length ? '<b class="jj-qtd">' + pessoas.length + '</b>' : '') : '<i></i>Online agora · ' + pessoas.length;
+      fab.title = barra ? 'Convidar alguém para jogar com você' + (pessoas.length ? ' (' + pessoas.length + ' online agora)' : '') : '';
       var painel = document.querySelector('.jj-painel');
       if (!painelAberto) { if (painel) painel.remove(); return; }
       if (!painel) { painel = document.createElement('div'); painel.className = 'jj-painel'; document.body.appendChild(painel); }
       painel.classList.toggle('jj-alto', !!barra);
+      // Logo abaixo da barra do jogo, que no celular pode ter duas ou três linhas.
+      var baixo = barra ? Math.round(barra.getBoundingClientRect().bottom) + 8 : 0;
+      painel.style.top = barra ? baixo + 'px' : ''; painel.style.maxHeight = barra ? 'calc(100dvh - ' + (baixo + 12) + 'px)' : '';
       var g = jogoEscolhido();
       var podeChamar = g && !partida;
+      var botaoLink = '<button type="button" class="jj-link-btn"' + (g ? '' : ' disabled') + '>🔗 ' + (!g ? 'Escolha um jogo para convidar por link' : partida ? 'Convidar por link para assistir' : 'Convidar qualquer pessoa por link') + '</button>';
       // Cartão por pessoa: foto + nome + onde está; embaixo, botões do mesmo tamanho (nada espremido ao lado do nome).
       var cartao = function (p) {
         var joga = !!(p.jogo && p.jogo.name && !p.convidado);
@@ -304,9 +311,9 @@
           '<div class="jj-p-acoes' + (joga ? '' : ' jj-um') + '">' + acoes + '</div></div>';
       };
       painel.innerHTML = '<div class="jj-cab"><h3>Quem está online <span>' + pessoas.length + '</span></h3><button type="button" class="jj-fechar" aria-label="Fechar">✕</button></div>' +
-        '<p class="jj-sub">' + (g ? 'Chame alguém para jogar <b>' + esc(limpo(g.name)) + '</b> com você.' : 'Assista quem está jogando, ou escolha um jogo para chamar alguém.') + '</p>' +
+        '<p class="jj-sub">' + (partida ? 'Você já está jogando a 2. Quem abrir o link agora entra para assistir.' : g ? 'Chame alguém para jogar <b>' + esc(limpo(g.name)) + '</b> com você.' : 'Assista quem está jogando, ou escolha um jogo para chamar alguém.') + '</p>' + (barra ? botaoLink.replace('jj-link-btn', 'jj-link-btn jj-link-alto') : '') +
         (pessoas.length ? '<div class="jj-lista">' + pessoas.map(cartao).join('') + '</div>' : '<p class="jj-vazio">Ninguém mais está com o site aberto agora.</p>') +
-        '<button type="button" class="jj-link-btn"' + (podeChamar ? '' : ' disabled') + '>🔗 ' + (podeChamar ? 'Convidar qualquer pessoa por link' : 'Escolha um jogo para convidar por link') + '</button>';
+        (barra ? '' : botaoLink);
       painel.querySelector('.jj-fechar').onclick = function () { painelAberto = false; desenharOnline(); };
       painel.querySelector('.jj-link-btn').onclick = function () { var j = jogoEscolhido(); if (!j) { aviso('Escolha um jogo primeiro.'); return; } if (!mandar({t: 'criar-link', jogo: jogoDe(j)})) aviso('Sem conexão com o saguão agora. Tente de novo em instantes.'); else aviso('Criando o link…'); };
       painel.querySelectorAll('[data-pedir]').forEach(function (b) { b.onclick = function () { var p = pessoas.filter(function (x) { return x.email === b.dataset.pedir; })[0]; if (p) pedirParaJogar(p); }; });
@@ -314,6 +321,17 @@
       painel.querySelectorAll('[data-chamar]').forEach(function (b) { b.onclick = function () { var p = pessoas.filter(function (x) { return x.email === b.dataset.chamar; })[0]; if (p) chamar(p); }; });
     });
   }
+  // Em tela cheia o navegador só mostra o que está DENTRO do jogo: o painel, o link e os avisos de convite vão para lá
+  // (e voltam ao sair). Sem isso o botão de convidar parecia não fazer nada.
+  function acompanharTelaCheia() {
+    var cheia = document.fullscreenElement || document.webkitFullscreenElement;
+    var dono = cheia && !cheia.contains(document.body) && !/^(VIDEO|IFRAME|CANVAS)$/.test(cheia.tagName) ? cheia : document.body;
+    document.querySelectorAll('.jj-painel,.jj-conv,.jj-esp-lista').forEach(function (n) { if (n.parentNode !== dono && (n.parentNode === document.body || dono === document.body)) dono.appendChild(n); });
+  }
+  if (naPaginaDeJogos) pronto(function () {
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (e) { document.addEventListener(e, acompanharTelaCheia); });
+    if (window.MutationObserver) new MutationObserver(function () { if (document.fullscreenElement || document.webkitFullscreenElement) acompanharTelaCheia(); }).observe(document.body, {childList: true});
+  });
   function barraDoJogo() { var pl = document.getElementById('player'); return pl && !pl.hidden ? pl.querySelector('.gx-player-top') : null; }
   // Botão "☰ Menu" (abre o menu do emulador: som, controle na tela, opções) bem à vista na barra de cima.
   function botaoMenu(emu) {
@@ -352,7 +370,7 @@
       var texto = meuNome + ' chamou você para jogar ' + jogo + ' comigo no Balitu Games! Abra o link e escreva seu nome: ' + url;
       var n = document.querySelector('.jj-linkbox'); if (n) n.remove();
       n = document.createElement('div'); n.className = 'jj-conv jj-linkbox';
-      n.innerHTML = '<div style="flex:1;min-width:0"><p><b>🔗 Link para jogar ' + esc(jogo) + '</b><br><small>Quem abrir escreve só o nome e entra como jogador 2. Vale 24 horas. Quando a pessoa chegar, aparece um aviso aqui.</small></p>' +
+      n.innerHTML = '<div style="flex:1;min-width:0"><p><b>🔗 Link para jogar ' + esc(jogo) + '</b><br><small>' + (partida ? 'Quem abrir escreve só o nome e pode assistir agora.' : 'Quem abrir escreve só o nome e entra como jogador 2.') + ' Vale 24 horas. Quando a pessoa chegar, aparece um aviso aqui.</small></p>' +
         '<input class="jj-link-url" readonly value="' + esc(url) + '">' +
         '<div class="jj-acts" style="flex-wrap:wrap;margin-top:8px"><button type="button" class="jj-copiar">Copiar</button><a class="jj-zap" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(texto) + '">WhatsApp</a>' +
         (navigator.share ? '<button type="button" class="jj-share">Enviar…</button>' : '') + '<button type="button" class="jj-nao">Fechar</button></div></div>';
