@@ -262,9 +262,9 @@
     return mapa[p.pagina] || 'no site';
   }
   var css = '' +
-    '.jj-fab{position:fixed;right:14px;bottom:84px;z-index:2147483000;border:0;border-radius:999px;padding:10px 15px;background:#12172e;color:#c9f7de;font:700 14px system-ui,sans-serif;box-shadow:0 6px 22px #0008;border:1px solid #2ad1a155;cursor:pointer}' +
+    'html.jj-folga body.has-bnav{padding-bottom:calc(126px + env(safe-area-inset-bottom))!important}.jj-fab{position:fixed;right:14px;bottom:var(--jj-base,84px);z-index:2147483000;border:0;border-radius:999px;padding:10px 15px;background:#12172e;color:#c9f7de;font:700 14px system-ui,sans-serif;box-shadow:0 6px 22px #0008;border:1px solid #2ad1a155;cursor:pointer}' +
     '.jj-fab i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2ad17a;margin-right:7px;box-shadow:0 0 8px #2ad17a}' +
-    '.jj-painel{position:fixed;right:14px;bottom:134px;z-index:2147483000;width:min(340px,calc(100vw - 28px));max-height:60vh;overflow:auto;background:#0f1428f7;color:#eef1ff;border:1px solid #ffffff22;border-radius:18px;padding:14px;font:14px/1.4 system-ui,sans-serif;box-shadow:0 12px 40px #000a}' +
+    '.jj-painel{position:fixed;right:14px;bottom:calc(var(--jj-base,84px) + 50px);z-index:2147483000;width:min(340px,calc(100vw - 28px));max-height:60vh;overflow:auto;background:#0f1428f7;color:#eef1ff;border:1px solid #ffffff22;border-radius:18px;padding:14px;font:14px/1.4 system-ui,sans-serif;box-shadow:0 12px 40px #000a}' +
     '.jj-painel h3{margin:0 0 4px;font-size:16px}.jj-painel .jj-sub{margin:0 0 10px;color:#aab3d6;font-size:12.5px}' +
     '.jj-p{display:block;padding:11px;margin:0 0 9px;border:1px solid #ffffff14;border-radius:14px;background:#ffffff08}.jj-p.jj-joga{border-color:#2ad17a40;background:linear-gradient(160deg,#2ad17a14,#ffffff06)}.jj-p-top{display:flex;align-items:center;gap:11px}.jj-p img,.jj-p .jj-av{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#2a3157;display:grid;place-items:center;font-weight:700;flex:none}' +
     '.jj-p .jj-p-tx{flex:1;min-width:0}.jj-p b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jj-p small{display:block;color:#9fb0e8;font-size:12.5px;line-height:1.35;margin-top:1px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.jj-p small em{font-style:normal;color:#d9f7e7;font-weight:600}.jj-vivo{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2ad17a;box-shadow:0 0 0 3px #2ad17a33;margin-right:6px;vertical-align:1px}' +
@@ -272,7 +272,7 @@
     '.jj-cab{display:flex;align-items:center;gap:8px;margin:0 0 2px}.jj-cab h3{flex:1;margin:0}.jj-cab h3 span{display:inline-block;min-width:22px;padding:1px 7px;margin-left:4px;border-radius:99px;background:#2ad17a26;color:#7ff0b5;font-size:12.5px;text-align:center;vertical-align:2px}.jj-painel .jj-fechar{border:0;background:#ffffff14;color:#cfd6f5;width:30px;height:30px;border-radius:50%;font-size:14px;cursor:pointer;flex:none}.jj-vazio{margin:6px 0 12px;padding:14px;border-radius:12px;background:#ffffff08;color:#aab3d6;text-align:center;font-size:13px}' +
     '.jj-p button,.jj-conv button,.jj-tv-sair{border:0;border-radius:999px;padding:8px 13px;font:700 13px system-ui,sans-serif;cursor:pointer;background:linear-gradient(135deg,#2ad17a,#1aa0c8);color:#06121a}' +
     '.jj-p button:disabled{opacity:.45;cursor:default}' +
-    '.jj-fone{position:fixed;left:50%;transform:translateX(-50%);bottom:134px;z-index:2147483450;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:7px 8px 7px 16px;border-radius:999px;background:#0f1428f2;color:#eef1ff;border:1px solid #2ad17a80;box-shadow:0 8px 28px #000a;font:14px/1.2 system-ui,sans-serif}.jj-fone span{min-width:0;margin-right:4px}.jj-fone b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px}.jj-fone small{display:block;color:#8ff0bb;font-size:12px;white-space:nowrap}.jj-fone .jj-vz{width:44px;height:44px}.jj-fone .jj-vz svg{width:21px;height:21px}.jj-fone-fim{border:0;border-radius:999px;min-height:44px;padding:0 16px;background:#e5384f;color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer}.jj-fone .jj-fone-fim b{display:inline;max-width:none}.jj-fone-fim i{display:none;font-style:normal}.jj-fone-jogo{left:auto;right:8px;transform:none;bottom:auto;gap:6px;padding:4px;background:#0f1428b3;border-color:#2ad17a55}.jj-fone-jogo span,.jj-fone-jogo .jj-fone-fim b{display:none!important}.jj-fone-jogo .jj-vz{width:36px;height:36px}.jj-fone-jogo .jj-fone-fim{min-height:36px;width:36px;padding:0}.jj-fone-jogo .jj-fone-fim i{display:inline}' +
+    '.jj-fone{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--jj-base,84px) + 50px);z-index:2147483450;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:7px 8px 7px 16px;border-radius:999px;background:#0f1428f2;color:#eef1ff;border:1px solid #2ad17a80;box-shadow:0 8px 28px #000a;font:14px/1.2 system-ui,sans-serif}.jj-fone span{min-width:0;margin-right:4px}.jj-fone b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px}.jj-fone small{display:block;color:#8ff0bb;font-size:12px;white-space:nowrap}.jj-fone .jj-vz{width:44px;height:44px}.jj-fone .jj-vz svg{width:21px;height:21px}.jj-fone-fim{border:0;border-radius:999px;min-height:44px;padding:0 16px;background:#e5384f;color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer}.jj-fone .jj-fone-fim b{display:inline;max-width:none}.jj-fone-fim i{display:none;font-style:normal}.jj-fone-jogo{left:auto;right:8px;transform:none;bottom:auto;gap:6px;padding:4px;background:#0f1428b3;border-color:#2ad17a55}.jj-fone-jogo span,.jj-fone-jogo .jj-fone-fim b{display:none!important}.jj-fone-jogo .jj-vz{width:36px;height:36px}.jj-fone-jogo .jj-fone-fim{min-height:36px;width:36px;padding:0}.jj-fone-jogo .jj-fone-fim i{display:inline}' +
     '.jj-conv{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:2147483600;width:min(380px,calc(100vw - 24px));background:#101631fa;color:#fff;border:1px solid #2ad1a166;border-radius:18px;padding:16px;font:15px/1.45 system-ui,sans-serif;box-shadow:0 14px 50px #000c;display:flex;gap:12px;align-items:flex-start}' +
     '.jj-conv img{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none}.jj-conv p{margin:0 0 10px}.jj-conv .jj-acts{display:flex;gap:8px}.jj-conv .jj-nao{background:#ffffff1c;color:#fff}' +
     '.jj-aviso{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:2147483646;background:#0b0f22f2;color:#9ff0d4;border:1px solid #2ad1a155;border-radius:99px;padding:9px 16px;font:600 13px system-ui,sans-serif;max-width:calc(100vw - 30px);text-align:center}' +
@@ -334,24 +334,62 @@
   }
   function avatar(p) { return p.foto ? '<img src="' + esc(p.foto) + '" alt="" referrerpolicy="no-referrer">' : '<span class="jj-av">' + esc(primeiroNome(p.nome)[0]) + '</span>'; }
 
-  // Página inicial: bolinha azul na linha "Jogos" quando alguém está jogando agora (2026-12-11).
+  // Bolinha azul em "Jogos" quando há alguém jogando ou no saguão (na página de Jogos): na barrinha de baixo, em todas
+  // as páginas, e na linha "Jogos" da página inicial (2026-12-12). Azul à esquerda do ícone; a vermelha de novidade fica à direita.
+  function noSaguao(p) { return !!(p.jogo && p.jogo.name) || !!p.convidado || /^\/jogos(\.html)?$|^\/balitu-?b?trap/.test(p.pagina || ''); }
   function pontoJogos() {
-    if (location.pathname !== '/' && location.pathname !== '/index.html') return;
     pronto(function () {
-      var linha = document.querySelector('a.it[href="/jogos.html"]'); if (!linha) return;
-      var ic = linha.querySelector('.ic') || linha, quem = pessoas.filter(function (p) { return p.jogo && p.jogo.name; });
-      var b = ic.querySelector(':scope>.jj-ponto-azul');
-      if (!quem.length) { if (b) b.remove(); linha.removeAttribute('data-jj-jogando'); return; }
-      if (!document.getElementById('jj-ponto-css')) { var st = document.createElement('style'); st.id = 'jj-ponto-css'; st.textContent = '.jj-ponto-azul{position:absolute;bottom:-3px;right:-3px;width:14px;height:14px;border-radius:50%;background:#2196ff;box-shadow:0 0 0 2px #fff,0 0 10px #2196ffcc;z-index:6;pointer-events:none;animation:jjPontoAz 1.6s ease-in-out infinite}@keyframes jjPontoAz{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}'; document.head.appendChild(st); }
-      if (!b) { b = document.createElement('i'); b.className = 'jj-ponto-azul'; ic.appendChild(b); if (getComputedStyle(ic).position === 'static') ic.style.position = 'relative'; }
-      var nomes = quem.map(function (p) { return primeiroNome(p.nome) + ' (' + limpo(p.jogo.name) + ')'; });
-      linha.setAttribute('data-jj-jogando', String(quem.length)); linha.title = 'Jogando agora: ' + nomes.join(', ');
+      var lugares = [], aba = document.querySelector('#bnav a[href="/jogos.html"]'), linha = document.querySelector('a.it[href="/jogos.html"]');
+      if (aba) lugares.push([aba, aba]);
+      if (linha && /^\/(index\.html)?$/.test(location.pathname)) lugares.push([linha, linha.querySelector('.ic') || linha]);
+      if (!lugares.length) return;
+      if (!document.getElementById('jj-ponto-css')) { var st = document.createElement('style'); st.id = 'jj-ponto-css'; st.textContent = '.jj-ponto-azul{position:absolute;bottom:-3px;right:-3px;width:14px;height:14px;border-radius:50%;background:#2196ff;box-shadow:0 0 0 2px #fff,0 0 10px #2196ffcc;z-index:6;pointer-events:none;animation:jjPontoAz 1.6s ease-in-out infinite}#bnav a>.jj-ponto-azul{top:4px;bottom:auto;right:calc(50% + 7px);width:10px;height:10px;box-shadow:0 0 0 1.5px #fff,0 0 8px #2196ffcc}@keyframes jjPontoAz{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}@media(prefers-reduced-motion:reduce){.jj-ponto-azul{animation:none}}'; document.head.appendChild(st); }
+      var quem = pessoas.filter(noSaguao), texto = quem.map(function (p) { return primeiroNome(p.nome) + (p.jogo && p.jogo.name ? ' (jogando ' + limpo(p.jogo.name) + ')' : ' (no saguão)'); }).join(', ');
+      lugares.forEach(function (l) {
+        var a = l[0], ic = l[1], b = ic.querySelector(':scope>.jj-ponto-azul');
+        if (!quem.length) { if (b) { b.remove(); a.removeAttribute('title'); } a.removeAttribute('data-jj-jogando'); return; }
+        if (!b) { b = document.createElement('i'); b.className = 'jj-ponto-azul'; b.setAttribute('role', 'img'); ic.appendChild(b); if (getComputedStyle(ic).position === 'static') ic.style.position = 'relative'; }
+        b.setAttribute('aria-label', 'Tem gente nos Jogos: ' + texto);
+        a.setAttribute('data-jj-jogando', String(quem.length)); a.title = 'Nos Jogos agora: ' + texto;
+      });
     });
   }
 
-  // Lista de quem está online (só na página de Jogos).
+  // Balão "Online agora" e lista de quem está online: em todas as páginas do site desde 2026-12-12 (antes, só nos Jogos).
+  // Fora dos Jogos a lista serve para conversar, assistir e pedir para jogar; para chamar alguém, leva aos Jogos.
+  var comBalao = naPaginaDeJogos || (!CONV && window.top === window);
+  // Fora dos Jogos: o balão sobe quando há um botão ou barra fixa no lugar dele e some com vídeo, janela ou foto em tela cheia.
+  function lugarBalao() {
+    var fab = document.querySelector('.jj-fab'); if (!fab || naPaginaDeJogos || document.hidden) return;
+    var H = innerHeight, W = innerWidth, nav = document.getElementById('bnav'), some = !!nav && !nav.offsetHeight, base = 84;
+    if (/^\/balitu-?b?trap/.test(location.pathname)) { var pt = document.getElementById('panel'); if (pt && pt.hidden) some = true; }   // jogando o Trap: os controles ficam nesse canto
+    if (!some) for (var volta = 0; volta < 4; volta++) {
+      var topo = H, pontos = [[W - 20, base + 4], [W - 20, base + 36], [W - 80, base + 20], [W - 150, base + 4], [W - 150, base + 36]];
+      pontos.forEach(function (q) {
+        document.elementsFromPoint(q[0], H - q[1]).forEach(function (el) {
+          if (el.closest('.jj-fab,.jj-painel,.jj-fone,.jj-aviso,.jj-conv,.jj-selo,#bnav')) return;
+          if (el.matches('video') && !el.paused) { some = true; return; }
+          if (el.matches('textarea,input')) { topo = Math.min(topo, el.getBoundingClientRect().top); return; }
+          for (var x = el; x && x !== document.body && x !== document.documentElement; x = x.parentElement) {
+            var cs = getComputedStyle(x); if (cs.position !== 'fixed') continue;
+            var b = x.getBoundingClientRect();
+            if (b.height > H * 0.6) { if (b.width > W * 0.6 && (x.matches('dialog,[role=dialog],[aria-modal=true]') || x.querySelector('video,[role=dialog]') || Number(cs.zIndex) >= 50)) some = true; }
+            else if (Number(cs.opacity) > 0.1) topo = Math.min(topo, b.top);
+            break;
+          }
+        });
+      });
+      if (topo >= H || some) break;
+      var novo = Math.ceil(H - topo) + 8; if (novo <= base || novo > H * 0.6) break; base = novo;
+    }
+    document.documentElement.style.setProperty('--jj-base', base + 'px');
+    fab.style.display = some ? 'none' : ''; if (some && painelAberto) { painelAberto = false; desenharOnline(); }
+    // Folga no fim da página para o balão não ficar em cima do último item.
+    var alta = document.documentElement.scrollHeight > H + 160; document.documentElement.classList.toggle('jj-folga', alta && !some);
+  }
+  if (comBalao && !naPaginaDeJogos) { setInterval(lugarBalao, 1000); addEventListener('resize', lugarBalao); }
   function desenharOnline() {
-    if (!naPaginaDeJogos) return;
+    if (!comBalao) return;
     pronto(function () {
       var fab = document.querySelector('.jj-fab');
       if (!fab) { fab = document.createElement('button'); fab.type = 'button'; fab.className = 'jj-fab'; fab.onclick = function () { painelAberto = !painelAberto; desenharOnline(); }; document.body.appendChild(fab); }
@@ -362,7 +400,7 @@
       fab.innerHTML = barra ? '👥 Convidar' + (pessoas.length ? '<b class="jj-qtd">' + pessoas.length + '</b>' : '') : '<i></i>Online agora · ' + pessoas.length;
       fab.title = barra ? 'Convidar alguém para jogar com você' + (pessoas.length ? ' (' + pessoas.length + ' online agora)' : '') : '';
       var painel = document.querySelector('.jj-painel');
-      if (!painelAberto) { if (painel) painel.remove(); return; }
+      if (!painelAberto) { if (painel) painel.remove(); lugarBalao(); return; }
       if (!painel) { painel = document.createElement('div'); painel.className = 'jj-painel'; document.body.appendChild(painel); }
       painel.classList.toggle('jj-alto', !!barra);
       // Logo abaixo da barra do jogo, que no celular pode ter duas ou três linhas.
@@ -379,17 +417,19 @@
         var acoes = joga
           ? '<button type="button" class="jj-b2" data-ver="' + esc(p.email) + '"' + (partida || assistindo ? ' disabled' : '') + '>👀 Assistir</button>' +
             '<button type="button" class="jj-b1" data-pedir="' + esc(p.email) + '"' + (partida ? ' disabled' : '') + '>🎮 Pedir para jogar</button>' + falar.replace('jj-b2', 'jj-b2 jj-larga')
+          : !naPaginaDeJogos ? falar.replace('jj-b2', 'jj-b1') + '<button type="button" class="jj-b2" data-jogos="1">🎮 Ir aos Jogos</button>'
           : falar + '<button type="button" class="jj-b1" data-chamar="' + esc(p.email) + '"' + (podeChamar ? '' : ' disabled') + '>🎮 Chamar para jogar</button>';
         return '<div class="jj-p' + (joga ? ' jj-joga' : '') + '"><div class="jj-p-top">' + avatar(p) + '<div class="jj-p-tx"><b>' + esc(p.nome) + '</b><small>' +
           (joga ? '<i class="jj-vivo"></i>Jogando <em>' + esc(limpo(p.jogo.name)) + '</em>' : esc(onde(p))) + '</small></div></div>' +
           '<div class="jj-p-acoes">' + acoes + '</div></div>';
       };
       painel.innerHTML = '<div class="jj-cab"><h3>Quem está online <span>' + pessoas.length + '</span></h3><button type="button" class="jj-fechar" aria-label="Fechar">✕</button></div>' +
-        '<p class="jj-sub">' + (partida ? 'Você já está jogando a 2. Quem abrir o link agora entra para assistir.' : g ? 'Chame alguém para jogar <b>' + esc(limpo(g.name)) + '</b> com você.' : 'Converse por voz com quem está online enquanto escolhem um jogo, ou assista quem está jogando.') + '</p>' + (barra ? botaoLink.replace('jj-link-btn', 'jj-link-btn jj-link-alto') : '') +
+        '<p class="jj-sub">' + (partida ? 'Você já está jogando a 2. Quem abrir o link agora entra para assistir.' : g ? 'Chame alguém para jogar <b>' + esc(limpo(g.name)) + '</b> com você.' : naPaginaDeJogos ? 'Converse por voz com quem está online enquanto escolhem um jogo, ou assista quem está jogando.' : 'Converse por voz ou assista quem está jogando.') + '</p>' + (!naPaginaDeJogos ? '' : barra ? botaoLink.replace('jj-link-btn', 'jj-link-btn jj-link-alto') : '') +
         (pessoas.length ? '<div class="jj-lista">' + pessoas.map(cartao).join('') + '</div>' : '<p class="jj-vazio">Ninguém mais está com o site aberto agora.</p>') +
-        (barra ? '' : botaoLink);
+        (barra || !naPaginaDeJogos ? '' : botaoLink);
       painel.querySelector('.jj-fechar').onclick = function () { painelAberto = false; desenharOnline(); };
-      painel.querySelector('.jj-link-btn').onclick = function () { var j = jogoEscolhido(); if (!j) { aviso('Escolha um jogo primeiro.'); return; } if (!mandar({t: 'criar-link', jogo: jogoDe(j)})) aviso('Sem conexão com o saguão agora. Tente de novo em instantes.'); else aviso('Criando o link…'); };
+      painel.querySelectorAll('[data-jogos]').forEach(function (b) { b.onclick = function () { location.href = '/jogos.html'; }; });
+      if (painel.querySelector('.jj-link-btn')) painel.querySelector('.jj-link-btn').onclick = function () { var j = jogoEscolhido(); if (!j) { aviso('Escolha um jogo primeiro.'); return; } if (!mandar({t: 'criar-link', jogo: jogoDe(j)})) aviso('Sem conexão com o saguão agora. Tente de novo em instantes.'); else aviso('Criando o link…'); };
       painel.querySelectorAll('[data-falar]').forEach(function (b) { b.onclick = function () { var p = pessoas.filter(function (x) { return x.email === b.dataset.falar; })[0]; if (conversa && conversa.com.email === b.dataset.falar) foneDesligar(true); else if (p) conversar(p); }; });
       painel.querySelectorAll('[data-pedir]').forEach(function (b) { b.onclick = function () { var p = pessoas.filter(function (x) { return x.email === b.dataset.pedir; })[0]; if (p) pedirParaJogar(p); }; });
       painel.querySelectorAll('[data-ver]').forEach(function (b) { b.onclick = function () { var p = pessoas.filter(function (x) { return x.email === b.dataset.ver; })[0]; if (p) assistir(p); }; });
@@ -426,7 +466,7 @@
     // Jogo aberto direto pelo link ("Continue de onde parou"): ele já estava na tela antes deste aviso começar.
     if (!pl.hidden) { menuNaBarra(); desenharOnline(); document.documentElement.classList.add('jj-jogando'); }
   });
-  function jogoEscolhido() { try { return partida ? partida.jogo : (jogandoAgora() || (typeof selected !== 'undefined' ? selected : null)); } catch (e) { return null; } }
+  function jogoEscolhido() { if (!naPaginaDeJogos) return partida ? partida.jogo : null; try { return partida ? partida.jogo : (jogandoAgora() || (typeof selected !== 'undefined' ? selected : null)); } catch (e) { return null; } }
   // Botão "Jogar a 2" ao lado do "Jogar".
   if (naPaginaDeJogos) pronto(function () {
     var jogar = document.getElementById('play'); if (!jogar || document.querySelector('.jj-dois')) return;
