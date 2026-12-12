@@ -1002,49 +1002,68 @@ async function gamesLive() {
 // Jogo salvo: fica na conta (Firestore, em pedaços) e com uma cópia no aparelho para abrir rápido.
 // O PC sincroniza com a pasta game-saves (vale o mais recente).
 const SAVE_CHUNK = 600 * 1024;
-async function saveKey(id) {
+async function saveKey(id, antes) {
   let p = '';
   try { const b = atob(id.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((id.length + 3) % 4)); p = new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))); } catch { p = id; }
-  return hex(p.toLowerCase());
+  return hex(p.toLowerCase() + (antes ? '|antes' : ''));
 }
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
 const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 async function gameSave(s, path, url, request) {
   const id = url.searchParams.get('id') || '';
-  const key = await saveKey(id), doc = progCol(s) + '/jogo~' + key;
+  // antes=1: o jogo que existia antes de "Começar do início" (2026-12-12).
+  // Sem conta confirmada (doc vazio) guarda só no aparelho e avisa a página, em vez de fingir que salvou.
+  const dono = s.fb?.user || '', key = await saveKey(id, url.searchParams.get('antes') === '1'), doc = dono ? progCol(s) + '/jogo~' + key : '';
   const c = await caches.open('balitu-jogos-saves'), local = '/__save__/' + key;
   // 2026-12-11: se a conta não puder ser lida agora (internet, login vencido), NÃO responde "sem jogo salvo":
   // antes o jogo abria do início e o salvamento automático gravava por cima do progresso.
   const ERRO = {erro: true};
-  const meta = async () => { try { return docJson(await fsCall('GET', doc)); } catch { return ERRO; } };
+  const meta = async () => { if (!doc) return null; try { return docJson(await fsCall('GET', doc)); } catch { return ERRO; } };
+  // Aparelho usado por mais de uma conta: a cópia do aparelho só vale para quem a gravou.
+  const copia = async () => { const h = await c.match(local), u = h?.headers.get('X-User'); return h && (!u || u === dono) ? h : null; };
+  const guardar = (data, at) => c.put(local, new Response(data, {headers: {'Content-Type': 'application/octet-stream', 'X-At': String(at), ...(dono ? {'X-User': dono} : {})}}));
+  const subir = async (data, at) => {
+    if (!doc) throw new Error('sem conta');
+    const g = gamesCat?.byId.get(id), parts = Math.ceil(data.length / SAVE_CHUNK), nome = FS.slice(FS.indexOf('/projects/') + 1);
+    const pedaco = i => ({d: {stringValue: b64(data.subarray(i * SAVE_CHUNK, (i + 1) * SAVE_CHUNK))}});
+    const ficha = {tipo: 'jogo', id, name: g?.n || '', console: g?.c || '', parts, size: data.length, updatedAt: at};
+    // Até ~5 MB vai tudo de uma vez só: se a página fechar no meio, o jogo salvo nunca fica metade novo e metade velho.
+    if (parts <= 8) {
+      try {
+        const writes = Array.from({length: parts}, (_, i) => ({update: {name: nome + decodeURIComponent(doc) + '~' + i, fields: pedaco(i)}}));
+        writes.push({update: {name: nome + decodeURIComponent(doc), fields: {json: {stringValue: JSON.stringify(ficha)}, atualizado: {integerValue: String(Date.now())}}}});
+        await fsCall('POST', ':commit', {writes}); return;
+      } catch (e) { if (!/Firestore 4(00|03|04)/.test(e.message)) throw e; }
+    }
+    for (let i = 0; i < parts; i++) await fsCall('PATCH', doc + '~' + i, {fields: pedaco(i)});
+    await fsPut(doc, ficha);
+  };
   if (path === '/api/games/state-info') {
-    const m = await meta(), h = await c.match(local), localAt = h ? Number(h.headers.get('X-At')) || 0 : 0;
+    const m = await meta(), h = await copia(), localAt = h ? Number(h.headers.get('X-At')) || 0 : 0;
     if (m === ERRO && !h) return json({error: 'Não consegui ler a sua conta agora.'}, 503);
     const at = Math.max(m?.updatedAt || 0, localAt);
+    // O que ficou só no aparelho (fechou rápido, estava sem internet) sobe para a conta agora.
+    if (doc && h && m !== ERRO && localAt > (m?.updatedAt || 0)) h.clone().arrayBuffer().then(b => subir(new Uint8Array(b), localAt)).catch(() => {});
     return json(at ? {exists: true, updatedAt: at} : {exists: false});
   }
   if (request.method === 'POST') {
     const data = new Uint8Array(await request.arrayBuffer()), at = Date.now();
     if (!data.length) return json({error: 'Vazio'}, 400);
-    await c.put(local, new Response(data, {headers: {'Content-Type': 'application/octet-stream', 'X-At': String(at)}}));
+    await guardar(data, at);
     // Salvamento rápido (a cada 10 s): só no aparelho. A conta recebe a cada minuto, ao sair e no fim da partida a 2.
     if (url.searchParams.get('local') === '1') return json({ok: true, updatedAt: at, soNoAparelho: true});
-    try {
-      const parts = Math.ceil(data.length / SAVE_CHUNK);
-      for (let i = 0; i < parts; i++) await fsCall('PATCH', doc + '~' + i, {fields: {d: {stringValue: b64(data.subarray(i * SAVE_CHUNK, (i + 1) * SAVE_CHUNK))}}});
-      const g = gamesCat?.byId.get(id);
-      await fsPut(doc, {tipo: 'jogo', id, name: g?.n || '', console: g?.c || '', parts, size: data.length, updatedAt: at});
+    try { await subir(data, at);
     } catch { return json({ok: true, soNoAparelho: true}); }
     return json({ok: true, updatedAt: at});
   }
   // Abrir o jogo salvo: usa a cópia do aparelho se for a mais nova; senão baixa da conta.
-  const m = await meta(), h = await c.match(local), localAt = h ? Number(h.headers.get('X-At')) || 0 : 0;
+  const m = await meta(), h = await copia(), localAt = h ? Number(h.headers.get('X-At')) || 0 : 0;
   if (m === ERRO && !h) return json({error: 'Não consegui ler a sua conta agora.'}, 503);
   if (h && (m === ERRO || localAt >= (m?.updatedAt || 0))) return new Response(await h.arrayBuffer(), {headers: {'Content-Type': 'application/octet-stream'}});
   if (!m?.parts) return json({error: 'Sem jogo salvo'}, 404);
   const out = new Uint8Array(m.size); let pos = 0;
   for (let i = 0; i < m.parts; i++) { const d = await fsCall('GET', doc + '~' + i); const u = unb64(d?.fields?.d?.stringValue || ''); out.set(u, pos); pos += u.length; }
-  await c.put(local, new Response(out, {headers: {'Content-Type': 'application/octet-stream', 'X-At': String(m.updatedAt)}}));
+  await guardar(out, m.updatedAt);
   return new Response(out, {headers: {'Content-Type': 'application/octet-stream'}});
 }
 // ---------- Balitu Trap ao vivo na nuvem (progresso salvo no Firestore + cache do aparelho) ----------
@@ -1112,7 +1131,7 @@ async function trapLive(s, path, request) {
 const gameSort = new Intl.Collator('pt-BR', {numeric: true, sensitivity: 'base'});
 async function gamesApi(s, path, url, request) {
   if (!path.startsWith('/api/games') || path.startsWith('/api/games/trap')) return null;
-  if (path === '/api/games/state' || path === '/api/games/state-info') return s.fb?.user ? gameSave(s, path, url, request) : json({exists: false});
+  if (path === '/api/games/state' || path === '/api/games/state-info') { if (!s.fb?.user) await contaNovaPronta(s); return gameSave(s, path, url, request); }
   const cat = await gamesLive().catch(() => null);
   if (!cat) return null; // catálogo ainda não está na nuvem: usa a cópia das páginas
   const pub = g => ({id: g.i, name: g.n, format: g.f, console: g.c, core: g.k, cover: ''});
