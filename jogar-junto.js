@@ -817,7 +817,7 @@
   function novaPartida(id, papel, outro, jogo) {
     if (partida) encerrar(true);
     var p = {id: id, papel: papel, outro: outro, jogo: jogo, pc: new RTCPeerConnection({iceServers: ICE, bundlePolicy: 'max-bundle'}), dc: null, fila: [], remotoOk: false, apertados: {}, ligado: false,
-      voz: {tr: null, mic: null, micOn: false, ouvir: true, jogoOn: true, ultimaFala: 0, outroOuve: true, outroMic: false, outroFala: false, euFalo: false, eleFala: false, chamadoEm: 0}};
+      voz: {tr: null, mic: null, micOn: false, ouvir: true, jogoOn: true, outroOuve: true, outroMic: false, outroFala: false, euFalo: false, eleFala: false, chamadoEm: 0}};
     partida = p; contarOnde(); foneFecharCartao();
     if (conversa && conversa.com.email !== outro.email) foneDesligar(true);
     if (conversa) { p.voz.ouvir = conversa.ouvir; p.voz.semAuto = !conversa.micOn; }   // quem estava mudo na conversa entra mudo na partida
@@ -916,8 +916,7 @@
 
   // ---------- Voz durante a partida (2026-12-11) ----------
   // 🎤 microfone: só manda a sua voz quando estiver ligado (na partida a 2 já começa ligado). 🔊 alto-falante: com o X vermelho você
-  // não ouve o amigo. Enquanto o microfone estiver ligado e você falar (ou o amigo falar), o som do jogo fica mudo no
-  // seu aparelho. Se você falar e o amigo estiver com o alto-falante desligado, aparece um aviso para ele.
+  // não ouve o amigo. Se você falar e o amigo estiver com o alto-falante desligado, aparece um aviso para ele.
   var SVG_MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>';
   var SVG_SOM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg>';
   var SVG_JOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 6h10a5 5 0 0 1 0 10c-1.3 0-2.4-.6-3.2-1.5h-3.6A4.3 4.3 0 0 1 7 16 5 5 0 0 1 7 6zm-.5 3v1.5H5v1h1.5V13h1v-1.5H9v-1H7.5V9h-1zm9.8.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>';
@@ -927,7 +926,7 @@
     return '<span class="jj-voz">' +
       '<button type="button" class="jj-vz jj-vz-mic' + (v.micOn ? ' on' : ' off') + (v.micOn && v.euFalo ? ' fala' : '') + '" data-a="mic" title="' + (v.micOn ? 'Microfone ligado: ' + nome + ' ouve você. Toque para desligar.' : 'Microfone desligado: toque para falar com ' + nome + '.') + '">' + SVG_MIC + '</button>' +
       '<button type="button" class="jj-vz jj-vz-som' + (v.ouvir ? ' on' : ' off') + (v.ouvir && v.eleFala ? ' fala' : '') + '" data-a="som" title="' + (v.ouvir ? 'Você está ouvindo ' + nome + '. Toque para não ouvir.' : 'Você não está ouvindo ' + nome + '. Toque para ouvir.') + '">' + SVG_SOM + '</button>' +
-      '<button type="button" class="jj-vz jj-vz-jogo' + (v.jogoOn ? ' on' : ' off') + '" data-a="jogo" title="' + (v.jogoOn ? 'Som do jogo ligado (abaixa enquanto vocês falam). Toque para desligar.' : 'Som do jogo desligado. Toque para ligar.') + '">' + SVG_JOGO + '</button>' +
+      '<button type="button" class="jj-vz jj-vz-jogo' + (v.jogoOn ? ' on' : ' off') + '" data-a="jogo" title="' + (v.jogoOn ? 'Som do jogo ligado. Toque para desligar.' : 'Som do jogo desligado. Toque para ligar.') + '">' + SVG_JOGO + '</button>' +
       (comTela ? '<button type="button" class="jj-vz jj-vz-tela" data-a="tela" title="Tela cheia">' + SVG_TELA + '</button>' : '') +
       (v.outroMic && !v.outroOuve ? '' : '') + '</span>';
   }
@@ -994,8 +993,6 @@
     if (!m) return false; var agora = Date.now(); if (agora - (m.em || 0) < 80) return m.voz; m.em = agora;
     m.an.getFloatTimeDomainData(m.buf); m.voz = medirVoz(m.buf, m.an.context.sampleRate, m); return m.voz;
   }
-  // Depois que a conversa para, o som do jogo volta em 3 segundos (eram 6; o Alaor achou demorado em 2026-12-12).
-  var VOLTA_MS = 3000;
   var OPC_MIC = {echoCancellation: true, noiseSuppression: true, autoGainControl: true, voiceIsolation: true};
   function tocarVoz(p, track) {
     if (!p.voz.audio) { var a = document.createElement('audio'); a.autoplay = true; a.setAttribute('playsinline', ''); a.style.display = 'none'; document.body.appendChild(a); p.voz.audio = a; }
@@ -1042,7 +1039,6 @@
       if (v.micOn && ehVoz(v.medeEu)) euAte = agora + 700;
       if (ehVoz(v.medeEle)) eleAte = agora + 700;
       var eu = v.micOn && agora < euAte, ele = agora < eleAte;
-      if (eu || (ele && v.ouvir)) v.ultimaFala = agora;
       if (eu !== v.euFalo || ele !== v.eleFala) {
         if (eu && !v.euFalo) mandarEstadoJa(p, {fala: true});
         if (!eu && v.euFalo) mandarEstadoJa(p, {fala: false});
@@ -1052,45 +1048,39 @@
       if (eu && !v.outroOuve && agora - v.chamadoEm > 15000) { v.chamadoEm = agora; mandarEstadoJa(p, {chamando: true}); aviso(primeiroNome(p.outro.nome) + ' está com o alto-falante desligado. Mandei um aviso para ele.'); }
     }, 100);
   }
-  // Som do jogo no SEU aparelho: começa DESLIGADO na partida a 2 (botão 🎮). Ligado, fica mudo enquanto você fala
-  // (microfone ligado) ou o amigo fala (você ouvindo), e só volta 3 s depois da última fala.
+  // Som do jogo no SEU aparelho: não é cortado durante a conversa (pedido do Alaor, 2026-12-12); só o 🎮 e o volume mandam.
   // Volume do jogo na partida a 2 (2026-12-12): começa bem baixinho, para a conversa aparecer, e cada aparelho escolhe o
   // seu no botão "☰ Menu". Fica guardado para as próximas partidas e não muda o volume de quem joga sozinho.
   function volEscolhido() { var n = NaN; try { n = parseInt(localStorage.getItem('jj-vol-jogo'), 10); } catch (e) {} return n >= 0 && n <= 100 ? n : 30; }
   function ganhoDoJogo() { var x = volEscolhido() / 100; return Math.round(x * x * 1000) / 1000; }
-  function menuVolume(p, emu, botao) {
+  // a = assistindo: o mesmo controle, aberto pelo botão de som do jogo.
+  function menuVolume(p, emu, botao, a) {
     var velho = document.getElementById('jj-volume');
     if (velho) { velho.fechar(); return; }
     try { emu.menu.open(true); } catch (x) {}
     var cx = document.createElement('div'), n = volEscolhido(); cx.id = 'jj-volume';
-    cx.innerHTML = '<label for="jj-vol-barra">Volume do jogo <output>' + n + '%</output></label><div><span aria-hidden="true">🔈</span><input id="jj-vol-barra" type="range" min="0" max="100" step="5" value="' + n + '"><span aria-hidden="true">🔊</span></div><small>Só muda no seu aparelho. O jogo fica mudo enquanto vocês conversam.</small>';
+    cx.innerHTML = '<label for="jj-vol-barra">Volume do jogo <output>' + n + '%</output></label><div><span aria-hidden="true">🔈</span><input id="jj-vol-barra" type="range" min="0" max="100" step="5" value="' + n + '"><span aria-hidden="true">🔊</span></div><small>Só muda no seu aparelho. A conversa continua no mesmo volume.</small>';
     document.querySelectorAll('.jj-aviso').forEach(function (a) { a.remove(); });
     (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(cx);
     var b = botao.getBoundingClientRect(); cx.style.top = Math.round(b.bottom + 8) + 'px';
     cx.style.left = Math.round(Math.max(8, Math.min(b.left + b.width / 2 - cx.offsetWidth / 2, window.innerWidth - cx.offsetWidth - 8))) + 'px';
     function fora(e) { if (!cx.contains(e.target) && !botao.contains(e.target)) cx.fechar(); }
-    var vigia = setInterval(function () { if (partida !== p) cx.fechar(); }, 500);
+    var vigia = setInterval(function () { if (a ? assistindo !== a : partida !== p) cx.fechar(); }, 500);
     // Tocou no jogo ou no menu do emulador (que ficam na janelinha): some o volume e o menu do emulador fecha sozinho em 3 s.
     function saiu() { tirar(); try { emu.menu.open(); } catch (x) {} }
     function tirar() { clearInterval(vigia); document.removeEventListener('pointerdown', fora, true); window.removeEventListener('blur', saiu); cx.remove(); }
-    cx.fechar = function () { tirar(); try { emu.menu.close(); } catch (x) {} if (partida === p) try { focar(p); } catch (x) {} };
+    cx.fechar = function () { tirar(); try { emu.menu.close(); } catch (x) {} if (p && partida === p) try { focar(p); } catch (x) {} };
     cx.querySelector('input').oninput = function () {
       var x = Number(this.value); cx.querySelector('output').textContent = x + '%';
       try { localStorage.setItem('jj-vol-jogo', String(x)); } catch (e) {}
+      if (a) { a.somOn = x > 0; a.volAtual = null; volumeAssistir(a); var vv = a.tela && a.tela.querySelector('video'); if (a.somOn && vv) vv.play().catch(function () {}); botao.classList.toggle('on', a.somOn); botao.classList.toggle('off', !a.somOn); return; }
       if (!p.voz.jogoOn && x > 0) { p.voz.jogoOn = true; redesenharVoz(p); }
       p.voz.volAtual = null; volumeDoJogo(p);
     };
     document.addEventListener('pointerdown', fora, true); window.addEventListener('blur', saiu);
   }
   function volumeDoJogo(p, normal) {
-    var v = p.voz, agora = Date.now();
-    var falando = !normal && ((v.micOn && v.euFalo) || (v.ouvir && v.eleFala));
-    if (falando || v.falava) v.ultimaFala = agora;   // conta a espera a partir do FIM da fala
-    v.falava = falando;
-    var segura = !normal && !falando && agora - (v.ultimaFala || 0) < VOLTA_MS;
-    clearTimeout(v.voltaT);
-    if (segura && v.jogoOn) v.voltaT = setTimeout(function () { if (partida === p) volumeDoJogo(p); }, VOLTA_MS - (agora - v.ultimaFala) + 30);
-    var mudo = falando || segura, alvo = normal ? 1 : (v.jogoOn && !mudo ? ganhoDoJogo() : 0);   // o volume do celular nem sempre controla o jogo
+    var v = p.voz, alvo = normal ? 1 : (v.jogoOn ? ganhoDoJogo() : 0);   // o volume do celular nem sempre controla o jogo
     if (v.volAtual === alvo) return; v.volAtual = alvo;
     if (p.M) p.M.volume(alvo);
     else if (p.papel === 'p1') (window.__jjGanhos || []).forEach(function (g) { try { g.gain.setTargetAtTime(alvo, g.context.currentTime, alvo ? 0.25 : 0.05); } catch (e) {} });
@@ -1691,7 +1681,7 @@
     };
     pc.onconnectionstatechange = function () {
       if (conversa !== c) return; var st = pc.connectionState;
-      if (st === 'connected') { clearTimeout(c.esperaT); clearTimeout(c.quedaT); var nova = !c.vigia; c.estado = 'ligada'; foneDesenhar(); desenharOnline(); vigiaGeral(); if (nova) foneIndicador(c); }
+      if (st === 'connected') { clearTimeout(c.esperaT); clearTimeout(c.quedaT); var nova = !c.vigia; c.estado = 'ligada'; foneDesenhar(); desenharOnline(); if (nova) foneIndicador(c); }
       if (st === 'disconnected') { c.quedaT = setTimeout(function () { if (conversa === c && pc.connectionState !== 'connected' && c.estado === 'ligada') { foneDesligar(true); aviso('A conversa com ' + primeiroNome(c.com.nome) + ' caiu.'); } }, 12000); }
       if (st === 'failed' && c.estado !== 'voltando') { foneDesligar(true); aviso('A conversa com ' + primeiroNome(c.com.nome) + ' caiu.'); }
     };
@@ -1841,7 +1831,7 @@
   function tocarVozEsp(dono, track) {
     if (!dono.vozAudio) { var a = document.createElement('audio'); a.autoplay = true; a.setAttribute('playsinline', ''); a.style.display = 'none'; document.body.appendChild(a); dono.vozAudio = a; }
     dono.vozAudio.srcObject = new MediaStream([track]); dono.vozAudio.play().catch(function () {});
-    dono.mede = medidorGeral(track); vigiaGeral(); umaVozSo();
+    dono.mede = medidorGeral(track); umaVozSo();
   }
   // Quem já está na conversa por voz comigo não toca de novo pelo "assistir" (senão a voz saía dobrada). Desligou a
   // conversa: fica sem voz até assistir de novo.
@@ -1853,10 +1843,9 @@
   }
   // Quem você mutou na lista de quem assiste (vale para esta visita do site, também se a pessoa sair e voltar).
   var mutadosEsp = {};
-  // ---------- Som do jogo fica mudo quando alguém fala e volta 3 s depois (2026-12-11) ----------
-  // Vale para quem joga (a voz de quem assiste e o seu microfone da conversa) e para quem assiste (a voz de quem
-  // joga e o seu microfone). Na partida a 2 junta com a voz do amigo (volumeDoJogo já conta a espera).
-  var ctxGeral = null, falaGeral = 0, vigiaGeralT = 0, mudoSozinho = false;
+  // ---------- Voz de quem fala (2026-12-11) ----------
+  // Desde 2026-12-12 o som do jogo NÃO é mais cortado quando alguém fala: quem manda é o controle de volume.
+  var ctxGeral = null;
   function medidorGeral(track) {
     try {
       if (!ctxGeral) ctxGeral = new (window.AudioContext || window.webkitAudioContext)();
@@ -1865,44 +1854,12 @@
       return {an: an, buf: new Float32Array(an.fftSize)};
     } catch (e) { return null; }
   }
-  var medeMicEsp = null;
-  function alguemFalando() {
-    var tem = false;
-    if (micEsp.track && micEsp.on && micEsp.track.readyState === 'live') {
-      if (!medeMicEsp || medeMicEsp.track !== micEsp.track) { medeMicEsp = medidorGeral(micEsp.track); if (medeMicEsp) medeMicEsp.track = micEsp.track; }
-      if (ehVoz(medeMicEsp)) tem = true;
-    }
-    for (var id in espectadores) { var e = espectadores[id]; if (e.mede && !mutadosEsp[e.quem.email] && ehVoz(e.mede)) tem = true; }
-    if (conversa && conversa.estado === 'ligada' && ((conversa.micOn && ehVoz(conversa.medeEu)) || (conversa.ouvir && ehVoz(conversa.mede)))) tem = true;
-    if (assistindo && assistindo.mede && ehVoz(assistindo.mede)) tem = true;
-    return tem;
-  }
-  function vigiaGeral() {
-    if (vigiaGeralT) return;
-    vigiaGeralT = setInterval(function () {
-      var algum = Object.keys(espectadores).length || assistindo || conversa;
-      if (!algum) { clearInterval(vigiaGeralT); vigiaGeralT = 0; if (mudoSozinho) somSozinho(1); return; }
-      var agora = Date.now();
-      if (alguemFalando()) falaGeral = agora;
-      var segura = agora - falaGeral < VOLTA_MS;
-      if (partida && partida.voz) {
-        if (segura) { partida.voz.ultimaFala = Math.max(partida.voz.ultimaFala || 0, falaGeral); }
-        volumeDoJogo(partida);
-      } else if (Object.keys(espectadores).length || conversa) somSozinho(segura ? 0 : 1);
-      if (assistindo) volumeAssistir(assistindo);
-    }, 100);
-  }
-  // Jogo sozinho (sem partida a 2) com gente assistindo: cala o jogo da página enquanto alguém fala.
-  function somSozinho(v) {
-    if ((v === 0) === mudoSozinho) return; mudoSozinho = v === 0;
-    (window.__jjGanhos || []).forEach(function (g) { try { g.gain.setTargetAtTime(v, g.context.currentTime, v ? 0.25 : 0.05); } catch (e) {} });
-  }
-  // Som do jogo de quem assiste: ligado = 0,6; mudo enquanto alguém fala e 3 s depois.
+  // Som do jogo de quem assiste: o mesmo volume escolhido para a partida a 2.
   function volumeAssistir(a) {
-    var alvo = a.somOn && Date.now() - falaGeral >= VOLTA_MS ? 0.6 : 0;
+    var alvo = a.somOn ? ganhoDoJogo() : 0;
     if (a.volAtual === alvo) return; a.volAtual = alvo;
     if (a.M) a.M.volume(alvo);
-    var v = a.tela && a.tela.querySelector('video'); if (v) { v.muted = alvo === 0; v.volume = alvo ? 1 : 0; }
+    var v = a.tela && a.tela.querySelector('video'); if (v) { v.muted = alvo === 0; v.volume = alvo; }
   }
   document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('[data-a="ver-mic"]'); if (!b) return; ev.preventDefault(); ev.stopPropagation(); trocarMicEsp(); }, true);
   function idNovo() { return 'ver-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
@@ -2082,7 +2039,7 @@
   function telaAssistir(a) {
     var t = document.createElement('div'); t.className = 'jj-tv jj-assistindo';
     t.innerHTML = '<div class="jj-tv-top"><b>👀 ' + esc(primeiroNome(a.alvo.nome)) + ' jogando ' + esc(limpo(a.jogo && a.jogo.name)) + '</b>' +
-      '<span class="jj-voz">' + botaoMicEsp() + '<button type="button" class="jj-vz jj-vz-jogo on" data-a="ver-som" title="Som do jogo ligado (fica mudo quando alguém fala e volta 3 s depois). Toque para desligar.">' + SVG_JOGO + '</button>' +
+      '<span class="jj-voz">' + botaoMicEsp() + '<button type="button" class="jj-vz jj-vz-jogo on" data-a="ver-som" title="Volume do jogo" aria-label="Volume do jogo">' + SVG_JOGO + '</button>' +
       '<button type="button" class="jj-vz jj-vz-tela" data-a="tela" title="Tela cheia">' + SVG_TELA + '</button></span>' +
       (CONV ? '' : '<button type="button" class="jj-tv-sair jj-pedir-tv" style="background:linear-gradient(135deg,#2ad17a,#1aa0c8);color:#06121a">🎮 Jogar junto</button>') +
       '<button type="button" class="jj-tv-sair">Sair</button></div>' +
@@ -2091,9 +2048,7 @@
     t.querySelector('.jj-tv-sair:not(.jj-pedir-tv)').onclick = function () { foneNaoVerMais(a.vez); pararAssistir(true); };
     var bp = t.querySelector('.jj-pedir-tv'); if (bp) bp.onclick = function () { pedirParaJogar(a.alvo); };
     t.querySelector('[data-a="ver-som"]').onclick = function (ev) {
-      ev.stopPropagation(); var v = t.querySelector('video'), b = ev.currentTarget;
-      a.somOn = !a.somOn; a.volAtual = null; volumeAssistir(a); if (a.somOn) v.play().catch(function () {});
-      b.classList.toggle('on', a.somOn); b.classList.toggle('off', !a.somOn); b.title = a.somOn ? 'Som do jogo ligado (fica mudo quando alguém fala e volta 3 s depois). Toque para desligar.' : 'Som do jogo desligado. Toque para ligar.';
+      ev.stopPropagation(); menuVolume(null, null, ev.currentTarget, a);
     };
   }
   function desenharMicAssistir() { var a = assistindo, b = a && a.tela && a.tela.querySelector('[data-a="ver-mic"]'); if (b) { b.outerHTML = botaoMicEsp(); umaVozSo(); } }
