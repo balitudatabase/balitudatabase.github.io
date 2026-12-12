@@ -59,7 +59,7 @@ async function hidratarSessao(sessao) {
   if (rPc && rPc.ok) {
     const j = await rPc.json().catch(() => null);
     if (j?.entries && Object.keys(j.entries).length) {
-      state.entries = j.entries;
+      state.entries = semTelaDeErro(j.entries, state.entries);
       if (j.blobs) state.blobs = j.blobs;
       if (Array.isArray(j.books) && j.books.length) state.books = j.books;
       if (j.created) state.created = j.created;
@@ -71,6 +71,7 @@ async function hidratarSessao(sessao) {
 }
 self.addEventListener('message', e => {
   if (e.data?.type === 'estado') {
+    if (e.data.state?.entries) semTelaDeErro(e.data.state.entries, state?.entries);
     state = e.data.state;
     e.waitUntil(caches.open('balitu-nuvem').then(c => c.put(STATE_URL, new Response(JSON.stringify(state)))).then(() => e.source?.postMessage({type: 'ok', sessao: resumoSessao(state)})));
     e.waitUntil(aquecer(state));
@@ -110,6 +111,16 @@ function driveBlobs(s) {
   if (x !== dbTexto) { dbTexto = x; try { dbMapa = JSON.parse(x) || {}; } catch { dbMapa = {}; } }
   return dbMapa;
 }
+// Tela "Sem conexão com o servidor" gravada por engano na cópia do site (o PC reiniciava na hora): não vale como página.
+// A página boa que o aparelho já tinha continua; se não tinha, usa a mesma página gravada com outro final de endereço.
+const telaDeErro = e => /html/.test(e?.t || '') && typeof e.x === 'string' && e.x.length < 4000 && /Sem conexão com o servidor agora|O servidor está fora do ar agora/.test(e.x);
+function semTelaDeErro(novas, velhas) {
+  for (const [k, e] of Object.entries(novas)) if (telaDeErro(e)) {
+    const boa = velhas?.[k] && !telaDeErro(velhas[k]) ? velhas[k] : Object.entries(novas).find(([q, x]) => q.startsWith(k.split('?')[0] + '?') && x.x && !telaDeErro(x))?.[1];
+    if (boa) novas[k] = boa; else delete novas[k];
+  }
+  return novas;
+}
 function blobId(s, b) {
   const id = s?.blobs?.[b];
   if (id && !String(id).startsWith('pc:')) return id;
@@ -146,6 +157,7 @@ async function loadState() {
   if (state) return state;
   const r = await (await caches.open('balitu-nuvem')).match(STATE_URL);
   const lido = r ? await r.json() : null;
+  if (lido?.entries) semTelaDeErro(lido.entries, null);
   if (!state) state = lido;   // dois pedidos ao mesmo tempo usam o mesmo estado
   return state;
 }
@@ -184,7 +196,7 @@ async function refreshManifest(s) {
               const man = await mr.json();
               const blobs = br && br.ok ? await br.json().catch(() => null) : null;
               if (man?.entries) {
-                s.entries = man.entries;
+                s.entries = semTelaDeErro(man.entries, s.entries);
                 if (blobs) s.blobs = blobs;
                 s.pasta = pasta; s.novo = false;
                 s.created = Math.max(Number(man.created || 0), modMs || Date.now());
@@ -203,7 +215,7 @@ async function refreshManifest(s) {
       if (rPc && rPc.ok) {
         const j = await rPc.json().catch(() => null);
         if (j?.updated && j.entries) {
-          s.entries = j.entries;
+          s.entries = semTelaDeErro(j.entries, s.entries);
           s.blobs = {...(s.blobs || {}), ...(j.blobs || {})};
           if (Array.isArray(j.books) && j.books.length) s.books = j.books;
           if (j.created) s.created = j.created;
@@ -1193,8 +1205,54 @@ async function galBaixa(pack, l) {
 function galIndice(g, m) {
   const e = g.meses[m]; if (!e) return Promise.resolve([]);
   const id = e.indice + '~' + (e.v || '');   // v muda quando o mês recebe fotos novas (o endereço no Drive continua o mesmo)
-  if (!galIndices.has(id)) galIndices.set(id, driveJson(e.indice, e.v || '').then(d => d.itens || []).catch(err => { galIndices.delete(id); throw err; }));
+  if (!galIndices.has(id)) galIndices.set(id, driveJson(e.indice, e.v || '').then(d => d.itens || []).catch(async err => {
+    galIndices.delete(id);   // na próxima vez tenta a lista nova outra vez
+    const velha = await (await caches.open('balitu-arquivos')).match('/__drive_json__/' + e.indice, {ignoreSearch: true});
+    if (velha) return (await velha.json()).itens || [];
+    throw err;
+  }));
   return galIndices.get(id);
+}
+// Galeria sem conexão (2026-12-12): com a galeria aberta e internet, guarda no aparelho, aos poucos e em segundo plano,
+// a página, a lista de todos os meses e as miniaturas mais recentes. Depois ela abre sem o PC e até sem internet.
+const GAL_RESERVA = 300;
+const GAL_PAGINA = /^\/(fotos\.html|app\.js|style\.css|thumbs\.css|zoom\.css|files-link\.css|neon\.css|mobile\.css|nav\.js|topbar\.js|continue-cards\.js|rostos-de-novo\.js|novidades-ajuda\.js|cursor-neon\.js|database-activity\.js|logo\.svg)(\?|$)/;
+let galGuardando = null, galGuardarApos = 0;
+function galGuardar(s, g) {
+  if (galGuardando || Date.now() < galGuardarApos) return;
+  galGuardarApos = Date.now() + 5 * 60000;
+  galGuardando = (async () => {
+    await new Promise(ok => setTimeout(ok, 8000));   // a primeira tela vem antes
+    const cache = await caches.open('balitu-arquivos');
+    const pouco = Boolean(self.navigator.connection?.saveData);
+    const fila = async (lista, n, faz) => { let i = 0, falhas = 0; await Promise.all(Array.from({length: n}, async () => { while (i < lista.length && falhas < 4) { try { await faz(lista[i++]); } catch { falhas++; } } })); return falhas < 4; };
+    const arquivos = [...new Set(Object.entries(s.entries).filter(([k, e]) => e?.b && GAL_PAGINA.test(k)).map(([, e]) => blobId(s, e.b)).filter(Boolean))];
+    if (!await fila(arquivos, 2, async id => { if (!await cache.match(chaveCache(id))) { const r = await driveFile(id, null, ''); if (!r || !r.ok) throw Error('sem conexão'); await r.arrayBuffer(); } })) return;
+    const datados = Object.keys(g.meses).filter(m => /^\d{4}-\d{2}$/.test(m)).sort().reverse();
+    const meses = pouco ? datados.slice(0, 12) : [...datados, ...(g.meses['sem-data'] ? ['sem-data'] : [])];
+    if (!await fila(meses, 2, async m => {
+      const e = g.meses[m], chave = '/__drive_json__/' + e.indice;
+      if (await cache.match(chave + (e.v ? '?v=' + e.v : ''))) return;
+      const antigas = await cache.keys(chave, {ignoreSearch: true});
+      await driveJson(e.indice, e.v || '');
+      for (const k of antigas) await cache.delete(k);
+    })) return;
+    if (pouco) return;
+    const recentes = [];
+    for (const m of datados) { const l = await galIndice(g, m); for (let k = 0; k < l.length && recentes.length < GAL_RESERVA; k++) recentes.push(galMiniatura(g.meses[m], l[k])); if (recentes.length >= GAL_RESERVA) break; }
+    await Promise.all(recentes);
+    galGuardarApos = Date.now() + 3600000;
+  })().catch(() => {}).finally(() => { galGuardando = null; });
+}
+// Miniatura de uma foto: do aparelho, se já estiver guardada; senão, do pacote do mês no Drive. null = não veio.
+async function galMiniatura(e, it) {
+  const chave = new URL(`/__galeria_mini__/${e.pack}/${it[4]}${e.v ? '-' + it[5] : ''}`, self.location.href).href, cache = await caches.open('balitu-arquivos');
+  const hit = await cache.match(chave); if (hit) return hit;
+  const bytes = await galMini(e.pack, chave, it[4], it[5]);
+  if (!bytes) return null;
+  const resp = new Response(bytes, {headers: {'Content-Type': 'image/jpeg', 'Cache-Control': 'max-age=31536000'}});
+  await cache.put(chave, resp.clone()).catch(() => {});
+  return resp;
 }
 // Filtro "Pessoas": em que fotos cada pessoa aparece, por mês (feito no PC pelo GALERIA-NUVEM.mjs, que usa a mesma conta do galChave).
 // Várias pessoas = só as fotos em que todas aparecem juntas. Devolve {mês: [fotos, vídeos]}.
@@ -1235,6 +1293,7 @@ async function galeriaApi(s, path, url, request) {
     return json({ready: true, aiReady: false, cloudNameSearch: true});
   }
   const g = galeria(s); if (!g) return null;
+  galGuardar(s, g);
   const q = url.searchParams, media = q.get('media') || 'all';
   const datados = Object.keys(g.meses).filter(m => /^\d{4}-\d{2}$/.test(m)).sort().reverse();
   if (path === '/api/timeline') return json({months: datados.map(m => ({month: m, count: galConta(g.meses[m], media)})).filter(x => x.count), undated: g.meses['sem-data'] ? galConta(g.meses['sem-data'], media) : 0, total: g.total, updatedAt: g.atualizado});
@@ -1284,13 +1343,7 @@ async function galeriaApi(s, path, url, request) {
       if (redir) return redir;
     }
     if (!e || !it) return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}});
-    const chave = new URL(`/__galeria_mini__/${e.pack}/${it[4]}${e.v ? '-' + it[5] : ''}`, self.location.href).href, cache = await caches.open('balitu-arquivos');
-    const hit = await cache.match(chave); if (hit) return hit;
-    const bytes = await galMini(e.pack, chave, it[4], it[5]);
-    if (!bytes) return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}});
-    const resp = new Response(bytes, {headers: {'Content-Type': 'image/jpeg', 'Cache-Control': 'max-age=31536000'}});
-    cache.put(chave, resp.clone()).catch(() => {});
-    return resp;
+    return (await galMiniatura(e, it)) || new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}});
   }
   const busca = (q.get('ai') || q.get('name') || '').trim();
   const exactDate = q.get('exactDate') || '';
@@ -1298,7 +1351,7 @@ async function galeriaApi(s, path, url, request) {
   if (busca || !/^(newest|oldest|)$/.test(order)) {
     const rPc = await pcFetch(s, path + url.search, request, 20000);
     if (rPc && rPc.ok) return rPc;
-    if (!busca) return null;
+    if (!busca && !/^(largest|smallest)$/.test(order)) return null;
   }
   const year = q.get('year') || '', month = q.get('month') || '';
   if (year && !/^\d{4}$/.test(year) && year !== 'sem-data') return null;
@@ -1306,7 +1359,7 @@ async function galeriaApi(s, path, url, request) {
   if (q.get('pessoa') && !quem) return null;
   const doMes = m => quem ? (media === 'photos' ? quem[m]?.[0] : media === 'videos' ? quem[m]?.[1] : quem[m]?.flat()) || [] : null;
   let meses = year === 'sem-data' ? (g.meses['sem-data'] ? ['sem-data'] : []) : datados.filter(m => (!year || m.startsWith(year + '-')) && (!month || Number(m.slice(5)) === Number(month)));
-  if (busca && !year && !month && g.meses['sem-data'] && !meses.includes('sem-data')) meses.push('sem-data');
+  if ((busca || /^(largest|smallest)$/.test(order)) && !year && !month && g.meses['sem-data'] && !meses.includes('sem-data')) meses.push('sem-data');
   if (order === 'oldest') meses = meses.slice().reverse();
   if (quem) meses = meses.filter(m => doMes(m).length);
   if (exactDate && /^\d{4}-\d{2}-\d{2}$/.test(exactDate)) {
@@ -1324,9 +1377,10 @@ async function galeriaApi(s, path, url, request) {
     if (rPc && rPc.ok) return rPc;
     return null;
   }
-  if (busca) {
+  const porTamanho = /^(largest|smallest)$/.test(order);
+  if (busca || porTamanho) {
     const termos = normal(busca).split(/\s+/).filter(Boolean);
-    if (!termos.length) return json({photos: [], partial: false, total: 0, offset: 0, indexed: true});
+    if (!termos.length && !porTamanho) return json({photos: [], partial: false, total: 0, offset: 0, indexed: true});
     const offset = Math.max(0, Number(q.get('offset')) || 0), limit = Math.max(1, Math.min(500, Number(q.get('limit')) || 120));
     const matched = [];
     for (let i = 0; i < meses.length; i += 16) {
@@ -1339,6 +1393,7 @@ async function galeriaApi(s, path, url, request) {
         for (const [x, k] of itens) matched.push({id: `g~${m}~${k}`, name: x[0], date: x[1], size: x[2], type: x[3] ? 'video/mp4' : 'image/jpeg', video: Boolean(x[3]), origin: null});
       }
     }
+    if (porTamanho) matched.sort((a, b) => order === 'largest' ? b.size - a.size : a.size - b.size);
     return json({photos: matched.slice(offset, offset + limit), partial: offset + limit < matched.length, total: matched.length, offset, indexed: true});
   }
   const contas = meses.map(m => quem ? doMes(m).length : galConta(g.meses[m], media)), total = contas.reduce((a, b) => a + b, 0);
@@ -1346,13 +1401,15 @@ async function galeriaApi(s, path, url, request) {
   const limit = Math.max(1, Math.min(500, Number(q.get('limit')) || 120)), jump = q.get('jump') || '';
   if (jump) { let antes = 0; for (let i = 0; i < meses.length; i++) { if (order === 'oldest' ? meses[i] >= jump : meses[i] <= jump) break; antes += contas[i]; } offset = antes; }
   // Com filtro de pessoa as fotos ficam espalhadas por muitos meses: busca de uma vez as listas que esta tela vai usar.
-  if (quem) { let ate = 0; await Promise.all(meses.filter((m, i) => { const de = ate; ate += contas[i]; return ate > offset && de < offset + limit; }).map(m => galIndice(g, m))); }
+  if (quem) { let ate = 0; await Promise.all(meses.filter((m, i) => { const de = ate; ate += contas[i]; return ate > offset && de < offset + limit; }).map(m => galIndice(g, m).catch(() => null))); }
   const photos = [];
-  let pulados = 0;
+  let pulados = 0, semLista = 0;
   for (let i = 0; i < meses.length && photos.length < limit; i++) {
     if (pulados + contas[i] <= offset) { pulados += contas[i]; continue; }
     const so = quem && new Set(doMes(meses[i]));
-    let itens = (await galIndice(g, meses[i])).map((x, k) => [x, k]).filter(([x]) => galFiltro(media)(x) && (!so || so.has(galChave(x))));
+    const lista = await galIndice(g, meses[i]).catch(() => null);
+    if (!lista) { semLista++; pulados += contas[i]; continue; }   // sem conexão e este mês ainda não está no aparelho: mostra os outros
+    let itens = lista.map((x, k) => [x, k]).filter(([x]) => galFiltro(media)(x) && (!so || so.has(galChave(x))));
     if (order === 'oldest') itens = itens.reverse();
     for (const [x, k] of itens) {
       if (pulados++ < offset) continue;
@@ -1360,6 +1417,7 @@ async function galeriaApi(s, path, url, request) {
       if (photos.length >= limit) break;
     }
   }
+  if (semLista && !photos.length) return json({error: 'Sem conexão agora. Estas fotos ainda não estão guardadas neste aparelho.'}, 503, {'X-Balitu-Nuvem': 'sem-internet'});
   return json({photos, partial: photos.length >= limit && offset + photos.length < total, total, offset, indexed: true});
 }
 
@@ -1714,5 +1772,5 @@ self.addEventListener('fetch', e => {
   const p = handle(e.request).catch(() => offline());
   e.respondWith(p);
   // Mantém vivo o download do audiolivro para o aparelho.
-  e.waitUntil(p.then(() => Promise.all([...downloading.values()])).catch(() => {}));
+  e.waitUntil(p.then(() => Promise.all([...downloading.values(), galGuardando])).catch(() => {}));
 });
