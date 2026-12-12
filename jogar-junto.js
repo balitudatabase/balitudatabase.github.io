@@ -297,6 +297,7 @@
     '.jj-chamado{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:2147483646;display:flex;gap:10px;align-items:center;max-width:min(560px,calc(100vw - 20px));padding:11px 12px 11px 16px;border-radius:14px;background:#3a0d16f5;border:1px solid #ff5b6e;color:#ffe1e5;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 10px 34px #000c;animation:jjPulo .4s ease-out}' +
     '.jj-chamado button{border:0;border-radius:99px;padding:8px 13px;font:800 13px system-ui,sans-serif;cursor:pointer;flex:none}.jj-chamado .jj-ouvir{background:#2ad17a;color:#04121a}.jj-chamado .jj-fechar{background:transparent;color:#ffb3bd;padding:6px}' +
     '@keyframes jjPulo{from{transform:translate(-50%,-14px);opacity:0}}.jj-tv.jj-cheia{position:fixed!important;inset:0!important;z-index:2147483600!important}' +
+    '#jj-volume{position:fixed;z-index:2147483647;box-sizing:border-box;width:min(300px,calc(100vw - 16px));padding:14px 16px;border-radius:14px;border:1px solid #ffffff38;background:#0b0f22;color:#eaf2ff;box-shadow:0 14px 40px #000c;font:15px/1.35 system-ui,sans-serif}#jj-volume label{display:flex;justify-content:space-between;font-weight:700}#jj-volume div{display:flex;align-items:center;gap:10px}#jj-volume input{flex:1;min-width:0;height:44px;margin:0;accent-color:#ffb02e;touch-action:none}#jj-volume small{display:block;color:#b9c4e6;font-size:12.5px}' +
     '.jj-tv-top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#0b0f22}.jj-tv-top b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jj-tv-sair{background:#ff5b6e;color:#fff}' +
     '.jj-tv video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}.jj-tv iframe.jj-motor{flex:1;min-height:0;width:100%;border:0;background:#000;display:block}' +
     '.jj-tv-msg{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);text-align:center;background:#0b0f22e6;padding:14px 18px;border-radius:14px;max-width:85vw}' +
@@ -406,7 +407,7 @@
   // Botão "☰ Menu" (abre o menu do emulador: som, controle na tela, opções) bem à vista na barra de cima.
   function botaoMenu(emu) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'jj-menu-ejs'; b.innerHTML = '☰ Menu'; b.title = 'Opções do jogo (som, controle na tela, configurações)';
-    b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); var x = emu(); if (x && x.menu && x.menu.toggle) x.menu.toggle(); else aviso('O jogo ainda está abrindo.'); };
+    b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); var x = emu(); if (partida) { menuVolume(partida, x, b); return; } if (x && x.menu && x.menu.toggle) x.menu.toggle(); else aviso('O jogo ainda está abrindo.'); };
     return b;
   }
   function menuNaBarra() {
@@ -1000,6 +1001,34 @@
   }
   // Som do jogo no SEU aparelho: começa DESLIGADO na partida a 2 (botão 🎮). Ligado, fica mudo enquanto você fala
   // (microfone ligado) ou o amigo fala (você ouvindo), e só volta 3 s depois da última fala.
+  // Volume do jogo na partida a 2 (2026-12-12): começa bem baixinho, para a conversa aparecer, e cada aparelho escolhe o
+  // seu no botão "☰ Menu". Fica guardado para as próximas partidas e não muda o volume de quem joga sozinho.
+  function volEscolhido() { var n = NaN; try { n = parseInt(localStorage.getItem('jj-vol-jogo'), 10); } catch (e) {} return n >= 0 && n <= 100 ? n : 30; }
+  function ganhoDoJogo() { var x = volEscolhido() / 100; return Math.round(x * x * 1000) / 1000; }
+  function menuVolume(p, emu, botao) {
+    var velho = document.getElementById('jj-volume');
+    if (velho) { velho.fechar(); return; }
+    try { emu.menu.open(true); } catch (x) {}
+    var cx = document.createElement('div'), n = volEscolhido(); cx.id = 'jj-volume';
+    cx.innerHTML = '<label for="jj-vol-barra">Volume do jogo <output>' + n + '%</output></label><div><span aria-hidden="true">🔈</span><input id="jj-vol-barra" type="range" min="0" max="100" step="5" value="' + n + '"><span aria-hidden="true">🔊</span></div><small>Só muda no seu aparelho. O jogo fica mudo enquanto vocês conversam.</small>';
+    document.querySelectorAll('.jj-aviso').forEach(function (a) { a.remove(); });
+    (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(cx);
+    var b = botao.getBoundingClientRect(); cx.style.top = Math.round(b.bottom + 8) + 'px';
+    cx.style.left = Math.round(Math.max(8, Math.min(b.left + b.width / 2 - cx.offsetWidth / 2, window.innerWidth - cx.offsetWidth - 8))) + 'px';
+    function fora(e) { if (!cx.contains(e.target) && !botao.contains(e.target)) cx.fechar(); }
+    var vigia = setInterval(function () { if (partida !== p) cx.fechar(); }, 500);
+    // Tocou no jogo ou no menu do emulador (que ficam na janelinha): some o volume e o menu do emulador fecha sozinho em 3 s.
+    function saiu() { tirar(); try { emu.menu.open(); } catch (x) {} }
+    function tirar() { clearInterval(vigia); document.removeEventListener('pointerdown', fora, true); window.removeEventListener('blur', saiu); cx.remove(); }
+    cx.fechar = function () { tirar(); try { emu.menu.close(); } catch (x) {} if (partida === p) try { focar(p); } catch (x) {} };
+    cx.querySelector('input').oninput = function () {
+      var x = Number(this.value); cx.querySelector('output').textContent = x + '%';
+      try { localStorage.setItem('jj-vol-jogo', String(x)); } catch (e) {}
+      if (!p.voz.jogoOn && x > 0) { p.voz.jogoOn = true; redesenharVoz(p); }
+      p.voz.volAtual = null; volumeDoJogo(p);
+    };
+    document.addEventListener('pointerdown', fora, true); window.addEventListener('blur', saiu);
+  }
   function volumeDoJogo(p, normal) {
     var v = p.voz, agora = Date.now();
     var falando = !normal && ((v.micOn && v.euFalo) || (v.ouvir && v.eleFala));
@@ -1008,7 +1037,7 @@
     var segura = !normal && !falando && agora - (v.ultimaFala || 0) < VOLTA_MS;
     clearTimeout(v.voltaT);
     if (segura && v.jogoOn) v.voltaT = setTimeout(function () { if (partida === p) volumeDoJogo(p); }, VOLTA_MS - (agora - v.ultimaFala) + 30);
-    var mudo = falando || segura, alvo = normal ? 1 : (v.jogoOn && !mudo ? 0.5 : 0);   // ligado = metade do volume (o volume do celular nem sempre controla o jogo)
+    var mudo = falando || segura, alvo = normal ? 1 : (v.jogoOn && !mudo ? ganhoDoJogo() : 0);   // o volume do celular nem sempre controla o jogo
     if (v.volAtual === alvo) return; v.volAtual = alvo;
     if (p.M) p.M.volume(alvo);
     else if (p.papel === 'p1') (window.__jjGanhos || []).forEach(function (g) { try { g.gain.setTargetAtTime(alvo, g.context.currentTime, alvo ? 0.25 : 0.05); } catch (e) {} });
@@ -1189,10 +1218,13 @@
     return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">' +
       '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#game{width:100%;height:100%}' +
       '.b_speed_fast,.b_speed_slow,.b_speed_rewind{display:none!important}' +
-      '.ejs_virtualGamepad_open{display:none!important}' +
+      '.ejs_virtualGamepad_open,.ejs_volume_parent{display:none!important}' +   // o volume da partida fica no Menu da barra de cima
       '@media (orientation:portrait){.ejs_virtualGamepad_left .b_l{top:-40px!important;bottom:auto!important;left:-6px!important;right:auto!important}.ejs_virtualGamepad_right .b_r{top:-40px!important;bottom:auto!important;right:-6px!important;left:auto!important}.ejs_virtualGamepad_bottom{bottom:34px!important}}@media (orientation:landscape){.ejs_virtualGamepad_left .b_l,.ejs_virtualGamepad_right .b_r{top:-44px!important}}.ejs_virtualGamepad_parent .b_l,.ejs_virtualGamepad_parent .b_r{font-size:17px!important;line-height:29px!important;text-align:center!important;font-weight:800!important}' +
       '@media (orientation:landscape){.ejs_virtualGamepad_bottom{left:0!important;width:100%!important;margin-left:0!important;bottom:-40px!important}.ejs_virtualGamepad_bottom .b_select,.ejs_virtualGamepad_bottom .b_mode{left:12px!important;right:auto!important;width:64px!important}.ejs_virtualGamepad_bottom .b_start{left:auto!important;right:12px!important;width:64px!important}}</style></head><body><div id="game"></div>' +
       '<script>(' + botoesDeToque.toString() + ')();(' + motorDentro.toString() + ')();<\/script></body></html>';
+  }
+  function menuNaPartida(p) {
+    var topo = p.tela && p.tela.querySelector('.jj-tv-top'); if (topo && !topo.querySelector('.jj-menu-ejs')) topo.insertBefore(botaoMenu(function () { try { return p.motorEl.contentWindow.EJS_emulator; } catch (e) { return null; } }), topo.querySelector('.jj-tv-sair'));
   }
   // Põe a janelinha do emulador na tela da partida e devolve o motor quando estiver pronta.
   function abrirMotor(p) {
@@ -1201,7 +1233,7 @@
     var v = t.querySelector('video'); if (v) v.remove();
     ['.jj-pad', '.jj-dica', '.jj-ver', '.jj-som'].forEach(function (s) { var e = t.querySelector(s); if (e) e.remove(); });
     t.classList.remove('toque');
-    var topo = t.querySelector('.jj-tv-top'); if (topo && !topo.querySelector('.jj-menu-ejs')) topo.insertBefore(botaoMenu(function () { try { return p.motorEl.contentWindow.EJS_emulator; } catch (e) { return null; } }), topo.querySelector('.jj-tv-sair'));
+    menuNaPartida(p);
     var f = document.createElement('iframe'); f.className = 'jj-motor'; f.setAttribute('allow', 'autoplay; fullscreen; gamepad');
     t.insertBefore(f, t.querySelector('.jj-tv-msg'));
     p.motorEl = f;
@@ -2062,7 +2094,7 @@
         '<button class="o" data-b="10" style="left:8px;bottom:12px">L</button><button class="o" data-b="11" style="right:10px;bottom:12px">R</button>' +
         '<button class="m" data-b="2" style="left:calc(50% - 82px);bottom:16px">SELECT</button><button class="m" data-b="3" style="left:calc(50% + 6px);bottom:16px">START</button>' +
       '</div>';
-    document.body.appendChild(t); p.tela = t; document.documentElement.classList.add('jj-jogando');
+    document.body.appendChild(t); p.tela = t; menuNaPartida(p); document.documentElement.classList.add('jj-jogando');
     t.querySelector('.jj-tv-sair').onclick = function () { if (partida === p) encerrar(true); fecharTela(p); if (CONV) convStatus('Você saiu da partida. Quando ' + primeiroNome(p.outro.nome) + ' chamar de novo, o jogo abre sozinho aqui.', 'ok'); };
     t.querySelectorAll('.jj-pad button').forEach(function (b) {
       var n = Number(b.dataset.b);
