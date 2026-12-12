@@ -803,7 +803,7 @@
     });
   }
   function aceitarConvite(m) {
-    if (assistindo && assistindo.alvo.email === (m.de && m.de.email)) pararAssistir(true);   // estava assistindo e passou a jogar
+    if (assistindo && assistindo.alvo.email === (m.de && m.de.email)) { assistindo.vaiJogar = true; pararAssistir(true); }   // estava assistindo e passou a jogar
     if (partida || assistindo) { mandar({t: 'resposta', id: m.id, para: m.de.email, cid: m.de.cid, aceito: false}); return; }
     if (!mandar({t: 'resposta', id: m.id, para: m.de.email, cid: m.de.cid, aceito: true})) { aviso('Sem conexão agora. Peça para chamarem de novo.'); return; }
     var p = novaPartida(m.id, 'p2', m.de, m.jogo);
@@ -877,6 +877,11 @@
   function encerrar(avisarOutro) {
     var p = partida; if (!p) return; partida = null;
     p.micNoFim = p.voz.micOn;
+    // Quem estava se falando continua se falando fora do jogo: o microfone já aberto passa direto para a conversa.
+    p.vozSegue = !!(p.foneAntes || (p.ligado && (p.micNoFim || p.voz.outroMic)));
+    if (p.vozSegue && p.voz.mic) { p.micGuardado = p.voz.mic; p.voz.mic = null; }
+    if (avisarOutro && p.papel === 'p2') foneNaoVer = {email: p.outro.email, ate: Date.now() + 60000};   // saiu do jogo porque quis: não volta como espectador deste mesmo jogo
+    ultimaPartida = p;
     if (avisarOutro) enviarSinal(p, {fim: true});
     clearTimeout(p.esperaT);
     if (p.papel === 'p1') {
@@ -1622,7 +1627,7 @@
     var c = conversa = foneNova('voz-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), pessoa, 'chamando'); c.com.cid = ''; c.religar = !!religar;
     if (religar) { c.micOn = pessoa.micOn !== false; c.ouvir = pessoa.ouvir !== false; }   // quem estava com o microfone desligado continua desligado
     painelAberto = false; desenharOnline(); foneDesenhar();
-    foneMic().then(function (t) {
+    (pessoa.mic && pessoa.mic.readyState === 'live' ? Promise.resolve(pessoa.mic) : foneMic()).then(function (t) {
       if (conversa !== c) { t.stop(); return; }
       c.mic = t; t.enabled = c.micOn;
       if (!foneSinal(c, {chamar: true, religar: c.religar}, '')) { foneDesligar(false); aviso('Sem conexão com o saguão agora. Tente de novo em instantes.'); return; }
@@ -1643,9 +1648,10 @@
     var c = conversa;
     if (c && c.com.email === de.email) {
       // Os dois chamaram ao mesmo tempo: vale a chamada de menor número, e a outra é atendida sozinha.
-      if (c.estado === 'chamando') { if (c.id < id) return; foneAtender(id, de); return; }
+      if (c.estado === 'chamando') { if (c.id < id) { if (d.religar) foneSinal(c, {chamar: true, religar: c.religar}, ''); return; } foneAtender(id, de); return; }
       if (d.religar || c.estado === 'voltando') { foneAtender(id, de); return; }   // trocou de página: volta sem perguntar
     }
+    if (d.religar && partida && partida.outro.email === de.email && /failed|closed|disconnected/.test(partida.pc.connectionState)) encerrar(false);
     if (d.religar && foneEspera && foneEspera.email === de.email && Date.now() < foneEspera.ate && !c && !partida) { var g = foneEspera; foneEspera = null; foneAtender(id, de, g); return; }
     if (d.religar) return;   // a conversa antiga já acabou deste lado
     if (partida) { nao(meuNome ? meuNome + ' está em uma partida agora.' : 'Está em uma partida agora.'); return; }
@@ -1664,6 +1670,7 @@
   function foneAtender(id, de, antes) {
     var velha = conversa, mic = null;
     if (velha) { mic = velha.mic; velha.mic = null; foneLimpar(velha); }
+    else if (antes && antes.mic && antes.mic.readyState === 'live') mic = antes.mic;
     var c = conversa = foneNova(id, de, 'ligando'); if (velha || antes) { c.micOn = (velha || antes).micOn; c.ouvir = (velha || antes).ouvir; }
     foneDesenhar(); desenharOnline();
     (mic ? Promise.resolve(mic) : foneMic()).catch(function () { aviso('Sem microfone: você vai só ouvir. Libere o microfone no cadeado ao lado do endereço.'); return null; }).then(function (t) {
@@ -1690,10 +1697,32 @@
     };
     return pc;
   }
+  // Abri um jogo sozinho durante a conversa: a outra pessoa passa a assistir sem precisar tocar em nada.
+  var jogoDesde = null;
+  function foneAvisarJogo(c) {
+    var g = jogandoAgora(), agora = Date.now(); if (agora - (c.jogoVistoEm || 0) < 1000) return; c.jogoVistoEm = agora;
+    if (!g) { jogoDesde = null; return; }
+    if (!jogoDesde || jogoDesde.id !== g.id) jogoDesde = {id: g.id, vez: g.id + '|' + agora};
+    if (CONV || partida || convitePendente || assistindo || c.avisouJogo === jogoDesde.vez || !telaDoJogo()) return;
+    if (foneSinal(c, {jogando: jogoDe(g), vez: jogoDesde.vez})) c.avisouJogo = jogoDesde.vez;
+  }
+  // Saiu de assistir porque quis (ou foi para outra página): não volta a assistir sozinho este mesmo jogo.
+  function foneNaoVerMais(vez) { if (vez) try { sessionStorage.setItem('jj-ja-vi', vez); } catch (e) {} }
+  function foneVerJogo(c, d, de) {
+    var vez = String(d.vez || ''), visto = ''; try { visto = sessionStorage.getItem('jj-ja-vi') || ''; } catch (e) {}
+    var pular = vez === visto || !!(foneNaoVer && foneNaoVer.email === de.email && Date.now() < foneNaoVer.ate); foneNaoVer = null;
+    if (pular) foneNaoVerMais(vez);
+    if (pular || partida || assistindo || conviteAberto || jogandoAgora()) return;
+    if (ultimaPartida && ultimaPartida.tela) fecharTela(ultimaPartida);
+    aviso('👀 ' + primeiroNome(de.nome) + ' abriu ' + limpo(d.jogando.name) + '. Você está assistindo.');
+    assistir({email: de.email, cid: de.cid, nome: de.nome, foto: de.foto, jogo: d.jogando});
+    var a = assistindo; if (a) a.vez = vez; setTimeout(function () { if (a && assistindo === a && !a.ligado) pararAssistir(true); }, 25000);
+  }
   function foneIndicador(c) {
     c.vigia = setInterval(function () {
       if (conversa !== c) { clearInterval(c.vigia); return; }
       if (c.mic && !c.medeEu) { c.medeEu = medidorGeral(c.mic); }
+      foneAvisarJogo(c);
       var agora = Date.now(); if (c.micOn && ehVoz(c.medeEu)) c.euAte = agora + 700; if (ehVoz(c.mede)) c.eleAte = agora + 700;
       var f = document.querySelector('.jj-fone'); if (!f) return; foneLugar();
       f.querySelector('[data-a="fone-mic"]').classList.toggle('fala', agora < (c.euAte || 0)); f.querySelector('[data-a="fone-som"]').classList.toggle('fala', agora < (c.eleAte || 0));
@@ -1716,12 +1745,17 @@
     if (partida && partida.outro.email === email) partida.foneAntes = c.com;
     foneDesligar(false);
   }
-  var foneEspera = null;
+  var foneEspera = null, foneNaoVer = null, ultimaPartida = null;
   function foneDepoisDaPartida(p) {
-    if (!p.foneAntes) return;
-    var g = {email: p.outro.email, nome: p.outro.nome, foto: p.foneAntes.foto, micOn: p.micNoFim, ouvir: p.voz.ouvir, ate: Date.now() + FONE_VOLTA};
-    foneEspera = g;
-    if (p.papel === 'p1') setTimeout(function () { if (!partida && !conversa && pessoas.some(function (x) { return x.email === g.email; })) conversar(g, true); }, 1200);
+    if (!p.vozSegue) return;
+    foneContinuar({email: p.outro.email, nome: p.outro.nome, foto: (p.foneAntes && p.foneAntes.foto) || p.outro.foto || '', micOn: p.micNoFim, ouvir: p.voz.ouvir, mic: p.micGuardado}, p.papel === 'p1');
+  }
+  // Religa a conversa com a pessoa (um lado chama, o outro atende sozinho). Vale por 25 s, também se a página recarregar.
+  function foneContinuar(g, chamo) {
+    if (foneEspera && foneEspera.mic && foneEspera.mic !== g.mic) foneEspera.mic.stop();
+    g.ate = Date.now() + FONE_VOLTA; foneEspera = g;
+    setTimeout(function () { if (foneEspera !== g) return; foneEspera = null; if (g.mic && (!conversa || conversa.mic !== g.mic)) g.mic.stop(); }, FONE_VOLTA);
+    if (chamo) setTimeout(function () { if (foneEspera === g && !partida && !conversa && pessoas.some(function (x) { return x.email === g.email; })) { foneEspera = null; conversar(g, true); } }, 60);
   }
   function foneSinalChegou(m) {
     var d = m.dados || {}, de = m.de || {}, id = String(m.id), c = conversa;
@@ -1729,6 +1763,7 @@
     if (d.fim || (d.atendido && d.atendido !== meuCid)) { if (foneCartao && foneCartao.dataset.id === id) { foneFecharCartao(); if (d.fim) aviso(primeiroNome(de.nome) + ' desistiu da chamada.'); return; } }
     if (!c || c.id !== id || c.com.email !== de.email) return;
     if (c.com.cid && de.cid && de.cid !== c.com.cid) return;   // outra aba da mesma pessoa
+    if (d.jogando && typeof d.jogando === 'object') { foneVerJogo(c, d, de); return; }
     if (d.nao) { foneDesligar(true); aviso(d.nao); return; }
     if (d.fim) { foneDesligar(false); aviso(primeiroNome(de.nome) + ' desligou a conversa.'); return; }
     if (d.mudando) {
@@ -1768,12 +1803,14 @@
     });
   }
   function foneLugar() {
-    var f = document.querySelector('.jj-fone'); if (!f) return; var barra = barraDoJogo(), tv = document.querySelector('.jj-tv-top'), topo = tv || barra;
+    umaVozSo(); var f = document.querySelector('.jj-fone'); if (!f) return; var barra = barraDoJogo(), tv = document.querySelector('.jj-tv-top'), topo = tv || barra;
     f.classList.toggle('jj-fone-jogo', !!topo); f.style.top = topo ? Math.round(topo.getBoundingClientRect().bottom) + 6 + 'px' : '';
   }
   // Foi para outra página do site: guarda a conversa, e ela volta sozinha quando a página nova abrir.
   addEventListener('pagehide', function () {
-    var c = conversa; if (!c) return;
+    var c = conversa;
+    if (!c && foneEspera && Date.now() < foneEspera.ate && !CONV) { c = foneEspera; try { sessionStorage.setItem('jj-conversa', JSON.stringify({email: c.email, nome: c.nome, foto: c.foto, micOn: c.micOn, ouvir: c.ouvir, em: Date.now()})); } catch (e) {} return; }
+    if (!c) return;
     if (c.estado !== 'ligada' || CONV) { foneDesligar(true); return; }
     try { sessionStorage.setItem('jj-conversa', JSON.stringify({email: c.com.email, nome: c.com.nome, foto: c.com.foto, micOn: c.micOn, ouvir: c.ouvir, em: Date.now()})); } catch (e) {}
     foneSinal(c, {mudando: true}); conversa = null; foneLimpar(c);
@@ -1804,8 +1841,15 @@
   function tocarVozEsp(dono, track) {
     if (!dono.vozAudio) { var a = document.createElement('audio'); a.autoplay = true; a.setAttribute('playsinline', ''); a.style.display = 'none'; document.body.appendChild(a); dono.vozAudio = a; }
     dono.vozAudio.srcObject = new MediaStream([track]); dono.vozAudio.play().catch(function () {});
-    dono.vozAudio.muted = !!(dono.quem && mutadosEsp[dono.quem.email]);
-    dono.mede = medidorGeral(track); vigiaGeral(); foneEntregar((dono.quem || dono.alvo || {}).email);
+    dono.mede = medidorGeral(track); vigiaGeral(); umaVozSo();
+  }
+  // Quem já está na conversa por voz comigo não toca de novo pelo "assistir" (senão a voz saía dobrada). Desligou a
+  // conversa: fica sem voz até assistir de novo.
+  function naConversa(email) { return !!(conversa && conversa.com.email === email && conversa.estado !== 'chamando'); }
+  function umaVozSo() {
+    var a = assistindo;
+    if (a) { var d = naConversa(a.alvo.email); if (d) a.semVoz = true; if (a.vozAudio) a.vozAudio.muted = !!a.semVoz; var b = a.tela && a.tela.querySelector('[data-a="ver-mic"]'); if (b) b.style.display = a.semVoz ? 'none' : ''; }
+    Object.keys(espectadores).forEach(function (id) { var e = espectadores[id]; if (naConversa(e.quem.email)) e.semVoz = true; if (e.vozAudio) e.vozAudio.muted = !!(e.semVoz || mutadosEsp[e.quem.email]); });
   }
   // Quem você mutou na lista de quem assiste (vale para esta visita do site, também se a pessoa sair e voltar).
   var mutadosEsp = {};
@@ -1913,7 +1957,8 @@
     var vozMs = new MediaStream(); e.vozId = vozMs.id;
     e.vozTr = e.pc.addTransceiver('audio', {direction: 'sendrecv', streams: [vozMs]});
     e.pc.ontrack = function (ev) { if (ev.track.kind === 'audio') tocarVozEsp(e, ev.track); };
-    micEspect().then(function (t) { if (t && espectadores[id] === e) e.vozTr.sender.replaceTrack(t).catch(function () {}); });
+    if (naConversa(quem.email)) e.semVoz = true;
+    else micEspect().then(function (t) { if (t && espectadores[id] === e) e.vozTr.sender.replaceTrack(t).catch(function () {}); });
     var som = new MediaStream();
     (window.__jjSaidas || []).forEach(function (s) { s.stream.getAudioTracks().forEach(function (t) { som.addTrack(t); }); });
     som.getAudioTracks().forEach(function (t) { e.pc.addTransceiver(t, {direction: 'sendonly', streams: [som]}); });
@@ -1955,6 +2000,7 @@
   }
   function pararEspectador(id, avisar) {
     var e = espectadores[id]; if (!e) return; delete espectadores[id];
+    if (!conversa && !partida && !convitePendente && !avisar && e.mede && !e.semVoz && !mutadosEsp[e.quem.email]) foneContinuar({email: e.quem.email, nome: e.quem.nome, foto: '', micOn: micEsp.on, ouvir: true}, false);
     repParar(e);
     if (avisar) sinalVer(id, e.quem.email, e.quem.cid, {fim: true});
     try { if (e.para) e.para(); } catch (x) {}
@@ -1972,7 +2018,7 @@
       if (barra) { if (s.parentNode !== barra) barra.insertBefore(s, barra.querySelector('.jj-fab') || document.getElementById('exitGame')); }
       else if (s.parentNode !== document.body) document.body.appendChild(s);
       var nomes = ids.map(function (id) { return primeiroNome(espectadores[id].quem.nome); }), mut = ids.filter(function (id) { return mutadosEsp[espectadores[id].quem.email]; }).length;
-      s.innerHTML = '<button type="button" class="jj-esp-qtd" title="Ver quem está assistindo e mutar">👀 ' + ids.length + ' assistindo' + (mut ? ' · 🔇' + mut : '') + ' ▾</button>' + botaoMicEsp() + '<button type="button" class="jj-esp-parar">Parar</button>';
+      s.innerHTML = '<button type="button" class="jj-esp-qtd" title="Ver quem está assistindo e mutar">👀 ' + ids.length + ' assistindo' + (mut ? ' · 🔇' + mut : '') + ' ▾</button>' + (ids.some(function (id) { return !espectadores[id].semVoz; }) ? botaoMicEsp() : '') + '<button type="button" class="jj-esp-parar">Parar</button>';
       s.querySelector('.jj-esp-parar').onclick = function () { pararTodosEspect(); aviso('Ninguém mais está assistindo.'); };
       s.querySelector('.jj-esp-qtd').onclick = function (ev) { ev.stopPropagation(); listaEspect(!document.querySelector('.jj-esp-lista')); };
       if (document.querySelector('.jj-esp-lista')) listaEspect(true);
@@ -1994,7 +2040,7 @@
       b.onclick = function (ev) {
         ev.stopPropagation(); var e = espectadores[b.dataset.id]; if (!e) return;
         var em = e.quem.email; mutadosEsp[em] = !mutadosEsp[em]; if (!mutadosEsp[em]) delete mutadosEsp[em];
-        for (var k in espectadores) if (espectadores[k].quem.email === em && espectadores[k].vozAudio) espectadores[k].vozAudio.muted = !!mutadosEsp[em];
+        for (var k in espectadores) if (espectadores[k].quem.email === em && espectadores[k].vozAudio) espectadores[k].vozAudio.muted = !!(mutadosEsp[em] || espectadores[k].semVoz);
         aviso((mutadosEsp[em] ? '🔇 Você não ouve mais ' : '🔊 Você volta a ouvir ') + primeiroNome(e.quem.nome) + '.');
         seloEspect();
       };
@@ -2019,7 +2065,7 @@
       if (a.vozId && ev.streams && ev.streams[0] && ev.streams[0].id === a.vozId) {
         try { ev.transceiver.direction = 'sendrecv'; } catch (x) {}
         tocarVozEsp(a, ev.track);
-        micEspect().then(function (t) { if (t && assistindo === a) ev.transceiver.sender.replaceTrack(t).catch(function () {}); });
+        if (!a.semVoz) micEspect().then(function (t) { if (t && assistindo === a) ev.transceiver.sender.replaceTrack(t).catch(function () {}); });
         return;
       }
       try { if (ev.track.kind === 'video') { ev.receiver.playoutDelayHint = 0.15; } } catch (x) {}
@@ -2041,8 +2087,8 @@
       (CONV ? '' : '<button type="button" class="jj-tv-sair jj-pedir-tv" style="background:linear-gradient(135deg,#2ad17a,#1aa0c8);color:#06121a">🎮 Jogar junto</button>') +
       '<button type="button" class="jj-tv-sair">Sair</button></div>' +
       '<video playsinline autoplay muted></video><div class="jj-tv-msg">Pedindo a imagem do jogo para ' + esc(primeiroNome(a.alvo.nome)) + '…</div>';
-    document.body.appendChild(t); a.tela = t; a.somOn = true;
-    t.querySelector('.jj-tv-sair:not(.jj-pedir-tv)').onclick = function () { pararAssistir(true); };
+    document.body.appendChild(t); a.tela = t; a.somOn = true; umaVozSo(); foneLugar();
+    t.querySelector('.jj-tv-sair:not(.jj-pedir-tv)').onclick = function () { foneNaoVerMais(a.vez); pararAssistir(true); };
     var bp = t.querySelector('.jj-pedir-tv'); if (bp) bp.onclick = function () { pedirParaJogar(a.alvo); };
     t.querySelector('[data-a="ver-som"]').onclick = function (ev) {
       ev.stopPropagation(); var v = t.querySelector('video'), b = ev.currentTarget;
@@ -2050,11 +2096,15 @@
       b.classList.toggle('on', a.somOn); b.classList.toggle('off', !a.somOn); b.title = a.somOn ? 'Som do jogo ligado (fica mudo quando alguém fala e volta 3 s depois). Toque para desligar.' : 'Som do jogo desligado. Toque para ligar.';
     };
   }
-  function desenharMicAssistir() { var a = assistindo, b = a && a.tela && a.tela.querySelector('[data-a="ver-mic"]'); if (b) b.outerHTML = botaoMicEsp(); }
+  function desenharMicAssistir() { var a = assistindo, b = a && a.tela && a.tela.querySelector('[data-a="ver-mic"]'); if (b) { b.outerHTML = botaoMicEsp(); umaVozSo(); } }
   function tocarAssistir(a) { var v = a.tela && a.tela.querySelector('video'); if (v) v.play().then(function () { a.volAtual = null; volumeAssistir(a); }).catch(function () {}); }
   function msgAssistir(a, txt) { var m = a.tela && a.tela.querySelector('.jj-tv-msg'); if (!m) return; m.textContent = txt; m.hidden = !txt; }
   function pararAssistir(avisar) {
     var a = assistindo; if (!a) return; assistindo = null;
+    if (!conversa && !partida && a.ligado && a.mede && !a.semVoz && !a.vaiJogar) {
+      var mg = micEsp.track; if (mg) { micEsp.track = null; micEsp.p = null; }
+      foneContinuar({email: a.alvo.email, nome: a.alvo.nome, foto: a.alvo.foto || '', micOn: micEsp.on, ouvir: true, mic: mg}, avisar);
+    }
     clearTimeout(a.esperaT); verRepParar(a);
     if (avisar) sinalVer(a.id, a.alvo.email, a.alvo.cid, {fim: true});
     try { a.pc.close(); } catch (x) {}
@@ -2064,7 +2114,11 @@
     desenharOnline();
     if (CONV && CONV.modo === 'assistir') { CONV.modo = 'escolher'; CONV.info = null; convPerguntar(); }
   }
-  addEventListener('pagehide', function () { pararTodosEspect(); if (assistindo) pararAssistir(true); });
+  addEventListener('pagehide', function () {
+    // Quem joga recarrega a página ao sair do jogo: com uma pessoa só assistindo e conversando, a voz volta depois.
+    var ks = Object.keys(espectadores), so = ks.length === 1 && espectadores[ks[0]];
+    if (so && !conversa && !partida && so.mede && !so.semVoz && !CONV) try { sessionStorage.setItem('jj-conversa', JSON.stringify({email: so.quem.email, nome: so.quem.nome, foto: '', micOn: micEsp.on, ouvir: !mutadosEsp[so.quem.email], em: Date.now()})); } catch (e) {}
+    pararTodosEspect(); if (assistindo) { foneNaoVerMais(assistindo.vez); pararAssistir(true); } });
 
 
 
@@ -2313,6 +2367,7 @@
 
   // ---------- Tela do jogador 2 ----------
   function abrirTela(p) {
+    if (ultimaPartida && ultimaPartida !== p && ultimaPartida.tela) fecharTela(ultimaPartida);
     var t = document.createElement('div'); t.className = 'jj-tv' + (matchMedia('(pointer: coarse)').matches ? ' toque' : '');
     t.innerHTML = '<div class="jj-tv-top"><b>🎮 ' + esc(limpo(p.jogo && p.jogo.name)) + ' · com ' + esc(primeiroNome(p.outro.nome)) + ' (você é o jogador ' + (p.papel === 'p1' ? 1 : 2) + ')</b>' + botoesVoz(p, true) + '<button type="button" class="jj-tv-sair">Sair</button></div>' +
       '<video playsinline autoplay></video><div class="jj-tv-msg">Ligando com ' + esc(primeiroNome(p.outro.nome)) + '… o jogo abre no aparelho dele e aparece aqui.</div>' +
