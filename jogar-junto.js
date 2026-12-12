@@ -26,7 +26,8 @@
   if (naPaginaDeJogos) {
     var estiloPad = document.createElement('style');
     // As 3 linhas do canto (menu do emulador) somem: no lugar fica o botão "☰ Menu" na barra de cima.
-    estiloPad.textContent = '.ejs_virtualGamepad_open{display:none!important}' +
+    // Jogando a 2, Rápido e Lento somem: mudar a velocidade de um lado só atrapalharia o outro.
+    estiloPad.textContent = '.ejs_virtualGamepad_open{display:none!important}html.jj-partida .b_speed_fast,html.jj-partida .b_speed_slow{display:none!important}' +
       '@media (orientation:portrait){.ejs_virtualGamepad_left .b_l{top:-40px!important;bottom:auto!important;left:-6px!important;right:auto!important}.ejs_virtualGamepad_right .b_r{top:-40px!important;bottom:auto!important;right:-6px!important;left:auto!important}.ejs_virtualGamepad_bottom{bottom:34px!important}}@media (orientation:landscape){.ejs_virtualGamepad_left .b_l,.ejs_virtualGamepad_right .b_r{top:-44px!important}}.ejs_virtualGamepad_parent .b_l,.ejs_virtualGamepad_parent .b_r{font-size:17px!important;line-height:29px!important;text-align:center!important;font-weight:800!important}' +
       '@media (orientation:landscape){.ejs_virtualGamepad_bottom{left:0!important;width:100%!important;margin-left:0!important;bottom:-40px!important}' +
       '.ejs_virtualGamepad_bottom .b_select,.ejs_virtualGamepad_bottom .b_mode{left:12px!important;right:auto!important;top:0!important;width:64px!important}' +
@@ -48,14 +49,41 @@
     if (!celular) return;
     var emu = null, quer = true;
     var contexto = function () { try { return emu.Module.AL.currentCtx.audioCtx; } catch (e) { return null; } };
-    // Celular em pé: L e R ficam encostados nos cantos de baixo da IMAGEM do jogo (que fica no alto), não da tela toda.
+    // Celular em pé: L e R ficam nos cantos de baixo da IMAGEM do jogo (que fica no alto, não da tela toda) e
+    // Rápido e Lento na mesma linha, juntos, no centro. Vale para todos os videogames.
     var lugarLR = function (e, v) {
-      var l = v.querySelector('.ejs_virtualGamepad_left .b_l'), d = v.querySelector('.ejs_virtualGamepad_right .b_r'); if (!l || !d || !e.canvas) return;
-      if (window.innerWidth >= window.innerHeight) { l.style.removeProperty('top'); d.style.removeProperty('top'); return; }
-      var c = e.canvas.getBoundingClientRect(), esq = l.parentNode.getBoundingClientRect(), dir = d.parentNode.getBoundingClientRect(); if (!c.width || !esq.height) return;
+      var q = function (c) { return v.querySelector(c); }, l = q('.b_l'), d = q('.b_r'), rap = q('.b_speed_fast'), len = q('.b_speed_slow');
+      var quatro = [l, d, rap, len].filter(Boolean), tira = ['top', 'bottom', 'left', 'right'];
+      if (!quatro.length || !e.canvas) return;
+      if (window.innerWidth >= window.innerHeight) { quatro.forEach(function (b) { if (b.__lugar) { b.__lugar = ''; tira.forEach(function (p) { b.style.removeProperty(p); }); if (b.__antes) b.style.cssText = b.__antes; } }); return; }
+      var c = e.canvas.getBoundingClientRect(); if (!c.width || !c.height) return;
       var aspecto = 0; try { aspecto = e.gameManager.getVideoDimensions('aspect'); } catch (x) {} if (!(aspecto > 0.4 && aspecto < 3)) aspecto = 4 / 3;
-      var fimImagem = c.top + Math.min(c.height, c.width / aspecto), y = Math.min(fimImagem + 6, Math.min(esq.top, dir.top) - l.offsetHeight - 6);
-      [[l, esq], [d, dir]].forEach(function (a) { var t = Math.round(y - a[1].top) + 'px'; if (a[0].style.getPropertyValue('top') !== t || a[0].style.getPropertyPriority('top') !== 'important') a[0].style.setProperty('top', t, 'important'); });
+      // Até onde dá para descer sem encostar no direcional e nos outros botões.
+      var teto = Infinity, meio = c.left + c.width / 2;   // sem L e R, só importa o que está embaixo do centro
+      v.querySelectorAll('.ejs_virtualGamepad_button,.ejs_dpad_main').forEach(function (b) { if (quatro.indexOf(b) >= 0) return; var t = b.getBoundingClientRect(); if (t.height && (l || d || (t.right > meio - 53 && t.left < meio + 53))) teto = Math.min(teto, t.top); });
+      var alt = 31, y = Math.min(c.top + Math.min(c.height, c.width / aspecto) + 6, teto - alt - 6);
+      [[l, c.left + 4], [d, c.right - 54], [rap, meio - 51], [len, meio + 1]].forEach(function (a) {
+        var b = a[0]; if (!b || !b.offsetParent) return;
+        var pai = b.offsetParent.getBoundingClientRect(), t = Math.round(y - pai.top) + 'px', x = Math.round(a[1] - pai.left) + 'px';
+        if (b.__lugar === t + x) return;
+        if (!b.__antes) b.__antes = b.style.cssText;
+        b.__lugar = t + x;
+        b.style.setProperty('top', t, 'important'); b.style.setProperty('bottom', 'auto', 'important');
+        b.style.setProperty('left', x, 'important'); b.style.setProperty('right', 'auto', 'important');
+      });
+    };
+    // Arcade: o controle do emulador não tinha L e R, que são o soco e o chute fortes nos jogos de luta.
+    var porLR = function (e, v) {
+      var nucleo = String(window.EJS_core || ''); if (!/arcade|fbalpha|fbneo|mame|cps/i.test(nucleo) || v.querySelector('.b_l')) return;
+      [['l', 'L', 10, 'left'], ['r', 'R', 11, 'right']].forEach(function (k) {
+        var lado = v.querySelector('.ejs_virtualGamepad_' + k[3]); if (!lado) return;
+        var b = document.createElement('div'); b.className = 'ejs_virtualGamepad_button b_' + k[0]; b.textContent = k[1];
+        b.style.cssText = 'height:31px;width:50px;line-height:31px;text-align:center;border:1px solid #ccc;border-radius:5px;font-weight:bold;top:-44px;' + k[3] + ':3px;';
+        ['touchstart', 'touchend', 'touchcancel'].forEach(function (tp) {
+          b.addEventListener(tp, function (ev) { ev.preventDefault(); var ap = tp === 'touchstart'; b.classList.toggle('ejs_virtualGamepad_button_down', ap); try { e.gameManager.simulateInput(0, k[2], ap ? 1 : 0); } catch (x) {} }, {passive: false});
+        });
+        lado.appendChild(b);
+      });
     };
     setInterval(function () {
       var e = window.EJS_emulator; if (!e || !e.started || !e.virtualGamepad) return;
@@ -63,6 +91,7 @@
         emu = e; quer = true;
         var troca = e.toggleVirtualGamepad;
         try { e.changeSettingOption('virtual-gamepad', 'enabled'); } catch (x) {}
+        porLR(e, e.virtualGamepad);
         [['l', 'L'], ['r', 'R']].forEach(function (q) { var b = e.virtualGamepad.querySelector('.b_' + q[0]); if (b && /^(ESQ|DIR)$/i.test(b.textContent)) b.textContent = q[1]; });   // a tradução escrevia ESQ/DIR
         try { e.menu.close(); } catch (x) {}   // o menu abria por cima dos botões no começo do jogo
         e.toggleVirtualGamepad = function (mostra) { quer = !!mostra; return troca.call(this, mostra); };
@@ -194,7 +223,7 @@
   function mandar(m) { if (ws && ws.readyState === 1) { ws.send(typeof m === 'string' ? m : JSON.stringify(m)); return true; } return false; }
   function jogoDe(g) { return g ? {id: g.id, name: g.name, console: g.console || '', core: g.core || ''} : null; }
   function jogandoAgora() { try { return !document.getElementById('player').hidden && typeof currentGame !== 'undefined' ? currentGame : null; } catch (e) { return null; } }
-  function contarOnde() { mandar({t: 'onde', pagina: location.pathname, jogo: jogoDe(partida ? partida.jogo : jogandoAgora())}); }
+  function contarOnde() { document.documentElement.classList.toggle('jj-partida', !!partida); mandar({t: 'onde', pagina: location.pathname, jogo: jogoDe(partida ? partida.jogo : jogandoAgora())}); }
   setInterval(contarOnde, 60000);
 
   function receber(m) {
