@@ -36,6 +36,7 @@ async function limparSessao() {
     caches.delete('balitu-nuvem'),
     caches.delete('balitu-arquivos'),
     caches.delete(AUDIO_CACHE),
+    caches.delete('balitu-reader-pc'),
   ]).catch(() => {});
 }
 async function hidratarSessao(sessao) {
@@ -472,21 +473,30 @@ async function playAudio(book, index, request) {
   return local || (await driveFile(part.file, request, 'audio/mpeg'));
 }
 
+// Última biblioteca que o PC respondeu, guardada neste aparelho por conta.
+const chaveListaPc = async s => '/__balitu_reader_pc__/' + (await hex(String(s.fb.user))).slice(0, 32);
+async function guardarListaDoPc(s, items) { try { await (await caches.open('balitu-reader-pc')).put(await chaveListaPc(s), json(items)); } catch {} }
+async function listaDoPc(s) { try { const r = await (await caches.open('balitu-reader-pc')).match(await chaveListaPc(s)); const d = r && await r.json(); return Array.isArray(d) ? d : null; } catch { return null; } }
 async function readerLive(s, path, url, request) {
   if (!s.fb?.user) return null;
   try {
     if (path === '/balito-leitor/api/library' && request.method === 'GET') {
-      const doPc = criaAudio(s) ? Promise.race([pcFetch(s, path, request, 5000).then(r => r?.ok ? r.json() : null).catch(() => null), new Promise(r => setTimeout(r, 3000, null))]) : null;
+      const doPc = criaAudio(s) ? Promise.race([pcFetch(s, path, request, 8000).then(r => r?.ok ? r.json() : null).then(d => { if (Array.isArray(d?.items)) guardarListaDoPc(s, d.items); return d; }).catch(() => null), new Promise(r => setTimeout(r, 3000, null))]) : null;
       const [books, prog] = await Promise.all([booksLive(), progressLive(s)]);
       if (!books.size) return null; // catálogo ainda não chegou: usa a cópia do PC
       const shared = await Promise.all([...books.values()].map(b => liveItem(s, b, prog.get(b.id) || {})));
       shared.sort((a, b) => b.created - a.created);
       // Leituras pessoais (texto em áudio) continuam vindo do PC.
+      // O que o PC já publicou e o catálogo da nuvem ainda não conhece entra na hora; o áudio dele vem do PC.
+      const doPcSo = lista => lista.filter(i => !i.shared || !books.has(i.id));
       let mine = []; const rec = s.entries['/balito-leitor/api/library'];
       const vivo = await doPc;
-      if (Array.isArray(vivo?.items)) mine = vivo.items.filter(i => !i.shared);
+      if (Array.isArray(vivo?.items)) { mine = doPcSo(vivo.items); return json({items: [...shared, ...mine]}); }
+      // PC lento ou desligado: usa a última resposta boa dele, e só na falta dela a cópia antiga.
+      const boa = criaAudio(s) ? await listaDoPc(s) : null;
+      if (boa) mine = doPcSo(boa);
       else if (rec?.x) try { mine = JSON.parse(rec.x).items.filter(i => !i.shared); } catch {}
-      return json({items: [...shared, ...mine]});
+      return json({items: [...shared, ...mine], ...(criaAudio(s) ? {pcAntigo: true} : {})});
     }
     const book = /^\/balito-leitor\/api\/book\/([a-f0-9-]{36})$/.exec(path);
     if (book && request.method === 'GET') {
@@ -1574,7 +1584,7 @@ async function handle(request) {
     const cs = await self.clients.matchAll({type: 'window'});
     for (const c of cs) c.postMessage({type: 'saiu'});
     if (request.mode === 'navigate' || request.method === 'GET') {
-      return new Response('<!doctype html><meta charset="utf-8"><script>try{[\'bal-nuvem-sessao\',\'bal-nuvem-exp\',\'bal-nuvem-email\',\'bal-nuvem-ok\'].forEach(function(k){localStorage.removeItem(k)})}catch(e){}location.replace(\'/entrar?sair=1\');</script>', {status: 200, headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'}});
+      return new Response('<!doctype html><meta charset="utf-8"><script>try{[\'bal-nuvem-sessao\',\'bal-nuvem-exp\',\'bal-nuvem-email\',\'bal-nuvem-ok\',\'balito-biblioteca\',\'balito-waiting-info\'].forEach(function(k){localStorage.removeItem(k)})}catch(e){}location.replace(\'/entrar?sair=1\');</script>', {status: 200, headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'}});
     }
     return json({ok: true});
   }
