@@ -28,7 +28,7 @@
     // As 3 linhas do canto (menu do emulador) somem: no lugar fica o botão "☰ Menu" na barra de cima.
     // Jogando a 2, Rápido e Lento somem: mudar a velocidade de um lado só atrapalharia o outro.
     // Na área do jogo e do controle o navegador não faz zoom nem rola a página com os dedos (2026-12-13).
-    estiloPad.textContent = '#player,#player *,#game,#game *,.ejs_virtualGamepad_parent,.ejs_virtualGamepad_parent *{touch-action:none!important}.ejs_virtualGamepad_open{display:none!important}html.jj-partida .b_speed_fast,html.jj-partida .b_speed_slow{display:none!important}' +
+    estiloPad.textContent = '.ejs_virtualGamepad_button.jj-travado{box-shadow:0 0 0 3px #ffd54a,0 0 14px #ffd54a!important;background:#ffd54a55!important}#player,#player *,#game,#game *,.ejs_virtualGamepad_parent,.ejs_virtualGamepad_parent *{touch-action:none!important}.ejs_virtualGamepad_open{display:none!important}html.jj-partida .b_speed_fast,html.jj-partida .b_speed_slow{display:none!important}' +
       '@media (orientation:portrait){.ejs_virtualGamepad_left .b_l{top:-40px!important;bottom:auto!important;left:-6px!important;right:auto!important}.ejs_virtualGamepad_right .b_r{top:-40px!important;bottom:auto!important;right:-6px!important;left:auto!important}.ejs_virtualGamepad_bottom{bottom:34px!important}}@media (orientation:landscape){.ejs_virtualGamepad_left .b_l,.ejs_virtualGamepad_right .b_r{top:-44px!important}}.ejs_virtualGamepad_parent .b_l,.ejs_virtualGamepad_parent .b_r{font-size:17px!important;line-height:29px!important;text-align:center!important;font-weight:800!important}' +
       '@media (orientation:landscape){.ejs_virtualGamepad_bottom{left:0!important;width:100%!important;margin-left:0!important;bottom:-40px!important}' +
       '.ejs_virtualGamepad_bottom .b_select,.ejs_virtualGamepad_bottom .b_mode{left:12px!important;right:auto!important;top:0!important;width:64px!important}' +
@@ -118,13 +118,36 @@
         if (!dentro && dpR) { var m = Math.max(28, dpR.width * 0.25); if (x >= dpR.left - m && x <= dpR.right + m && y >= dpR.top - m && y <= dpR.bottom + m) return {dpad: dp, botoes: []}; }
         return {dpad: null, botoes: ds.filter(function (o) { return o.d <= lim; }).map(function (o) { return o.b; })};
       };
+      // Travar botão (2026-12-13, pedido do Alaor): segurando SELECT e tocando outro botão, esse botão fica apertado
+      // sozinho (com um anel amarelo) até fazer SELECT + o mesmo botão de novo. O SELECT usado assim não chega ao jogo;
+      // tocado sozinho, ele vai ao jogo quando o dedo sai (um toque rápido).
+      var travados = [], fisicos = [], selPreso = false, selUsado = false;
+      var podeTravar = function (b) { return !/b_select|b_speed|b_menu/.test(b.className); };
       var atualizar = function (lista) {
-        var quer = [], dpadToque = null, dp = null;
+        var quer = [], dpadToque = null, dp = null, sel = v.querySelector('.b_select');
         lista.forEach(function (t) {
           var h = acerta(t.clientX, t.clientY);
           if (h.dpad) { if (!dpadToque) { dpadToque = t; dp = h.dpad; } return; }
           h.botoes.forEach(function (b) { if (quer.indexOf(b) < 0) quer.push(b); });
         });
+        var comSel = !!sel && quer.indexOf(sel) >= 0;
+        if (comSel) {
+          if (!selPreso) { selPreso = true; selUsado = false; }
+          quer.forEach(function (b) {
+            if (b === sel || fisicos.indexOf(b) >= 0 || !podeTravar(b)) return;
+            selUsado = true;
+            var i = travados.indexOf(b);
+            if (i >= 0) travados.splice(i, 1); else travados.push(b);
+            b.classList.toggle('jj-travado', i < 0);
+          });
+          quer = quer.filter(function (b) { return b !== sel; });
+        } else if (selPreso) {
+          selPreso = false;
+          if (!selUsado && sel) { falso(sel, 'touchstart', 0, 0); setTimeout(function () { falso(sel, 'touchend', 0, 0); }, 90); }
+        }
+        fisicos = quer.slice();
+        travados = travados.filter(function (b) { return v.contains(b); });
+        travados.forEach(function (b) { if (quer.indexOf(b) < 0) quer.push(b); });
         apertados.forEach(function (b) { if (quer.indexOf(b) < 0) falso(b, 'touchend', 0, 0); });
         quer.forEach(function (b) { if (apertados.indexOf(b) < 0) falso(b, 'touchstart', 0, 0); });
         apertados = quer;
@@ -1453,7 +1476,7 @@
   }
   function paginaMotor() {
     return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">' +
-      '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}*{touch-action:none!important}#game{width:100%;height:100%}' +
+      '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}*{touch-action:none!important}.ejs_virtualGamepad_button.jj-travado{box-shadow:0 0 0 3px #ffd54a,0 0 14px #ffd54a!important;background:#ffd54a55!important}#game{width:100%;height:100%}' +
       '.b_speed_fast,.b_speed_slow,.b_speed_rewind{display:none!important}' +
       '.ejs_virtualGamepad_open,.ejs_volume_parent{display:none!important}' +   // o volume da partida fica no Menu da barra de cima
       '@media (orientation:portrait){.ejs_virtualGamepad_left .b_l{top:-40px!important;bottom:auto!important;left:-6px!important;right:auto!important}.ejs_virtualGamepad_right .b_r{top:-40px!important;bottom:auto!important;right:-6px!important;left:auto!important}.ejs_virtualGamepad_bottom{bottom:34px!important}}@media (orientation:landscape){.ejs_virtualGamepad_left .b_l,.ejs_virtualGamepad_right .b_r{top:-44px!important}}.ejs_virtualGamepad_parent .b_l,.ejs_virtualGamepad_parent .b_r{font-size:17px!important;line-height:29px!important;text-align:center!important;font-weight:800!important}' +
