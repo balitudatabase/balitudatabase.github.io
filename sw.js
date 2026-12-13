@@ -1835,6 +1835,16 @@ function ativRegistrar(acao) {
   if (!ativEnvio) ativEnvio = new Promise(r => setTimeout(r, 8000)).then(ativEnviar).finally(() => { ativEnvio = null; });
   return ativEnvio;
 }
+// O que está ouvindo (2026-12-13): o áudio dos audiolivros da família vem do Drive, sem passar pelo PC.
+const ativVistos = new Map();
+async function ativOuvindo(id) {
+  if (/HeadlessChrome/i.test(self.navigator?.userAgent || '')) return;
+  const b = (await booksLive()).get(id); if (!b?.title) return;
+  const acao = 'Ouvindo: ' + b.title, at = Date.now();
+  if (at - (ativVistos.get(acao) || 0) < 1800000) return;
+  ativVistos.set(acao, at);
+  return ativRegistrar(acao);
+}
 async function ativEnviar() {
   const s = await loadState(), user = s?.fb?.user;
   if (!user) { ativFila = []; return; }
@@ -1848,6 +1858,7 @@ async function ativEnviar() {
 }
 self.addEventListener('fetch', e => {
   try { const a = ativAcao(e.request), w = a && ativRegistrar(a); if (w) e.waitUntil(w.catch(() => {})); } catch {}
+  try { const ou = e.request.method === 'GET' && /^\/balito-leitor\/api\/audio\/([a-f0-9-]{36})$/.exec(new URL(e.request.url).pathname); if (ou) e.waitUntil(ativOuvindo(ou[1]).catch(() => {})); } catch {}
   if (e.request.method === 'POST' && /\/(api\/audiobooks\/remove|balito-leitor\/api\/drama\/jobs\/[^/]+\/delete)$/.test(new URL(e.request.url).pathname)) { liveBooks = null; liveBooksAt = 0; }
   // Pedidos da página direto para o PC passam sem o service worker. Com o Tailscale ligado no aparelho, o endereço
   // do PC é da rede local: o Chrome só pergunta "permitir acesso à rede local?" quando o pedido sai da própria página
