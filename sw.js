@@ -423,6 +423,7 @@ async function liveItem(s, b, prog = {}) {
   const item = {nextPart: preparing ? {part: ready + 1, state: 'calculating'} : null, id: b.id, title: b.title, author: b.author, synopsis: b.synopsis || '', series: b.series || '',
     coverUrl: BASE + '/balito-leitor/api/cover/' + b.id, ambient: b.ambient === true, cinematic: b.cinematic === true, premium: b.premium === true, created: b.created, provisional: b.provisional === true, reviewCount: b.reviewCount || 0, reviewNotice: b.reviewNotice || '',
     shared: true, status: 'ready', readyPercent: Math.round(100 * ready / n), preparing,
+    pcProntas: Number(b.pcProntas) || ready, envio: b.envio || null,   // 2026-12-13: barrinha conta o que está acontecendo
     message: preparing ? ready + ' de ' + n + ' partes disponíveis · em produção' : 'Audiolivro completo · biblioteca de todos',
     position: prog.position,
     parts: b.parts.map((p, i) => ({index: i, status: i < ready ? 'ready' : 'pending', duration: i < ready ? p.duration : 0, reviewCount: p.reviewCount || 0, endPercent: 100 * (i + 1) / n, played: prog.played?.[i] || []}))};
