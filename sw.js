@@ -1689,7 +1689,7 @@ async function handle(request) {
   // Atualiza o espelho (ex.: novo reader.js com Premium) automaticamente quando houver versão mais nova no Drive.
   if (isNav) {
     if (Number(s.created || 0) < MANIFEST_MIN_CREATED) await refreshManifest(s);
-    else if (Date.now() - manifestCheckAt > 10 * 60000) refreshManifest(s);
+    else if (Date.now() - manifestCheckAt > 2 * 60000) refreshManifest(s);
   }
   if (path === '/api/ingles/progresso') return inglesProgresso(s, request);
   // Chamadas internas que só fazem sentido no PC: respondem em silêncio (sem aviso na tela).
@@ -1736,13 +1736,18 @@ async function handle(request) {
   // BalituFlix: catálogo e vídeos direto do Drive da Ulbra ou do PC.
   { const f = await flixApi(s, path, url, request); if (f) return f; }
   // Arquivos da Galeria atualizados: tenta do PC primeiro para refletir busca por nome e melhorias na hora.
-  // Reader (2026-12-13): o código também vem do PC primeiro, senão a frase rápida nova só chegava com a cópia de 10 min.
-  if (/^\/(fotos\.html|app\.js|pessoas\.html|perfis\.html|balito-leitor\/(?:reader|drama-ui)\.js)$/.test(path) && Date.now() > pcLentoAte) {
+  // Mudança aparece na hora (2026-12-13): com o PC ligado, TODA página e todo código (html, js, css) vêm do PC primeiro.
+  // Antes só a Galeria; o resto esperava a cópia da nuvem, refeita em ~15 min depois de cada mudança.
+  if (request.method === 'GET' && (isNav || /\.(?:html|m?js|css)$/.test(path)) && !path.startsWith('/api/') && Date.now() > pcLentoAte) {
     // Versão nova (?v=...) que a cópia ainda não tem: espera o PC em vez de entregar a velha na hora.
     const temCopia = Boolean(s.entries[path + url.search] || (!url.search && s.entries[path])), pedido = pcFetch(s, path + url.search, request, 6000);
     const rPc = temCopia ? await Promise.race([pedido, new Promise(ok => setTimeout(ok, 1200, 'lento'))]) : await pedido;
     if (rPc === 'lento') pcLentoAte = Date.now() + 30000;
-    else if (rPc && rPc.ok) return rPc;
+    else if (rPc && rPc.ok && !rPc.redirected) {
+      const t = rPc.headers.get('Content-Type') || '';
+      if (/html|javascript|css/.test(t)) return new Response(rewrite(await rPc.text(), t), {headers: {'Content-Type': t, 'Cache-Control': 'no-store'}});
+      return rPc;
+    }
   }
   // Streams binários diretos do PC (áudio/vídeo/APK/downloads): redireciona com ticket assinado.
   if (PC_STREAM_RE.test(path)) {
