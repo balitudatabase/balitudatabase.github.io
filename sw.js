@@ -19,7 +19,7 @@ const PC_CONTROL_EMAIL = 'alaorfrangullysjunior@gmail.com';
 const MANIFEST_MIN_CREATED = 1796999700000; // 2026-12-11 11:35: cópia com o conserto do arcade (jogos.js v22)
 let manifestCheckAt = 0, manifestRefreshing = null;
 // Arquivos do próprio site da nuvem (servidos pelo GitHub, nunca pelo service worker).
-const PROPRIOS = new Set(['/sw.js', '/offline.js', '/jogar-junto.js', '/convidado', '/convidado.html', '/entrar', '/entrar.html', '/404.html', '/favicon.ico', '/robots.txt', '/teste-video', '/teste-video.html']);
+const PROPRIOS = new Set(['/sw.js', '/offline.js', '/jogar-junto.js', '/convidado', '/convidado.html', '/entrar', '/entrar.html', '/404.html', '/favicon.ico', '/robots.txt', '/teste-video', '/teste-video.html', '/balitu-online.html', '/balitu-online.js', '/balitu-online-musica.js']);
 let state = null; // {token, tokenExp, user, entries, blobs, books, fb}
 const FB_KEY = 'AIzaSyAOB_pyCITzJGAX_ScV4-QE2tb5YAP_rxo';
 const FS = 'https://firestore.googleapis.com/v1/projects/balitu-database/databases/(default)/documents';
@@ -1677,7 +1677,8 @@ async function handle(request) {
   }
   // A autorização de voz fica só no Painel de gestão: os endereços antigos levam para lá.
   if (path === '/autorizar' || path === '/consoles/autorizar.html' || (path === '/balito-leitor/' && url.searchParams.get('autorizar') === '1')) return Response.redirect(location.origin + '/admin.html#autorizar-voz', 302);
-  if (PROPRIOS.has(path) || path.startsWith('/consoles/')) return fetch(request);
+  // Balitu Online e suas faixas leves são arquivos estáticos do próprio site: funcionam sem o PC.
+  if (PROPRIOS.has(path) || path.startsWith('/consoles/') || path.startsWith('/balitu-musicas/')) return fetch(request);
   // Salvar na conta e "Continuar de onde parou?" (2026-12-12): enquanto a cópia das páginas ainda pede a versão velha
   // (v=22 / v=19), usa o arquivo novo publicado aqui. Quando a cópia nova chegar (v=23 / v=20) isto deixa de valer sozinho.
   const novo = {'/jogos.js?v=22': '/jogos-v23.js', '/jogos.css?v=19': '/jogos-v20.css'}[path + url.search];
