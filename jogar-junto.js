@@ -85,10 +85,72 @@
         lado.appendChild(b);
       });
     };
+    // Vários botões ao mesmo tempo (2026-12-13). O emulador só deixava cada botão ouvir o dedo que começou nele:
+    // escorregar o dedo para outro botão não apertava nada e não dava para apertar A+B com um dedo só.
+    // Aqui todos os dedos que encostam no controle são lidos juntos a cada movimento: cada dedo aperta o botão
+    // embaixo dele (ou os dois, se estiver no meio entre eles) e o direcional segue o dedo que está nele.
+    // Quem aperta de fato continua sendo o próprio emulador (recebe um toque "de mentira" no botão certo).
+    var multiToque = function (v) {
+      if (!v || v.__multi) return; v.__multi = true;
+      var SEL = '.ejs_virtualGamepad_button,.ejs_dpad_main', meus = {}, apertados = [], dpadDedo = false, dpadEl = null;
+      var falso = function (el, tipo, x, y) {
+        var ev = new Event(tipo, {bubbles: true, cancelable: true}); ev.__multi = true;
+        var t = [{clientX: x, clientY: y, identifier: 0}];
+        try { Object.defineProperty(ev, 'targetTouches', {value: t}); Object.defineProperty(ev, 'touches', {value: t}); Object.defineProperty(ev, 'changedTouches', {value: t}); } catch (e) {}
+        el.dispatchEvent(ev);
+      };
+      var dist = function (r, x, y) { var dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom); return Math.sqrt(dx * dx + dy * dy); };
+      // O que um dedo em (x, y) aperta: os botões embaixo dele (ou os dois vizinhos, se estiver no meio) ou o direcional.
+      // Posição dos botões guardada por meio segundo (medir a cada movimento do dedo pesava no celular).
+      var mapa = null, mapaEm = 0;
+      var lerMapa = function () {
+        var agora = Date.now(); if (mapa && agora - mapaEm < 500) return mapa;
+        var botoes = Array.prototype.slice.call(v.querySelectorAll('.ejs_virtualGamepad_button')).filter(function (b) { return b.offsetParent && getComputedStyle(b).display !== 'none'; });
+        var dp = v.querySelector('.ejs_dpad_main');
+        mapa = {bs: botoes.map(function (b) { return {b: b, r: b.getBoundingClientRect()}; }), dp: dp, dpR: dp && dp.offsetParent ? dp.getBoundingClientRect() : null}; mapaEm = agora;
+        return mapa;
+      };
+      var acerta = function (x, y) {
+        var mp = lerMapa(), dp = mp.dp, dpR = mp.dpR;
+        var ds = mp.bs.map(function (o) { return {b: o.b, d: dist(o.r, x, y)}; });
+        var dentro = ds.some(function (o) { return o.d === 0; }), lim = dentro ? 3 : 16;
+        if (!dentro && dpR) { var m = Math.max(28, dpR.width * 0.25); if (x >= dpR.left - m && x <= dpR.right + m && y >= dpR.top - m && y <= dpR.bottom + m) return {dpad: dp, botoes: []}; }
+        return {dpad: null, botoes: ds.filter(function (o) { return o.d <= lim; }).map(function (o) { return o.b; })};
+      };
+      var atualizar = function (lista) {
+        var quer = [], dpadToque = null, dp = null;
+        lista.forEach(function (t) {
+          var h = acerta(t.clientX, t.clientY);
+          if (h.dpad) { if (!dpadToque) { dpadToque = t; dp = h.dpad; } return; }
+          h.botoes.forEach(function (b) { if (quer.indexOf(b) < 0) quer.push(b); });
+        });
+        apertados.forEach(function (b) { if (quer.indexOf(b) < 0) falso(b, 'touchend', 0, 0); });
+        quer.forEach(function (b) { if (apertados.indexOf(b) < 0) falso(b, 'touchstart', 0, 0); });
+        apertados = quer;
+        if (dpadToque) { dpadEl = dp; falso(dp, dpadDedo ? 'touchmove' : 'touchstart', dpadToque.clientX, dpadToque.clientY); dpadDedo = true; }
+        else if (dpadDedo) { dpadDedo = false; if (dpadEl) falso(dpadEl, 'touchend', 0, 0); }
+      };
+      var tratar = function (ev) {
+        if (ev.__multi) return;
+        var muda = ev.changedTouches || [], nossos = Array.prototype.some.call(muda, function (t) { return meus[t.identifier]; });
+        var novos = [];
+        if (ev.type === 'touchstart' && ev.target && v.contains(ev.target)) {
+          // Começou num botão, no direcional ou no espaço entre os botões (um dedo em cima de dois): é do controle.
+          novos = Array.prototype.filter.call(muda, function (t) { var h = acerta(t.clientX, t.clientY); return h.dpad || h.botoes.length || (ev.target.closest && ev.target.closest(SEL)); });
+        }
+        if (!novos.length && !nossos) return;
+        ev.preventDefault(); ev.stopImmediatePropagation();
+        novos.forEach(function (t) { meus[t.identifier] = true; });
+        if (ev.type === 'touchend' || ev.type === 'touchcancel') Array.prototype.forEach.call(muda, function (t) { delete meus[t.identifier]; });
+        atualizar(Array.prototype.filter.call(ev.touches || [], function (t) { return meus[t.identifier]; }));
+      };
+      ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (tp) { window.addEventListener(tp, tratar, {capture: true, passive: false}); });
+    };
     setInterval(function () {
       var e = window.EJS_emulator; if (!e || !e.started || !e.virtualGamepad) return;
       if (e !== emu) {
         emu = e; quer = true;
+        multiToque(e.virtualGamepad);
         var troca = e.toggleVirtualGamepad;
         try { e.changeSettingOption('virtual-gamepad', 'enabled'); } catch (x) {}
         porLR(e, e.virtualGamepad);
@@ -111,7 +173,11 @@
   // A tela do emulador usa a placa de vídeo (WebGL). No celular o navegador apaga essa tela logo depois de mostrar cada
   // quadro, e a cópia que vai para o amigo saía preta (ou ficava parada no último quadro bom, a "tela de início").
   // Pedir para o navegador GUARDAR o quadro (preserveDrawingBuffer) faz a cópia sempre pegar a imagem certa.
-  if (naPaginaDeJogos && window.HTMLCanvasElement && !HTMLCanvasElement.prototype.__jjGuarda) {
+  // 2026-12-13 (som falhando e jogo travando no celular): guardar o quadro deixa a placa do celular bem mais lenta
+  // em TODO jogo, mesmo sozinho. A cópia já é feita no instante do desenho (abaixo), quando o quadro ainda está lá,
+  // e se sair preta usa o "vídeo da tela"; por isso agora só liga com localStorage 'balitu-jj-guardar' = '1'.
+  var guardarQuadro = false; try { guardarQuadro = localStorage.getItem('balitu-jj-guardar') === '1'; } catch (e) {}
+  if (naPaginaDeJogos && guardarQuadro && window.HTMLCanvasElement && !HTMLCanvasElement.prototype.__jjGuarda) {
     var pegaCtx0 = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (tipo, op) {
       if (/^(webgl2?|experimental-webgl)$/.test(String(tipo))) {
@@ -153,19 +219,29 @@
     window.__jjGanhos = [];
     // O som do jogo passa por um "volume do aparelho" (para abaixar enquanto vocês conversam) e também vai,
     // no volume normal, para a saída de transmissão (o amigo ouve o jogo igual).
+    // 2026-12-13: as "saídas de transmissão" só são criadas quando alguém começa a assistir ou jogar junto
+    // (__jjPedirSaidas / __jjPedirLaco). Antes ficavam ligadas o tempo todo e pesavam no som do celular.
+    var ctxs = [];
+    window.__jjPedirSaidas = function () {
+      ctxs.forEach(function (ctx) { if (!ctx.__jjSaida) { ctx.__jjSaida = ctx.createMediaStreamDestination(); window.__jjSaidas.push(ctx.__jjSaida); liga0.call(ctx.__jjPre, ctx.__jjSaida); } });
+      return window.__jjSaidas;
+    };
+    window.__jjPedirLaco = function (r) {
+      var ctx = r.ctx; if (!ctx.__jjLaco) { ctx.__jjLaco = ctx.createMediaStreamDestination(); liga0.call(ctx.__jjGanho, ctx.__jjLaco); }
+      return ctx.__jjLaco;
+    };
     AudioNode.prototype.connect = function (destino) {
       try {
         if (window.AudioDestinationNode && destino instanceof AudioDestinationNode) {
           var ctx = destino.context;
-          if (!ctx.__jjSaida) {
-            ctx.__jjSaida = ctx.createMediaStreamDestination(); window.__jjSaidas.push(ctx.__jjSaida);
-            ctx.__jjGanho = ctx.createGain(); window.__jjGanhos.push(ctx.__jjGanho);
+          if (!ctx.__jjPre) {
+            // jogo -> pre (volume normal, vai para o amigo) -> ganho (volume do aparelho) -> rota -> alto-falante
+            ctx.__jjPre = ctx.createGain(); ctxs.push(ctx);
+            ctx.__jjGanho = ctx.createGain(); window.__jjGanhos.push(ctx.__jjGanho); liga0.call(ctx.__jjPre, ctx.__jjGanho);
             ctx.__jjRota = ctx.createGain(); liga0.call(ctx.__jjGanho, ctx.__jjRota); liga0.call(ctx.__jjRota, destino);
-            ctx.__jjLaco = ctx.createMediaStreamDestination(); liga0.call(ctx.__jjGanho, ctx.__jjLaco);
-            (window.__jjRotas = window.__jjRotas || []).push({rota: ctx.__jjRota, laco: ctx.__jjLaco});
+            (window.__jjRotas = window.__jjRotas || []).push({rota: ctx.__jjRota, ctx: ctx});
           }
-          liga0.call(this, ctx.__jjSaida);
-          var a = Array.prototype.slice.call(arguments); a[0] = ctx.__jjGanho; liga0.apply(this, a);
+          var a = Array.prototype.slice.call(arguments); a[0] = ctx.__jjPre; liga0.apply(this, a);
           return destino;
         }
       } catch (e) {}
@@ -173,14 +249,126 @@
     };
     AudioNode.prototype.disconnect = function (destino) {
       try {
-        if (window.AudioDestinationNode && destino instanceof AudioDestinationNode && destino.context.__jjGanho) {
-          var ctx = destino.context; try { desliga0.call(this, ctx.__jjSaida); } catch (e) {}
-          return desliga0.call(this, ctx.__jjGanho);
+        if (window.AudioDestinationNode && destino instanceof AudioDestinationNode && destino.context.__jjPre) {
+          return desliga0.call(this, destino.context.__jjPre);
         }
       } catch (e) {}
       return desliga0.apply(this, arguments);
     };
     AudioNode.prototype.__jj = true;
+  }
+
+  // ---------- Jogo sozinho igual à partida a 2 (2026-12-13) ----------
+  // Alaor: "jogando de dois ficou perfeito, sem travar o som e a música; deixa igual jogando de 1 e assistindo".
+  // A partida a 2 tem relógio próprio (um quadro a cada 1/60,1 s) e o emulador NÃO acerta o tempo pelo som
+  // (audio_sync desligado). Sozinho, o emulador fazia isso pelo som do celular, e o som e o jogo engasgavam.
+  // Aqui o jogo sozinho (mesmos videogames da partida a 2) passa a andar pelo mesmo relógio. E como os botões
+  // de cada quadro ficam anotados, quem assiste roda o jogo no próprio aparelho (igual a assistir uma partida a 2):
+  // tela inteira, som do próprio aparelho, sem vídeo pequeno. Desligar: localStorage 'balitu-jj-solo' = '0'.
+  var solo = null;
+  if (naPaginaDeJogos && !window.__jjSoloOn) (function () {
+    var desligado = false; try { desligado = localStorage.getItem('balitu-jj-solo') === '0'; } catch (e) {}
+    if (desligado) return;
+    window.__jjSoloOn = true;
+    var CORES = {snes: 1, nes: 1, segaMD: 1, segaMS: 1, segaGG: 1, gb: 1, gbc: 1, gba: 1};
+    var serve = function () { return !!CORES[String(window.EJS_core || '')]; };
+    var guardado;
+    Object.defineProperty(window, 'EJS_GameManager', {configurable: true, get: function () { return guardado; }, set: function (K) {
+      guardado = K;
+      if (K && K.prototype && !K.prototype.__soloCfg) {
+        var o = K.prototype.getRetroArchCfg;
+        K.prototype.getRetroArchCfg = function () { var c = o.apply(this, arguments); return serve() ? c + 'audio_sync = "false"\n' : c; };
+        K.prototype.__soloCfg = true;
+      }
+    }});
+    var pend = null, raf0 = window.requestAnimationFrame.bind(window);
+    var usando = function () { var e = window.EJS_emulator; return !!(e && solo && solo.emu === e && !solo.L.fim); };
+    window.requestAnimationFrame = function (f) {
+      if (f && f.name === 'MainLoop_runner' && usando()) { pend = f; return 0; }
+      return raf0(f);
+    };
+    var vigia = setInterval(function () {
+      var e = window.EJS_emulator;
+      if (solo && solo.emu !== e) { solo.L.fim = true; solo = null; }
+      if (!solo && e && e.started && e.gameManager && serve()) comecar(e);
+    }, 250);
+    function comecar(e) {
+      var g = e.gameManager, sim0 = g.simulateInput.bind(g);
+      var L = {F: 0, ins: [{}, {}], h: {}, fim: false, ocupado: false, t0: performance.now(), base: 0};
+      var M = {
+        estado: function () { var s = g.getState(); return s instanceof Uint8Array ? s.slice() : new Uint8Array(s); },
+        hash: function () {
+          var s = g.getState(), n, h = 0x811c9dc5, i = 0;
+          if (!(s instanceof Uint8Array)) s = new Uint8Array(s);
+          n = s.length >> 2;
+          if ((s.byteOffset & 3) === 0) { var w = new Int32Array(s.buffer, s.byteOffset, n); for (i = 0; i < n; i++) { h ^= w[i]; h = Math.imul(h, 16777619); } i = n << 2; }
+          for (; i < s.length; i++) { h ^= s[i]; h = Math.imul(h, 16777619); }
+          return (h >>> 0).toString(16) + s.length;
+        }
+      };
+      var S = solo = {emu: e, L: L, ls: L, M: M, passo: null, pedindoRom: false};
+      // Botões dos controles 1 e 2 (tela, teclado, controle): entram no começo do próximo quadro e ficam anotados.
+      var local = [0, 0], preso = [0, 0], aplicado = [0, 0];
+      g.simulateInput = function (pl, idx, val) {
+        if (usando() && (pl === 0 || pl === 1) && idx < 12) {
+          if (val) { local[pl] |= 1 << idx; preso[pl] |= 1 << idx; } else local[pl] &= ~(1 << idx);
+          return;
+        }
+        return sim0(pl, idx, val);
+      };
+      try { L.base = g.getFrameNum(); } catch (x) {}
+      function quadro() {
+        var m = [local[0] | preso[0], local[1] | preso[1]]; preso = [0, 0];
+        for (var p = 0; p < 2; p++) {
+          if (m[p] === aplicado[p]) continue;
+          for (var b = 0; b < 12; b++) { var v = (m[p] >> b) & 1; if (((aplicado[p] >> b) & 1) !== v) sim0(p, b, v); }
+          aplicado[p] = m[p];
+        }
+        var f = L.F, n0 = 0; try { n0 = g.getFrameNum(); } catch (x) {}
+        L.ins[0][f] = m[0]; L.ins[1][f] = m[1];
+        // Uma volta do emulador às vezes não roda quadro nenhum: repete (no máximo 3) até andar 1.
+        for (var k = 0; k < 3 && pend; k++) {
+          var r = pend; pend = null; r();
+          var n1 = n0; try { n1 = g.getFrameNum(); } catch (x) {}
+          if (n1 !== n0) break;
+        }
+        L.F = f + 1;
+        if (repAtivos) {
+          if (f > 0 && f % 240 === 0) { try { L.h[f] = M.hash(); } catch (x) {} }
+          repQuadro(S, L, f);
+        }
+        if (f > 900) { delete L.ins[0][f - 900]; delete L.ins[1][f - 900]; delete L.h[f - 900]; }
+      }
+      (function tick(agora) {
+        if (L.fim) return;
+        raf0(tick);
+        if (!pend) { L.t0 = performance.now() - L.F * velocidade(e); return; }
+        var per = velocidade(e), alvo = Math.floor((performance.now() - L.t0) / per);
+        if (alvo - L.F > 4) { L.t0 = performance.now() - L.F * per; alvo = L.F; }   // ficou parado (menu, aba escondida): segue daqui
+        for (var n = 0; n < (per < PER ? 4 : 2) && L.F <= alvo && pend && !L.fim; n++) quadro();
+      })(performance.now());
+    }
+    // Rápido e Lento do emulador continuam valendo.
+    function velocidade(e) {
+      var r = PER;
+      try {
+        if (e.isFastForward) r = PER / Math.max(1, Number(e.getSettingValue && e.getSettingValue('ff-ratio')) || 3);
+        else if (e.isSlowMotion) r = PER * Math.max(1, Number(e.getSettingValue && e.getSettingValue('sm-ratio')) || 1.5);
+      } catch (x) {}
+      return r;
+    }
+  })();
+  // O jogo sozinho pode ser assistido rodando no aparelho de quem assiste (precisa do arquivo do jogo: pega na 1ª vez).
+  function soloRep() {
+    var S = solo; if (!S || S.L.fim || partida) return null;
+    if (S.passo) return S;
+    if (!S.pedindoRom && window.EJS_gameUrl) {
+      S.pedindoRom = true;
+      fetch(String(window.EJS_gameUrl), {credentials: 'include'}).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+        .then(function (ab) { if (ab.byteLength && ab.byteLength <= PASSO_MAX && solo === S) S.passo = {rom: new Uint8Array(ab), core: String(window.EJS_core), nome: window.EJS_gameName || ''}; })
+        .catch(function () { setTimeout(function () { S.pedindoRom = false; }, 10000); });
+    }
+    return null;
   }
 
   // ---------- Login do site ----------
@@ -727,7 +915,7 @@
       p.jaVp8 = true; p.videoTr = tv;
       // O som vai separado da imagem: assim a imagem não espera o som (menos atraso) e um não trava o outro.
       var som = new MediaStream();
-      (window.__jjSaidas || []).forEach(function (s) { s.stream.getAudioTracks().forEach(function (t) { som.addTrack(t); }); });
+      (window.__jjPedirSaidas ? window.__jjPedirSaidas() : []).forEach(function (s) { s.stream.getAudioTracks().forEach(function (t) { som.addTrack(t); }); });
       som.getAudioTracks().forEach(function (t) { p.pc.addTransceiver(t, {direction: 'sendonly', streams: [som]}); });
       // Voz: um canal de áudio de ida e volta, mudo até alguém ligar o microfone (troca a faixa sem renegociar).
       var vozMs = new MediaStream(); p.vozId = vozMs.id;
@@ -1563,7 +1751,7 @@
   function fonteSom() {
     if (partida && partida.M && partida.M.laco) { var st = partida.M.laco(); if (st) return {chave: 'M', stream: st, rota: partida.M.rota}; }
     var r = (window.__jjRotas || [])[0];
-    if (r && telaDoJogo()) return {chave: 'P', stream: r.laco.stream, rota: function (v) { (window.__jjRotas || []).forEach(function (x) { x.rota.gain.value = v; }); }};
+    if (r && telaDoJogo()) return {chave: 'P', stream: window.__jjPedirLaco(r).stream, rota: function (v) { (window.__jjRotas || []).forEach(function (x) { x.rota.gain.value = v; }); }};
     return null;
   }
   function abrirLaco(f) {
@@ -1917,7 +2105,7 @@
     if (naConversa(quem.email)) e.semVoz = true;
     else micEspect().then(function (t) { if (t && espectadores[id] === e) e.vozTr.sender.replaceTrack(t).catch(function () {}); });
     var som = new MediaStream();
-    (window.__jjSaidas || []).forEach(function (s) { s.stream.getAudioTracks().forEach(function (t) { som.addTrack(t); }); });
+    (window.__jjPedirSaidas ? window.__jjPedirSaidas() : []).forEach(function (s) { s.stream.getAudioTracks().forEach(function (t) { som.addTrack(t); }); });
     som.getAudioTracks().forEach(function (t) { e.pc.addTransceiver(t, {direction: 'sendonly', streams: [som]}); });
     e.pc.createOffer().then(function (o) { return e.pc.setLocalDescription(o); }).then(function () {
       try { var s = e.tv.sender, pr = s.getParameters(); if (!pr.encodings || !pr.encodings[0]) pr.encodings = [{}]; pr.degradationPreference = 'maintain-framerate'; pr.encodings[0].maxBitrate = 1500000; pr.encodings[0].maxFramerate = 30; s.setParameters(pr).catch(function () {}); } catch (x) {}
@@ -2083,7 +2271,7 @@
   // a imagem e o som saem do próprio aparelho, sem vídeo (não trava nem fica borrado). A cada 4 s confere a "impressão
   // digital" do jogo; se ficou diferente, pede uma foto nova.
   var repAtivos = 0;
-  function repPossivel() { var p = partida; return p && p.ls && !p.ls.fim && p.M && p.passo && p.passo.rom && p.passo.core ? p : null; }
+  function repPossivel() { var p = partida; if (!p) return soloRep(); return p.ls && !p.ls.fim && p.M && p.passo && p.passo.rom && p.passo.core ? p : null; }
   function mandarRep(e, o) { try { if (e.rc && e.rc.readyState === 'open') { e.rc.send(JSON.stringify(o)); return true; } } catch (x) {} return false; }
   function mandarBytesCanal(ch, bytes) {
     var i = 0; ch.bufferedAmountLowThreshold = 256 * 1024;
