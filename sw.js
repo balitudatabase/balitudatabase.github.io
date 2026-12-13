@@ -1848,11 +1848,14 @@ async function ativEnviar() {
 }
 self.addEventListener('fetch', e => {
   try { const a = ativAcao(e.request), w = a && ativRegistrar(a); if (w) e.waitUntil(w.catch(() => {})); } catch {}
+  if (e.request.method === 'POST' && /\/(api\/audiobooks\/remove|balito-leitor\/api\/drama\/jobs\/[^/]+\/delete)$/.test(new URL(e.request.url).pathname)) { liveBooks = null; liveBooksAt = 0; }
   // Pedidos da página direto para o PC passam sem o service worker. Com o Tailscale ligado no aparelho, o endereço
   // do PC é da rede local: o Chrome só pergunta "permitir acesso à rede local?" quando o pedido sai da própria página
   // (vindo daqui, ele era bloqueado em silêncio e fotos, rostos e fotos de cada pessoa não chegavam).
   if (/\.ts\.net$/i.test(new URL(e.request.url).hostname)) return;
   const p = handle(e.request).catch(() => offline());
+  // Excluiu um livro: a biblioteca relê o catálogo depois que o PC tirou o livro do Firebase.
+  if (e.request.method === 'POST' && /\/(api\/audiobooks\/remove|balito-leitor\/api\/drama\/jobs\/[^/]+\/delete)$/.test(new URL(e.request.url).pathname)) p.then(() => { liveBooks = null; liveBooksAt = 0; }).catch(() => {});
   e.respondWith(p);
   // Mantém vivo o download do audiolivro para o aparelho.
   e.waitUntil(p.then(() => Promise.all([...downloading.values(), galGuardando])).catch(() => {}));
