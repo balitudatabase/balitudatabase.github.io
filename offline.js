@@ -382,3 +382,21 @@
   // Jogar junto: quem está online e convites para jogar a 2 (em todas as páginas, menos a de entrar).
   if (!/^\/entrar/.test(location.pathname)) { var jj = document.createElement('script'); jj.src = '/jogar-junto.js?v=18&t=' + Math.floor(Date.now() / 60000); /* sempre a versão mais nova (no máximo 1 min de atraso), mesmo com este arquivo guardado no aparelho */ jj.defer = true; (document.head || document.documentElement).appendChild(jj); }
 })();
+
+// ---------- Versão nova do site (2026-12-13) ----------
+// O celular às vezes ficava com o "motor" antigo (sw.js) por horas e não via as mudanças. Agora toda página pede
+// ao navegador para conferir se há motor novo; quando o novo assume, a página recarrega UMA vez sozinha.
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    var tinha = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!tinha) return;   // primeira instalação: não precisa recarregar
+      try { if (sessionStorage.getItem('balitu-recarregou-sw')) return; sessionStorage.setItem('balitu-recarregou-sw', '1'); } catch (e) {}
+      location.reload();
+    });
+    navigator.serviceWorker.getRegistration().then(function (reg) { if (reg) reg.update().catch(function () {}); });
+    // Quem fica com a página aberta muito tempo (app no celular) também confere a cada 5 min.
+    setInterval(function () { navigator.serviceWorker.getRegistration().then(function (reg) { if (reg) reg.update().catch(function () {}); }); }, 300000);
+  } catch (e) {}
+})();
