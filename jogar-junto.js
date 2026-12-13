@@ -665,6 +665,8 @@
     if (window.MutationObserver) new MutationObserver(function () { if (document.fullscreenElement || document.webkitFullscreenElement) acompanharTelaCheia(); }).observe(document.body, {childList: true});
   });
   function barraDoJogo() { var pl = document.getElementById('player'); return pl && !pl.hidden ? pl.querySelector('.gx-player-top') : null; }
+  // jj-vigia-barra (2026-12-13): quando o jogo abre/fecha, o balão 'Online agora' muda de lugar na hora (antes só mudava quando a lista de online mudava e ficava em cima dos botões do controle).
+  setInterval(function () { var fab = document.querySelector('.jj-fab'); if (!fab) return; var b = barraDoJogo(); if (b ? fab.parentNode !== b : fab.parentNode !== document.body) desenharOnline(); }, 700);
   // Botão "☰ Menu" (abre o menu do emulador: som, controle na tela, opções) bem à vista na barra de cima.
   function botaoMenu(emu) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'jj-menu-ejs'; b.innerHTML = '☰ Menu'; b.title = 'Opções do jogo (som, controle na tela, configurações)';
