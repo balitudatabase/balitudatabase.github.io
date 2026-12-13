@@ -18,7 +18,7 @@ function renderConsoles(consoles){
 async function loadConsoles(){
  try{const saved=JSON.parse(localStorage.getItem(consolesCacheKey));if(saved&&Date.now()-saved.at<86400000&&Array.isArray(saved.consoles)&&saved.consoles.every(c=>typeof c.name==='string'&&Number.isFinite(c.count)))renderConsoles(saved.consoles);}catch{}
  try{const response=await fetch('/api/games/consoles',{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('consoles');const d=await response.json();renderConsoles(d.consoles||[]);try{localStorage.setItem(consolesCacheKey,JSON.stringify({at:Date.now(),consoles:d.consoles||[]}));}catch{}}
- catch{if(!consolesSignature){$('#consoles').innerHTML='<button class="gx-chip" id="retryConsoles">Tentar carregar consoles novamente</button>';$('#retryConsoles').onclick=loadConsoles;$('#homeSub').textContent='Não foi possível carregar a biblioteca agora. O Balitu Trap está disponível abaixo.';}}
+ catch{if(!consolesSignature){$('#consoles').innerHTML='<button class="gx-chip" id="retryConsoles">Tentar carregar consoles novamente</button>';$('#retryConsoles').onclick=loadConsoles;$('#homeSub').textContent='Não foi possível carregar a biblioteca agora. O Balitu Online está disponível abaixo.';}}
 }
 $('#consoles').addEventListener('click',e=>{if(e.target.closest('[data-meus]')){abrirMeus();return}const h=e.target.closest('[data-home]');if(h){showHome();return}const b=e.target.closest('[data-c]');if(!b)return;openConsole(b.dataset.c)});
 function chipOn(match){document.querySelectorAll('.gx-chip').forEach(x=>x.classList.toggle('on',match(x)))}
