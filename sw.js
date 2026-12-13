@@ -1741,7 +1741,9 @@ async function handle(request) {
   if (request.method === 'GET' && (isNav || /\.(?:html|m?js|css)$/.test(path)) && !path.startsWith('/api/') && Date.now() > pcLentoAte) {
     // Versão nova (?v=...) que a cópia ainda não tem: espera o PC em vez de entregar a velha na hora.
     const temCopia = Boolean(s.entries[path + url.search] || (!url.search && s.entries[path])), pedido = pcFetch(s, path + url.search, request, 6000);
-    const rPc = temCopia ? await Promise.race([pedido, new Promise(ok => setTimeout(ok, 1200, 'lento'))]) : await pedido;
+    // Abrir página: o primeiro pedido também pega o passe do PC (ping + ticket), então 1,2 s era pouco e voltava a cópia
+    // velha (ex.: Flix com o Dragon Ball fixo). Página espera até 3,5 s; código (js/css) continua 1,2 s.
+    const rPc = temCopia ? await Promise.race([pedido, new Promise(ok => setTimeout(ok, isNav ? 3500 : (pcSession ? 1200 : 3500), 'lento'))]) : await pedido;
     if (rPc === 'lento') pcLentoAte = Date.now() + 30000;
     else if (rPc && rPc.ok && !rPc.redirected) {
       const t = rPc.headers.get('Content-Type') || '';
