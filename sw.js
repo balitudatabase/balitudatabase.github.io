@@ -1736,8 +1736,10 @@ async function handle(request) {
   // BalituFlix: catálogo e vídeos direto do Drive da Ulbra ou do PC.
   { const f = await flixApi(s, path, url, request); if (f) return f; }
   // Arquivos da Galeria atualizados: tenta do PC primeiro para refletir busca por nome e melhorias na hora.
-  if (/^\/(fotos\.html|app\.js|pessoas\.html|perfis\.html)$/.test(path) && Date.now() > pcLentoAte) {
-    const temCopia = Boolean(s.entries[path + url.search] || s.entries[path]), pedido = pcFetch(s, path + url.search, request, 6000);
+  // Reader (2026-12-13): o código também vem do PC primeiro, senão a frase rápida nova só chegava com a cópia de 10 min.
+  if (/^\/(fotos\.html|app\.js|pessoas\.html|perfis\.html|balito-leitor\/(?:reader|drama-ui)\.js)$/.test(path) && Date.now() > pcLentoAte) {
+    // Versão nova (?v=...) que a cópia ainda não tem: espera o PC em vez de entregar a velha na hora.
+    const temCopia = Boolean(s.entries[path + url.search] || (!url.search && s.entries[path])), pedido = pcFetch(s, path + url.search, request, 6000);
     const rPc = temCopia ? await Promise.race([pedido, new Promise(ok => setTimeout(ok, 1200, 'lento'))]) : await pedido;
     if (rPc === 'lento') pcLentoAte = Date.now() + 30000;
     else if (rPc && rPc.ok) return rPc;
