@@ -1813,7 +1813,41 @@ async function handle(request) {
   }
   return offline();
 }
+// ---------- Atividade pela nuvem (2026-12-13) ----------
+// A aba Atividade (Status) só via o que passava pelo PC. Agora o site da nuvem anota as páginas e jogos abertos
+// no Firestore (progresso/<conta>/livros/atividade~<dia>) e o PC junta tudo na mesma lista (NUVEM-FIRESTORE.mjs).
+const ATIV_PAGINAS = {'/': 'Início', '/drive.html': 'Meus arquivos', '/fotos.html': 'Galeria', '/jogos.html': 'Jogos', '/balitu-trap.html': 'Balitu Trap', '/balituflix/': 'Balitu Flix', '/balito-leitor/': 'Biblioteca de audiolivros', '/downloads.html': 'Balitu Download', '/status.html': 'Status', '/admin.html': 'Gestão', '/pessoas.html': 'Pessoas', '/ingles.html': 'Treino de Inglês', '/login-google/audiolivros.html': 'Biblioteca de audiolivros', '/musicas.html': 'Músicas', '/perfis.html': 'Perfis', '/voice.html': 'Vozes', '/xadrez.html': 'Xadrez', '/familia.html': 'Família', '/conversa-familia.html': 'Conversa da família', '/videos.html': 'Vídeos', '/novidades.html': 'Novidades', '/backups.html': 'Backups', '/backups-celulares.html': 'Backups dos celulares'};
+let ativFila = [], ativEnvio = null, ativUltimo = null;
+function ativAcao(req) {
+  if (req.method !== 'GET' || /HeadlessChrome/i.test(self.navigator?.userAgent || '')) return null;
+  const u = new URL(req.url);
+  if (u.origin !== self.location.origin) return null;
+  let p = u.pathname.replace(/\/index\.html$/, '/');
+  if (p === '/api/games/file') return 'Abriu um jogo de console';
+  if (req.mode !== 'navigate') return null;
+  if (!p.endsWith('/') && !/\.[a-z0-9]+$/i.test(p)) p += ATIV_PAGINAS[p + '/'] ? '/' : '.html';
+  return ATIV_PAGINAS[p] ? 'Abriu ' + ATIV_PAGINAS[p] : null;
+}
+function ativRegistrar(acao) {
+  const at = Date.now(), l = ativUltimo;
+  if (l && l.action === acao && at - l.at < 5000) return null;
+  ativUltimo = {at, action: acao}; ativFila.push(ativUltimo);
+  if (!ativEnvio) ativEnvio = new Promise(r => setTimeout(r, 8000)).then(ativEnviar).finally(() => { ativEnvio = null; });
+  return ativEnvio;
+}
+async function ativEnviar() {
+  const s = await loadState(), user = s?.fb?.user;
+  if (!user) { ativFila = []; return; }
+  const lote = ativFila.splice(0);
+  if (!lote.length) return;
+  try {
+    const caminho = progCol(s) + '/' + encodeURIComponent('atividade~' + new Date().toISOString().slice(0, 10));
+    const atual = docJson(await fsCall('GET', caminho)) || {};
+    await fsPut(caminho, {itens: [...(atual.itens || []), ...lote].slice(-500), updatedAt: Date.now()});
+  } catch { ativFila.unshift(...lote.slice(-100)); }
+}
 self.addEventListener('fetch', e => {
+  try { const a = ativAcao(e.request), w = a && ativRegistrar(a); if (w) e.waitUntil(w.catch(() => {})); } catch {}
   // Pedidos da página direto para o PC passam sem o service worker. Com o Tailscale ligado no aparelho, o endereço
   // do PC é da rede local: o Chrome só pergunta "permitir acesso à rede local?" quando o pedido sai da própria página
   // (vindo daqui, ele era bloqueado em silêncio e fotos, rostos e fotos de cada pessoa não chegavam).
