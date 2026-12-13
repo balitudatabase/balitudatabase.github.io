@@ -934,7 +934,8 @@ async function getPcSession(s) {
 async function pcFetch(s, pathAndSearch, request, timeoutMs = 25000) {
   const pc = await getPcSession(s), tok = await cloudAuthToken(s);
   if (!pc || !tok) return null;
-  const headers = {'X-Balitu-Cloud-Auth': tok};
+  // Versão deste motor: o PC anota no registro do Reader para saber se o celular já pegou o sw.js novo.
+  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261213-2045'};
   for (const k of ['Content-Type', 'Range', 'X-Locadora-Token', 'Accept']) {
     const v = request?.headers?.get(k);
     if (v) headers[k] = v;
