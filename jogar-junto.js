@@ -27,7 +27,8 @@
     var estiloPad = document.createElement('style');
     // As 3 linhas do canto (menu do emulador) somem: no lugar fica o botão "☰ Menu" na barra de cima.
     // Jogando a 2, Rápido e Lento somem: mudar a velocidade de um lado só atrapalharia o outro.
-    estiloPad.textContent = '.ejs_virtualGamepad_open{display:none!important}html.jj-partida .b_speed_fast,html.jj-partida .b_speed_slow{display:none!important}' +
+    // Na área do jogo e do controle o navegador não faz zoom nem rola a página com os dedos (2026-12-13).
+    estiloPad.textContent = '#player,#player *,#game,#game *,.ejs_virtualGamepad_parent,.ejs_virtualGamepad_parent *{touch-action:none!important}.ejs_virtualGamepad_open{display:none!important}html.jj-partida .b_speed_fast,html.jj-partida .b_speed_slow{display:none!important}' +
       '@media (orientation:portrait){.ejs_virtualGamepad_left .b_l{top:-40px!important;bottom:auto!important;left:-6px!important;right:auto!important}.ejs_virtualGamepad_right .b_r{top:-40px!important;bottom:auto!important;right:-6px!important;left:auto!important}.ejs_virtualGamepad_bottom{bottom:34px!important}}@media (orientation:landscape){.ejs_virtualGamepad_left .b_l,.ejs_virtualGamepad_right .b_r{top:-44px!important}}.ejs_virtualGamepad_parent .b_l,.ejs_virtualGamepad_parent .b_r{font-size:17px!important;line-height:29px!important;text-align:center!important;font-weight:800!important}' +
       '@media (orientation:landscape){.ejs_virtualGamepad_bottom{left:0!important;width:100%!important;margin-left:0!important;bottom:-40px!important}' +
       '.ejs_virtualGamepad_bottom .b_select,.ejs_virtualGamepad_bottom .b_mode{left:12px!important;right:auto!important;top:0!important;width:64px!important}' +
@@ -138,7 +139,12 @@
           // Começou num botão, no direcional ou no espaço entre os botões (um dedo em cima de dois): é do controle.
           novos = Array.prototype.filter.call(muda, function (t) { var h = acerta(t.clientX, t.clientY); return h.dpad || h.botoes.length || (ev.target.closest && ev.target.closest(SEL)); });
         }
-        if (!novos.length && !nossos) return;
+        if (!novos.length && !nossos) {
+          // Outro dedo (o 3º, fora de um botão) com dedos já no controle: o navegador achava que era "zoom com
+          // os dedos", largava todos os botões e o jogo parecia travado. Enquanto há dedo no controle, nada de gesto.
+          if (Object.keys(meus).length && ev.cancelable) ev.preventDefault();
+          return;
+        }
         ev.preventDefault(); ev.stopImmediatePropagation();
         novos.forEach(function (t) { meus[t.identifier] = true; });
         if (ev.type === 'touchend' || ev.type === 'touchcancel') Array.prototype.forEach.call(muda, function (t) { delete meus[t.identifier]; });
@@ -1447,7 +1453,7 @@
   }
   function paginaMotor() {
     return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">' +
-      '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#game{width:100%;height:100%}' +
+      '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}*{touch-action:none!important}#game{width:100%;height:100%}' +
       '.b_speed_fast,.b_speed_slow,.b_speed_rewind{display:none!important}' +
       '.ejs_virtualGamepad_open,.ejs_volume_parent{display:none!important}' +   // o volume da partida fica no Menu da barra de cima
       '@media (orientation:portrait){.ejs_virtualGamepad_left .b_l{top:-40px!important;bottom:auto!important;left:-6px!important;right:auto!important}.ejs_virtualGamepad_right .b_r{top:-40px!important;bottom:auto!important;right:-6px!important;left:auto!important}.ejs_virtualGamepad_bottom{bottom:34px!important}}@media (orientation:landscape){.ejs_virtualGamepad_left .b_l,.ejs_virtualGamepad_right .b_r{top:-44px!important}}.ejs_virtualGamepad_parent .b_l,.ejs_virtualGamepad_parent .b_r{font-size:17px!important;line-height:29px!important;text-align:center!important;font-weight:800!important}' +
