@@ -44,8 +44,11 @@
   chat.onclick = () => { document.querySelector('#app').classList.add('chat-aberto'); campo.focus({preventScroll: true}); };
   campo.addEventListener('blur', () => setTimeout(() => { if (!campo.value) document.querySelector('#app').classList.remove('chat-aberto'); }, 120));
   // Troca de rede/tela apagada: a conexão já tem reconexão no cliente; esta mensagem deixa isso claro e força uma nova aba se ela ficou presa.
-  const rede = () => { if (!window.__balituOnline?.conectado) { const capa = document.querySelector('#capaTxt'); if (capa) capa.textContent = 'Reconectando…'; setTimeout(() => { if (!window.__balituOnline?.conectado && navigator.onLine) location.reload(); }, 1800); } };
-  addEventListener('online', rede); addEventListener('pageshow', rede); document.addEventListener('visibilitychange', () => { if (!document.hidden) rede(); });
+  const rede = () => { if (!window.__balituOnline?.conectado) { const capa = document.querySelector('#capaTxt'); if (capa) capa.textContent = 'Reconectando…'; } };
+  addEventListener('online', rede);
+  // O cliente do mundo já abre outro WebSocket no onclose; deixa o estado claro enquanto ele tenta de novo.
+  let avisoRede = false;
+  setInterval(() => { const caiu = window.__balituOnline && !window.__balituOnline.conectado && document.querySelector('#capa')?.style.display === 'none'; const caixa = document.querySelector('#toast'); if (caiu && !avisoRede) { caixa.textContent = 'Reconectando…'; caixa.style.display = 'block'; avisoRede = true; } if (!caiu && avisoRede) { caixa.style.display = 'none'; avisoRede = false; } }, 800);
   sessao(); atualizar();
   window.__balituMusica = {audio, faixas, get indice() { return indice; }, get ligado() { return ligado; }, tocar: iniciar, pausar, proxima: () => { carregar(indice + 1); return iniciar(); }};
 })();
