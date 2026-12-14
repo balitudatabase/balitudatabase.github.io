@@ -689,6 +689,23 @@ async function paginaFlix(s, url) {
   return new Response(rewrite(html, 'text/html'), {headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Balitu-Pagina': 'modelo'}});
 }
 
+// Páginas comuns (public/*.html): modelo com as trocas do PC (lib/pagina-publica.mjs) + barra. Só as que o PC liberou para
+// esta conta (lista "paginas" dos dados da conta; sem ela, as páginas que estão na cópia), igual às permissões de hoje.
+// Fotos e Pessoas esperam a sessão "Cada conta vê só as suas fotos" terminar as permissões (até lá, cópia).
+const PAGINAS_ESPERANDO = new Set(['/fotos.html', '/pessoas.html']);
+async function paginaComum(s, path, url) {
+  if (!/^\/[a-z0-9-]+\.html$/.test(path) || PAGINAS_ESPERANDO.has(path)) return null;
+  const modelo = '/modelos-nuvem/paginas' + path;
+  if (!(await comum())[modelo]) return null;
+  const conta = contaDaPagina(s); if (!conta) return null;
+  const liberadas = Array.isArray(conta.paginas) ? conta.paginas : Object.keys(s.entries || {}).filter(k => /html/.test(s.entries[k]?.t || '')).map(k => k.split('?')[0]);
+  if (!liberadas.includes(path)) return null;
+  const [mol, r] = await Promise.all([molduraFn(), comumFetch(modelo)]);
+  if (!mol?.withNavigation || !r) return null;
+  const html = mol.withNavigation(await r.text(), {user: conta.user, role: conta.role, auto: !!conta.auto}, conta.grants, path);
+  return new Response(rewrite(html, 'text/html'), {headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Balitu-Pagina': 'modelo'}});
+}
+
 // ---------- PC Control Nuvem (CMD remoto e recuperação de emergência via Firestore) ----------
 const PC_CLOUD_HTML = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PC Control Nuvem · Balitu Database</title><style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0d101b;color:#eef1f8;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -1813,6 +1830,7 @@ async function handle(request) {
   // Páginas montadas no aparelho (etapa 2): modelo do GitHub + dados da conta. A foto fica de plano B.
   if (request.method === 'GET' && (path === '/balito-leitor/' || path === '/balito-leitor/index.html')) { const r = await paginaReader(s, url).catch(() => null); if (r) return r; }
   if (request.method === 'GET' && (path === '/balituflix/' || path === '/balituflix/index.html')) { const r = await paginaFlix(s, url).catch(() => null); if (r) return r; }
+  if (request.method === 'GET' && isNav) { const r = await paginaComum(s, path, url).catch(() => null); if (r) return r; }
   { const r = await readerPc(s, path, url, request); if (r) return r; }
   if (path === '/balito-leitor/api/drama/jobs' && request.method === 'GET' && !s.entries[path]) return json({items: []});
   if (path === '/balito-leitor/api/voices' && request.method === 'GET' && !s.entries[path]) return json({voices: []});
