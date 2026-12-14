@@ -93,6 +93,7 @@
     // Quem aperta de fato continua sendo o próprio emulador (recebe um toque "de mentira" no botão certo).
     var multiToque = function (v) {
       if (!v || v.__multi) return; v.__multi = true;
+      var PERTO = 34;   // até quantos pixels fora do botão o toque ainda conta para ele
       var SEL = '.ejs_virtualGamepad_button,.ejs_dpad_main', meus = {}, apertados = [], dpadDedo = false, dpadEl = null;
       var falso = function (el, tipo, x, y) {
         var ev = new Event(tipo, {bubbles: true, cancelable: true}); ev.__multi = true;
@@ -115,8 +116,11 @@
         var mp = lerMapa(), dp = mp.dp, dpR = mp.dpR;
         var ds = mp.bs.map(function (o) { return {b: o.b, d: dist(o.r, x, y)}; });
         var dentro = ds.some(function (o) { return o.d === 0; }), lim = dentro ? 3 : 16;
-        if (!dentro && dpR) { var m = Math.max(28, dpR.width * 0.25); if (x >= dpR.left - m && x <= dpR.right + m && y >= dpR.top - m && y <= dpR.bottom + m) return {dpad: dp, botoes: []}; }
-        return {dpad: null, botoes: ds.filter(function (o) { return o.d <= lim; }).map(function (o) { return o.b; })};
+        if (!dentro && dpR) { var m = Math.max(40, dpR.width * 0.35); if (x >= dpR.left - m && x <= dpR.right + m && y >= dpR.top - m && y <= dpR.bottom + m) return {dpad: dp, botoes: []}; }
+        var junto = ds.filter(function (o) { return o.d <= lim; });
+        // Dedo PERTO de um botão, mas fora dele (2026-12-13, pedido do Alaor): vale como se tivesse acertado o mais próximo.
+        if (!junto.length) { var perto = null; ds.forEach(function (o) { if (o.d <= PERTO && (!perto || o.d < perto.d)) perto = o; }); if (perto) junto = [perto]; }
+        return {dpad: null, botoes: junto.map(function (o) { return o.b; })};
       };
       // Travar botão (2026-12-13, pedido do Alaor): segurando SELECT e tocando outro botão, esse botão fica apertado
       // sozinho (com um anel amarelo) até fazer SELECT + o mesmo botão de novo. O SELECT usado assim não chega ao jogo;
@@ -158,7 +162,10 @@
         if (ev.__multi) return;
         var muda = ev.changedTouches || [], nossos = Array.prototype.some.call(muda, function (t) { return meus[t.identifier]; });
         var novos = [];
-        if (ev.type === 'touchstart' && ev.target && v.contains(ev.target)) {
+        // O toque pode começar fora do controle (no espaço vazio ao lado de um botão): se estiver perto de um, é dele.
+        // Nunca rouba toque de botões do site, do menu do emulador ou da escolha do Retroceder.
+        var alvo = ev.target, fora = !alvo || !alvo.closest || alvo.closest('button,input,select,textarea,a,.ejs_menu_bar,.ejs_popup_container,.ejs_settings_parent,.gx-retro-menu,.gx-continuar,.jj-tv-top,.jj-volta-pede');
+        if (ev.type === 'touchstart' && alvo && !fora && (v.contains(alvo) || v.offsetParent)) {
           // Começou num botão, no direcional ou no espaço entre os botões (um dedo em cima de dois): é do controle.
           novos = Array.prototype.filter.call(muda, function (t) { var h = acerta(t.clientX, t.clientY); return h.dpad || h.botoes.length || (ev.target.closest && ev.target.closest(SEL)); });
         }
@@ -440,7 +447,7 @@
   function mandar(m) { if (ws && ws.readyState === 1) { ws.send(typeof m === 'string' ? m : JSON.stringify(m)); return true; } return false; }
   function jogoDe(g) { return g ? {id: g.id, name: g.name, console: g.console || '', core: g.core || ''} : null; }
   function jogandoAgora() { try { return !document.getElementById('player').hidden && typeof currentGame !== 'undefined' ? currentGame : null; } catch (e) { return null; } }
-  function contarOnde() { document.documentElement.classList.toggle('jj-partida', !!partida); mandar({t: 'onde', pagina: location.pathname, jogo: jogoDe(partida ? partida.jogo : jogandoAgora())}); }
+  function contarOnde() { document.documentElement.classList.toggle('jj-partida', !!partida); mandar({t: 'onde', pagina: location.pathname, jogo: jogoDe(partida ? partida.jogo : jogandoAgora()), vendo: assistindo ? assistindo.alvo.email : ''}); }
   setInterval(contarOnde, 60000);
 
   function receber(m) {
@@ -485,6 +492,7 @@
     '.jj-painel h3{margin:0 0 4px;font-size:16px}.jj-painel .jj-sub{margin:0 0 10px;color:#aab3d6;font-size:12.5px}' +
     '.jj-p{display:block;padding:11px;margin:0 0 9px;border:1px solid #ffffff14;border-radius:14px;background:#ffffff08}.jj-p.jj-joga{border-color:#2ad17a40;background:linear-gradient(160deg,#2ad17a14,#ffffff06)}.jj-p-top{display:flex;align-items:center;gap:11px}.jj-p img,.jj-p .jj-av{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#2a3157;display:grid;place-items:center;font-weight:700;flex:none}' +
     '.jj-p .jj-p-tx{flex:1;min-width:0}.jj-p b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jj-p small{display:block;color:#9fb0e8;font-size:12.5px;line-height:1.35;margin-top:1px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.jj-p small em{font-style:normal;color:#d9f7e7;font-weight:600}.jj-vivo{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2ad17a;box-shadow:0 0 0 3px #2ad17a33;margin-right:6px;vertical-align:1px}' +
+    '.jj-grupo{border:1px solid #2ad17a55;border-radius:16px;padding:6px 6px 0;margin:0 0 9px;background:#2ad17a0c}.jj-grupo .jj-p{margin:0 0 6px;border:0;background:transparent}.jj-meu{padding:8px 10px}.jj-plateia{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 0;font-size:12.5px;color:#bfe9d0}.jj-plateia b{font-weight:600;margin-right:6px}.jj-plateia img,.jj-plateia .jj-av{width:22px!important;height:22px!important;min-width:22px;border-radius:50%;object-fit:cover;font-size:11px!important;display:inline-grid;place-items:center}' +
     '.jj-p-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.jj-p-acoes .jj-larga{grid-column:1/-1}.jj-p .jj-p-acoes button:only-child{grid-column:1/-1}.jj-p .jj-p-acoes button{width:100%;margin:0;padding:10px 8px;border-radius:11px;font:700 13.5px system-ui,sans-serif;white-space:nowrap}.jj-p .jj-p-acoes .jj-b2{background:#ffffff17;color:#fff;border:1px solid #ffffff22}' +
     '.jj-cab{display:flex;align-items:center;gap:8px;margin:0 0 2px}.jj-cab h3{flex:1;margin:0}.jj-cab h3 span{display:inline-block;min-width:22px;padding:1px 7px;margin-left:4px;border-radius:99px;background:#2ad17a26;color:#7ff0b5;font-size:12.5px;text-align:center;vertical-align:2px}.jj-painel .jj-fechar{border:0;background:#ffffff14;color:#cfd6f5;width:30px;height:30px;border-radius:50%;font-size:14px;cursor:pointer;flex:none}.jj-vazio{margin:6px 0 12px;padding:14px;border-radius:12px;background:#ffffff08;color:#aab3d6;text-align:center;font-size:13px}' +
     '.jj-p button,.jj-conv button,.jj-tv-sair{border:0;border-radius:999px;padding:8px 13px;font:700 13px system-ui,sans-serif;cursor:pointer;background:linear-gradient(135deg,#2ad17a,#1aa0c8);color:#06121a}' +
@@ -640,9 +648,23 @@
           (joga ? '<i class="jj-vivo"></i>Jogando <em>' + esc(limpo(p.jogo.name)) + '</em>' : esc(onde(p))) + '</small></div></div>' +
           '<div class="jj-p-acoes">' + acoes + '</div></div>';
       };
+      // Grupo (2026-12-14, pedido do Alaor): quem joga e quem está assistindo ficam num balão só, com "Entrar no grupo".
+      var plateia = function (email) { return pessoas.filter(function (x) { return x.vendo === email && x.email !== email; }); };
+      var noGrupo = {}; pessoas.forEach(function (p) { if (p.vendo && pessoas.some(function (x) { return x.email === p.vendo && x.jogo && x.jogo.name; })) noGrupo[p.email] = 1; });
+      var meus = pessoas.filter(function (p) { return p.vendo === eu; });
+      meus.forEach(function (p) { noGrupo[p.email] = 1; });
+      var grupoHtml = function (p) {
+        var v = plateia(p.email); if (!v.length) return cartao(p);
+        var euNele = assistindo && assistindo.alvo.email === p.email;
+        var entrar = euNele ? '<button type="button" class="jj-b2 jj-larga" disabled>✅ Você está no grupo</button>'
+          : '<button type="button" class="jj-b1 jj-larga" data-ver="' + esc(p.email) + '"' + (partida ? ' disabled' : '') + '>👥 Entrar no grupo</button>';
+        return '<div class="jj-grupo">' + cartao(p).replace('<div class="jj-p-acoes">', '<div class="jj-plateia">👀 Assistindo: ' + v.map(function (x) { return avatar(x) + '<b>' + esc(x.nome) + '</b>'; }).join('') + '</div><div class="jj-p-acoes">' + entrar) + '</div>';
+      };
+      var lista = pessoas.filter(function (p) { return !noGrupo[p.email]; }).map(grupoHtml).join('') +
+        (meus.length ? '<div class="jj-grupo jj-meu"><div class="jj-plateia">👀 Assistindo você: ' + meus.map(function (x) { return avatar(x) + '<b>' + esc(x.nome) + '</b>'; }).join('') + '</div></div>' : '');
       painel.innerHTML = '<div class="jj-cab"><h3>Quem está online <span>' + pessoas.length + '</span></h3><button type="button" class="jj-fechar" aria-label="Fechar">✕</button></div>' +
         '<p class="jj-sub">' + (partida ? 'Você já está jogando a 2. Quem abrir o link agora entra para assistir.' : g ? 'Chame alguém para jogar <b>' + esc(limpo(g.name)) + '</b> com você.' : naPaginaDeJogos ? 'Converse por voz com quem está online enquanto escolhem um jogo, ou assista quem está jogando.' : 'Converse por voz ou assista quem está jogando.') + '</p>' + (!naPaginaDeJogos ? '' : barra ? botaoLink.replace('jj-link-btn', 'jj-link-btn jj-link-alto') : '') +
-        (pessoas.length ? '<div class="jj-lista">' + pessoas.map(cartao).join('') + '</div>' : '<p class="jj-vazio">Ninguém mais está com o site aberto agora.</p>') +
+        (pessoas.length ? '<div class="jj-lista">' + lista + '</div>' : '<p class="jj-vazio">Ninguém mais está com o site aberto agora.</p>') +
         (barra || !naPaginaDeJogos ? '' : botaoLink);
       painel.querySelector('.jj-fechar').onclick = function () { painelAberto = false; desenharOnline(); };
       painel.querySelectorAll('[data-jogos]').forEach(function (b) { b.onclick = function () { location.href = '/jogos.html'; }; });
@@ -1314,6 +1336,7 @@
       if (typeof m.ouve === 'boolean') v.outroOuve = m.ouve;
       if (typeof m.mic === 'boolean') { if (m.mic && !v.outroMic && v.ouvir) aviso('🎤 ' + primeiroNome(p.outro.nome) + ' ligou o microfone.'); v.outroMic = m.mic; }
       if (m.chamando && !v.ouvir) mostrarChamado(p);
+      if (m.volta) { voltaMensagem(p, m); return; }
       if (m.codec === 'vp8' || m.religar) { if (p.papel === 'p1') { if (!p.jaVp8 && m.codec === 'vp8') trocarParaVp8(p); else religarImagem(p); } }
       if (typeof m.pausa === 'boolean' && p.papel === 'p2') {
         p.outroPausou = m.pausa;
@@ -1487,6 +1510,7 @@
   }
   function menuNaPartida(p) {
     var topo = p.tela && p.tela.querySelector('.jj-tv-top'); if (topo && !topo.querySelector('.jj-menu-ejs')) topo.insertBefore(botaoMenu(function () { try { return p.motorEl.contentWindow.EJS_emulator; } catch (e) { return null; } }), topo.querySelector('.jj-tv-sair'));
+    botaoRetro(p, topo);
   }
   // Põe a janelinha do emulador na tela da partida e devolve o motor quando estiver pronta.
   function abrirMotor(p) {
@@ -1656,6 +1680,86 @@
   }
   function quandoLivre(L, f) { (function olha() { if (!L.ocupado) f(); else setTimeout(olha, 2); })(); }
 
+  // ---------- Retroceder na partida a 2 (2026-12-13, pedido do Alaor) ----------
+  // Qualquer um dos dois segura "⏪ Retroceder" e escolhe 5 ou 10 s; só volta se o amigo aceitar. Quem volta o jogo é o
+  // jogador 1 (passo a passo: carrega a foto de 1 s atrás e manda para o amigo pelo mesmo caminho do acerto 're').
+  var QPS = Math.max(1, Math.round(1000 / PER));
+  window.__jjEmPartida = function () { return !!(partida && partida.tela); };
+  window.__jjRetroceder = function (s) {
+    var p = partida; if (!p) return false;
+    if (!p.est || p.est.readyState !== 'open') { aviso('Ainda não dá para pedir: a ligação com o amigo não está pronta.'); return false; }
+    mandarEstadoJa(p, {volta: 'pedir', s: s});
+    aviso('⏪ Pedi para ' + primeiroNome(p.outro.nome) + ' aceitar voltar ' + s + ' segundos…');
+    return true;
+  };
+  function botaoRetro(p, topo) {
+    if (!topo || topo.querySelector('.jj-retro')) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'jj-retro'; b.textContent = '⏪ Retroceder'; b.title = 'Segure e escolha voltar 5 ou 10 segundos (o amigo precisa aceitar)';
+    b.style.cssText = 'border:0;border-radius:999px;padding:8px 13px;font:700 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap;background:linear-gradient(135deg,#ffb020,#ff6a3d);color:#1a0d00';
+    topo.insertBefore(b, topo.querySelector('.jj-tv-sair'));
+    var pedir = function (s) { window.__jjRetroceder(s); };
+    // Meus botões (2026-12-13): o mesmo painel da página de jogos, para criar botões que apertam vários de uma vez.
+    if (typeof window.balituMeusBotoes === 'function' && !topo.querySelector('.jj-meus')) { var mb = document.createElement('button'); mb.type = 'button'; mb.className = 'jj-meus'; mb.textContent = '🎮 Botões'; mb.style.cssText = 'border:0;border-radius:999px;padding:8px 13px;font:700 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap;background:#ffffff1f;color:#fff'; mb.onclick = function () { window.balituMeusBotoes(); }; topo.insertBefore(mb, b); }
+    // No celular o botão vai para o controle da tela, embaixo (pedido do Alaor, 2026-12-13); a barra de cima fica para o PC.
+    clearInterval(p.retroPadT);
+    p.retroPadT = setInterval(function () {
+      if (partida !== p) { clearInterval(p.retroPadT); return; }
+      try { var d = p.motorEl && p.motorEl.contentDocument; if (d && typeof window.balituRetroNoPad === 'function') if (window.balituRetroNoPad(d, pedir)) b.style.setProperty('display', 'none', 'important'); else b.style.removeProperty('display'); } catch (e) {}
+    }, 1500);
+    if (typeof window.balituMenuRetroceder === 'function') { window.balituMenuRetroceder(b, pedir); return; }
+    b.onclick = function () {   // página sem jogos.js: escolha simples
+      var velho = document.querySelector('.gx-retro-menu'); if (velho) { velho.remove(); return; }
+      var m = document.createElement('div'); m.className = 'gx-retro-menu';
+      m.style.cssText = 'position:fixed;z-index:2147483400;top:60px;right:12px;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:#0b0f22f5;color:#dfe6ff;font:600 13px system-ui,sans-serif';
+      m.innerHTML = '<b>Voltar quanto tempo?</b><button type="button" data-s="5">⏪ 5 segundos</button><button type="button" data-s="10">⏪⏪ 10 segundos</button>';
+      m.onclick = function (e) { var x = e.target.closest('[data-s]'); if (x) { m.remove(); pedir(+x.dataset.s); } };
+      (document.fullscreenElement || document.body).appendChild(m);
+    };
+  }
+  function voltaMensagem(p, m) {
+    var nome = primeiroNome(p.outro.nome), s = m.s === 10 ? 10 : 5;
+    if (m.volta === 'nao') { aviso(nome + ' não aceitou voltar no tempo.'); return; }
+    if (m.volta === 'sim') { aviso('⏪ ' + nome + ' aceitou. Voltando ' + s + ' segundos…'); fazerVolta(p, s); return; }
+    if (m.volta !== 'pedir') return;
+    var velho = p.tela && p.tela.querySelector('.jj-volta-pede'); if (velho) velho.remove();
+    var c = document.createElement('div'); c.className = 'jj-volta-pede';
+    c.style.cssText = 'position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:30;background:#0b0f22f2;border:1px solid #ffb02088;border-radius:16px;padding:16px 18px;max-width:86vw;text-align:center;font:600 15px/1.4 system-ui,sans-serif;color:#fff;box-shadow:0 10px 30px #000a';
+    c.innerHTML = '<div>⏪ <b>' + esc(nome) + '</b> quer voltar <b>' + s + ' segundos</b> no jogo.</div><div style="display:flex;gap:10px;justify-content:center;margin-top:12px"><button type="button" data-r="sim" style="border:0;border-radius:999px;padding:10px 18px;font:800 14px system-ui,sans-serif;background:linear-gradient(135deg,#2ad17a,#1aa0c8);color:#06121a">Aceitar</button><button type="button" data-r="nao" style="border:0;border-radius:999px;padding:10px 18px;font:800 14px system-ui,sans-serif;background:#ff5b6e;color:#fff">Não</button></div>';
+    var fim = setTimeout(function () { if (c.isConnected) { c.remove(); mandarEstadoJa(p, {volta: 'nao', s: s}); } }, 20000);
+    c.onclick = function (e) {
+      var x = e.target.closest('[data-r]'); if (!x) return; clearTimeout(fim); c.remove(); focar(p);
+      mandarEstadoJa(p, {volta: x.dataset.r, s: s});
+      if (x.dataset.r === 'sim') { aviso('⏪ Voltando ' + s + ' segundos…'); fazerVolta(p, s); }
+    };
+    (p.tela || document.body).appendChild(c);
+  }
+  // Os dois chamam; só o jogador 1 mexe no jogo (o amigo recebe o ponto dele).
+  function fazerVolta(p, s) {
+    if (p.papel !== 'p1') return;
+    if (p.ls) { voltarPasso(p, s); return; }
+    try { if (typeof window.balituRetrocederAqui === 'function') window.balituRetrocederAqui(s); } catch (e) {}
+  }
+  function voltarPasso(p, s) {
+    var L = p.ls; if (!L || L.fim) return;
+    if (L.acertando) { setTimeout(function () { voltarPasso(p, s); }, 300); return; }
+    var h = L.hist || [], alvo = L.F - s * QPS, i = -1;
+    for (var k = h.length - 1; k >= 0; k--) if (h[k].f <= alvo) { i = k; break; }
+    if (i < 0) i = 0;
+    var e = h[i]; if (!e) { aviso('Ainda não dá para voltar: a partida acabou de começar.'); return; }
+    L.hist = h.slice(0, i);
+    L.acertando = true; L.pausa = true;
+    quandoLivre(L, function () {
+      L.ocupado = true;
+      p.M.carregarJa(e.st).then(function () {
+        L.ocupado = false; L.h = {}; L.hOutro = {};
+        mandarCtl(p, {t: 're', g: L.F - 1, tam: e.st.length});
+        mandarBytes(p, e.st).then(function () { L.h = {}; L.hOutro = {}; }).catch(function () {});
+        repRefazerTodos();
+        aviso('⏪ Voltaram ' + Math.max(1, Math.round((L.F - e.f) / QPS)) + ' segundos no jogo.');
+      }, function () { L.ocupado = false; L.acertando = false; L.pausa = false; });
+    });
+  }
+
   // ----- O relógio da partida: roda um quadro quando os botões dos dois para ele já chegaram -----
   function rodarPasso(p, eu, D, st0) {
     var M = p.M; if (!M || p.ls) return;
@@ -1713,6 +1817,7 @@
         L.ocupado = false;
         if (p.ls !== L || L.F !== f) return;   // um acerto (troca de ponto) aconteceu no meio
         L.F = f + 1;
+        if (p.papel === 'p1' && f % QPS === 0) { try { (L.hist || (L.hist = [])).push({f: f + 1, st: M.estado()}); if (L.hist.length > 12) L.hist.shift(); } catch (e) {} }
         if (f > 0 && f % 240 === 0) { L.h[f] = M.hash(); mandarCtl(p, {t: 'h', f: f, h: L.h[f]}); conferir(p, f); }
         if (repAtivos) repQuadro(p, L, f);
         if (f > 900) { delete L.ins[0][f - 900]; delete L.ins[1][f - 900]; delete L.h[f - 900]; delete L.hOutro[f - 900]; }
@@ -2229,7 +2334,7 @@
     if (assistindo) pararAssistir(true);
     painelAberto = false; desenharOnline();
     var a = {id: idNovo(), alvo: {email: pessoa.email, cid: pessoa.cid, nome: pessoa.nome}, jogo: pessoa.jogo, pc: new RTCPeerConnection({iceServers: ICE, bundlePolicy: 'max-bundle'}), fila: [], remotoOk: false};
-    assistindo = a;
+    assistindo = a; contarOnde();
     a.pc.onicecandidate = function (ev) { if (ev.candidate) sinalVer(a.id, a.alvo.email, a.alvo.cid, {cand: ev.candidate}); };
     a.pc.onconnectionstatechange = function () {
       var st = a.pc.connectionState;
@@ -2274,7 +2379,7 @@
   function tocarAssistir(a) { var v = a.tela && a.tela.querySelector('video'); if (v) v.play().then(function () { a.volAtual = null; volumeAssistir(a); }).catch(function () {}); }
   function msgAssistir(a, txt) { var m = a.tela && a.tela.querySelector('.jj-tv-msg'); if (!m) return; m.textContent = txt; m.hidden = !txt; }
   function pararAssistir(avisar) {
-    var a = assistindo; if (!a) return; assistindo = null;
+    var a = assistindo; if (!a) return; assistindo = null; contarOnde();
     if (!conversa && !partida && a.ligado && a.mede && !a.semVoz && !a.vaiJogar) {
       var mg = micEsp.track; if (mg) { micEsp.track = null; micEsp.p = null; }
       foneContinuar({email: a.alvo.email, nome: a.alvo.nome, foto: a.alvo.foto || '', micOn: micEsp.on, ouvir: true, mic: mg}, avisar);
