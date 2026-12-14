@@ -118,8 +118,8 @@ function menuRetroceder(btn,fazer){
   const abrir=()=>{if(menu)return;menu=d.createElement('div');menu.className='gx-retro-menu';menu.setAttribute('role','menu');
    menu.innerHTML='<b>Voltar quanto tempo?</b><button type="button" data-s="5">⏪ 5 segundos</button><button type="button" data-s="10">⏪⏪ 10 segundos</button>';
    const r=btn.getBoundingClientRect(),dono=d.fullscreenElement||d.webkitFullscreenElement||d.body;
-   menu.style.cssText='position:fixed;z-index:2147483400;left:'+Math.round(Math.max(8,Math.min(win.innerWidth-208,r.left+r.width/2-100)))+'px;width:200px;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:#0b0f22f5;border:1px solid #ffffff2a;box-shadow:0 10px 30px #000a;font:600 13px system-ui,sans-serif;color:#dfe6ff';
-   menu.querySelectorAll('button').forEach(b=>b.style.cssText='border:0;border-radius:10px;padding:12px;font:800 15px system-ui,sans-serif;cursor:pointer;background:linear-gradient(135deg,#ffb020,#ff6a3d);color:#1a0d00;text-align:left');
+   menu.style.cssText='position:fixed;z-index:2147483400;left:'+Math.round(Math.max(8,Math.min(win.innerWidth-208,r.left+r.width/2-100)))+'px;width:180px;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:#0b0f2299;border:1px solid #ffffff30;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:500 12px system-ui,sans-serif;color:#dfe6ffcc';
+   menu.querySelectorAll('button').forEach(b=>b.style.cssText='border:1px solid #ffffff55;border-radius:9px;padding:10px;font:500 14px system-ui,sans-serif;cursor:pointer;background:#ffffff14;color:#fff;text-align:left');
    menu.onclick=e=>{const b=e.target.closest('[data-s]');if(b){fechar();fazer(+b.dataset.s)}};
    menu.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
    dono.append(menu);
@@ -140,7 +140,7 @@ function retroNoPad(doc,fazer){
   if(!pai||!bot||!pai.offsetParent&&doc.defaultView.getComputedStyle(pai).display==='none'||!(doc.querySelector('.ejs_virtualGamepad_left')||{}).offsetWidth){doc.getElementById('gxRetroPad')?.remove();return false}
   let b=doc.getElementById('gxRetroPad');
   if(!b){b=doc.createElement('button');b.id='gxRetroPad';b.type='button';b.textContent='◀◀ Retroceder';b.title='Segure e escolha voltar 5 ou 10 segundos';
-   b.style.cssText='position:absolute;z-index:6;height:31px;padding:0 3px;border:0;border-radius:8px;font:800 10px/31px system-ui,sans-serif;letter-spacing:-.2px;overflow:hidden;background:linear-gradient(135deg,#ffb020,#ff6a3d);color:#1a0d00;opacity:.95;pointer-events:auto;white-space:nowrap;box-sizing:border-box';
+   b.style.cssText='position:absolute;z-index:6;height:31px;padding:0 3px;border:1px solid #ffffff55;border-radius:8px;font:500 10px/31px system-ui,sans-serif;letter-spacing:-.2px;overflow:hidden;background:#ffffff14;color:#fff;opacity:.7;pointer-events:auto;white-space:nowrap;box-sizing:border-box';
    bot.append(b);menuRetroceder(b,fazer)}
   const f=bot.querySelector('.b_speed_fast'),l=bot.querySelector('.b_speed_slow');
   // Mesmo visual dos outros botões do controle (transparente, borda clara), copiado do "Rápido" (2026-12-13, pedido do Alaor).
@@ -158,7 +158,7 @@ function retroNoPad(doc,fazer){
 let retroPadT=0;
 function vigiarRetroNoPad(){clearInterval(retroPadT);const um=()=>{const ok=retroNoPad(document,retroceder),t=document.getElementById('retroceder');if(t){if(ok)t.style.setProperty('display','none','important');else t.style.removeProperty('display')}};um();retroPadT=setInterval(um,1500)}
 window.balituMenuRetroceder=menuRetroceder;window.balituRetroNoPad=retroNoPad;window.balituRetrocederAqui=retrocederAqui;
-(function(){const sair=document.getElementById('exitGame');if(!sair||document.getElementById('retroceder'))return;const b=document.createElement('button');b.id='retroceder';b.type='button';b.title='Segure e escolha voltar 5 ou 10 segundos';b.textContent='⏪ Retroceder';b.style.cssText='border:0;border-radius:999px;padding:8px 13px;font:700 13px system-ui,sans-serif;cursor:pointer;background:linear-gradient(135deg,#ffb020,#ff6a3d);color:#1a0d00;white-space:nowrap';sair.before(b);menuRetroceder(b,retroceder)})();
+(function(){const sair=document.getElementById('exitGame');if(!sair||document.getElementById('retroceder'))return;const b=document.createElement('button');b.id='retroceder';b.type='button';b.title='Segure e escolha voltar 5 ou 10 segundos';b.textContent='⏪ Retroceder';b.style.cssText='border:1px solid #ffffff40;border-radius:999px;padding:7px 12px;font:500 13px system-ui,sans-serif;cursor:pointer;background:#ffffff12;color:#e8ecff;white-space:nowrap';sair.before(b);menuRetroceder(b,retroceder)})();
 // ---------- Meus botões (2026-12-13, pedido do Alaor) ----------
 // Botões criados pela pessoa para o controle da tela: um toque aperta vários botões juntos (ex.: Y + B + → para o
 // Mario correr, pular e voar) ou em turbo (aperta e solta rápido). Ficam onde a pessoa arrastar, guardados por
