@@ -1060,7 +1060,7 @@ async function pcFetch(s, pathAndSearch, request, timeoutMs = 25000) {
   const pc = await getPcSession(s), tok = await cloudAuthToken(s);
   if (!pc || !tok) return null;
   // Versão deste motor: o PC anota no registro do Reader para saber se o celular já pegou o sw.js novo.
-  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-0955'};
+  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1020'};
   for (const k of ['Content-Type', 'Range', 'X-Locadora-Token', 'Accept']) {
     const v = request?.headers?.get(k);
     if (v) headers[k] = v;
@@ -1853,6 +1853,15 @@ async function handle(request) {
   { const live = await pcControlCloud(s, path, request, url); if (live) return live; }
   { const live = await statusLive(s, path, url, request); if (live) return live; }
   { const g = await galeriaApi(s, path, url, request).catch(() => null); if (g) return g; }
+  // Status › Biblioteca publicada (2026-12-14): a lista vem do PC; se ele não responder, vem do catálogo do Reader na nuvem
+  // (antes ficava "Não foi possível carregar os audiolivros"). Renomear, remover e refinar continuam precisando do PC.
+  if (path === '/api/audiobooks' && request.method === 'GET') {
+    const rPc = await pcFetch(s, path, request, 10000).catch(() => null);
+    if (rPc && rPc.ok) return rPc;
+    if (rPc && rPc.status === 403) return rPc;
+    const books = await booksLive().catch(() => new Map());
+    if (books.size) return json({items: [...books.values()].sort((a, b) => (b.created || 0) - (a.created || 0)).map(b => ({id: b.id, title: b.title, author: b.author || '', series: b.series || '', parts: (b.parts || []).length, created: b.created || 0, published: true, status: 'ready'})), pcFora: true});
+  }
   { const v = await vozApi(s, path, url, request).catch(() => null); if (v) return v; }
   { const live = await adminLive(s, path, request); if (live) return live; }
   // Reader ao vivo: biblioteca, capas, progresso e áudio vêm do Firebase + Drive.
