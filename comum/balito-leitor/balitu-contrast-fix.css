@@ -1,0 +1,60 @@
+/* BALITU - CORRECAO VISUAL DA TELA INICIAL */
+
+#start {
+    color: #f8f5ff !important;
+}
+
+#start .creation-modes,
+#start .creation-modes label,
+#start .creation-modes > *,
+#start .upload,
+#start .voice-card {
+    background: #1c1731 !important;
+    color: #f8f5ff !important;
+    border-color: #49336c !important;
+}
+
+#start .creation-modes label *,
+#start .upload *,
+#start .voice-card * {
+    color: #f8f5ff !important;
+}
+
+#start small,
+#start .muted,
+#start .creation-modes small,
+#start .upload small {
+    color: #bcb2d3 !important;
+}
+
+#start input[type="radio"] {
+    accent-color: #b62aff !important;
+}
+
+#start .upload {
+    border: 1px dashed #9254dc !important;
+    border-radius: 20px !important;
+}
+
+#start textarea,
+#start select,
+#start input:not([type="radio"]):not([type="file"]) {
+    background: #211a38 !important;
+    color: #ffffff !important;
+    border-color: #594477 !important;
+}
+
+#start button {
+    color: #f8f5ff;
+}
+
+#start .primary {
+    background: linear-gradient(135deg,#c52cff,#7828f5) !important;
+    color: white !important;
+}
+
+#start .creation-modes label:hover,
+#start .upload:hover {
+    border-color: #b62aff !important;
+    background: #281d45 !important;
+}
