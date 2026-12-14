@@ -119,7 +119,7 @@ async function entrar(){
   try{if(fb?.refreshToken)localStorage.setItem('bal-nuvem-sessao',JSON.stringify({fb,email,pasta,user:conta.user,created:man.created,novo}))}catch{}
   const reg=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
   const sw=(await navigator.serviceWorker.ready).active;
-  await new Promise(ok=>{navigator.serviceWorker.addEventListener('message',e=>e.data?.type==='ok'&&ok(),{once:true});sw.postMessage({type:'estado',state:{token:'',tokenExp:0,fb,email,pasta,novo,user:conta.user,entries:man.entries,blobs:blobs||{},books:cat?.books||[],created:man.created}})});
+  await new Promise(ok=>{navigator.serviceWorker.addEventListener('message',e=>e.data?.type==='ok'&&ok(),{once:true});sw.postMessage({type:'estado',state:{token:'',tokenExp:0,conta:(conta&&conta.grants?conta:null),fb,email,pasta,novo,user:conta.user,entries:man.entries,blobs:blobs||{},books:cat?.books||[],created:man.created}})});
   location.replace(BASE+volta);
  }catch(e){msg(e.message||'Não foi possível entrar.');btn.disabled=false;btn.innerHTML=btnHtml}
 }
