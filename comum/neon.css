@@ -1,0 +1,44 @@
+/* Visual Neon do Balitu Database: a folha única que veste todas as páginas (menos a inicial, que tem temas próprios).
+   O servidor a liga depois dos estilos de cada página (lib/nav-html.mjs), e marca a página em <html data-pg="...">.
+   Ordem: 1) cores e medidas  2) base comum  3) acertos de cada página. */
+
+/* 1) Cores e medidas */
+:root{
+  --n-bg:#070a1a; --n-surf:#0e1330; --n-surf2:#151b42; --n-line:#2b3573;
+  --n-tx:#eaf2ff; --n-mut:#9fb0d9; --n-acc:#3de8ff; --n-acc2:#ff6bdb; --n-on-acc:#04121a;
+  --n-ok:#5be7a9; --n-warn:#ffd166; --n-bad:#ff7b8a;
+  --n-r:4px;
+  --n-title:"Chakra Petch",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --n-text:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  color-scheme:dark;
+}
+
+/* 2) Base comum */
+html,body{background:var(--n-bg)!important;color:var(--n-tx);font-family:var(--n-text)}
+body{-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--n-title);color:var(--n-tx);letter-spacing:0}
+a{color:var(--n-acc)}
+::selection{background:var(--n-acc);color:var(--n-on-acc)}
+:focus-visible{outline:2px solid var(--n-acc);outline-offset:2px}
+input,select,textarea{font-family:var(--n-text)}
+
+/* 3) Acertos de cada página */
+
+/* Status: a página usa as próprias variáveis; aqui elas recebem as cores do Neon. */
+html[data-pg="status"]{--tinta:#eaf2ff;--suave:#9fb0d9;--linha:#2b3573;--fundo:#070a1a;--papel:#0e1330;--painel:#0e1330;--painel-suave:#9fb0d9;--azul:#3de8ff;--ok:#5be7a9;--atencao:#ffd166;--falha:#ff7b8a}
+html[data-pg="status"] .resumo{border-bottom:1px solid var(--n-line)}
+
+/* Backups dos celulares e Voice: os cartões de categoria ficam todos iguais, com o ícone em ciano. */
+html[data-pg="backups-celulares"] .category,html[data-pg="voice"] .category{background:var(--n-surf)!important;border:1px solid var(--n-line);color:var(--n-tx)!important}
+html[data-pg="backups-celulares"] .category *,html[data-pg="voice"] .category *{color:inherit}
+
+/* Páginas HTML: a caixa de busca segue o padrão. */
+html[data-pg="paginas"] .page-search,html[data-pg="paginas"] .page-search input{background:var(--n-surf)!important;color:var(--n-tx)!important;border-color:var(--n-line)!important}
+
+/* Backups: o botão de voltar é contorno, não bloco de cor. */
+html[data-pg="backups"] .back{background:none!important;border:1px solid var(--n-line)!important;color:var(--n-acc)!important}
+html[data-pg="backups"] .hero-button{background:none!important;border:1px solid var(--n-line)!important;color:var(--n-acc)!important}
+
+/* Organização da Galeria: fotos em ciano, vídeos em rosa, para dar para diferenciar no gráfico. */
+html[data-pg="organizacao"] .year i{background:var(--n-acc)!important}
+html[data-pg="organizacao"] .year i.v{background:var(--n-acc2)!important}
