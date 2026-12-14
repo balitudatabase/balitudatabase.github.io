@@ -32,3 +32,5 @@
   new MutationObserver(atividade).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
   enviar(true);setInterval(enviar,60000);
 })();
+
+
