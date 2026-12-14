@@ -19,7 +19,7 @@ const PC_CONTROL_EMAIL = 'alaorfrangullysjunior@gmail.com';
 const MANIFEST_MIN_CREATED = 1796999700000; // 2026-12-11 11:35: cópia com o conserto do arcade (jogos.js v22)
 let manifestCheckAt = 0, manifestRefreshing = null;
 // Arquivos do próprio site da nuvem (servidos pelo GitHub, nunca pelo service worker).
-const PROPRIOS = new Set(['/sw.js', '/offline.js', '/jogar-junto.js', '/convidado', '/convidado.html', '/entrar', '/entrar.html', '/404.html', '/favicon.ico', '/robots.txt', '/teste-video', '/teste-video.html', '/balitu-online.html', '/balitu-online.js', '/balitu-online-musica.js', '/balitu-presenca.js']);
+const PROPRIOS = new Set(['/sw.js', '/offline.js', '/jogar-junto.js', '/convidado', '/convidado.html', '/entrar', '/entrar.html', '/404.html', '/favicon.ico', '/robots.txt', '/teste-video', '/teste-video.html', '/balitu-online.html', '/balitu-online.js', '/balitu-presenca.js', '/balitu-online-musica.js', '/balitu-presenca.js']);
 // Código comum (2026-12-14, etapa 1 do "site de verdade"): o código e o estilo que são iguais para todas as contas
 // (.js, .css, ícones) vêm da pasta comum/ deste site (feita pelo SINCRONIZAR-CODIGO-COMUM.mjs no PC), e não mais da
 // "foto" de cada conta. Assim uma mudança vale para todos de uma vez. Se faltar algo aqui, a foto continua de plano B.
