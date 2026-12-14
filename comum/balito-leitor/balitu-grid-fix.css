@@ -1,0 +1,92 @@
+﻿/* BALITU GRID FIX - DESKTOP E MOBILE */
+
+@media (min-width: 900px) {
+  #library #items {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    justify-content: stretch !important;
+    gap: 18px !important;
+  }
+
+  #library #items > * {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    grid-column: auto !important;
+    justify-self: stretch !important;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 899px) {
+  #library #items {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+  }
+
+  #library #items > * {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    grid-column: auto !important;
+    justify-self: stretch !important;
+  }
+}
+
+@media (max-width: 599px) {
+  #library #items {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+  }
+
+  #library #items > * {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    grid-column: auto !important;
+    justify-self: stretch !important;
+  }
+}
+
+/* BALITU GRID V13 - CARTOES EXPANDIDOS */
+
+@media (min-width: 900px) {
+  #library #items {
+    display: grid !important;
+    width: 100% !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    justify-content: stretch !important;
+    gap: 18px !important;
+  }
+
+  #library #items > * {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    grid-column: auto !important;
+    justify-self: stretch !important;
+  }
+}
+
+
+/* BALITU GRID V13 - CARTOES EXPANDIDOS */
+
+@media (min-width: 900px) {
+  #library #items {
+    display: grid !important;
+    width: 100% !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    justify-content: stretch !important;
+    gap: 18px !important;
+  }
+
+  #library #items > * {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    grid-column: auto !important;
+    justify-self: stretch !important;
+  }
+}
+
