@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Status · Balitu Database</title>
+<link rel="stylesheet" href="style.css">
+<style>
+/* Página de Status: um painel escuro com o resumo no topo; abaixo, quatro áreas em ordem fixa. */
+:root{
+  --tinta:#eaf2ff; --suave:#9fb0d9; --linha:#0e1330; --fundo:#0e1330; --papel:#0e1330;
+  --painel:#eaf2ff; --painel-suave:#3de8ff; --azul:#3de8ff;
+  --ok:#5be7a9; --atencao:#ffd166; --falha:#ff7b8a;
+}
+body{background:var(--fundo);color:var(--tinta);font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main.status{max-width:1180px;margin:auto;padding:0 20px 72px}
+.status h1,.status h2,.status h3,.status p{margin:0}
+.status [hidden]{display:none!important}
+.status b,.status strong,.status td,.status .num{font-variant-numeric:tabular-nums}
+
+/* ---------- Resumo ---------- */
+.resumo{background:var(--painel);color:#eaf2ff;margin:0 -20px;padding:26px 28px 28px}
+.resumo-topo{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 18px;margin-bottom:22px}
+.resumo h1{font-size:26px;font-weight:650;letter-spacing:-.01em}
+#updated{color:var(--painel-suave);font-size:13.5px}
+.leituras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.leitura{padding:2px 22px;border-left:1px solid #2b357324;min-width:0}
+.leitura:first-child{padding-left:0;border-left:0}
+.leitura h2{font-size:13px;font-weight:500;color:var(--painel-suave);margin-bottom:6px}
+.leitura .valor{display:block;font-size:20px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+.leitura .nota{display:block;color:var(--painel-suave);font-size:13px;margin-top:5px;min-height:19px}
+.leitura .medidor{margin-top:10px;background:#0e133026}
+.leitura .medidor i{background:#3de8ff;color:#04121a}
+.estado::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:8px;vertical-align:1px}
+.resumo .estado.ok{color:#5be7a9}.resumo .estado.atencao{color:#ffd166}.resumo .estado.falha{color:#ff7b8a}
+
+/* ---------- Navegação entre as áreas ---------- */
+.areas{position:sticky;top:var(--topo,0px);z-index:3;display:flex;gap:4px;overflow-x:auto;margin:0 -20px 26px;padding:0 24px;background:var(--papel);border-bottom:1px solid var(--linha);scrollbar-width:none}
+.areas::-webkit-scrollbar{display:none}
+.areas a{flex:none;padding:13px 12px 11px;color:var(--suave);text-decoration:none;font-weight:600;font-size:14px;border-bottom:2px solid transparent}
+.areas a:hover{color:var(--tinta)}
+.areas a:focus-visible,.botao:focus-visible,.status a:focus-visible,.status button:focus-visible,.status input:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
+
+/* ---------- Áreas e blocos ---------- */
+.area{margin-top:34px;scroll-margin-top:calc(var(--topo,0px) + 60px)}
+.area>h2{font-size:19px;font-weight:650;margin-bottom:12px}
+.grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.bloco{background:var(--papel);border:1px solid var(--linha);border-radius:4px;min-width:0}
+.bloco.largo{grid-column:1/-1}
+.bloco>header{position:static;height:auto;display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:15px 18px 0;border:0;background:none}
+.bloco h3{font-size:15.5px;font-weight:650}
+.bloco .explica{color:var(--suave);font-size:13.5px;padding:4px 18px 0}
+.bloco .conteudo{padding:10px 18px 16px}
+.bloco .acoes{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 16px}
+.vazio{color:var(--suave);font-size:14px;padding:6px 0}
+.rolagem{max-height:372px;overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--linha);margin-top:10px;padding:0 18px}
+
+/* Linhas: nome à esquerda, número à direita, medidor embaixo quando há proporção. */
+.linha{padding:11px 0;border-top:1px solid var(--linha)}
+.linha:first-child{border-top:0}
+.linha-topo{display:flex;align-items:baseline;justify-content:space-between;gap:14px}
+.linha .nome{font-weight:600;overflow-wrap:anywhere;min-width:0}
+.linha .num{font-weight:650;white-space:nowrap}
+.linha .detalhe{color:var(--suave);font-size:13.5px;margin-top:2px;overflow-wrap:anywhere}
+.linha .detalhe.falha,.num.falha,.falha-texto{color:var(--falha)}
+.num.atencao{color:var(--atencao)}
+.medidor{height:6px;border-radius:3px;background:#151b42;overflow:hidden;margin-top:8px}
+.medidor i{display:block;height:100%;min-width:2px;border-radius:inherit;background:var(--azul)}
+.medidor.atencao i{background:var(--atencao)}.medidor.falha i{background:var(--falha)}
+.estado.ok{color:var(--ok)}.estado.atencao{color:var(--atencao)}.estado.falha{color:var(--falha)}
+
+/* Tabela das contas do Drive */
+.tabela{width:100%;border-collapse:collapse;font-size:14px}
+.tabela th{text-align:left;font-weight:600;color:var(--suave);font-size:13px;padding:8px 10px 8px 0;border-bottom:1px solid var(--linha);white-space:nowrap}
+.tabela td{padding:11px 10px 11px 0;border-bottom:1px solid var(--linha);vertical-align:top}
+.tabela tr:last-child td{border-bottom:0}
+.tabela .direita{text-align:right;padding-right:0}
+.tabela .conta b{display:block;font-weight:600;overflow-wrap:anywhere}
+.tabela .conta span,.tabela .pastas{color:var(--suave);font-size:13px}
+.tabela .uso{min-width:150px}
+.tabela tfoot td{border-top:1px solid var(--tinta);border-bottom:0}
+.tabela tfoot .conta span{font-weight:400}
+
+/* Registros (uso e backup automático): hora fixa à direita */
+.registro{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--linha);font-size:14px}
+.registro:first-child{border-top:0}
+.registro .quem{font-weight:600}
+.registro .quando{color:var(--suave);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.registro .sub{display:block;color:var(--suave);font-size:13px}
+
+/* Botões */
+.botao{display:inline-block;border:1px solid var(--linha);border-radius:4px;padding:9px 14px;background:var(--papel);color:var(--tinta);font:600 14px/1.2 inherit;font-family:inherit;text-decoration:none;cursor:pointer}
+.botao:hover{border-color:#2b3573}
+.botao.principal{background:var(--azul);border-color:var(--azul);color:#eaf2ff}
+.botao.perigo{background:var(--papel);border-color:#ff7b8a;color:var(--falha)}
+.botao.perigo.cheio{background:var(--falha);border-color:var(--falha);color:#eaf2ff}
+.botao:disabled{opacity:.55;cursor:default}
+.confirmar{display:none;margin:4px 18px 16px;padding:14px;border:1px solid #ff7b8a;border-radius:4px;background:#33141c}
+.confirmar p{color:var(--suave);font-size:13.5px;margin:4px 0 10px}
+.confirmar input{width:100%;padding:10px;border:1px solid #2b3573;border-radius:4px;font:16px inherit;font-family:inherit}
+.confirmar .acoes{padding:10px 0 0;justify-content:flex-end}
+
+@media(max-width:900px){
+  .leituras{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:22px}
+  .leitura:nth-child(odd){padding-left:0;border-left:0}
+  .grade{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+  main.status{padding:0 14px 72px}
+  .resumo{margin:0 -14px;padding:20px 16px 22px}
+  .areas{margin:0 -14px 20px;padding:0 10px}
+  .resumo h1{font-size:22px}
+  .leitura{padding:2px 14px}
+  .leitura .valor{font-size:17px}
+  .bloco>header,.bloco .explica{padding-left:14px;padding-right:14px}
+  .bloco .conteudo{padding:10px 14px 14px}.bloco .acoes{padding:0 14px 14px}.rolagem{padding:0 14px}.confirmar{margin:4px 14px 14px}
+  /* A tabela do Drive vira uma lista: cada conta em um bloco. */
+  .tabela thead{display:none}
+  .tabela tr{display:block;padding:11px 0;border-bottom:1px solid var(--linha)}
+  .tabela tr:last-child{border-bottom:0}
+  .tabela td{display:block;border:0;padding:0}
+  .tabela .direita{text-align:left}
+  .tabela .uso{margin-top:6px}.tabela .arquivos{margin-top:6px;font-size:13.5px}
+  .tabela .arquivos::before{content:"Arquivos do Balitu: ";color:var(--suave)}
+  .tabela tfoot tr{border-top:1px solid var(--tinta)}
+}
+.gf-resumo{font-size:17px;font-weight:600;margin:6px 0 2px}.gf-castelo{position:relative;margin:10px 0 4px}.gf-castelo svg{display:block}.gf-tijolo{cursor:pointer}.gf-tip{position:absolute;pointer-events:none;background:#0e1330;border:1px solid var(--linha);box-shadow:0 6px 20px #0002;border-radius:4px;padding:7px 10px;font-size:13px;z-index:5;max-width:260px}.gf-tip b{display:block}.gf-legenda{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--suave);margin:6px 0 12px}.gf-legenda span{display:inline-flex;align-items:center}.gf-legenda i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}.gf-legenda i.falta{border:1px dashed var(--painel-suave)}.gf-topo{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:10px;padding:12px 18px 0}
+.gf-pct,.gf-num{background:var(--fundo);border-radius:4px;padding:12px 14px;min-width:0}
+.gf-pct-linha{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.gf-pct b{font-size:34px;font-weight:750;line-height:1;color:var(--painel)}.gf-pct span{color:var(--suave);font-size:13.5px}
+.gf-barra{height:8px;background:#151b42;border-radius:4px;margin-top:10px;overflow:hidden}.gf-barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3de8ff,#5be7a9);border-radius:inherit;transition:width .6s;color:#04121a}
+.gf-num span{display:block;font-size:12.5px;color:var(--suave)}.gf-num b{display:block;font-size:22px;font-weight:700;margin-top:4px;color:var(--tinta)}.gf-num small{display:block;font-size:12.5px;color:var(--suave);margin-top:2px}
+.gf-selo{font-size:12px;font-weight:600;padding:3px 10px;border-radius:4px;background:#0e1330;color:var(--suave);white-space:nowrap}.gf-selo.ativo{background:#151b42;color:var(--ok)}.gf-selo.pronto{background:#151b42;color:var(--azul)}
+.bloco .gf-agora{margin:12px 18px 0;padding:10px 12px;border-radius:4px;background:#151b42;color:#3de8ff;font-size:14px;display:flex;gap:10px;align-items:center}
+.gf-agora::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none;animation:gfpulso 1.6s infinite}.bloco .gf-agora.parado{background:var(--fundo);color:var(--suave)}.gf-agora.parado::before{background:#2b3573;animation:none}
+@keyframes gfpulso{0%{box-shadow:0 0 0 0 #1a7f4b66}70%{box-shadow:0 0 0 8px #1a7f4b00}100%{box-shadow:0 0 0 0 #1a7f4b00}}
+#gf-refino{margin:6px 18px 0}
+.gf-livros{display:grid;gap:8px;padding:8px 18px 0}
+.gf-livro{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;padding:10px 12px;border:1px solid var(--linha);border-radius:4px}
+.gf-livro .cor{width:12px;height:12px;border-radius:4px}.gf-livro .nome{font-weight:600;font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gf-livro .gf-barra{grid-column:1/-1;margin-top:8px;height:6px}.gf-livro small{grid-column:1/-1;color:var(--suave);font-size:12.5px;margin-top:4px}.gf-livro small b{color:var(--tinta)}
+.gf-dica{color:var(--suave);font-size:12.5px;padding:10px 18px 16px}
+.gf-tarefa{border-top:1px solid var(--linha);padding:12px 0 4px}.gf-tarefa:first-child{border-top:0}
+.gf-tarefa-cab{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 18px}.gf-tarefa-cab b{font-size:16px}.gf-tarefa-cab span{font-size:22px;font-weight:750;color:var(--painel)}
+.gf-tarefa .gf-barra{margin:8px 18px 0}.gf-tarefa .gf-castelo{margin:6px 18px 0}.gf-tarefa small{display:block;color:var(--suave);font-size:12.5px;padding:6px 18px 0}
+.gf-ok-lista{list-style:none;margin:0;padding:6px 18px 14px;display:grid;gap:6px}.gf-ok-lista li{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:600;padding:8px 12px;border:1px solid var(--linha);border-radius:4px}
+.gf-ok-lista li::after{content:'✓';margin-left:auto;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#eaf2ff;display:grid;place-items:center;font-size:13px;font-weight:800}
+.gf-ok-lista:empty{display:none}.gf-ok-lista li.fila{color:var(--suave);font-weight:500}.gf-ok-lista li.fila::after{content:'na fila';width:auto;height:auto;padding:2px 9px;border-radius:4px;background:#0e1330;color:var(--suave);font-size:12px;font-weight:600}
+@media(max-width:640px){.gf-topo{grid-template-columns:1fr 1fr}.gf-pct{grid-column:1/-1}.gf-num b{font-size:20px}}
+
+/* Abas: uma área por vez. Sem o script, todas aparecem como antes. */
+.status.abas .area{display:none;margin-top:6px}.status.abas .area.ativa{display:block}.status.abas .area>h2{display:none}
+.areas a.ativa{color:var(--tinta);border-bottom-color:var(--azul)}
+/* Explicações ficam escondidas atrás da seta ao lado do título. */
+.bloco>header h3{margin-right:auto}
+.seta{flex:none;border:0;background:none;color:var(--suave);font:400 18px/1 inherit;font-family:inherit;cursor:pointer;padding:2px 6px;border-radius:4px;transition:transform .15s}
+.seta:hover{color:var(--tinta)}.seta[aria-expanded="true"]{transform:rotate(180deg)}
+/* Listas longas mostram 5 linhas; o botão embaixo abre o resto. */
+.rolagem.recolhido>.linha:nth-child(n+6),.rolagem.recolhido>.registro:nth-child(n+6){display:none}
+.ver-tudo{display:block;width:100%;border:0;border-top:1px solid var(--linha);background:none;color:var(--azul);font:600 13.5px/1.2 inherit;font-family:inherit;padding:12px 18px;cursor:pointer;text-align:left}
+.ver-tudo[hidden]{display:none}
+.linha-botoes{display:flex;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}.linha-topo{flex-wrap:wrap}.linha .linha-topo>.nome{flex:1 1 200px}@media (max-width:640px){.linha .linha-topo>.nome{flex-basis:100%}.linha-botoes{flex:1 1 100%;justify-content:flex-start;margin-left:0}}
+.placas-lista{display:grid;gap:8px;margin-top:6px}.placa-linha{display:flex;align-items:center;gap:9px}.placa-linha strong{font-size:15px}.placa-linha .nota{display:block}.bolinha{flex:none;width:12px;height:12px;border-radius:50%;background:#b9c0b4}.bolinha.on{background:#1fa64a;box-shadow:0 0 0 3px #1fa64a33}.bolinha.off{background:#d63a2f;box-shadow:0 0 0 3px #d63a2f33}
+.botao.placa-botao{border:1px solid #3de8ff77;border-radius:8px;padding:6px 10px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.botao.placa-botao:disabled{opacity:.55}.bolinha-placa{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}.bolinha-placa.on{background:#1fa64a;box-shadow:0 0 0 3px #1fa64a33}.bolinha-placa.off{background:#d63a2f;box-shadow:0 0 0 3px #d63a2f33}.refino-escolha{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.refino-andando{margin-top:6px;color:#3de8ff}.refino-andando small{color:inherit;opacity:.75}
+</style>
+<link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em}</style></head>
+<body>
+<header><a class="brand" href="/"><img src="/logo.svg" class="balitu-logo" alt="">Balitu Database</a><span class="drive-title">Status do servidor</span><a class="back" href="/">← Voltar</a></header>
+<main class="status">
+
+  <section class="resumo" aria-label="Resumo">
+    <div class="resumo-topo">
+      <h1>Status do servidor</h1>
+      <p id="updated" role="status">Consultando o servidor…</p>
+    </div>
+    <div class="leituras">
+      <div class="leitura">
+        <h2>Servidor</h2>
+        <strong class="valor estado" id="server-state">Consultando…</strong>
+        <span class="nota" id="server-note"></span>
+      </div>
+      <div class="leitura" id="placas-video">
+        <h2>Placas de vídeo</h2>
+        <div class="placas-lista" id="placas-lista"><span class="nota">Consultando…</span></div>
+      </div>
+      <div class="leitura">
+        <h2>HD do servidor</h2>
+        <strong class="valor" id="space">—</strong>
+        <div class="medidor"><i id="spacebar" style="width:0%"></i></div>
+        <span class="nota" id="photos"></span>
+      </div>
+      <div class="leitura" id="upload-nuvem" hidden>
+        <h2>Envio para a nuvem</h2>
+        <strong class="valor" id="upload-nuvem-valor">—</strong>
+        <div class="medidor"><i id="upload-nuvem-barra" style="width:0%"></i></div>
+        <span class="nota" id="upload-nuvem-nota"></span>
+      </div>
+      <div class="leitura" id="drive-summary" hidden>
+        <h2>Google Drive</h2>
+        <strong class="valor" id="drive-summary-value">—</strong>
+        <div class="medidor"><i id="drive-summary-bar" style="width:0%"></i></div>
+        <span class="nota" id="drive-summary-note"></span>
+      </div>
+      <div class="leitura">
+        <h2>Backup dos celulares</h2>
+        <strong class="valor" id="phones-summary">—</strong>
+        <span class="nota" id="phones-summary-note"></span>
+      </div>
+    </div>
+  </section>
+
+  <nav class="areas" aria-label="Áreas desta página">
+    <a href="#armazenamento">Armazenamento</a>
+    <a href="#celulares">Celulares</a>
+    <a href="#limpeza">Limpeza</a>
+    <a href="#atividade">Atividade</a> <a href="#graficos">Gráficos</a>
+    <a href="#audiolivros">Audiolivros</a>
+  </nav>
+
+  <section class="area" id="armazenamento">
+    <h2>Armazenamento</h2>
+    <div class="grade">
+      <article class="bloco largo" id="espaco" hidden>
+        <header><h3>O que ocupa espaço</h3><span class="explica" id="espaco-quando" style="padding:0"></span></header>
+        <p class="conteudo" id="espaco-total" style="padding-top:6px;padding-bottom:0;font-weight:600"></p>
+        <div class="acoes" id="espaco-discos" role="group" aria-label="Escolher o disco" style="padding-top:12px;padding-bottom:0"></div>
+        <div class="conteudo" id="espaco-tipos"></div>
+      </article>
+      <article class="bloco" id="server-health-panel">
+        <header><h3>Saúde do servidor</h3></header>
+        <p class="explica">Medida a cada 15 segundos. O estado e o tempo de resposta ficam no resumo do topo; lento é resposta acima de 1,2 s.</p>
+        <div class="conteudo" id="server-health"><p class="vazio">Medindo a resposta…</p></div>
+      </article>
+      <article class="bloco largo" id="drive-accounts" hidden>
+        <header><h3>Contas do Google Drive</h3><span class="explica" id="drive-accounts-note" style="padding:0"></span></header>
+        <p class="explica">Espaço livre de cada conta, o total livre para usar e quantos arquivos do Balitu estão guardados em cada uma.</p>
+        <div class="conteudo" id="drive-accounts-items"></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="area" id="celulares">
+    <h2>Celulares</h2>
+    <div class="grade">
+      <article class="bloco">
+        <header><h3>Backup de cada celular</h3></header>
+        <p class="explica">Quanto cada aparelho já enviou, informado pelo Balitu App.</p>
+        <div class="conteudo" id="progress"><p class="vazio">Aguardando os celulares…</p></div>
+      </article>
+      <article class="bloco">
+        <header><h3>Últimos envios</h3></header>
+        <p class="explica">Volume enviado por aparelho em cada data.</p>
+        <div class="rolagem" id="uploads"><p class="vazio">Carregando…</p></div>
+      </article>
+      <article class="bloco largo" id="backup-log-panel">
+        <header><h3>Backup automático</h3></header>
+        <p class="explica">Inícios, conclusões, erros e interrupções dos horários programados.</p>
+        <div class="rolagem" id="backup-log"><p class="vazio">Carregando o histórico…</p></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="area" id="limpeza">
+    <h2>Limpeza</h2>
+    <div class="grade">
+      <article class="bloco">
+        <header><h3>Quarentena</h3></header>
+        <p class="explica">Fotos e vídeos marcados para revisão na Galeria. Marcar não move nem apaga nada.</p>
+        <div class="conteudo" id="duplicates"><p class="vazio">Consultando…</p></div>
+        <div class="acoes">
+          <a class="botao" href="/conferir-duplicidades.html">Revisar itens marcados</a>
+          <button class="botao perigo" type="button" id="delete-marked-duplicates" data-count="0" hidden>Apagar itens marcados</button>
+        </div>
+      </article>
+      <article class="bloco" id="trash-panel">
+        <header><h3>Lixeira</h3></header>
+        <p class="explica">Duplicados e itens excluídos ficam guardados até você esvaziar. Esvaziar apaga em definitivo.</p>
+        <div class="conteudo">
+          <div id="trash-visual"></div>
+          <div id="trash-bins"><p class="vazio">Carregando…</p></div>
+        </div>
+        <form class="confirmar" id="trash-confirm">
+          <b id="trash-confirm-title"></b>
+          <p>Esta ação não pode ser desfeita. Digite a senha mestre para confirmar.</p>
+          <input id="trash-password" type="password" autocomplete="current-password" placeholder="Senha mestre" aria-label="Senha mestre">
+          <div class="acoes">
+            <button class="botao" type="button" id="trash-cancel">Cancelar</button>
+            <button class="botao perigo cheio" id="trash-go">Apagar em definitivo</button>
+          </div>
+          <div class="falha-texto" id="trash-error" role="alert" style="font-size:13.5px;margin-top:8px"></div>
+        </form>
+      </article>
+    </div>
+  </section>
+
+  <section class="area" id="atividade">
+    <h2>Atividade</h2>
+    <div class="grade">
+      <article class="bloco largo" id="usage-panel">
+        <header><h3>Uso do Balitu Database</h3><a class="botao" href="/admin.html">Gerir usuários</a></header>
+        <p class="explica">Últimos 200 acessos e ações, do mais recente para o mais antigo.</p>
+        <div class="rolagem" id="usage-items"><p class="vazio">Carregando…</p></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="area" id="audiolivros">
+    <h2>Audiolivros</h2>
+    <div class="grade">
+      <article class="bloco largo" id="leituras-panel">
+        <header><h3>Leituras e produções</h3></header>
+        <p class="explica">O que você criou no Reader: leituras, histórias curtas e audiolivros em produção. Baixar ou enviar o MP3 e excluir ficam só aqui; no Reader esses botões não aparecem mais. Áudio de várias partes não vira MP3.</p>
+        <div class="rolagem" id="leituras-items"><p class="vazio">Carregando leituras…</p></div>
+      </article>
+      <article class="bloco largo" id="audiobooks-panel">
+        <header><h3>Biblioteca publicada</h3></header>
+        <p class="explica">Baixar ou enviar o MP3 aparece nos audiolivros de uma parte só. Renomear troca o nome que aparece no Reader para todos (nome vazio volta ao original). Remover tira o título do Reader para todos; os arquivos ficam preservados para recuperação e a ação pede a senha mestre.</p>
+        <div class="rolagem" id="audiobooks-items"><p class="vazio">Carregando audiolivros…</p></div>
+        <form class="confirmar" id="audiobook-confirm">
+          <b id="audiobook-confirm-title"></b>
+          <p>Digite a senha mestre para tirar este audiolivro da biblioteca. Os arquivos serão preservados para recuperação.</p>
+          <input id="audiobook-password" type="password" autocomplete="current-password" placeholder="Senha mestre" aria-label="Senha mestre">
+          <div class="acoes"><button class="botao" type="button" id="audiobook-cancel">Cancelar</button><button class="botao perigo cheio" id="audiobook-go">Remover da biblioteca</button></div>
+          <div class="falha-texto" id="audiobook-error" role="alert" style="font-size:13.5px;margin-top:8px"></div>
+        </form>
+      </article>
+    </div>
+  </section>
+
+<section class="area" id="graficos"> <h2>Gráficos</h2> <div class="grade">
+<article class="bloco largo" id="gf-tarefas-bloco" hidden> <header><h3>Tarefas do Claude</h3><span class="gf-selo" id="gf-tarefas-selo"></span></header>
+<div id="gf-tarefas-ativas"></div>
+<ul class="gf-ok-lista" id="gf-tarefas-ok"></ul> </article>
+<article class="bloco largo" id="gf-videos-bloco" hidden> <header><h3>Treinamento IA: pessoas nos vídeos</h3></header>
+<p class="explica">O bonequinho constrói o muro enquanto a IA olha um quadro por segundo de cada vídeo da Galeria para reconhecer as pessoas. Cada tijolo é um grupo de vídeos já analisados.</p>
+<p class="gf-resumo" id="gf-videos-resumo">Carregando…</p>
+<div class="gf-castelo" id="gf-videos"></div>
+<p class="gf-resumo" id="gf-videos-fim" hidden>Treinamento IA reconhecimento de rostos 100% Concluído</p> </article>
+<article class="bloco largo" id="gf-refino-bloco" hidden> <header><h3>Refino dos audiolivros</h3><span class="gf-selo" id="gf-refino-selo">Carregando…</span></header>
+<div class="gf-topo">
+ <div class="gf-pct"><div class="gf-pct-linha"><b id="gf-refino-pct">–</b><span>do castelo pronto</span></div><div class="gf-barra"><i id="gf-refino-barra"></i></div></div>
+ <div class="gf-num"><span>Livros prontos</span><b id="gf-refino-livros">–</b></div>
+ <div class="gf-num"><span>Termina por volta de</span><b id="gf-refino-fim">–</b><small id="gf-refino-falta"></small></div>
+</div>
+<p class="gf-agora" id="gf-refino-agora" hidden></p>
+<div class="gf-castelo" id="gf-refino"></div>
+<div class="gf-livros" id="gf-refino-lista"></div>
+<p class="gf-dica">Cada tijolo é um grupo de falas já conferidas. Toque num tijolo para ver de qual livro é.</p> </article>
+
+</div> </section> </main>
+<script src="/graficos.js?v=11" defer></script><script src="/status-log.js?v=14"></script><script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
+</html>
