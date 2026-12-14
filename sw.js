@@ -212,6 +212,7 @@ async function refreshManifest(s) {
             if (j.blobs) s.blobs = j.blobs;
             if (Array.isArray(j.catalogo?.books) && j.catalogo.books.length) s.books = j.catalogo.books;
             s.pasta = j.pasta || s.pasta;
+            if (j.conta?.user) s.conta = j.conta;
             s.created = Math.max(Number(j.manifesto.created || 0), Number(j.modificado || 0) || Date.now());
             await saveState();
             aquecer(s);
@@ -634,6 +635,44 @@ async function readerPc(s, path, url, request) {
   }
   if (r || /\/api\/progress\//.test(path)) return r;
   return json({error: 'O computador de casa não respondeu. Veja se ele está ligado e tente de novo em um minuto.'}, 503, {'X-Balitu-Nuvem': 'offline'});
+}
+
+// ---------- Páginas montadas no aparelho (etapa 2 do "site de verdade", 2026-12-14) ----------
+// Em vez da foto de cada conta, a página vem do modelo publicado no GitHub (comum/modelos-nuvem, feito pelo
+// SINCRONIZAR-CODIGO-COMUM.mjs) e recebe aqui o mesmo "embrulho" que o servidor do PC põe: a barra de baixo
+// (moldura.js = lib/nav-html.mjs do PC), o tema e o que a conta pode fazer. Uma mudança na página vale na hora para todos.
+let molduraTexto = '', moldura = null;
+async function molduraFn() {
+  const r = await comumFetch('/modelos-nuvem/moldura.js'); if (!r) return null;
+  const t = await r.text();
+  if (t !== molduraTexto) { moldura = (0, eval)(t); molduraTexto = t; }
+  return moldura;
+}
+// Dados da conta para o embrulho: {user, role, grants, auto, tema}. Vêm do porteiro (conta.json da conta no Drive);
+// sem eles, são lidos da página inicial e do Reader guardados na cópia (window.BALITU_ME e o tema).
+function contaDaPagina(s) {
+  if (s?.conta?.user && Array.isArray(s.conta.grants)) return s.conta;
+  const home = s?.entries?.['/']?.x || '', m = /window\.BALITU_ME=(\{.*?\});<\/script>/.exec(home);
+  let me = null; try { me = m && JSON.parse(m[1]); } catch {}
+  if (!me?.user) return null;
+  const n = /U="[^"]*",N=(true|false)/.exec(home), t = /dataset\.tema=("[^"]*")/.exec(s.entries['/balito-leitor/']?.x || '');
+  let tema = 'meianoite'; try { if (t) tema = JSON.parse(t[1]); } catch {}
+  return {user: me.user, role: me.role || 'user', grants: me.permissions || [], auto: n ? n[1] === 'true' : false, tema};
+}
+// Reader: mesmos passos do PC (balito-leitor/web/server.mjs + server.mjs do fotos-do-hd).
+async function paginaReader(s, url) {
+  const conta = contaDaPagina(s); if (!conta) return null;
+  const [mol, r] = await Promise.all([molduraFn(), comumFetch('/modelos-nuvem/balito-leitor.html')]);
+  if (!mol?.withNavigation || !r) return null;
+  let html = (await r.text()).replace(/^\uFEFF/, '');
+  if (!html.includes('<head>') || !html.includes('</body>')) return null;
+  const cria = String(conta.user).toLowerCase() === 'jucabalitu';
+  html = html.replace('<head>', '<head><script>window.BALITU_READER_CREATE=' + cria + ';window.BALITU_READER_CONTA=' + JSON.stringify((await hex('reader:' + conta.user)).slice(0, 16)) + ';</script>');
+  if (!cria) html = html.replace('</head>', '<style>#start,#voicePicker,#dramaSetup,#productionPanel,#newReading,#retry{display:none!important}</style></head>').replace('<h2>Audiolivros e suas leituras</h2>', '<h2>Biblioteca de audiolivros</h2>');
+  const tema = conta.tema === 'neon' ? 'meianoite' : (conta.tema || 'meianoite');
+  html = html.replace(/<head([^>]*)>/i, h => h + '<script>document.documentElement.dataset.tema=' + JSON.stringify(tema) + '</script>').replace('</body>', '<script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script><script src="/jogar-junto.js?v=37" defer></script></body>');
+  html = mol.withNavigation(html, {user: conta.user, role: conta.role, auto: !!conta.auto}, conta.grants, url.pathname);
+  return new Response(rewrite(html, 'text/html'), {headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Balitu-Pagina': 'modelo'}});
 }
 
 // ---------- PC Control Nuvem (CMD remoto e recuperação de emergência via Firestore) ----------
@@ -1757,6 +1796,8 @@ async function handle(request) {
   // Jogar junto: a página pega o login do site para entrar no saguão (quem está online) e na partida em rede.
   if (path === '/api/nuvem/meu-token' && request.method === 'GET') { const t = await fbToken().catch(() => null); return t ? json({token: t, user: s.fb?.user || ''}, 200, {'Cache-Control': 'no-store'}) : json({error: 'Entre de novo para continuar.'}, 401); }
   // Produções: mostra os cards como estavam na última foto do PC (igual à página do computador).
+  // Páginas montadas no aparelho (etapa 2): modelo do GitHub + dados da conta. A foto fica de plano B.
+  if (request.method === 'GET' && (path === '/balito-leitor/' || path === '/balito-leitor/index.html')) { const r = await paginaReader(s, url).catch(() => null); if (r) return r; }
   { const r = await readerPc(s, path, url, request); if (r) return r; }
   if (path === '/balito-leitor/api/drama/jobs' && request.method === 'GET' && !s.entries[path]) return json({items: []});
   if (path === '/balito-leitor/api/voices' && request.method === 'GET' && !s.entries[path]) return json({voices: []});
