@@ -19,7 +19,7 @@
   const drawImageRpg = CanvasRenderingContext2D.prototype.drawImage;
   CanvasRenderingContext2D.prototype.drawImage = function(...a) {
     const im = a[0], src = String(im?.src || '');
-    if (src.includes('TilesetNature.png') && a.length === 9 && a[1] === 0 && a[2] === 0 && a[3] === 32 && a[4] === 32 && a[7] === 64 && a[8] === 64) return drawImageRpg.call(this, im, 0, 0, 16, 16, a[5], a[6], a[7], a[8]);
+    if (false && src.includes('TilesetNature.png') && a.length === 9 && a[1] === 0 && a[2] === 0 && a[3] === 32 && a[4] === 32 && a[7] === 64 && a[8] === 64) return drawImageRpg.call(this, im, 0, 0, 16, 16, a[5], a[6], a[7], a[8]);
     return drawImageRpg.apply(this, a);
   };
   const floor = image('Backgrounds/Tilesets/TilesetFloor.png'), element = image('Backgrounds/Tilesets/TilesetElement.png'), house = image('Backgrounds/Tilesets/TilesetHouse.png'), dialog = image('UI/Dialog/DialogBox.png');
