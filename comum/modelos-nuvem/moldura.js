@@ -1,5 +1,6 @@
-// Gerado pelo SINCRONIZAR-CODIGO-COMUM.mjs a partir de lib/nav-html.mjs. Não edite aqui.
+// Gerado pelo SINCRONIZAR-CODIGO-COMUM.mjs a partir de lib/nav-html.mjs e lib/balituflix-abertura.mjs. Não edite aqui.
 (function(){
+const n = (function(){
 // Moldura comum de todas as páginas do Balitu Database: a barra de navegação de baixo, os ícones e o visual Neon.
 // Esta é a ÚNICA definição da barra. O servidor a coloca em toda página que entrega; o nav.js do navegador
 // só a pede em /api/nav quando alguma página chegou sem ela.
@@ -94,4 +95,88 @@ function withNavigation(html, account, grants = [], pathname = '/') {
 }
 
 return {withNavigation, navHtml, navCss, memoriaDaConta};
+})();
+const a = (function(){
+// Abertura da BalituFlix (2026-12-12): o símbolo do Balitu aparece na hora, como a vinheta da Netflix, e só sai
+// quando o catálogo e as capas da primeira tela estão prontos. O resto das capas continua baixando por trás.
+// Vai embutida na página (sem arquivo à parte) para aparecer antes de qualquer download e valer também na nuvem.
+const css = `
+#bf-ab{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:radial-gradient(circle at 50% 44%,#1a1f45 0,#090d22 46%,#04060f 100%);transition:opacity .45s ease;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#bf-ab.sai{opacity:0;pointer-events:none}
+#bf-ab.sai .bf-s{transform:scale(2.6);transition:transform .5s cubic-bezier(.6,0,.9,.4)}
+html.bf-abrindo,html.bf-abrindo body{overflow:hidden!important}
+html.bf-abrindo body>*:not(#bf-ab){visibility:hidden!important}
+#bf-ab~#bnav{visibility:hidden!important}
+#bf-ab .bf-s{width:min(34vw,150px);height:auto;overflow:visible;filter:drop-shadow(0 0 34px rgba(229,57,53,.35))}
+#bf-ab .bf-q{transform-box:fill-box;transform-origin:center;animation:bf-q .6s cubic-bezier(.2,1.5,.4,1) both}
+#bf-ab .bf-q:nth-child(1){--x:-60px;--y:-60px}#bf-ab .bf-q:nth-child(2){--x:60px;--y:-60px;animation-delay:.08s}
+#bf-ab .bf-q:nth-child(3){--x:-60px;--y:60px;animation-delay:.16s}#bf-ab .bf-q:nth-child(4){--x:60px;--y:60px;animation-delay:.24s}
+#bf-ab .bf-p{transform-box:fill-box;transform-origin:center;animation:bf-p 1.5s ease-in-out .9s infinite}
+#bf-ab .bf-n{font:800 clamp(30px,9vw,52px)/1 "Segoe UI",Arial,sans-serif;letter-spacing:-.045em;color:#fff;animation:bf-n .55s ease-out .4s both}
+#bf-ab .bf-n b{font-weight:800;background:linear-gradient(100deg,#ff445c,#ff8a62);-webkit-background-clip:text;background-clip:text;color:transparent}
+#bf-ab .bf-b{width:min(46vw,190px);height:3px;border-radius:3px;background:rgba(255,255,255,.13);overflow:hidden;animation:bf-n .5s ease-out .7s both}
+#bf-ab .bf-b i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff445c,#ff8a62);transform:scaleX(.06);transform-origin:left;transition:transform .35s ease-out}
+@keyframes bf-q{from{opacity:0;transform:translate(var(--x),var(--y)) scale(.3)}}
+@keyframes bf-p{50%{transform:scale(1.28)}}
+@keyframes bf-n{from{opacity:0;transform:translateY(12px)}}
+@media (prefers-reduced-motion:reduce){#bf-ab *,#bf-ab.sai .bf-s{animation:none!important;transform:none;transition:none!important}}`;
+
+const simbolo = `<svg class="bf-s" viewBox="0 0 96 96" aria-hidden="true"><g class="bf-q"><rect x="6" y="6" width="38" height="38" rx="10" fill="#1565c0"/><circle cx="31" cy="18" r="3.6" fill="#fff"/><path d="M13 35l9-11 6 7 4-4 6 8z" fill="#fff"/></g><g class="bf-q"><rect x="52" y="6" width="38" height="38" rx="10" fill="#e53935"/><path class="bf-p" d="M65 16l12 9-12 9z" fill="#fff"/></g><g class="bf-q"><rect x="6" y="52" width="38" height="38" rx="10" fill="#00897b"/><path d="M17 79h17a6 6 0 0 0 .5-12 9 9 0 0 0-17-2A7 7 0 0 0 17 79z" fill="#fff"/></g><g class="bf-q"><rect x="52" y="52" width="38" height="38" rx="10" fill="#fb8c00"/><path d="M71 62v14M71 62l7 3" stroke="#fff" stroke-width="3.4" stroke-linecap="round" fill="none"/><circle cx="67" cy="77" r="4.2" fill="#fff"/></g></svg>`;
+
+// Roda no navegador. MINIMO: a animação não é cortada no meio; MAXIMO: internet ruim nunca prende a pessoa na abertura.
+function abertura() {
+  var MINIMO = 1500, MAXIMO = 9000, CAPAS = 5000;
+  var h = document.documentElement, tela = document.getElementById('bf-ab'), barra = tela.querySelector('i');
+  var inicio = performance.now(), saiu = false, pediu = false;
+  h.classList.add('bf-abrindo');
+  function andar(p) { barra.style.transform = 'scaleX(' + Math.max(.06, Math.min(1, p)) + ')'; }
+  function sair() {
+    if (saiu) return; saiu = true; clearInterval(olho); andar(1);
+    h.classList.remove('bf-abrindo'); tela.classList.add('sai');
+    setTimeout(function () { tela.remove(); }, 600);
+  }
+  function pronto() { setTimeout(sair, Math.max(0, MINIMO - (performance.now() - inicio))); }
+  function espera(img) {
+    return new Promise(function (ok) {
+      if (img.complete && img.currentSrc) return ok();
+      img.addEventListener('load', ok, {once: true}); img.addEventListener('error', ok, {once: true});
+    });
+  }
+  function carregar() {
+    var imgs = [].slice.call(document.querySelectorAll('#rows img')), limite = innerHeight * 2;
+    var primeiras = imgs.filter(function (i) { return i.getBoundingClientRect().top < limite; }).slice(0, 24);
+    var resto = imgs.filter(function (i) { return primeiras.indexOf(i) < 0; });
+    primeiras.forEach(function (i) { i.loading = 'eager'; try { i.fetchPriority = 'high'; } catch (e) {} });
+    var lista = primeiras.map(espera), fundo = /url\(["']?([^"')]+)/.exec(document.getElementById('hero').style.getPropertyValue('--hero'));
+    if (fundo) { var f = new Image(); f.src = fundo[1]; lista.push(espera(f)); }
+    var feitas = 0;
+    lista.forEach(function (p) { p.then(function () { andar(.3 + .7 * ++feitas / lista.length); }); });
+    andar(.3);
+    Promise.race([Promise.all(lista), new Promise(function (ok) { setTimeout(ok, CAPAS); })]).then(function () {
+      pronto();
+      // As outras capas vêm por trás, 4 por vez, para já estarem prontas quando a pessoa rolar a tela.
+      if (navigator.connection && navigator.connection.saveData) return;
+      function proxima() { var i = resto.shift(); if (!i) return; i.loading = 'eager'; espera(i).then(proxima); }
+      for (var n = 0; n < 4; n++) proxima();
+    });
+  }
+  var olho = setInterval(function () {
+    if (document.querySelector('dialog[open]')) return sair();   // veio de "Continue assistindo": vai direto ao vídeo
+    if (pediu) return;
+    if (document.querySelector('#rows .card')) { pediu = true; carregar(); }
+    else if (document.querySelector('#rows .empty')) { pediu = true; pronto(); }
+    else andar(Math.min(.25, (performance.now() - inicio) / 12000));
+  }, 40);
+  setTimeout(sair, MAXIMO);
+  tela.addEventListener('click', sair);
+}
+
+function comAbertura(page) {
+  return page.replace('</head>', () => `<style id="bf-ab-css">${css}</style></head>`)
+    .replace(/<body([^>]*)>/, (m) => `${m}<div id="bf-ab" role="status" aria-label="Carregando a BalituFlix">${simbolo}<div class="bf-n" aria-hidden="true">BALITU<b>FLIX</b></div><div class="bf-b"><i></i></div></div><script>(${abertura.toString()})()</script>`);
+}
+
+return {comAbertura};
+})();
+return {...n, ...a};
 })()
