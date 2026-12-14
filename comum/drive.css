@@ -1,0 +1,91 @@
+/* Balitu Drive — visual estilo videogame (console/arcade). */
+:root{
+  --bg0:#0e1330; --bg1:#0e1330; --card:#151b42; --card2:#151b42;
+  --line:#eaf2ff1f; --txt:#eaf2ff; --muted:#9fb0d9;
+  --neon:#3de8ff; --neon2:#3de8ff; --gold:#3de8ff; --pink:#ff7b8a;
+}
+body{background:
+  radial-gradient(900px 480px at 15% -8%, #151b42 0%, transparent 60%),
+  radial-gradient(760px 420px at 100% 0%, #151b42 0%, transparent 55%),
+  linear-gradient(180deg,var(--bg1),var(--bg0)) !important;
+  color:var(--txt) !important; min-height:100vh;
+}
+header{background:#0e1330cc !important;border-bottom:1px solid var(--line) !important;backdrop-filter:blur(10px);color:#eaf2ff}
+header .brand{color:var(--txt) !important}
+.drive-title{font-weight:800;letter-spacing:.3px;background:linear-gradient(92deg,var(--pink),var(--neon),var(--neon2));-webkit-background-clip:text;background-clip:text;color:transparent}
+header .back{color:var(--muted) !important;text-decoration:none}
+
+.drive-main{max-width:1100px;margin:0 auto;padding:16px 16px 120px}
+.drive-hero{display:flex;align-items:center;gap:15px;margin:4px 0 20px;padding:18px;border:1px solid #3de8ff55;border-radius:4px;background:linear-gradient(115deg,#151b42dd,#151b42dd 55%,#0e1330dd);box-shadow:0 16px 42px #0007,0 0 35px #22d3ee18;color:#eaf2ff}.drive-hero i{width:58px;height:58px;border-radius:4px;display:grid;place-items:center;font-style:normal;font-size:29px;color:#04121a;background:linear-gradient(135deg,var(--neon2),#3de8ff);box-shadow:0 0 28px #22d3ee77}.drive-hero b{font-size:11px;letter-spacing:1.8px;color:var(--neon2)}.drive-hero h1{margin:2px 0;font-size:27px;letter-spacing:-1px}.drive-hero p{margin:0;color:var(--muted);font-size:13px}
+
+/* Caminho (breadcrumb) como painel de console */
+.crumb{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 14px;font-size:14px;color:var(--muted)}
+.crumb a{color:var(--neon2);text-decoration:none;font-weight:700}
+.crumb #up{border:1px solid var(--line);background:#ffffff12;color:var(--txt);border-radius:4px;padding:5px 11px;cursor:pointer;font:inherit}
+.crumb span{color:var(--muted)}
+
+/* Atalhos (ver fotos/vídeos/pastas) como botões de cartucho */
+.media-shortcuts{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.media-shortcuts button{border:1px solid var(--line);background:linear-gradient(180deg,var(--card2),var(--card));color:var(--txt);border-radius:4px;padding:10px 15px;font:700 13px system-ui,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;box-shadow:0 6px 16px #0004;transition:transform .12s,border-color .12s}
+.media-shortcuts button:hover{transform:translateY(-2px);border-color:var(--neon)}
+
+/* Barra de ferramentas (enviar / nova pasta / cota) */
+.drive-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 16px !important}
+.drive-tools button{border:1px solid var(--line) !important;background:#ffffff12 !important;color:var(--txt) !important;border-radius:4px !important;padding:10px 16px !important;font-weight:700 !important;cursor:pointer;transition:transform .12s}
+.drive-tools button:hover{transform:translateY(-1px)}
+.drive-tools .up{background:linear-gradient(92deg,var(--neon),#3de8ff) !important;border:0 !important;color:#04121a !important;box-shadow:0 8px 20px #7c5cff55}
+.drive-tools small{color:var(--muted) !important}
+.drive-quota{flex:1;min-width:200px}
+.drive-quota i{display:block;height:8px;border-radius:4px;background:#ffffff14;overflow:hidden;margin-top:6px;border:1px solid var(--line)}
+.drive-quota i b{display:block;height:100%;background:linear-gradient(90deg,var(--neon2),var(--neon),var(--pink));box-shadow:0 0 10px var(--neon)}
+
+.notice{color:var(--muted);margin:2px 2px 14px;font-size:14px}
+
+/* GRADE de arquivos — cada item é um "cartucho" */
+.files{display:grid !important;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.files .file{display:flex !important;flex-direction:column;gap:4px;position:relative;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:4px;padding:16px 14px 12px;min-height:150px;box-shadow:0 10px 26px #0005;overflow:hidden;transition:transform .14s,border-color .14s,box-shadow .14s}
+.files .file:hover{transform:translateY(-4px);border-color:var(--neon);box-shadow:0 16px 34px #0007,0 0 0 1px var(--neon) inset}
+.files .file::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:linear-gradient(90deg,var(--neon),var(--neon2))}
+.files .file.is-folder::before{background:linear-gradient(90deg,var(--gold),#3de8ff);color:#04121a}
+.files .file.k-img::before{background:linear-gradient(90deg,#5be7a9,#3de8ff);color:#04121a}
+.files .file.k-vid::before{background:linear-gradient(90deg,var(--pink),#ff7b8a);color:#04121a}
+.files .file.k-aud::before{background:linear-gradient(90deg,#3de8ff,#3de8ff);color:#04121a}
+.files .file .icon{font-size:40px;line-height:1;filter:drop-shadow(0 4px 8px #0006);margin:4px 0 8px}
+.files .file a[data-folder],.files .file a[data-file]{color:var(--txt);text-decoration:none;font-weight:700;font-size:14px;line-height:1.25;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:1}
+.files .file .meta{color:var(--muted);font-size:11.5px}
+.files .file .meta.size{position:absolute;top:13px;right:12px;background:#0008;border-radius:4px;padding:2px 8px;font-weight:700}
+.files .file .download{position:absolute;bottom:10px;right:10px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#ffffff14;border:1px solid var(--line);color:var(--txt);text-decoration:none;font-size:14px}
+.files .file .download:hover{background:var(--neon);border-color:var(--neon)}
+.files .file .del{position:absolute;bottom:10px;left:10px;border:1px solid #ff7b8a55 !important;background:#ff7b8a22 !important;color:#ff7b8a !important;border-radius:50% !important;width:30px;height:30px;padding:0 !important;font-size:13px;cursor:pointer}
+.files .file .del:hover{background:#ff7b8a !important;color:#04121a !important}
+
+/* Galeria de fotos/vídeos dentro do Drive */
+.files.media-grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.files.media-grid .file{min-height:0;padding:0;border-radius:4px;aspect-ratio:1/1}
+.files.media-grid img{width:100%;height:100%;object-fit:cover;border-radius:4px;display:block}
+
+@media (max-width:520px){
+  .files{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+  .files .file{min-height:128px;padding:13px 11px 10px}
+  .files .file .icon{font-size:34px}
+}
+
+/* Galeria interna (fotos/vídeos) */
+.files.media-grid .media-card{position:relative;border:1px solid var(--line);background:var(--card);border-radius:4px;overflow:hidden;aspect-ratio:1/1;padding:0;cursor:pointer;transition:transform .14s,border-color .14s}
+.files.media-grid .media-card:hover{transform:translateY(-3px);border-color:var(--neon)}
+.files.media-grid .media-card img{width:100%;height:100%;object-fit:cover;display:block}
+.files.media-grid .media-card .media-name{position:absolute;left:6px;right:6px;bottom:6px;font-size:11px;color:#eaf2ff;text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.files.media-grid .media-card .play{position:absolute;top:6px;left:6px;background:#000a;color:#eaf2ff;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:700}
+
+.preview:not(.show){display:none !important}
+
+.drive-search{width:100%;max-width:none;flex:none;margin:0 0 20px;background:#eaf2ff;border-radius:4px;height:46px;padding:0 17px;gap:10px;color:#04121a}.drive-search input{min-width:0;color:#04121a;font:16px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}.drive-search button{border:0;background:transparent;padding:8px;cursor:pointer;font-size:19px}.media-shortcuts{gap:6px;margin:0 0 16px}.media-shortcuts button{font:500 12px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:6px 12px;border:1px solid #2b3573;border-radius:4px;background:transparent;color:var(--muted);box-shadow:none;min-height:32px}.media-shortcuts button:hover{transform:none;background:#ffffff08;border-color:#2b3573}.media-shortcuts button[aria-pressed="true"]{background:#ffffff12;border-color:#2b3573;color:var(--txt)}.files .file[hidden]{display:none!important}.file .search-path{font-size:10px;color:var(--muted);overflow-wrap:anywhere}@media(max-width:600px){.drive-search{height:42px}}
+
+/* Drive compacto: título único e busca integrada. */
+body>header.drive-header{display:flex;flex-direction:column;align-items:stretch;gap:12px;height:auto;padding:16px max(16px,calc((100vw - 1068px)/2));min-height:0;box-sizing:border-box}
+.drive-header .drive-heading{display:flex;align-items:center;gap:10px;font:650 21px/1.3 system-ui;margin:0;color:#eaf2ff}.drive-heading svg{width:26px;height:26px;color:#3de8ff}
+.drive-header #driveSearchForm{display:flex;align-items:center;width:100%;height:42px;box-sizing:border-box;margin:0;padding:0 12px;border:1px solid #2b3573;border-radius:4px;background:#ffffff09;box-shadow:none}.drive-header #driveSearch{flex:1;width:0;min-width:0;background:transparent;border:0;color:#eaf2ff;outline:none;font:14px system-ui}.drive-header #driveSearch::placeholder{color:#9fb0d9}.drive-header #driveSearchForm button{display:grid;place-items:center;padding:8px;color:#9fb0d9}.drive-header #driveSearchForm svg{width:20px;height:20px}
+.drive-main{position:relative;padding-top:14px}.drive-main .crumb{margin:0 0 12px;font-size:12px}.drive-main .crumb[hidden]{display:none}
+.drive-main .drive-filters{position:relative;float:right;z-index:5;margin:0 0 10px 8px}.drive-filters summary{display:flex;align-items:center;gap:5px;cursor:pointer;list-style:none;padding:8px;color:#9fb0d9;font:12px system-ui;min-height:36px;box-sizing:border-box}.drive-filters summary::-webkit-details-marker{display:none}.drive-filters summary svg{width:19px;height:19px}.drive-filters .media-shortcuts{position:absolute;right:0;top:100%;display:flex;flex-direction:column;width:158px;padding:7px;margin:4px 0 0;background:#151b42;border:1px solid #2b3573;border-radius:4px;box-shadow:0 12px 28px #0006;color:#eaf2ff}.drive-filters:not([open]) .media-shortcuts{display:none}.drive-filters .media-shortcuts button{width:100%;text-align:left;min-height:38px;border-radius:4px;font-size:13px}
+.drive-main .drive-tools{gap:6px;margin:0 0 12px!important;min-height:36px}.drive-main .drive-tools button{font:500 12px system-ui!important;padding:8px 10px!important;border-radius:4px!important;min-height:36px;box-shadow:none}.drive-main .drive-quota:empty{display:none}.drive-main .drive-quota:not(:empty){flex-basis:100%;min-width:0;margin-top:5px}.drive-main .notice{clear:both;font-size:12px;margin:4px 0 10px}.drive-main .notice:empty{display:none}
+.drive-main .files{clear:both;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:9px}.drive-main .files .file{min-height:110px;border-radius:4px;padding:12px 10px 38px;box-shadow:none}.drive-main .files .file .icon{font-size:26px;margin:3px 0 5px}.drive-main .files .file a[data-file],.drive-main .files .file a[data-folder]{font-size:13px}.drive-main .files .file .meta.size{font-size:10px;top:9px;right:8px}.drive-empty{grid-column:1/-1;text-align:center;padding:46px 12px;color:#9fb0d9}.drive-empty>svg{width:38px;height:38px;color:#9fb0d9;margin-bottom:14px}.drive-empty h2{font:600 16px system-ui;color:#eaf2ff;margin:0 0 8px}.drive-empty p{font:13px/1.6 system-ui;margin:0}.drive-empty button{margin-top:18px;border:1px solid #2b3573;border-radius:4px;background:#ffffff08;color:#3de8ff;padding:10px 14px;cursor:pointer}
