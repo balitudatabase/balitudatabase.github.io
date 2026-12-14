@@ -1,0 +1,33 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Revisar quarentena · Balitu Photos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070a1a;color:#eaf2ff;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{padding:12px 16px}main{padding:0 16px 110px;max-width:980px;margin:0 auto}
+h1{font-size:22px;margin:6px 0 4px}p.sub{opacity:.7;margin:0 0 14px}
+.res{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.res span{border-radius:4px;padding:6px 12px;font-weight:700;font-size:13px}
+.ok{background:#5be7a9;color:#04121a}.meio{background:#ffd166;color:#04121a}.ruim{background:#ff7b8a;color:#04121a}.cinza{background:#151b42;color:#eaf2ff}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.filtros button{border:1px solid #2b3573;background:#ffffff12;color:#eaf2ff;border-radius:4px;padding:6px 12px;cursor:pointer}.filtros button.on{background:#ffd166;color:#04121a;border-color:#ffd166;font-weight:700}
+.card{background:#0e1330;border:1px solid #2b3573;border-radius:4px;padding:12px;margin:0 0 12px;color:#eaf2ff}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.top b{font-size:14px;word-break:break-all}.badge{border-radius:4px;padding:3px 10px;font-size:12px;font-weight:700}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.side small{display:block;opacity:.7;font-size:12px;margin:5px 0 0;word-break:break-all}.side .lbl{font-size:12px;font-weight:700;margin-bottom:5px;display:block}
+.side img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;background:#151b42;display:block;color:#eaf2ff}.none{aspect-ratio:1;border-radius:4px;border:2px dashed #2b3573;display:grid;place-items:center;text-align:center;padding:10px;opacity:.75}
+.acts{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}.acts button{border:0;border-radius:4px;padding:7px 12px;cursor:pointer;font-weight:700}.unmark{background:#eaf2ff;color:#04121a}
+.loading{opacity:.75;padding:30px 0}
+</style><link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head><body>
+<header><a class="brand" href="/fotos.html"><img src="/logo.svg" class="balitu-logo" alt="">Balitu Photos</a></header>
+<main>
+<h1>Revisar quarentena</h1>
+<p class="sub">Para cada foto ou vídeo que você marcou, o servidor procura outra cópia que vai continuar existindo e compara os arquivos byte a byte.</p>
+<div class="res" id="res"><span class="cinza">Conferindo…</span></div>
+<div class="filtros" id="filtros"></div>
+<div id="list" class="loading">Comparando os arquivos, pode levar alguns segundos…</div>
+</main>
+<script>
+const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const info={confirmada:['ok','✓ Duplicidade confirmada','Existe outra cópia idêntica que continua. Pode apagar.'],parecida:['meio','≈ Cópia parecida','A mesma imagem existe em outra versão (tamanho ou qualidade diferente). Confira olhando.'],'todas-marcadas':['ruim','⚠ Todas as cópias marcadas','Esta e as cópias dela estão marcadas. Se apagar todas, perde a foto. Desmarque pelo menos uma.'],'sem-copia':['ruim','✕ Sem outra cópia','Não achei outra cópia deste arquivo. Se apagar, ele some. Desmarque.'],'ja-apagado':['cinza','Já não existe','Este arquivo já não está mais no HD.']};
+let data=null,filtro='';
+function render(){const items=data.items.filter(i=>!filtro||i.status===filtro);$('#list').className='';$('#list').innerHTML=items.map(i=>{const [cls,title,help]=info[i.status];const m=i.matches.find(x=>!x.marked)||i.matches[0];return `<div class="card"><div class="top"><span class="badge ${cls}">${title}</span><b>${esc(i.name)}</b></div><div class="pair"><div class="side"><span class="lbl">Marcada para quarentena</span>${i.status==='ja-apagado'?'<div class="none">Arquivo não existe mais</div>':`<img loading="lazy" src="/api/thumb?id=${encodeURIComponent(i.id)}" alt="">`}<small>${esc(i.folder)}</small></div><div class="side"><span class="lbl">${m?(m.marked?'Cópia (também marcada)':'Cópia que fica'):'Cópia que fica'}</span>${m?`<img loading="lazy" src="/api/thumb?id=${encodeURIComponent(m.id)}" alt=""><small>${esc(m.folder)} · ${esc(m.how)}</small>`:'<div class="none">Nenhuma outra cópia encontrada</div>'}</div></div><p style="margin:8px 0 0;opacity:.8;font-size:13px">${help}</p>${['sem-copia','todas-marcadas','parecida'].includes(i.status)?`<div class="acts"><button class="unmark" data-id="${esc(i.id)}">Desmarcar (manter esta foto)</button></div>`:''}</div>`}).join('')||'<p class="loading">Nenhum item neste filtro.</p>';
+  document.querySelectorAll('.unmark').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='Desmarcando…';const r=await fetch('/api/duplicates/unmark?id='+encodeURIComponent(b.dataset.id),{method:'POST'});if(r.ok){data.items=data.items.filter(x=>x.id!==b.dataset.id);summary();render()}else{b.textContent='Não deu certo'}})}
+function summary(){const c=k=>data.items.filter(i=>i.status===k).length,t=data.items.length;$('#res').innerHTML=`<span class="cinza">${t} marcados</span><span class="ok">${c('confirmada')} confirmados</span><span class="meio">${c('parecida')} parecidos</span><span class="ruim">${c('sem-copia')+c('todas-marcadas')} sem cópia segura</span>`;
+  const f=[['','Todos'],['confirmada','Confirmados'],['parecida','Parecidos'],['sem-copia','Sem cópia'],['todas-marcadas','Todas marcadas']];$('#filtros').innerHTML=f.map(([k,l])=>`<button data-f="${k}" class="${filtro===k?'on':''}">${l}</button>`).join('');document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filtro=b.dataset.f;summary();render()})}
+fetch('/api/duplicates/verify').then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{data=d;data.items.sort((a,b)=>['sem-copia','todas-marcadas','parecida','confirmada','ja-apagado'].indexOf(a.status)-['sem-copia','todas-marcadas','parecida','confirmada','ja-apagado'].indexOf(b.status));summary();render()}).catch(e=>{$('#list').textContent=e===403?'Somente Jucabalitu pode revisar a quarentena.':'Não foi possível conferir agora.'});
+</script><script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body></html>
