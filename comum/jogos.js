@@ -174,10 +174,37 @@ function vigiarJogo(g){
   setTimeout(()=>{if(minha!==vjAbertura||!currentGame||document.hidden)return;if(!(gameStartedAt>=t0))avisarProblemaJogo('nao-comecou','sem começar em '+Math.round(limite/1000)+' s')},limite);
   const olhar=()=>{if(minha!==vjAbertura||!currentGame)return;
     if(!(gameStartedAt>=t0)){if(Date.now()-t0<limite)setTimeout(olhar,3000);return}
+    // Atari 2600: a maioria dos jogos fica parada até apertar a chave Reset do console (parecia travado). Aviso nas 3 primeiras vezes.
+    if(g.core==='atari2600'&&!/Continuando/.test(document.querySelector('.gx-aviso-jogo')?.textContent||'')){try{   /* jogo salvo: Reset voltaria ao início */const n=+(localStorage.getItem('balitu-dica-reset-atari')||0);if(n<3){localStorage.setItem('balitu-dica-reset-atari',String(n+1));avisoJogo('🕹️ No Atari, aperte "Resetar" (no meio do controle) para o jogo começar.')}}catch{}}
     setTimeout(()=>{try{if(minha!==vjAbertura||document.hidden)return;const emu=window.EJS_emulator,gm=emu?.gameManager;if(!gm||emu.paused)return;
       const f0=gm.getFrameNum();setTimeout(()=>{try{if(minha!==vjAbertura||document.hidden||emu.paused)return;if(gm.getFrameNum()===f0)avisarProblemaJogo('parado','imagem congelada logo depois de abrir')}catch{}},2500)}catch{}},6000)};
   setTimeout(olhar,3000);
+  barraDownload(minha,t0);
 }
+// 2026-12-14: barra grande com % enquanto o jogo baixa (PS1 tem centenas de MB e parecia travado). Lê o texto do emulador
+// ("... 35%" quando o tamanho é conhecido, "... 120.5MB" quando não é).
+function barraDownload(minha,t0){
+  let caixa=null;
+  const tirar=()=>{caixa?.remove();caixa=null};
+  const passo=()=>{
+    if(minha!==vjAbertura||!currentGame||gameStartedAt>=t0){tirar();return}
+    const el=document.querySelector('#game .ejs_loading_text'),t=el?.innerText||'';
+    const pc=/(\d{1,3})%/.exec(t),mb=/([\d.]+)\s*MB/i.exec(t);
+    const baixa=/carregando dados do jogo|download game data/i.test(t),abre=/descompactando dados do jogo|decompress game data/i.test(t);
+    if(el&&(pc||mb)&&(baixa||abre)){
+      if(!caixa){caixa=document.createElement('div');caixa.id='gxBaixando';
+        caixa.style.cssText='position:absolute;left:50%;top:58%;transform:translateX(-50%);width:min(320px,80%);z-index:30;pointer-events:none;font:500 14px system-ui,sans-serif;color:#e8ecff;text-align:center;background:#0b0f22cc;border:1px solid #ffffff30;border-radius:14px;padding:12px 14px;backdrop-filter:blur(6px)';
+        caixa.innerHTML='<div class="t" style="margin-bottom:8px"></div><div style="height:8px;border-radius:99px;background:#ffffff1f;overflow:hidden"><div class="b" style="height:100%;width:0;background:#5b8cff;border-radius:99px;transition:width .25s"></div></div><div style="margin-top:8px;font-size:12px;opacity:.7">Na próxima vez abre bem mais rápido.</div>';
+        const pai=document.getElementById('game');(pai?.parentElement||document.body).style.position||=(pai?.parentElement?'relative':'');(pai?.parentElement||document.body).appendChild(caixa)}
+      const b=caixa.querySelector('.b'),tx=caixa.querySelector('.t');
+      if(pc){const n=Math.min(100,+pc[1]);b.style.width=n+'%';b.style.opacity='1';tx.textContent=(abre?'Abrindo o jogo… ':'Baixando o jogo… ')+n+'%'}
+      else{b.style.width='100%';b.style.opacity=String(.35+.25*Math.sin(Date.now()/300));tx.textContent='Baixando o jogo… '+Number(mb[1]).toFixed(0)+' MB'}
+    }else if(caixa&&!baixa&&!abre)tirar();
+    setTimeout(passo,250);
+  };
+  setTimeout(passo,300);
+}
+
 let retroPadT=0;
 function vigiarRetroNoPad(){clearInterval(retroPadT);const um=()=>{const ok=retroNoPad(document,retroceder),t=document.getElementById('retroceder');if(t){if(ok)t.style.setProperty('display','none','important');else t.style.removeProperty('display')}};um();retroPadT=setInterval(um,1500)}
 window.balituMenuRetroceder=menuRetroceder;window.balituRetroNoPad=retroNoPad;window.balituRetrocederAqui=retrocederAqui;
