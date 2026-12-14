@@ -99,6 +99,8 @@ async function hidratarSessao(sessao) {
       return true;
     }
   }
+  // PC desligado: a cópia da conta vem do porteiro.
+  if (!Object.keys(state.entries).length) { state.created = 0; await refreshManifest(state).catch(() => false); }
   return Boolean(Object.keys(state.entries).length);
 }
 self.addEventListener('message', e => {
@@ -197,6 +199,27 @@ async function refreshManifest(s) {
   if (manifestRefreshing) return manifestRefreshing;
   manifestCheckAt = Date.now();
   manifestRefreshing = (async () => {
+    // 2026-12-14: o login não pede mais acesso ao Drive; a cópia nova da conta vem do porteiro (só baixa se mudou).
+    if (PORTEIRO && !s?.novo) {
+      try {
+        const tok = await fbToken().catch(() => null);
+        if (tok) {
+          const r = await fetch(PORTEIRO + '/conta?since=' + (Number(s.created) >= MANIFEST_MIN_CREATED ? Number(s.created || 0) : 0), {headers: {'X-Balitu-Cloud-Auth': tok}, cache: 'no-store'});
+          const j = r.ok ? await r.json().catch(() => null) : null;
+          if (j?.ok && j.igual) return false;
+          if (j?.ok && j.manifesto?.entries) {
+            s.entries = semTelaDeErro(j.manifesto.entries, s.entries);
+            if (j.blobs) s.blobs = j.blobs;
+            if (Array.isArray(j.catalogo?.books) && j.catalogo.books.length) s.books = j.catalogo.books;
+            s.pasta = j.pasta || s.pasta;
+            s.created = Math.max(Number(j.manifesto.created || 0), Number(j.modificado || 0) || Date.now());
+            await saveState();
+            aquecer(s);
+            return true;
+          }
+        }
+      } catch {}
+    }
     if (s?.token && Date.now() < Number(s.tokenExp || 0)) {
       try {
         const h = {Authorization: 'Bearer ' + s.token};
