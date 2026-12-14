@@ -1,0 +1,42 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07090f"><title>Balitu Games</title><link rel="stylesheet" href="jogos.css?v=20"><link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
+<body class="bg">
+<header class="gx-top">
+  <a class="brand" href="/"><img src="/logo.svg" class="balitu-logo" alt="">Balitu <span class="gx-games">Games</span></a>
+  <nav id="consoles" class="gx-consoles" aria-label="Consoles"><span class="gx-loading">Procurando consoles…</span></nav>
+  <form class="gx-search" id="searchForm" role="search" onsubmit="return false"><input id="search" type="search" enterkeyhint="search" placeholder="Procurar jogo" autocomplete="off"><button id="searchBtn" type="submit" aria-label="Procurar">🔍</button></form>
+</header>
+<section id="home" class="gx-home">
+  <div class="gx-home-head"><h1>Escolha o videogame</h1><p id="homeSub">Toque em um console para ver todos os jogos dele.</p></div>
+  <a class="gx-mini-game" href="/balitu-online.html" aria-label="Jogar Balitu Online"><span class="gx-mini-game-icon" aria-hidden="true">⚔️</span><span><strong>Balitu Online</strong><small>Jogar online com os amigos</small></span><span class="gx-mini-game-arrow" aria-hidden="true">›</span></a><div id="homeGrid" class="gx-home-grid" aria-live="polite"><p class="gx-loading">Carregando consoles…</p></div>
+  <p class="gx-credit">Fotos dos aparelhos: Evan-Amos e Robivy64 (Wikimedia Commons, domínio público).</p>
+</section>
+<main class="gx-main" id="lib" hidden>
+  <section class="gx-library" aria-label="Jogos">
+    <div class="gx-bar"><b id="libTitle">Todos os jogos</b><small id="libCount"></small></div>
+    <div id="grid" class="gx-grid"></div>
+    <button id="more" class="gx-more" hidden>Mostrar mais jogos</button>
+  </section>
+  <aside id="detail" class="gx-detail" aria-live="polite">
+    <button id="closeDetail" class="gx-close" aria-label="Fechar">×</button>
+    <div class="gx-empty" id="detailEmpty"><span>🎮</span><p>Escolha um jogo à esquerda para ver a capa, a descrição e começar a jogatina.</p></div>
+    <div id="detailBody" hidden>
+      <div class="gx-cover-big" id="bigCover"></div>
+      <h1 id="dTitle"></h1>
+      <div class="gx-tags"><span id="dConsole"></span><span id="dFormat"></span></div>
+      <p id="dText" class="gx-text"></p>
+      <p id="dSource" class="gx-source"></p>
+      <div class="gx-actions">
+        <button id="play" class="gx-play">▶ Jogar</button>
+        <button id="playFull" class="gx-btn">⛶ Jogar em tela cheia</button>
+        <button id="fav" class="gx-btn">☆ Favoritar</button>
+      </div>
+      <p class="gx-hint">No PC: setas, Z/X/A/S, Enter e Shift. No celular aparecem os controles na tela.</p>
+    </div>
+  </aside>
+</main>
+<section id="player" class="gx-player" hidden>
+  <div class="gx-player-top"><strong id="pTitle"></strong><button id="telaCheia" type="button" class="gx-cheia-btn" title="Tela cheia (F)">⛶ <span>Tela cheia</span></button><button id="exitGame">✕ Sair do jogo</button></div>
+  <div id="game" class="gx-game" aria-label="Tela do jogo"></div>
+</section>
+<script src="jogos.js?v=37"></script>
+<script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body></html>
