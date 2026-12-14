@@ -296,7 +296,20 @@
   }, true);
   ready(function () {
     if (!/^\/(index\.html)?$/.test(location.pathname)) return;
-    if (document.querySelector('a[href="/api/logout"],a[href^="/api/logout?"]')) return;
+    var sair = document.querySelector('a[href="/api/logout"],a[href^="/api/logout?"]');
+    if (sair) {
+      // "Sair da conta" numa linha só dela, centralizada, embaixo dos aplicativos (2026-12-14). Vale também na cópia antiga.
+      var linha = sair.parentNode;
+      if (linha && linha.querySelector('a[href="/Balitu-App.apk"]')) {
+        var ponto = sair.previousElementSibling;
+        if (ponto && ponto.tagName === 'SPAN') ponto.remove();
+        var nova = document.createElement('div');
+        nova.style.cssText = 'text-align:center;margin:10px 0 4px;font-size:13px';
+        linha.parentNode.insertBefore(nova, linha.nextSibling);
+        nova.appendChild(sair);
+      }
+      return;
+    }
     var root = document.querySelector('.page') || document.body;
     if (!root) return;
     var wrap = document.createElement('div');
