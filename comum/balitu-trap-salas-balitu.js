@@ -1,0 +1,165 @@
+// Salas Balitu (61 a 75): três capítulos novos, com armadilhas próprias do Balitu Trap.
+//  ghosts      blocos invisíveis (só aparecem quando você esbarra neles)
+//  fakeDoors   porta falsa: parece a saída e morde quem chega perto
+//  doorMoves   a porta foge várias vezes
+//  springs     mola no chão (power = força do salto)
+//  flips       placa de gravidade: pisou, o chão vira teto (ceiling: true cria o teto)
+//  crushers    paredes que andam (toX/toY, speed em px/s, loop = vai e volta)
+//  dark        sala no escuro: só se vê perto do boneco (raio em px)
+const pedra = (x, trigger, extra = {}) => ({x, y: 148, w: 36, h: 32, trigger, delay: .12, pass: true, hidden: true, ...extra});
+const espinho = (x, trigger, delay = .3, extra = {}) => ({x, y: 414, w: 28, h: 26, trigger, delay, ...extra});
+const tetoEspinho = (x, trigger, delay = .3, extra = {}) => ({x, y: 112, w: 28, h: 26, trigger, delay, flip: true, ...extra});
+
+export const SALAS_BALITU = [
+  // ---------- Capítulo 13: Nada é o que parece ----------
+  {
+    name: 'Bloco tímido',
+    hiddenPits: [{x: 200, w: 60, trigger: 150}],
+    pits: [{x: 420, w: 90}],
+    ghosts: [{x: 425, y: 340, w: 80, h: 16}],
+    falling: [pedra(300, 272), pedra(760, 724)],
+    pop: [espinho(565, 528), espinho(130, 96, .4)],
+    saws: [{x: 660, y: 410, r: 14, range: 16, speed: 2.4, trigger: 625}],
+    doorMoves: [{trigger: 836, x: 700}, {side: 'left', trigger: 740, x: 880}],
+  },
+  {
+    name: 'Porta mentirosa',
+    fakeDoors: [{x: 470, trigger: 420}],
+    hiddenPits: [{x: 150, w: 56, trigger: 104}, {x: 620, w: 70, trigger: 565}],
+    falling: [pedra(330, 300), pedra(560, 532), pedra(250, 222), pedra(420, 392)],
+    pop: [espinho(760, 718, .25)],
+    doorMoves: [{trigger: 838, x: 120}, {side: 'left', trigger: 210, x: 880}],
+  },
+  {
+    name: 'Três fugas',
+    platforms: [{x: 470, y: 382, w: 70, h: 18}, {x: 570, y: 322, w: 150, h: 18}],
+    hiddenPits: [{x: 300, w: 64, trigger: 250}],
+    falling: [pedra(180, 150), pedra(780, 748), pedra(520, 490)],
+    pop: [espinho(410, 372, .2), espinho(760, 700, .3)],
+    doorMoves: [{trigger: 830, x: 230}, {side: 'left', trigger: 330, x: 870}, {trigger: 860, x: 625, y: 270}],
+  },
+  {
+    name: 'Degraus fantasmas',
+    platforms: [{x: 760, y: 250, w: 160, h: 18}],
+    door: {x: 860, y: 198},
+    ghosts: [{x: 290, y: 372, w: 70, h: 14}, {x: 420, y: 312, w: 70, h: 14}, {x: 560, y: 268, w: 80, h: 14}],
+    hiddenPits: [{x: 160, w: 60, trigger: 112}, {x: 470, w: 120, trigger: 380}],
+    falling: [pedra(250, 222), pedra(690, 600), pedra(140, 100), pedra(400, 372)],
+    pop: [espinho(360, 300, .45)],
+    saws: [{x: 820, y: 236, r: 12, range: 20, speed: 2, trigger: 770}],
+  },
+  {
+    name: 'Mola traiçoeira',
+    springs: [{x: 300, w: 50, power: 920}],
+    platforms: [{x: 420, y: 230, w: 40, h: 210}],
+    pop: [espinho(380, 346, .3), espinho(560, 500, .3)],
+    falling: [pedra(470, 440, {y: 120}), pedra(700, 662), pedra(220, 190)],
+    hiddenPits: [{x: 160, w: 60, trigger: 112}, {x: 620, w: 64, trigger: 590}],
+    doorMoves: [{trigger: 840, x: 760}],
+  },
+  // ---------- Capítulo 14: De cabeça para baixo ----------
+  {
+    name: 'De ponta-cabeça',
+    ceiling: true,
+    pits: [{x: 450, w: 250}],
+    flips: [{x: 300, y: 432, w: 40, h: 8}, {x: 760, y: 112, w: 40, h: 8}],
+    hiddenPits: [{x: 160, w: 56, trigger: 110}],
+    falling: [pedra(240, 210, {y: 120}), pedra(560, 520, {y: 150})],
+    pop: [tetoEspinho(520, 470, .3), espinho(800, 770, .2), espinho(110, 76, .45)],
+    saws: [{x: 620, y: 130, r: 12, range: 30, speed: 2.2, trigger: 560}],
+  },
+  {
+    name: 'Teto de espinhos',
+    ceiling: true,
+    pits: [{x: 380, w: 380}],
+    flips: [{x: 280, y: 432, w: 40, h: 8}, {x: 790, y: 112, w: 40, h: 8}],
+    spikes: [{x: 500, y: 112, w: 56, h: 24, flip: true}],
+    pop: [tetoEspinho(640, 590, .3), espinho(200, 150, .3)],
+    falling: [pedra(120, 92, {y: 120}), pedra(450, 420, {y: 150}), pedra(600, 570, {y: 150}), pedra(240, 212)],
+    pulseSpikes: [{x: 790, y: 414, w: 28, h: 26, period: 1.6, on: .5, trigger: 770}],
+    saws: [{x: 700, y: 130, r: 12, range: 18, speed: 2.6, trigger: 650}],
+  },
+  {
+    name: 'Gravidade nervosa',
+    ceiling: true,
+    pits: [{x: 240, w: 190}, {x: 540, w: 200}],
+    flips: [{x: 200, y: 432, w: 40, h: 8}, {x: 430, y: 112, w: 40, h: 8}, {x: 480, y: 432, w: 40, h: 8}, {x: 760, y: 112, w: 40, h: 8}],
+    pop: [tetoEspinho(320, 280, .25), espinho(130, 90, .3), tetoEspinho(640, 600, .25)],
+    falling: [pedra(820, 790), pedra(350, 320, {y: 150}), pedra(680, 650, {y: 150}), pedra(560, 530, {y: 150}), pedra(160, 128)],
+  },
+  {
+    name: 'Prensa no teto',
+    ceiling: true,
+    pits: [{x: 330, w: 420}],
+    flips: [{x: 260, y: 432, w: 40, h: 8}, {x: 790, y: 112, w: 40, h: 8}],
+    crushers: [{x: 430, y: 112, w: 46, h: 70, toY: 230, speed: 260, loop: true}, {x: 600, y: 112, w: 46, h: 70, toY: 230, speed: 220, loop: true}],
+    pop: [espinho(160, 120, .3), tetoEspinho(700, 660, .3)],
+    falling: [pedra(860, 830), pedra(500, 470, {y: 150})],
+    hiddenPits: [{x: 120, w: 44, trigger: 70}],
+  },
+  {
+    name: 'Porta no teto',
+    ceiling: true,
+    door: {x: 840, y: 112},
+    pits: [{x: 360, w: 120}],
+    flips: [{x: 560, y: 432, w: 40, h: 8}],
+    hiddenPits: [{x: 180, w: 56, trigger: 130}],
+    falling: [pedra(280, 252), pedra(620, 590, {y: 150}), pedra(420, 392)],
+    pop: [espinho(520, 492, .25), tetoEspinho(700, 640, .3)],
+    saws: [{x: 780, y: 130, r: 12, range: 14, speed: 2.4, trigger: 740}],
+    fakeDoors: [{x: 870, trigger: 820}],
+  },
+  // ---------- Capítulo 15: Luz apagada ----------
+  {
+    name: 'Apagão',
+    dark: 140,
+    hiddenPits: [{x: 180, w: 60, trigger: 130}, {x: 520, w: 80, trigger: 470}],
+    spikes: [{x: 380, y: 414, w: 42, h: 26}],
+    falling: [pedra(300, 270), pedra(700, 668), pedra(450, 420)],
+    pop: [espinho(640, 610, .3), espinho(130, 96, .4)],
+    saws: [{x: 780, y: 410, r: 14, range: 16, speed: 2.4, trigger: 740}],
+    doorMoves: [{trigger: 836, x: 720}],
+  },
+  {
+    name: 'Paredes apertadas',
+    crushers: [{x: -40, y: 112, w: 60, h: 328, toX: 900, speed: 70, trigger: 120, delay: .4}],
+    hiddenPits: [{x: 230, w: 60, trigger: 180}, {x: 600, w: 70, trigger: 545}],
+    falling: [pedra(400, 370), pedra(760, 730), pedra(300, 272)],
+    pop: [espinho(480, 452, .25), espinho(830, 790, .2), espinho(700, 668, .25)],
+    doorMoves: [{trigger: 840, x: 900}],
+  },
+  {
+    name: 'Escuro de ponta-cabeça',
+    dark: 150,
+    ceiling: true,
+    pits: [{x: 400, w: 320}],
+    flips: [{x: 320, y: 432, w: 40, h: 8}, {x: 760, y: 112, w: 40, h: 8}],
+    hiddenPits: [{x: 170, w: 56, trigger: 120}],
+    falling: [pedra(260, 230, {y: 120}), pedra(560, 530, {y: 150})],
+    pop: [tetoEspinho(520, 470, .3), espinho(830, 790, .25), espinho(110, 76, .45)],
+    saws: [{x: 640, y: 130, r: 12, range: 20, speed: 2.4, trigger: 580}],
+    doorMoves: [{trigger: 860, x: 900}],
+  },
+  {
+    name: 'Prensas gêmeas',
+    crushers: [{x: 300, y: 112, w: 50, h: 120, toY: 320, speed: 300, loop: true}, {x: 560, y: 112, w: 50, h: 120, toY: 320, speed: 300, loop: true}],
+    springs: [{x: 680, w: 40, power: 700}],
+    hiddenPits: [{x: 160, w: 56, trigger: 112}, {x: 420, w: 60, trigger: 370}],
+    falling: [pedra(760, 728), pedra(230, 200)],
+    pop: [espinho(820, 780, .2), espinho(110, 76, .45)],
+    ghosts: [{x: 640, y: 300, w: 60, h: 14}],
+    doorMoves: [{trigger: 850, x: 900}],
+  },
+  {
+    name: 'A última porta Balitu',
+    dark: 170,
+    fakeDoors: [{x: 400, trigger: 352}],
+    springs: [{x: 560, w: 40, power: 900}],
+    platforms: [{x: 640, y: 250, w: 36, h: 190}],
+    hiddenPits: [{x: 160, w: 56, trigger: 112}, {x: 460, w: 60, trigger: 440}],
+    falling: [pedra(270, 240), pedra(760, 730), pedra(600, 570)],
+    pop: [espinho(820, 790, .2), espinho(110, 76, .45)],
+    ghosts: [{x: 700, y: 330, w: 60, h: 14}],
+    doorMoves: [{trigger: 860, x: 720}, {side: 'left', trigger: 740, x: 890}],
+  },
+];
