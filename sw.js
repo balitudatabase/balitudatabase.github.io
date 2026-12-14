@@ -1060,7 +1060,7 @@ async function pcFetch(s, pathAndSearch, request, timeoutMs = 25000, forcar = fa
   const pc = await getPcSession(s, forcar), tok = await cloudAuthToken(s);
   if (!pc || !tok) return null;
   // Versão deste motor: o PC anota no registro do Reader para saber se o celular já pegou o sw.js novo.
-  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1155'};
+  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1220'};
   for (const k of ['Content-Type', 'Range', 'X-Locadora-Token', 'Accept']) {
     const v = request?.headers?.get(k);
     if (v) headers[k] = v;
@@ -1301,7 +1301,12 @@ async function gamesApi(s, path, url, request) {
   if (path === '/api/games/file') {
     const g = cat.byId.get(P.get('id') || '');
     if (!g) return json({error: 'Jogo não encontrado'}, 404);
-    return (await driveFile(g.r, request, 'application/zip')) || offline();
+    // PlayStation virou .chd (2026-12-14) no mesmo arquivo do Drive: um ZIP antigo guardado no aparelho é jogado fora.
+    if (g.k === 'psx') try {
+      const c = await caches.open('balitu-arquivos'), hit = await c.match(chaveCache(g.r));
+      if (hit) { const rd = hit.body.getReader(), {value} = await rd.read(); rd.cancel().catch(() => {}); if (value && value[0] === 0x50 && value[1] === 0x4b) await c.delete(chaveCache(g.r)); }
+    } catch {}
+    return (await driveFile(g.r, request, g.k === 'psx' ? 'application/octet-stream' : 'application/zip')) || offline();
   }
   return null;
 }
