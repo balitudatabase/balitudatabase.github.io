@@ -1011,7 +1011,7 @@ async function nuvemConfig() {
 
 // ---------- Ponte ao vivo com o PC (quando o computador estiver ligado) ----------
 const DEFAULT_PC_BASE = 'https://jucabalitu-pc.tailc64345.ts.net';
-let pcSession = null, pcDownUntil = 0, pcSessionPending = null, pcLentoAte = 0;
+let pcSession = null, pcDownUntil = 0, pcSessionPending = null, pcLentoAte = 0, navMotivo = '';
 async function resolvePcBase(s) {
   let cfg = nuvemCfg;
   if (!cfg) { try { cfg = await nuvemConfig(); } catch { cfg = {}; } }
@@ -1060,7 +1060,7 @@ async function pcFetch(s, pathAndSearch, request, timeoutMs = 25000, forcar = fa
   const pc = await getPcSession(s, forcar), tok = await cloudAuthToken(s);
   if (!pc || !tok) return null;
   // Versão deste motor: o PC anota no registro do Reader para saber se o celular já pegou o sw.js novo.
-  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1115'};
+  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1125'};
   for (const k of ['Content-Type', 'Range', 'X-Locadora-Token', 'Accept']) {
     const v = request?.headers?.get(k);
     if (v) headers[k] = v;
@@ -1834,6 +1834,7 @@ async function handle(request) {
   if (novo) { const r = await fetch(novo).catch(() => null); if (r?.ok) return r; }
   const s = await loadState();
   const isNav = request.mode === 'navigate';
+  if (isNav) navMotivo = 'nao-chegou-na-regra-do-pc';
   if (!s) return isNav ? Response.redirect('/entrar?volta=' + encodeURIComponent(path + url.search), 302) : json({error: 'Entre de novo para continuar.'}, 401, {'X-Balitu-Nuvem': 'entrar'});
   // Atualiza o espelho (ex.: novo reader.js com Premium) automaticamente quando houver versão mais nova no Drive.
   if (isNav) {
@@ -1909,9 +1910,10 @@ async function handle(request) {
     // velha (ex.: Flix com o Dragon Ball fixo). Página espera até 3,5 s; código (js/css) continua 1,2 s.
     const rPc = temCopia ? await Promise.race([pedido, new Promise(ok => setTimeout(ok, isNav ? 6000 : (pcSession ? 1200 : 3500), 'lento'))]) : await pedido;
     if (rPc === 'lento') { if (!isNav) pcLentoAte = Date.now() + 30000; }
+    if (isNav) navMotivo = rPc === 'lento' ? 'lento' : !rPc ? 'sem-resposta' : 'status-' + rPc.status + (rPc.redirected ? '-redirecionado' : '');
     else if (rPc && rPc.ok && !rPc.redirected) {
       const t = rPc.headers.get('Content-Type') || '';
-      if (/html|javascript|css/.test(t)) return new Response(rewrite(await rPc.text(), t), {headers: {'Content-Type': t, 'Cache-Control': 'no-store'}});
+      if (/html|javascript|css/.test(t)) return new Response(rewrite(await rPc.text(), t), {headers: {'Content-Type': t, 'Cache-Control': 'no-store', 'X-Balitu-De': 'pc'}});
       return rPc;
     }
   }
@@ -2043,6 +2045,8 @@ self.addEventListener('fetch', e => {
   // Excluiu um livro: a biblioteca relê o catálogo depois que o PC tirou o livro do Firebase.
   if (e.request.method === 'POST' && /\/(api\/audiobooks\/remove|balito-leitor\/api\/drama\/jobs\/[^/]+\/delete)$/.test(new URL(e.request.url).pathname)) p.then(() => { liveBooks = null; liveBooksAt = 0; }).catch(() => {});
   e.respondWith(p);
+  // Diagnóstico (2026-12-14): página aberta sem vir do PC avisa o PC o motivo (fica no paginas-nuvem-registro.log).
+  if (e.request.mode === 'navigate') e.waitUntil(p.then(async r => { if (r && r.headers.get('X-Balitu-De') !== 'pc') { const s = await loadState(); if (s) await pcFetch(s, '/nuvem/diagnostico-copia?p=' + encodeURIComponent(new URL(e.request.url).pathname) + '&motivo=' + encodeURIComponent(navMotivo) + '&pcFora=' + Math.max(0, pcDownUntil - Date.now()) + '&sessao=' + (pcSession ? 1 : 0), null, 8000, true); } }).catch(() => {}));
   // Mantém vivo o download do audiolivro para o aparelho.
   e.waitUntil(p.then(() => Promise.all([...downloading.values(), galGuardando])).catch(() => {}));
 });
