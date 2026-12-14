@@ -1679,7 +1679,7 @@ async function handle(request) {
   // A autorização de voz fica só no Painel de gestão: os endereços antigos levam para lá.
   if (path === '/autorizar' || path === '/consoles/autorizar.html' || (path === '/balito-leitor/' && url.searchParams.get('autorizar') === '1')) return Response.redirect(location.origin + '/admin.html#autorizar-voz', 302);
   // Balitu Online e suas faixas leves são arquivos estáticos do próprio site: funcionam sem o PC.
-  if (PROPRIOS.has(path) || path.startsWith('/consoles/') || path.startsWith('/balitu-musicas/')) return fetch(request);
+  if (PROPRIOS.has(path) || path.startsWith('/consoles/') || path.startsWith('/balitu-musicas/') || path.startsWith('/balitu-online-arte/')) return fetch(request);
   // Salvar na conta e "Continuar de onde parou?" (2026-12-12): enquanto a cópia das páginas ainda pede a versão velha
   // (v=22 / v=19), usa o arquivo novo publicado aqui. Quando a cópia nova chegar (v=23 / v=20) isto deixa de valer sozinho.
   const novo = {'/jogos.js?v=22': '/jogos-v23.js', '/jogos.css?v=19': '/jogos-v20.css'}[path + url.search];
