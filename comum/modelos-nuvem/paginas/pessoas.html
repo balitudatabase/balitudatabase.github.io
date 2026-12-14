@@ -1,0 +1,175 @@
+<!doctype html><html lang="pt-BR"><head><script src="/rostos-de-novo.js?v=1"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pessoas · Balitu Photos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070a1a;color:#eaf2ff;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{padding:12px 16px}main{padding:6px 16px 120px;max-width:1100px;margin:0 auto}
+h1{font-size:24px;margin:8px 0 2px}p.sub{opacity:.72;margin:0 0 12px}
+.status{background:#0e1330;border:1px solid #2b3573;border-radius:4px;padding:11px 14px;margin:0 0 14px;font-size:14px;color:#eaf2ff}.status .bar{height:6px;border-radius:4px;background:#ffffff14;margin-top:8px;overflow:hidden}.status .bar i{display:block;height:100%;background:linear-gradient(90deg,#3de8ff,#3de8ff);color:#04121a}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.tools button,.tools label{border:1px solid #2b3573;background:#ffffff12;color:#eaf2ff;border-radius:4px;padding:7px 13px;cursor:pointer;font:600 13px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:inline-flex;gap:6px;align-items:center}.tools button.on{background:#3de8ff;color:#04121a;border-color:#3de8ff}
+.tools input[type=search]{flex:1;min-width:160px;background:#00000059;border:1px solid #2b3573;border-radius:4px;color:#eaf2ff;padding:8px 14px;font-size:14px;outline:none}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.65;margin:18px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:14px 10px}
+.p{background:none;border:0;color:inherit;cursor:pointer;text-align:center;padding:4px;border-radius:4px;position:relative;font:inherit}
+.p img,.p .noimg{width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;display:block;background:#151b42;border:3px solid transparent;transition:transform .15s;color:#eaf2ff}
+.p:hover img{transform:scale(1.04)}.p b{display:block;margin-top:7px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.p small{opacity:.65;font-size:12px}
+.p.sel img{border-color:#3de8ff}.p .tick{position:absolute;top:6px;right:10px;width:26px;height:26px;border-radius:50%;background:#3de8ff;color:#04121a;font-weight:900;display:none;place-items:center}.p.sel .tick{display:grid}
+.p.home b::after{content:' ★';color:#3de8ff}
+.mergebar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));background:#151b42;border:1px solid #2b3573;border-radius:4px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 12px 30px #000a;z-index:20;width:min(560px,calc(100% - 24px));color:#eaf2ff}.mergebar[hidden]{display:none}.mergebar span{flex:1;font-size:14px}.mergebar button{border:0;border-radius:4px;padding:8px 14px;font-weight:700;cursor:pointer}.mergebar .go{background:#3de8ff;color:#04121a}.mergebar .no{background:#ffffff1c;color:#eaf2ff}
+.sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:30}.sheet.open{display:flex}
+.panel{background:#0e1330;border-radius:4px 4px 0 0;width:min(100%,720px);max-height:92vh;overflow:auto;padding:18px 18px calc(24px + env(safe-area-inset-bottom));color:#eaf2ff}
+.ph{display:flex;gap:14px;align-items:center}.ph img{width:84px;height:84px;border-radius:50%;object-fit:cover;flex:none}.ph .n{flex:1;min-width:0}
+.ph input{width:100%;background:#070a1a;border:1px solid #2b3573;border-radius:4px;color:#eaf2ff;padding:10px 12px;font-size:16px}
+.ph small{display:block;opacity:.65;margin-top:5px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.acts a,.acts button{border:1px solid #2b3573;background:#ffffff12;color:#eaf2ff;border-radius:4px;padding:8px 13px;font:700 13px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;text-decoration:none}.acts .pri{background:#3de8ff;border-color:#3de8ff;color:#04121a}.acts .star.on{background:#3de8ff;color:#04121a;border-color:#3de8ff}
+.faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}.faces button{padding:0;border:3px solid transparent;border-radius:4px;background:none;cursor:pointer;position:relative}.faces img{width:100%;aspect-ratio:1;border-radius:4px;object-fit:cover;display:block;background:#151b42;color:#eaf2ff}.faces button.sel{border-color:#ff7b8a}.faces button.sel::after{content:'✕';position:absolute;top:3px;right:5px;color:#04121a;background:#ff7b8a;border-radius:50%;width:20px;height:20px;font-size:12px;display:grid;place-items:center}
+.hint{font-size:13px;opacity:.7;margin:4px 0 10px}.close{float:right;background:none;border:0;color:#eaf2ff;font-size:26px;cursor:pointer;line-height:1}
+.ask{background:#0e1330;border:1px solid #3de8ff;border-radius:4px;padding:13px 14px;margin:0 0 14px}.ask p{margin:0 0 11px}.ask p small,.ask>small{opacity:.7}.ask>small{display:block;margin-top:10px}.ask .duo{display:flex;gap:12px;max-width:420px}.ask .duo button{flex:1;min-width:0;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:center}.ask .duo img,.ask .duo .noimg{width:112px;height:112px;max-width:100%;border-radius:50%;object-fit:cover;display:block;margin:0 auto;background:#151b42}.ask .mais{display:flex;justify-content:center;gap:5px;height:44px;margin-top:8px}.ask .duo .mais img{width:44px;height:44px;margin:0;border-radius:4px}.ask .duo b{display:block;margin-top:6px;font-size:14px;overflow-wrap:anywhere}.ask .duo small{opacity:.7}.ask .acts{margin:13px 0 0}.ask .acts button{min-height:42px}.ask .acts button:disabled{opacity:.6}.panel .ask{border:0;padding:0;margin:0}
+.empty{opacity:.7;padding:30px 0;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#eaf2ff;color:#04121a;border-radius:4px;padding:9px 16px;font-weight:700;opacity:0;transition:opacity .2s;z-index:40;pointer-events:none}#toast.show{opacity:1}
+</style><link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head><body>
+<header><a class="brand" href="/fotos.html"><img src="/logo.svg" class="balitu-logo" alt="">Balitu Photos</a></header>
+<main>
+<h1>Pessoas</h1>
+<p class="sub">A inteligência do seu PC encontrou os rostos das fotos e juntou os que são da mesma pessoa. Toque em alguém para dar o nome, ver as fotos ou escolher para a página inicial. Marque ★ em até 5 pessoas: o “Neste dia” procura fotos delas juntas.</p>
+<div class="status" id="status">Carregando…</div>
+<div id="same"></div>
+<p class="sub" id="guardadas" hidden></p>
+<div class="tools"><input type="search" id="q" placeholder="Procurar pelo nome…"><button type="button" id="mergeBtn">🔗 Juntar pessoas repetidas</button><label><input type="checkbox" id="few"> Mostrar quem aparece pouco</label><label><input type="checkbox" id="hidden"> Escondidas</label></div>
+<div id="list"><p class="empty">Carregando as pessoas…</p></div>
+</main>
+<div class="mergebar" id="mergebar" hidden><span id="mergeTxt">Toque nas pessoas que são a mesma pessoa</span><button class="no" id="mergeCancel">Cancelar</button><button class="go" id="mergeGo" disabled>Juntar</button></div>
+<div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('pt-BR');
+let people=[],merging=false,picked=[],homeIds=[];
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2200)}
+const nameOf=p=>p.nome||('Pessoa '+p.id);
+async function post(url,data){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Não foi possível salvar');return d}
+// ---------- Respostas na hora (2026-12-12) ----------
+// O que você responde vale na tela no mesmo instante e fica guardado neste aparelho; o envio ao PC acontece por trás, em
+// ordem, e tenta de novo sozinho se o PC demorar ou estiver desligado. A lista que chega (às vezes uma cópia antiga, no site
+// da nuvem) recebe as respostas por cima: uma pergunta respondida nunca volta.
+const RESP='pessoas-respostas';let respostas=[];try{respostas=JSON.parse(localStorage.getItem(RESP))||[]}catch{}
+respostas=respostas.filter(o=>!o.ok||Date.now()-o.ok<3*864e5);
+let enviando=false,tentar=0,falhou=false;
+function guardarResp(){try{localStorage.setItem(RESP,JSON.stringify(respostas))}catch{}const n=respostas.filter(o=>!o.ok).length,e=$('#guardadas');e.hidden=!(n&&falhou);e.textContent=n===1?'⏳ 1 resposta guardada neste aparelho. Ela vai para o PC assim que ele responder.':`⏳ ${n} respostas guardadas neste aparelho. Elas vão para o PC assim que ele responder.`}
+function aplicar(o){
+  const acha=id=>people.find(p=>p.id===id);
+  if(o.t==='juntar'){
+    const saem=people.filter(p=>o.de.includes(p.id)),para=acha(o.para),novo=id=>o.de.includes(id)?o.para:id;if(!saem.length)return;
+    if(para){para.fotos+=saem.reduce((n,p)=>n+p.fotos,0);para.nome=para.nome||saem.find(p=>p.nome)?.nome||''}
+    people=people.filter(p=>!o.de.includes(p.id));homeIds=[...new Set(homeIds.map(novo))];
+    people.forEach(p=>{if(p.iguais)p.iguais=[...new Set(p.iguais.map(novo))].filter(id=>id!==p.id);if(p.parece){p.parece=[novo(p.parece[0]),p.parece[1]];if(p.parece[0]===p.id)delete p.parece}});
+  }else if(o.t==='diferentes')for(const p of people){if(!o.ids.includes(p.id))continue;const outro=o.ids[1-o.ids.indexOf(p.id)];if(p.iguais)p.iguais=p.iguais.filter(id=>id!==outro);if(p.parece&&p.parece[0]===outro)delete p.parece}
+  else if(o.t==='nome'){const p=acha(o.id);if(!p)return;p.nome=o.nome;if(o.nome)delete p.parece;const ig=o.iguais||[];p.iguais=ig;people.forEach(x=>{if(x!==p)x.iguais=[...(x.iguais||[]).filter(id=>id!==p.id),...(ig.includes(x.id)?[p.id]:[])]})}
+  else if(o.t==='ocultar'){const p=acha(o.id);if(p){p.oculta=o.oculta;people=people.filter(x=>$('#hidden').checked?x.oculta:!x.oculta)}}
+  else if(o.t==='casa')homeIds=o.ids;
+}
+const ENVIO={juntar:o=>['/api/people/merge',{para:o.para,de:o.de}],diferentes:o=>['/api/people/merge',{diferentes:o.ids}],nome:o=>['/api/people/name',{id:o.id,nome:o.nome}],ocultar:o=>['/api/people/hide',{id:o.id,oculta:o.oculta}],casa:o=>['/api/me/pessoa-inicio',{ids:o.ids}]};
+// Vale já na tela; devolve uma promessa com a resposta do PC para quem precisar dela.
+function responder(o){aplicar(o);respostas.push(o);guardarResp();const p=new Promise(ok=>o._fim=ok);Object.defineProperty(o,'_fim',{value:o._fim,enumerable:false});enviar();return p}
+async function enviar(){
+  if(enviando)return;enviando=true;clearTimeout(tentar);
+  try{for(let o;(o=respostas.find(x=>!x.ok));){
+    const [url,dados]=ENVIO[o.t](o);let r=null,d={};
+    try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(dados),keepalive:true});d=await r.json().catch(()=>({}))}catch{}
+    if(!r||r.status>=500||[401,408,429].includes(r.status)){falhou=true;guardarResp();tentar=setTimeout(enviar,10000);return}
+    falhou=false;
+    if(r.ok){o.ok=Date.now();if(d.iguais)o.iguais=d.iguais;guardarResp();o._fim?.(d)}
+    else{respostas=respostas.filter(x=>x!==o);guardarResp();o._fim?.(null);toast(d.error||'O PC não aceitou esta mudança');load()} // a lista volta a mostrar como está no PC
+  }}finally{enviando=false}
+}
+addEventListener('online',enviar);
+async function load(){
+  const antes=respostas.filter(o=>o.ok);
+  const qs=new URLSearchParams({min:$('#few').checked?'3':'12'});if($('#hidden').checked)qs.set('todas','1');
+  const [d,me]=await Promise.all([fetch('/api/people?'+qs).then(async r=>({...await r.json(),copia:!!r.headers.get('X-Copia')||!r.ok})).catch(()=>({pessoas:[],copia:true,falha:true})),fetch('/api/memories').then(r=>r.json()).catch(()=>({}))]);
+  if(d.falha&&people.length)return; // sem conexão agora: fica a lista que já está na tela
+  // Lista fresca do PC, pedida depois de ele confirmar a resposta: já vem com ela, não precisa mais lembrar.
+  if(!d.copia&&!d.offline){respostas=respostas.filter(o=>!antes.includes(o));guardarResp()}
+  homeIds=(me.pessoas||[]).map(Number);
+  people=(d.pessoas||[]).filter(p=>$('#hidden').checked?p.oculta:!p.oculta);
+  respostas.forEach(aplicar);
+  const st=d.status||{};
+  if(d.offline)$('#status').innerHTML=d.installed?'⏳ O reconhecimento de pessoas está ligando no PC. Volte em alguns minutos.':'⚙️ O reconhecimento de pessoas ainda não foi instalado no PC.';
+  else{const pct=st.total?Math.min(100,Math.round(st.fotos*100/st.total)):0;$('#status').innerHTML=(st.trabalhando||pct<100?`🔎 Procurando rostos: <b>${fmt(st.fotos)}</b> de ${fmt(st.total)} fotos (${pct}%) · ${fmt(st.rostos)} rostos encontrados · as pessoas vão aparecendo e se completando enquanto isso.`:`✅ Todas as ${fmt(st.total)} fotos foram analisadas · ${fmt(st.rostos)} rostos.`)+`<div class="bar"><i style="width:${pct}%"></i></div>`}
+  draw();
+}
+// Perguntas antes de juntar, uma por vez: primeiro quem tem o mesmo nome, depois os rostos sem nome muito parecidos com alguém.
+// Nada é juntado sem o "sim", e quem responde "não" não é perguntado de novo.
+const pares=()=>people.flatMap(p=>(p.iguais||[]).filter(id=>p.id<id).map(id=>[p,people.find(x=>x.id===id)])).filter(x=>x[1]).map(x=>x.sort((a,b)=>b.fotos-a.fotos));
+const parecidas=()=>people.filter(p=>!p.nome&&p.parece).map(p=>[people.find(x=>x.id===p.parece[0]),p]).filter(x=>x[0]).sort((a,b)=>b[0].fotos-a[0].fotos||b[1].parece[1]-a[1].parece[1]);
+const chave=par=>par.map(p=>p.id).sort((a,b)=>a-b).join();
+let puladas=[];
+const fila=()=>{const ordem=x=>puladas.indexOf(chave(x));return [...pares(),...parecidas()].sort((a,b)=>ordem(a)-ordem(b))};
+const rostosPedidos=new Map();
+// Os rostos extras da pergunta "é a mesma pessoa?" só começam depois que as fotos dos nomes que estão na tela carregaram
+// (ou depois de 6 s): antes disputavam com elas e os círculos dos nomes ficavam vazios.
+function fotosDosNomesProntas(){return new Promise(ok=>{const fim=Date.now()+6000;const olha=()=>{const vis=[...document.querySelectorAll('#grid img, .grid img, button.p img')].filter(i=>{const r=i.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight});if(Date.now()>fim||vis.every(i=>i.complete))ok();else setTimeout(olha,300)};olha()})}
+function outrosRostos(p){if(!rostosPedidos.has(p.id))rostosPedidos.set(p.id,fotosDosNomesProntas().then(()=>fetch('/api/people/faces?pessoa='+p.id).then(r=>r.json()).then(d=>{const l=(d.rostos||[]).map(f=>f.id).filter(id=>id!==p.capa);return [...new Set([0,1,2].map(i=>l[Math.floor(i*l.length*.2)]))].filter(Boolean)}).catch(()=>{rostosPedidos.delete(p.id);return []})));return rostosPedidos.get(p.id)}
+function pergunta(par,faltam){return `<div class="ask" data-par="${par.map(p=>p.id)}"><p>${par[1].nome?`<b>Há duas pessoas com o nome “${esc(par[0].nome)}”. É a mesma?</b>`:`<b>Esta pessoa sem nome é “${esc(par[0].nome)}”?</b>`}<br><small>Toque num rosto para ver mais. Na dúvida, ${faltam?'pule':'feche'}: juntar não tem volta.</small></p><div class="duo">${par.map(p=>`<button type="button" data-ver="${p.id}">${p.capa?`<img src="/api/people/face?id=${p.capa}" alt="">`:'<span class="noimg"></span>'}<span class="mais" data-mais="${p.id}"></span><b>${esc(p.nome||'Sem nome')}</b><small>${fmt(p.fotos)} fotos</small></button>`).join('')}</div><div class="acts"><button type="button" class="pri" data-sim>Sim, juntar</button><button type="button" data-nao>Não</button>${faltam>1?'<button type="button" data-pular>Pular</button>':''}</div>${faltam>1?`<small>Faltam ${fmt(faltam)} perguntas</small>`:''}</div>`}
+// Põe a pergunta na tela. Os botões só valem depois de um instante: um toque a mais na pergunta anterior não responde a seguinte.
+function mostrar(caixa,html,par){
+  caixa.innerHTML=html;const ask=caixa.querySelector('.ask');if(!ask)return;
+  par.forEach(p=>outrosRostos(p).then(ids=>{const m=ask.querySelector(`[data-mais="${p.id}"]`);if(m)m.innerHTML=ids.map(id=>`<img loading="lazy" fetchpriority="low" src="/api/people/face?id=${id}" alt="">`).join('')}));
+  const botoes=ask.querySelectorAll('.acts button');botoes.forEach(x=>x.disabled=true);setTimeout(()=>{botoes.forEach(x=>x.disabled=false)},350);
+}
+function perguntar(){
+  const f=merging?[]:fila(),html=f.length?pergunta(f[0],f.length):'';if($('#same')._html===html)return;$('#same')._html=html;mostrar($('#same'),html,f[0]);
+  // A próxima pergunta não é mais pré-carregada: as fotos extras dela atrasavam as fotos dos nomes.
+}
+function juntar(sel){
+  const [para,...resto]=[...sel].sort((a,b)=>(!!b.nome-!!a.nome)||b.fotos-a.fotos),de=resto.map(p=>p.id),naCasa=homeIds.some(id=>de.includes(id));
+  responder({t:'juntar',para:para.id,de});
+  if(naCasa)responder({t:'casa',ids:homeIds}); // quem estava na página inicial continua lá com o número novo
+}
+document.addEventListener('click',e=>{
+  const ask=e.target.closest('.ask'),b=e.target.closest('button');if(!ask||!b)return;
+  if(b.dataset.ver)return open(Number(b.dataset.ver));
+  const ids=ask.dataset.par.split(',').map(Number),par=ids.map(id=>people.find(p=>p.id===id)),sim='sim' in b.dataset;if(!par[0]||!par[1])return draw();
+  if('pular' in b.dataset){const k=chave(par);puladas=[...puladas.filter(x=>x!==k),k];return draw()}
+  if(sim)juntar(par);else responder({t:'diferentes',ids});
+  const painel=ask.closest('#sheet');if(painel)$('#sheet').classList.remove('open');
+  draw();if(painel||!fila().length)toast(sim?'Pessoas juntadas':'Certo, ficam separadas'); // com outra pergunta na tela, o aviso cobriria os botões
+});
+// Foto do nome que falhou por um instante: tenta de novo até 3 vezes.
+function rostoDeNovo(img){/* agora quem tenta de novo é o rostos-de-novo.js, sem limite curto */}
+function card(p){return `<button type="button" class="p${picked.includes(p.id)?' sel':''}${homeIds.includes(p.id)?' home':''}" data-id="${p.id}"><span class="tick">✓</span>${p.capa?`<img loading="lazy" fetchpriority="high" src="/api/people/face?id=${p.capa}" alt="" onerror="rostoDeNovo(this)">`:'<span class="noimg"></span>'}<b>${esc(nameOf(p))}</b><small>${fmt(p.fotos)} fotos</small></button>`}
+function draw(){
+  const q=$('#q').value.trim().toLowerCase(),list=people.filter(p=>!q||nameOf(p).toLowerCase().includes(q));
+  const named=list.filter(p=>p.nome),unnamed=list.filter(p=>!p.nome);
+  perguntar();
+  $('#list').innerHTML=list.length?(named.length?`<h2>Com nome · ${named.length}</h2><div class="grid">${named.map(card).join('')}</div>`:'')+(unnamed.length?`<h2>Sem nome · ${unnamed.length}</h2><div class="grid">${unnamed.map(card).join('')}</div>`:''):'<p class="empty">Nenhuma pessoa por aqui ainda.</p>';
+}
+$('#list').onclick=e=>{const b=e.target.closest('.p');if(!b)return;const id=Number(b.dataset.id);
+  if(merging){picked=picked.includes(id)?picked.filter(x=>x!==id):[...picked,id];b.classList.toggle('sel');$('#mergeGo').disabled=picked.length<2;$('#mergeTxt').textContent=picked.length<2?'Toque nas pessoas que são a mesma pessoa':`${picked.length} selecionadas · vão virar uma só`;return}
+  open(id)};
+$('#q').oninput=draw;$('#few').onchange=load;$('#hidden').onchange=load;
+$('#mergeBtn').onclick=()=>{merging=!merging;picked=[];$('#mergeBtn').classList.toggle('on',merging);$('#mergebar').hidden=!merging;$('#mergeGo').disabled=true;draw()};
+$('#mergeCancel').onclick=()=>$('#mergeBtn').click();
+$('#mergeGo').onclick=()=>{const sel=people.filter(p=>picked.includes(p.id));if(sel.length<2)return;juntar(sel);$('#mergeBtn').click();toast('Pessoas juntadas')};
+async function open(id){
+  const p=people.find(x=>x.id===id);if(!p)return;let removing=[];
+  $('#panel').innerHTML=`<button class="close" aria-label="Fechar">×</button><div class="ph">${p.capa?`<img src="/api/people/face?id=${p.capa}" alt="">`:''}<div class="n"><input id="nm" data-id="${p.id}" value="${esc(p.nome)}" placeholder="Quem é? Digite o nome" maxlength="60" enterkeyhint="done"><small>${fmt(p.fotos)} fotos</small></div></div>
+  <div class="acts"><button class="pri" id="save">Salvar nome</button><a href="/fotos.html?pessoa=${p.id}">🖼 Ver as fotos</a><button class="star${homeIds.includes(p.id)?' on':''}" id="star">${homeIds.includes(p.id)?'★ Na página inicial':'☆ Mostrar na página inicial'}</button><button id="hide">${p.oculta?'Mostrar de novo':'Esconder'}</button></div>
+  <p class="hint">Rostos desta pessoa. Achou alguém que não é ela? Toque no rosto e depois em “Não é esta pessoa”.</p><div class="faces" id="faces">Carregando…</div>
+  <div class="acts"><button id="rm" disabled>Não é esta pessoa</button></div>`;
+  $('#sheet').classList.add('open');
+  const close=()=>$('#sheet').classList.remove('open');
+  $('#panel .close').onclick=close;$('#sheet').onclick=e=>{if(e.target.id==='sheet')close()};
+  $('#save').onclick=async()=>{const nome=$('#nm').value.trim(),o={t:'nome',id:p.id,nome},resp=responder(o);toast('Nome salvo');draw();
+    // Se já existe alguém com este nome, o PC avisa e a pergunta aparece aqui (se o cartão ainda estiver aberto).
+    const d=await resp;if(!d)return;aplicar(o);draw();const eu=people.find(x=>x.id===p.id),par=eu&&pares().find(x=>x.includes(eu));
+    if(par&&$('#sheet').classList.contains('open')&&$('#nm')?.dataset.id===String(p.id)){mostrar($('#panel'),'<button class="close" aria-label="Fechar">×</button>'+pergunta(par),par);$('#panel .close').onclick=close}};
+  $('#nm').onkeydown=e=>{if(e.key==='Enter')$('#save').click()};
+  $('#star').onclick=()=>{const on=!homeIds.includes(p.id);if(on&&homeIds.length>=5)return toast('No máximo 5 pessoas na página inicial');const next=on?[...homeIds,p.id]:homeIds.filter(x=>x!==p.id);responder({t:'casa',ids:next});$('#star').classList.toggle('on',on);$('#star').textContent=on?'★ Na página inicial':'☆ Mostrar na página inicial';const names=homeIds.map(id=>nameOf(people.find(x=>x.id===id)||{id}));toast(homeIds.length?'“Neste dia”: '+names.join(', '):'“Neste dia” volta a mostrar todos');draw()};
+  $('#hide').onclick=()=>{const oculta=!p.oculta;responder({t:'ocultar',id:p.id,oculta});toast(oculta?'Pessoa escondida':'Pessoa visível de novo');close();draw()};
+  const d=await fetch('/api/people/faces?pessoa='+p.id).then(r=>r.json()).catch(()=>({rostos:[]}));if(!$('#faces'))return;
+  $('#faces').innerHTML=(d.rostos||[]).map(f=>`<button type="button" data-f="${f.id}"><img loading="lazy" src="/api/people/face?id=${f.id}" alt=""></button>`).join('')||'Nenhum rosto.';
+  $('#faces').onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=Number(b.dataset.f);removing=removing.includes(f)?removing.filter(x=>x!==f):[...removing,f];b.classList.toggle('sel');$('#rm').disabled=!removing.length;$('#rm').textContent=removing.length?`Não é esta pessoa (${removing.length})`:'Não é esta pessoa'};
+  $('#rm').onclick=async()=>{const foram=removing,bt=foram.map(f=>$(`#faces [data-f="${f}"]`)).filter(Boolean);bt.forEach(b=>b.hidden=true);removing=[];$('#rm').disabled=true;$('#rm').textContent='Não é esta pessoa';toast('Rostos retirados');try{await post('/api/people/remove',{rostos:foram});bt.forEach(b=>b.remove())}catch(e){bt.forEach(b=>{b.hidden=false;b.classList.remove('sel')});toast('Não consegui retirar agora: '+e.message)}};
+}
+load();enviar();setInterval(()=>{if(!$('#sheet').classList.contains('open')&&!merging)load()},60000);
+</script>
+<script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body></html>
