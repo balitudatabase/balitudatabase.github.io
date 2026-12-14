@@ -20,6 +20,38 @@ const MANIFEST_MIN_CREATED = 1796999700000; // 2026-12-11 11:35: cópia com o co
 let manifestCheckAt = 0, manifestRefreshing = null;
 // Arquivos do próprio site da nuvem (servidos pelo GitHub, nunca pelo service worker).
 const PROPRIOS = new Set(['/sw.js', '/offline.js', '/jogar-junto.js', '/convidado', '/convidado.html', '/entrar', '/entrar.html', '/404.html', '/favicon.ico', '/robots.txt', '/teste-video', '/teste-video.html', '/balitu-online.html', '/balitu-online.js', '/balitu-online-musica.js']);
+// Código comum (2026-12-14, etapa 1 do "site de verdade"): o código e o estilo que são iguais para todas as contas
+// (.js, .css, ícones) vêm da pasta comum/ deste site (feita pelo SINCRONIZAR-CODIGO-COMUM.mjs no PC), e não mais da
+// "foto" de cada conta. Assim uma mudança vale para todos de uma vez. Se faltar algo aqui, a foto continua de plano B.
+let comumLista = null, comumLidaEm = 0, comumLendo = null;
+function comum() {
+  if (comumLista && Date.now() - comumLidaEm < 120000) return Promise.resolve(comumLista);
+  if (!comumLendo) comumLendo = fetch('/comum/lista.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => {
+    if (j?.arquivos) { comumLista = j.arquivos; comumLidaEm = Date.now(); }
+    return comumLista || {};
+  }, () => comumLista || {}).finally(() => { comumLendo = null; });
+  return comumLendo;
+}
+async function comumFetch(path) {
+  const v = (await comum())[path];
+  if (!v) return null;
+  const base = self.location.origin + '/comum' + path, url = base + '?h=' + v;
+  const cache = await caches.open('balitu-comum').catch(() => null);
+  // Resposta nova (sem o endereço /comum): o navegador continua achando que o arquivo veio do endereço pedido.
+  const entrega = async r => new Response(await r.arrayBuffer(), {headers: {'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Balitu-Comum': v}});
+  const guardado = cache && await cache.match(url).catch(() => null);
+  if (guardado) return entrega(guardado);
+  try {
+    const r = await fetch(url);
+    if (r.ok) {
+      if (cache) { await cache.put(url, r.clone()).catch(() => {}); for (const k of await cache.keys(base, {ignoreSearch: true}).catch(() => [])) if (k.url !== url) cache.delete(k); }
+      return entrega(r);
+    }
+  } catch {}
+  // Sem internet: a última versão guardada no aparelho.
+  const velho = cache && (await cache.match(base, {ignoreSearch: true}).catch(() => null));
+  return velho ? entrega(velho) : null;
+}
 let state = null; // {token, tokenExp, user, entries, blobs, books, fb}
 const FB_KEY = 'AIzaSyAOB_pyCITzJGAX_ScV4-QE2tb5YAP_rxo';
 const FS = 'https://firestore.googleapis.com/v1/projects/balitu-database/databases/(default)/documents';
@@ -1253,6 +1285,8 @@ function galGuardar(s, g) {
     const cache = await caches.open('balitu-arquivos');
     const pouco = Boolean(self.navigator.connection?.saveData);
     const fila = async (lista, n, faz) => { let i = 0, falhas = 0; await Promise.all(Array.from({length: n}, async () => { while (i < lista.length && falhas < 4) { try { await faz(lista[i++]); } catch { falhas++; } } })); return falhas < 4; };
+    // Código da página: vem do código comum (etapa 1); guarda no aparelho também.
+    await Promise.all(Object.keys(await comum()).filter(p => GAL_PAGINA.test(p)).map(p => comumFetch(p).catch(() => null)));
     const arquivos = [...new Set(Object.entries(s.entries).filter(([k, e]) => e?.b && GAL_PAGINA.test(k)).map(([, e]) => blobId(s, e.b)).filter(Boolean))];
     if (!await fila(arquivos, 2, async id => { if (!await cache.match(chaveCache(id))) { const r = await driveFile(id, null, ''); if (!r || !r.ok) throw Error('sem conexão'); await r.arrayBuffer(); } })) return;
     const datados = Object.keys(g.meses).filter(m => /^\d{4}-\d{2}$/.test(m)).sort().reverse();
@@ -1680,6 +1714,8 @@ async function handle(request) {
   if (path === '/autorizar' || path === '/consoles/autorizar.html' || (path === '/balito-leitor/' && url.searchParams.get('autorizar') === '1')) return Response.redirect(location.origin + '/admin.html#autorizar-voz', 302);
   // Balitu Online e suas faixas leves são arquivos estáticos do próprio site: funcionam sem o PC.
   if (PROPRIOS.has(path) || path.startsWith('/consoles/') || path.startsWith('/balitu-musicas/') || path.startsWith('/balitu-online-arte/')) return fetch(request);
+  // Código comum (etapa 1): igual para todos, vem daqui do GitHub, com ou sem o PC.
+  if (request.method === 'GET' && !path.endsWith('.html') && !path.startsWith('/api/')) { const c = await comumFetch(path).catch(() => null); if (c) return c; }
   // Salvar na conta e "Continuar de onde parou?" (2026-12-12): enquanto a cópia das páginas ainda pede a versão velha
   // (v=22 / v=19), usa o arquivo novo publicado aqui. Quando a cópia nova chegar (v=23 / v=20) isto deixa de valer sozinho.
   const novo = {'/jogos.js?v=22': '/jogos-v23.js', '/jogos.css?v=19': '/jogos-v20.css'}[path + url.search];
