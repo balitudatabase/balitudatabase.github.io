@@ -1,0 +1,287 @@
+/* BALITU READER - BIBLIOTECA V12 */
+/* Ajustes visuais sem modificar a logica do player */
+
+#library {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+#library .library-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+#library .library-head h2 {
+  color: #fff;
+  font-size: clamp(22px, 3vw, 29px);
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+
+#items {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)) !important;
+  gap: 20px !important;
+  align-items: stretch;
+  width: 100%;
+}
+
+#items > * {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+  border: 1px solid rgba(170, 105, 255, .27) !important;
+  border-radius: 20px !important;
+  background: linear-gradient(
+    155deg,
+    rgba(40, 26, 68, .88),
+    rgba(17, 17, 39, .96)
+  ) !important;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, .18);
+  transition: transform .2s ease, border-color .2s ease;
+  overflow: hidden;
+}
+
+@media (hover: hover) {
+  #items > *:hover {
+    transform: translateY(-4px);
+    border-color: rgba(201, 100, 255, .7) !important;
+  }
+}
+
+#items img {
+  max-width: 100%;
+  object-fit: contain;
+}
+
+#items h3,
+#items h4 {
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+#items button,
+#items select {
+  max-width: 100%;
+}
+
+#items button {
+  cursor: pointer;
+}
+
+#continueListening {
+  max-width: 1200px;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+#continueListening .br-continue-visual {
+  flex-shrink: 0;
+}
+
+#continueListening .br-progress-v10 {
+  max-width: 100%;
+}
+
+/* Espaco para a navegacao fixa inferior */
+body {
+  padding-bottom: max(105px, env(safe-area-inset-bottom)) !important;
+}
+
+main {
+  padding-bottom: 35px;
+}
+
+/* Tablets */
+@media (max-width: 800px) {
+  #items {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+
+  #items > * {
+    border-radius: 17px !important;
+  }
+}
+
+/* Celulares */
+@media (max-width: 480px) {
+  #library .library-head h2 {
+    font-size: 21px;
+  }
+
+  #items {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  #items > * {
+    border-radius: 14px !important;
+    padding: 10px !important;
+  }
+
+  #items h3,
+  #items h4 {
+    font-size: 14px !important;
+  }
+
+  #items button {
+    font-size: 12px;
+  }
+
+  #continueListening {
+    border-radius: 16px;
+  }
+
+  #continueListening .br-continue-visual img {
+    max-width: 55px;
+    max-height: 76px;
+  }
+
+  body {
+    padding-bottom: max(110px, env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (max-width: 340px) {
+  #items {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #items > * {
+    transition: none;
+  }
+}
+
+/* BALITU V13 START */
+
+/* A biblioteca usa toda a largura disponivel */
+#library {
+    width: 100% !important;
+    max-width: 1200px !important;
+    min-width: 0 !important;
+}
+
+/* Tres colunas proporcionais no computador */
+#library #items {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 20px !important;
+    width: 100% !important;
+    max-width: none !important;
+    align-items: stretch !important;
+    justify-items: stretch !important;
+}
+
+/* Cada cartao ocupa toda a coluna */
+#library #items > * {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* Evita que as capas ultrapassem os cartoes */
+#library #items img {
+    max-width: 100% !important;
+    object-fit: contain !important;
+}
+
+/* Mantem os controles dentro dos cartoes */
+#library #items button,
+#library #items select {
+    max-width: 100% !important;
+}
+
+/* Espaco para acessar os botoes acima da barra inferior */
+body {
+    padding-bottom: 115px !important;
+}
+
+#library {
+    padding-bottom: 55px !important;
+}
+
+/* Tablets */
+@media (max-width: 760px) {
+    #library #items {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 14px !important;
+    }
+}
+
+/* Celulares */
+@media (max-width: 480px) {
+    #library #items {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+    }
+
+    #library #items > * {
+        padding: 10px !important;
+    }
+
+    #library #items h3 {
+        font-size: 14px !important;
+        overflow-wrap: anywhere !important;
+    }
+}
+
+/* Telas muito estreitas */
+@media (max-width: 340px) {
+    #library #items {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+
+/* BALITU V13 END */
+
+/* BALITU V14 START */
+
+/* Tres colunas preenchendo a largura inteira */
+#library #items {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-auto-columns: auto !important;
+    grid-auto-flow: row !important;
+    justify-content: stretch !important;
+    justify-items: stretch !important;
+    gap: 20px !important;
+    width: 100% !important;
+}
+
+/* Remove limites de largura dos cartoes */
+#library #items > * {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    grid-column: auto !important;
+    justify-self: stretch !important;
+}
+
+/* Ajustes responsivos */
+@media (max-width: 760px) {
+    #library #items {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 480px) {
+    #library #items {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+
+/* BALITU V14 END */
