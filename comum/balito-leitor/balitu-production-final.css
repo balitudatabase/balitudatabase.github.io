@@ -1,0 +1,62 @@
+/* BALITU - PRODUCAO DE AUDIOLIVROS */
+
+html body article.production-card {
+    position: relative;
+    background: linear-gradient(145deg, #211633, #141024) !important;
+    background-color: #211633 !important;
+    color: #f8f5ff !important;
+    border: 1px solid #69418d !important;
+    border-radius: 18px !important;
+    padding: 22px !important;
+    box-shadow: 0 8px 25px rgba(0,0,0,.2) !important;
+}
+
+html body article.production-card h3,
+html body article.production-card strong {
+    color: #ffffff !important;
+}
+
+html body article.production-card p,
+html body article.production-card small,
+html body article.production-card .muted {
+    color: #cfc3e2 !important;
+}
+
+html body article.production-card .production-actions {
+    margin-top: 18px !important;
+}
+
+html body article.production-card button {
+    background: #a326ed !important;
+    color: #ffffff !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    padding: 11px 16px !important;
+}
+
+html body article.production-card .production-delete {
+    position:absolute;
+    top:9px;
+    right:9px;
+    width:25px;
+    height:25px;
+    padding:0 !important;
+    display:grid;
+    place-items:center;
+    background:transparent !important;
+    border:0 !important;
+    border-radius:7px !important;
+    opacity:.45;
+    font-size:13px;
+    line-height:1;
+}
+html body article.production-card .production-delete:hover,
+html body article.production-card .production-delete:focus-visible { background:rgba(183,40,59,.45) !important; opacity:1; }
+
+html body article.production-card progress {
+    accent-color: #b834f5 !important;
+}
+
+html body article.production-card progress::-webkit-progress-value {
+    background: #b834f5 !important;
+}
