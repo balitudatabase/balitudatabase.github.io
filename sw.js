@@ -1060,7 +1060,7 @@ async function pcFetch(s, pathAndSearch, request, timeoutMs = 25000, forcar = fa
   const pc = await getPcSession(s, forcar), tok = await cloudAuthToken(s);
   if (!pc || !tok) return null;
   // Versão deste motor: o PC anota no registro do Reader para saber se o celular já pegou o sw.js novo.
-  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1130'};
+  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1135'};
   for (const k of ['Content-Type', 'Range', 'X-Locadora-Token', 'Accept']) {
     const v = request?.headers?.get(k);
     if (v) headers[k] = v;
@@ -1911,9 +1911,9 @@ async function handle(request) {
     const rPc = temCopia ? await Promise.race([pedido, new Promise(ok => setTimeout(ok, isNav ? 6000 : (pcSession ? 1200 : 3500), 'lento'))]) : await pedido;
     if (rPc === 'lento') { if (!isNav) pcLentoAte = Date.now() + 30000; }
     if (isNav) navMotivo = rPc === 'lento' ? 'lento' : !rPc ? 'sem-resposta' : 'status-' + rPc.status + (rPc.redirected ? '-redirecionado' : '');
-    else if (rPc && rPc.ok && !rPc.redirected) {
+    if (rPc && rPc !== 'lento' && rPc.ok && !rPc.redirected) {
       const t = rPc.headers.get('Content-Type') || '';
-      if (/html|javascript|css/.test(t)) return new Response(rewrite(await rPc.text(), t), {headers: {'Content-Type': t, 'Cache-Control': 'no-store', 'X-Balitu-De': 'pc'}});
+      if (/html|javascript|css/.test(t)) return new Response(/html/.test(t) ? await rPc.text() : rewrite(await rPc.text(), t), {headers: {'Content-Type': t, 'Cache-Control': 'no-store', 'X-Balitu-De': 'pc'}});   // html já veio ajustado pelo pcFetch
       return rPc;
     }
   }
