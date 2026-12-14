@@ -675,6 +675,20 @@ async function paginaReader(s, url) {
   return new Response(rewrite(html, 'text/html'), {headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Balitu-Pagina': 'modelo'}});
 }
 
+// BalituFlix: modelo (página do servidor de filmes com as trocas do PC, lib/balituflix-pagina.mjs) + barra + abertura.
+// O endereço do PC na rede de casa (para mandar para a TV) não vai no modelo público: vem dos dados da conta.
+async function paginaFlix(s, url) {
+  const conta = contaDaPagina(s); if (!conta || !conta.grants.includes('balituflix')) return null;
+  const [mol, r] = await Promise.all([molduraFn(), comumFetch('/modelos-nuvem/balituflix.html')]);
+  if (!mol?.withNavigation || !mol.comAbertura || !r) return null;
+  let html = await r.text();
+  if (!html.includes('</body>') || !html.includes('window.BALITU_LOCAL_URL=""')) return null;
+  const local = conta.flixLocal ?? ((/window\.BALITU_LOCAL_URL="([^"]*)"/.exec(s.entries?.['/balituflix/']?.x || '') || [])[1] || '');
+  html = html.replace('window.BALITU_LOCAL_URL=""', () => 'window.BALITU_LOCAL_URL=' + JSON.stringify(String(local)));
+  html = mol.comAbertura(mol.withNavigation(html, {user: conta.user, role: conta.role, auto: !!conta.auto}, conta.grants, url.pathname));
+  return new Response(rewrite(html, 'text/html'), {headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Balitu-Pagina': 'modelo'}});
+}
+
 // ---------- PC Control Nuvem (CMD remoto e recuperação de emergência via Firestore) ----------
 const PC_CLOUD_HTML = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PC Control Nuvem · Balitu Database</title><style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0d101b;color:#eef1f8;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -1798,6 +1812,7 @@ async function handle(request) {
   // Produções: mostra os cards como estavam na última foto do PC (igual à página do computador).
   // Páginas montadas no aparelho (etapa 2): modelo do GitHub + dados da conta. A foto fica de plano B.
   if (request.method === 'GET' && (path === '/balito-leitor/' || path === '/balito-leitor/index.html')) { const r = await paginaReader(s, url).catch(() => null); if (r) return r; }
+  if (request.method === 'GET' && (path === '/balituflix/' || path === '/balituflix/index.html')) { const r = await paginaFlix(s, url).catch(() => null); if (r) return r; }
   { const r = await readerPc(s, path, url, request); if (r) return r; }
   if (path === '/balito-leitor/api/drama/jobs' && request.method === 'GET' && !s.entries[path]) return json({items: []});
   if (path === '/balito-leitor/api/voices' && request.method === 'GET' && !s.entries[path]) return json({voices: []});
