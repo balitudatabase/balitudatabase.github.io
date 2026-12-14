@@ -1,0 +1,485 @@
+<!doctype html><html lang="pt-BR"><head><script src="/rostos-de-novo.js?v=1"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pessoas · Balitu Database</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#070a1a;color:#eaf2ff;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.page{width:min(100%,900px);margin:auto;padding:0 16px calc(60px + env(safe-area-inset-bottom))}
+a{color:#3de8ff}.top{display:flex;align-items:center;gap:14px;margin-bottom:14px}.back{display:grid;place-items:center;width:39px;height:39px;color:#eaf2ff;text-decoration:none;border-radius:4px;background:#0e1330;flex:none}
+.brand{font-size:20px;font-weight:800}.brand small{display:block;color:#3de8ff;font-size:12px;margin-top:3px;letter-spacing:.08em}
+h1{font-size:26px;margin:6px 0 4px}h2{font-size:18px;margin:26px 0 10px}.muted{color:#9fb0d9}.status{color:#9fb0d9;font-size:13px;margin:0 0 6px}
+.bar{height:6px;background:#151b42;border-radius:4px;overflow:hidden;margin:6px 0 4px;color:#eaf2ff}.bar i{display:block;height:100%;background:linear-gradient(90deg,#3de8ff,#3de8ff);border-radius:4px;color:#04121a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.card{display:block;width:100%;border:0;padding:0;background:#0e1330;color:#eaf2ff;border-radius:4px;overflow:hidden;text-align:left;cursor:pointer;box-shadow:0 8px 24px #0004}
+.card .ph{aspect-ratio:1;background:linear-gradient(145deg,#3de8ff,#0e1330);display:grid;place-items:center;font-size:44px;font-weight:800;color:#04121acc}
+.card .ph img{width:100%;height:100%;object-fit:cover}.card b{display:block;padding:9px 11px 0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card small{display:block;padding:0 11px 11px;color:#9fb0d9;font-size:12px}
+.nova{background:#0e1330;border-radius:4px;padding:14px;display:grid;gap:8px;color:#eaf2ff}.nova .clips{display:flex;gap:6px;flex-wrap:wrap}
+button,.btn{border:0;border-radius:4px;padding:9px 13px;background:#151b42;color:#eaf2ff;font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.pri{background:#3de8ff;color:#04121a}.ok{background:#5be7a9;color:#04121a}input,select{padding:10px;border:1px solid #2b3573;background:#070a1a;border-radius:4px;color:#eaf2ff;font:inherit;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.agenda{display:grid;gap:8px}.ev{background:#0e1330;border:1px solid #2b3573;border-radius:4px;padding:11px 13px;display:grid;gap:6px;color:#eaf2ff}.ev b{font-size:15px}.ev small{color:#3de8ff}
+.banner{background:linear-gradient(135deg,#151b42,#151b42);border-radius:4px;padding:14px;margin:10px 0;color:#eaf2ff}
+#perfil-view[hidden],#lista[hidden]{display:none}
+.head{display:flex;gap:16px;align-items:center;margin:8px 0 6px}.head .ph{width:96px;height:96px;border-radius:4px;overflow:hidden;background:linear-gradient(145deg,#3de8ff,#0e1330);display:grid;place-items:center;font-size:42px;font-weight:800;flex:none;color:#04121a}.head .ph img{width:100%;height:100%;object-fit:cover}
+.texto{background:#0e1330;border-radius:4px;padding:6px 16px 12px;line-height:1.6;color:#eaf2ff}.texto h3{font-size:15px;color:#3de8ff;margin:14px 0 4px}.texto ul{margin:4px 0;padding-left:20px}.texto p{margin:6px 0}
+details{background:#0e1330;border-radius:4px;padding:10px 14px;margin:8px 0;color:#eaf2ff}summary{cursor:pointer;font-weight:700}
+.audio{background:#0e1330;border-radius:4px;padding:11px 13px;margin:8px 0;display:grid;gap:6px;color:#eaf2ff}.audio .t{color:#eaf2ff;font-size:14px}.audio small{color:#9fb0d9}
+.top{margin:0 0 14px;padding-top:calc(14px + env(safe-area-inset-top))}.ficha{background:linear-gradient(135deg,#151b42,#151b42);border-radius:4px;padding:14px 16px;margin:12px 0;display:grid;gap:10px;color:#eaf2ff}
+.ficha .nome{font-size:16px;font-weight:700}.ficha .sub{color:#9fb0d9;font-size:13px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.nums div{background:#0e1330aa;border-radius:4px;padding:9px 11px;color:#eaf2ff}.nums b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.nums small{color:#9fb0d9;font-size:12px}
+.card .idade{display:block;padding:0 11px 11px;margin-top:-8px;color:#3de8ff;font-size:12px}
+.mini{position:fixed;top:0;left:0;right:0;z-index:2147483000;display:flex;align-items:center;gap:6px;background:#0e1330f7;backdrop-filter:blur(10px);border-bottom:1px solid #2b3573;box-shadow:0 6px 24px #000c;padding:calc(8px + env(safe-area-inset-top)) max(10px,calc((100vw - 900px)/2 + 10px)) 8px;color:#eaf2ff}body.tocando{padding-top:calc(64px + env(safe-area-inset-top))}
+.mini[hidden]{display:none}.mini .info{flex:1;min-width:0}.mini .info b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini .info small{color:#9fb0d9;font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini button{padding:8px;border-radius:50%;min-width:36px;height:36px;justify-content:center;flex:none}.mini .pp{background:#3de8ff;color:#04121a}
+.audio.tocando{outline:2px solid #3de8ff;background:#0e1330;scroll-margin-top:90px;color:#eaf2ff}.mini[hidden]+*{}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#151b42;padding:10px 16px;border-radius:4px;opacity:0;transition:.3s;pointer-events:none;z-index:9;color:#eaf2ff}.toast.show{opacity:1}
+.empty{color:#9fb0d9;padding:20px 0}
+.corrige{display:grid;gap:8px;margin:10px 0 0}#corrigeBox{display:grid;gap:8px}#corrigeBox[hidden]{display:none}.corrige textarea{width:100%;padding:10px;border:1px solid #2b3573;background:#070a1a;border-radius:4px;color:#eaf2ff;font:inherit;resize:vertical}
+.card .ph{position:relative}.ponto-novo{position:absolute;top:3px;right:3px;width:15px;height:15px;border-radius:50%;background:#e53935;box-shadow:0 0 0 2px #fff,0 1px 4px #0006;display:block}.novidades{font-size:13px;font-weight:600;color:#e53935;margin-left:8px;white-space:nowrap}.novidades .ponto-novo{position:static;display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:0;box-shadow:none}
+</style><style id="neon">
+:root{--c1:#3de8ff;--c2:#3de8ff;--c3:#3de8ff;--txt:#eaf2ff;--mut:#9fb0d9;--glass:#0e13308c}
+body{background:#070a1a;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body:before{content:"";position:fixed;inset:0;z-index:-2;background:
+ radial-gradient(900px 500px at 10% -10%,#3de8ff29,transparent 60%),
+ radial-gradient(800px 600px at 110% 10%,#3de8ff24,transparent 60%),
+ radial-gradient(700px 500px at 50% 120%,#3de8ff2e,transparent 60%)}
+body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.35;
+ background-image:linear-gradient(#3de8ff12 1px,transparent 1px),linear-gradient(90deg,#3de8ff12 1px,transparent 1px);
+ background-size:42px 42px;mask-image:radial-gradient(ellipse at center,#000 40%,transparent 80%)}
+.brand{letter-spacing:.02em;background:linear-gradient(90deg,var(--c1),var(--c2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand small{color:var(--c1);-webkit-text-fill-color:var(--c1);text-shadow:0 0 10px rgba(0,240,255,.8);letter-spacing:.3em}
+.back{background:var(--glass);border:1px solid #3de8ff59;box-shadow:0 0 14px rgba(0,240,255,.25) inset}
+h1{font-weight:800;letter-spacing:.01em;text-shadow:0 0 18px rgba(124,77,255,.6)}
+h2{color:var(--c1);font-size:13px;letter-spacing:.22em;text-transform:uppercase;text-shadow:0 0 10px rgba(0,240,255,.7)}
+.muted,.status{color:var(--mut)}
+.bar{background:rgba(255,255,255,.06);height:5px}.bar i{background:linear-gradient(90deg,var(--c1),var(--c3),var(--c2));box-shadow:0 0 12px var(--c1),0 0 22px var(--c2)}
+button,.btn{background:#3de8ff1f;border:1px solid #3de8ff8c;color:var(--txt);box-shadow:0 0 12px rgba(124,77,255,.25)}
+button:hover,.btn:hover{border-color:var(--c1);box-shadow:0 0 16px rgba(0,240,255,.45)}
+.pri{background:linear-gradient(135deg,#3de8ffd9,#3de8ffd9);border-color:transparent;box-shadow:0 0 18px rgba(255,43,214,.55);color:#04121a}
+input,select{background:#070a1acc;border:1px solid #3de8ff4c;color:#eaf2ff}
+input:focus,select:focus{outline:none;border-color:var(--c1);box-shadow:0 0 12px rgba(0,240,255,.4)}
+/* Cartões das pessoas */
+.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{position:relative;background:var(--glass);backdrop-filter:blur(10px);border:1px solid #3de8ff2e;border-radius:4px;padding:16px 8px 12px;text-align:center;transition:.25s;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.card:hover{transform:translateY(-3px);border-color:#3de8ff99;box-shadow:0 0 22px rgba(0,240,255,.35),0 0 40px rgba(255,43,214,.2)}
+.card .ph{width:108px;height:108px;aspect-ratio:auto;margin:0 auto 10px;border-radius:50%;position:relative;background:#0e1330;font-size:40px;color:var(--c1);text-shadow:0 0 12px var(--c1)}
+.card .ph:before{content:"";position:absolute;inset:-5px;padding:4px;-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);border-radius:50%;background:conic-gradient(from var(--a,0deg),var(--c1),var(--c3),var(--c2),var(--c1));z-index:-1;filter:drop-shadow(0 0 8px rgba(0,240,255,.7));animation:gira 6s linear infinite}
+.card .ph img{border-radius:50%;border:3px solid #2b3573;box-sizing:border-box}
+.card .ph,.head .ph{box-shadow:0 0 22px rgba(0,240,255,.35),0 0 40px rgba(255,43,214,.25)}
+.card .ph{isolation:isolate}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes gira{to{--a:360deg}}
+.card b{padding:0 6px;font-size:15px;text-shadow:0 0 8px rgba(233,246,255,.35)}
+.card .idade{margin-top:2px;padding:0 6px 2px;color:var(--c2);text-shadow:0 0 8px rgba(255,43,214,.6)}
+.card small{padding:0 6px;color:var(--mut);font-family:Consolas,"Cascadia Mono",monospace;font-size:11px}
+.nova,.ev,.audio,.texto,details,.banner{background:var(--glass);backdrop-filter:blur(8px);border:1px solid #3de8ff47;box-shadow:0 8px 26px rgba(0,0,0,.4)}
+.ev{border-color:#3de8ff4c}.ev small{color:var(--c1)}
+.audio.tocando{outline:none;border-color:var(--c2);box-shadow:0 0 18px rgba(255,43,214,.55),inset 0 0 22px rgba(255,43,214,.12)}
+.texto h3{color:var(--c1);text-shadow:0 0 8px rgba(0,240,255,.6)}
+/* Cabeçalho da pessoa */
+.head .ph{width:120px;height:120px;border-radius:50%;position:relative;isolation:isolate;background:#0e1330;overflow:visible;color:var(--c1)}
+.head .ph:before{content:"";position:absolute;inset:-6px;padding:4px;-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);border-radius:50%;background:conic-gradient(from var(--a,0deg),var(--c1),var(--c3),var(--c2),var(--c1));z-index:-1;filter:drop-shadow(0 0 12px rgba(0,240,255,.8));animation:gira 6s linear infinite}
+.head .ph img{border-radius:50%;border:4px solid #2b3573}
+.ficha{background:linear-gradient(135deg,#3de8ff14,#3de8ff14);border:1px solid #3de8ff59;box-shadow:0 0 24px rgba(0,240,255,.18) inset}
+.ficha .nome{font-size:17px;text-shadow:0 0 10px rgba(0,240,255,.5)}
+.nums div{background:#070a1a99;border:1px solid #3de8ff59;color:#eaf2ff}
+.nums b{font-family:Consolas,"Cascadia Mono",monospace;color:var(--c1);text-shadow:0 0 10px rgba(0,240,255,.8);font-size:20px}
+#segVida{color:var(--c2)!important;text-shadow:0 0 12px rgba(255,43,214,.9)!important}
+.mini{background:#070a1ae0;border-bottom:1px solid #3de8ff73;box-shadow:0 0 24px rgba(0,240,255,.25);color:#eaf2ff}
+.mini .pp{background:linear-gradient(135deg,var(--c2),var(--c3));box-shadow:0 0 14px var(--c2)}
+.toast{background:#070a1aeb;border:1px solid var(--c1);box-shadow:0 0 16px rgba(0,240,255,.5);color:#eaf2ff}
+@media (prefers-reduced-motion:reduce){.card .ph:before,.head .ph:before{animation:none}}
+</style><style id="cv">
+.cv{margin:4px 0 12px;padding:16px;border-radius:4px;background:linear-gradient(160deg,#0e1330eb,#0e1330eb);border:1px solid #3de8ff61;box-shadow:0 0 24px rgba(0,240,255,.18),inset 0 0 40px rgba(124,77,255,.1);color:#eaf2ff}
+.cv-head{display:flex;gap:16px;align-items:center;padding-bottom:14px;border-bottom:1px solid #3de8ff38}
+.cv-foto{flex:0 0 auto;width:104px;height:104px;border-radius:4px;overflow:hidden;background:#0e1330;display:grid;place-items:center;font-size:40px;color:var(--c1);border:2px solid #3de8ff99;box-shadow:0 0 16px rgba(0,240,255,.4)}
+.cv-foto img{width:100%;height:100%;object-fit:cover}
+.cv-id{min-width:0}.cv-id h1{margin:2px 0 2px;font-size:22px;line-height:1.2}
+.cv-lbl,.cv-sec h3{font:700 11px Consolas,"Cascadia Mono",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--c2);text-shadow:0 0 8px rgba(255,43,214,.6);margin:0}
+.cv-sub{color:var(--txt);opacity:.9;font-size:14px}.cv-dados{color:var(--mut);font-size:13px;margin-top:4px}
+.cv-tipo{display:inline-block;margin-top:8px;font-size:15px;font-weight:800;background:linear-gradient(90deg,var(--c1),var(--c2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.cv-sec{padding-top:14px}.cv-sec h3{margin-bottom:8px}.cv-sec p{margin:0;line-height:1.6}
+.cv-sec ul{margin:0;padding-left:18px;display:grid;gap:4px}.cv-sec li::marker{color:var(--c1)}
+.cv-sec.cv-ok li::marker{color:#5be7a9}.cv-sec.cv-warn li::marker{color:#3de8ff}
+.fotos-rosto{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;margin:8px 0}.fotos-rosto button{padding:0;border-radius:4px;overflow:hidden;aspect-ratio:1;border:2px solid transparent}.fotos-rosto button:hover{border-color:var(--c1)}.fotos-rosto img{width:100%;height:100%;object-fit:cover;display:block}
+.dados-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:8px 0 10px}.dados-form label{display:grid;gap:3px}.dados-form span{font-size:12px;color:var(--mut)}
+.cv-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}@media(max-width:560px){.cv-cols{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{font-size:13px;padding:4px 11px;border-radius:4px;border:1px solid #3de8ff80;color:var(--c1);background:#3de8ff14;box-shadow:0 0 10px rgba(0,240,255,.2)}
+@media(max-width:420px){.cv-foto{width:84px;height:84px}.cv-id h1{font-size:19px}}
+
+.cv-fotobox{position:relative;flex:0 0 auto;width:120px}
+.cv-foto{width:120px!important;height:140px!important}
+.cv-vulgo{position:absolute;left:-6px;right:-6px;bottom:-10px;transform:rotate(-4deg);text-align:center;background:#0e1330e0;border:2px solid #3de8ff;color:#3de8ff;font:800 11px Consolas,"Cascadia Mono",monospace;letter-spacing:.06em;text-transform:uppercase;padding:4px 4px;border-radius:4px;text-shadow:0 0 8px rgba(255,45,85,.9);box-shadow:0 0 14px rgba(255,45,85,.55)}
+.sis{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.sis-t{font:700 9px Consolas,monospace;letter-spacing:.3em;color:var(--mut)}
+.seg{display:inline-flex;align-items:baseline;gap:6px;background:#070a1a;border:1px solid #5be7a973;border-radius:4px;padding:3px 9px;box-shadow:inset 0 0 10px rgba(61,255,168,.15),0 0 10px rgba(61,255,168,.2);color:#eaf2ff}
+.seg em{font:700 9px Consolas,monospace;letter-spacing:.18em;color:#5be7a9b2;font-style:normal}
+.seg b{font:700 17px "Courier New",Consolas,monospace;letter-spacing:.14em;color:#5be7a9;text-shadow:0 0 6px #3dffa8,0 0 14px rgba(61,255,168,.6)}
+.cv-tab{display:grid}.cv-l{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:6px 0;border-bottom:1px dashed #3de8ff2e}
+.cv-l span{color:var(--mut);font:12px Consolas,"Cascadia Mono",monospace;text-transform:uppercase;letter-spacing:.05em;padding-top:2px}
+.cv-l small{display:block;color:var(--mut);font-weight:400;font-size:12px;font-style:italic;margin-top:2px}
+@media(max-width:560px){.cv{padding:14px 12px}.cv-head{align-items:flex-start;gap:12px}.sis{gap:5px}.sis-t{flex-basis:100%}.seg{padding:2px 6px;gap:4px}.seg b{font-size:13px;letter-spacing:.08em}.seg em{font-size:8px;letter-spacing:.1em}.cv-id h1{font-size:18px}.chips span{font-size:12px;padding:3px 9px}}
+@media(max-width:420px){.cv-fotobox{width:96px}.cv-foto{width:96px!important;height:116px!important}.cv-l{grid-template-columns:110px 1fr}}
+</style><style id="numeros">
+.cv-atual{display:block;margin-top:8px;color:#9fb0d9;font-size:12px;line-height:1.4}
+.cv-notas{margin-top:14px}.nv-estrela{color:#ff2d55;font-style:normal;font-weight:900;margin-right:4px;text-shadow:0 0 8px #ff2d5599}.nv-trecho{background:#ff2d551f;border-bottom:1px dashed #ff2d55aa;border-radius:3px;padding:0 2px}.nv-aviso{display:flex;gap:8px;align-items:center;margin:0 0 12px;padding:9px 13px;border:1px solid #ff2d5566;background:#ff2d5512;border-radius:10px;font-size:13.5px;color:#ffd5de}.chips span.nv-novo{border-color:#ff2d55;box-shadow:0 0 10px #ff2d5566}.cv-vulgo .nv-estrela{color:#ff2d55}.cv-notas summary{font-size:13px}.cv-notas ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;line-height:1.5}
+/* "Em números": as listas do perfil em tabelas com ranking */
+.np-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 12px}
+.np-tile{background:#0e1330;border:1px solid #3de8ff47;border-radius:4px;padding:12px 14px;display:grid;gap:2px;align-content:start;box-shadow:0 0 18px rgba(0,240,255,.1) inset}
+.np-tile span{font-size:20px;line-height:1}.np-tile b{font:800 24px Consolas,"Cascadia Mono",monospace;color:#3de8ff;text-shadow:0 0 10px rgba(0,240,255,.45);margin-top:4px}
+.np-tile small{color:#eaf2ff;font-size:13px}.np-tile em{color:#9fb0d9;font-size:12px;font-style:normal}
+.np-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px}
+.np-card{background:#0e1330;border:1px solid #3de8ff47;border-radius:4px;padding:12px 14px;min-width:0}
+.np-card h3{margin:0 0 8px;font-size:15px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.np-card h3 small{color:#9fb0d9;font-weight:400;font-size:12px}
+.np-tab{width:100%;border-collapse:collapse;font-size:14px;table-layout:auto}
+.np-tab th{font:700 10px Consolas,"Cascadia Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:#9fb0d9;text-align:left;padding:4px 6px;border-bottom:1px solid #3de8ff38}
+.np-tab th:last-child{text-align:right}.np-tab td{padding:7px 6px;border-bottom:1px dashed #3de8ff24;vertical-align:middle}.np-tab tr:last-child td{border-bottom:0}
+.np-pos{width:34px;text-align:center;color:#9fb0d9;font:700 13px Consolas,"Cascadia Mono",monospace}
+.np-n{width:1%;text-align:right;white-space:nowrap;font:700 15px Consolas,"Cascadia Mono",monospace;color:#3de8ff}.np-tab tbody tr:nth-child(-n+3) .np-n{color:#ffd776}
+.np-nome{display:flex;align-items:center;gap:8px;min-width:0}.np-tx{flex:1;min-width:0;overflow-wrap:anywhere}.np-tx small{display:block;color:#9fb0d9;font-size:12px}
+.np-av{flex:none;width:28px;height:28px;border-radius:50%;overflow:hidden;background:#151b42;display:grid;place-items:center;font-weight:800;font-size:13px;color:#3de8ff}.np-av img{width:100%;height:100%;object-fit:cover}
+.np-bar{display:block;height:5px;background:#151b42;border-radius:3px;margin-top:5px;overflow:hidden}.np-bar i{display:block;height:100%;background:linear-gradient(90deg,#3de8ff,#ff6bdb);border-radius:3px}
+</style><link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head><body><div class="mini" id="mini" hidden><div class="info"><b id="miniT"></b><small id="miniS"></small></div><button id="miniPrev" aria-label="Anterior">⏮</button><button class="pp" id="miniPP" aria-label="Tocar ou pausar">⏸</button><button id="miniNext" aria-label="Próximo">⏭</button><button id="miniX" aria-label="Fechar">✕</button></div><main class="page">
+<header class="top"><a class="back" id="back" href="/" aria-label="Voltar">←</a><div class="brand" id="brand">Balitu Database<small>PESSOAS</small></div></header>
+
+<section id="lista">
+  <div class="row" style="justify-content:space-between"><h1>Pessoas</h1><a class="btn" href="familia.html">🌳 Árvore da família</a></div>
+  <p class="muted">Cada áudio que chega é reconhecido pela voz e vai sozinho para a pessoa certa. O perfil de cada um é montado com o que a pessoa fala nos áudios e escreve no WhatsApp.</p>
+  <div id="status" class="status">Carregando…</div>
+  <div id="zapBox"></div>
+  <div id="agendaBox"></div>
+  <div id="pessoas"></div>
+  <div id="novas"></div>
+</section>
+
+<section id="perfil-view" hidden></section>
+</main>
+<audio id="player" preload="none"></audio>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('pt-BR');
+const dia=s=>{if(!s)return'';const [y,m,d]=String(s).slice(0,10).split('-');return `${d}/${m}/${y}`};
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const mesNome=m=>{const [y,mm]=m.split('-');return MES[Number(mm)-1]+'/'+y};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2400)}
+/* Bolinha vermelha: a IA atualizou o perfil desde a última vez que você abriu a pessoa. Some quando você abre. */
+const LIDOS='perfis-lidos';
+function lidosLocais(){try{return JSON.parse(localStorage.getItem(LIDOS))||{}}catch{return{}}}
+function salvarLidos(novos){const l=lidosLocais();for(const[k,v]of Object.entries(novos))l[k]=Math.max(Number(l[k]||0),Number(v)||0);try{localStorage.setItem(LIDOS,JSON.stringify(l))}catch{}fetch('/api/perfis/lido',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lidos:novos})}).catch(()=>{})}
+let lidosAgora={};
+function juntarLidos(d){const m={...(d.lidos||{})};for(const[k,v]of Object.entries(lidosLocais()))m[k]=Math.max(Number(m[k]||0),Number(v)||0);
+ if(!m._base){/* primeira vez neste site: o que já existe conta como lido; só o que a IA mudar daqui para a frente ganha bolinha */const base={_base:Math.floor(Date.now()/1000)};for(const p of d.pessoas||[])base[p.id]=p.novidade||0;Object.assign(m,base);salvarLidos(base)}
+ return lidosAgora=m}
+const temNovidade=p=>(p.novidade||0)>Number(lidosAgora[p.id]||0);
+function marcarLido(id){const p=(dados?.pessoas||[]).find(x=>String(x.id)===String(id));if(!p||!temNovidade(p))return;lidosAgora[p.id]=p.novidade;salvarLidos({[p.id]:p.novidade})}
+async function post(url,data){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Não foi possível salvar');return d}
+const foto=(p,cls='')=>p.capa?`<img loading="lazy" src="/api/people/face?id=${p.capa}&v=3" alt="">`:esc((p.nome||'?').trim()[0]||'?').toUpperCase();
+let dados=null;
+
+// Toca só o trecho da pessoa dentro do áudio.
+const player=$('#player');let fimTrecho=null,botaoAtual=null;
+player.ontimeupdate=()=>{if(fimTrecho!=null&&player.currentTime>=fimTrecho){if(fila)proxima();else player.pause()}};
+player.onended=()=>{if(fila)proxima()};
+player.onerror=()=>{if(fila)setTimeout(proxima,400)};
+player.onpause=()=>{if(botaoAtual){botaoAtual.textContent='▶ Ouvir';botaoAtual=null}if(fila)atualizarMini()};
+player.onplay=()=>{if(fila)atualizarMini()};
+function tocar(btn,id,start,end){
+  pararFila();
+  if(botaoAtual===btn){player.pause();return}
+  if(botaoAtual)botaoAtual.textContent='▶ Ouvir';
+  botaoAtual=btn;btn.textContent='⏸ Parar';
+  const src='/api/perfis/audio?id='+encodeURIComponent(id);
+  if(!player.src.endsWith(src)){player.src=src}
+  fimTrecho=end?Number(end)+0.3:null;
+  const go=()=>{try{player.currentTime=Math.max(0,Number(start||0)-0.2)}catch{}player.play().catch(()=>toast('Não consegui tocar este áudio'))};
+  if(player.readyState>=1)go();else player.addEventListener('loadedmetadata',go,{once:true});player.load&&player.readyState<1&&player.load();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b)return;const [id,s,f]=b.dataset.play.split('|');tocar(b,id,s,f)});
+
+// ---- Ouvir todos: toca os áudios da pessoa em sequência, do mais novo para o mais antigo ----
+let fila=null; // {pessoa, nome, itens:[], pos, next, total, carregando}
+function carregarSrc(it){fimTrecho=null;const src='/api/perfis/audio?id='+encodeURIComponent(it.id);
+  const go=()=>{try{player.currentTime=Math.max(0,Number(it.start||0)-0.2)}catch{}fimTrecho=Number(it.end)+0.3;player.play().catch(()=>{})};
+  if(!player.src.endsWith(src)){player.src=src;player.addEventListener('loadedmetadata',go,{once:true});player.load()}else go();}
+async function garantir(pos){
+  while(fila&&pos>=fila.itens.length&&fila.next!=null&&!fila.carregando){
+    fila.carregando=true;
+    try{const d=await fetch(`/api/perfis/pessoa?id=${fila.pessoa}&offset=${fila.next}`,{cache:'no-store'}).then(r=>r.json());fila.itens.push(...(d.audios||[]));fila.next=d.next;if(atual&&atual.pessoa.id===fila.pessoa&&atual.todos.length<fila.itens.length){atual.todos=[...fila.itens];atual.proximo=d.next;mostrarAudios(d.audios||[],d.next)}}catch{fila.next=null}
+    if(fila)fila.carregando=false;
+  }
+  return fila&&pos<fila.itens.length;
+}
+async function irPara(pos){
+  if(!fila||fila.indo)return;fimTrecho=null;fila.indo=true;try{await irPara2(pos)}finally{if(fila)fila.indo=false}}
+async function irPara2(pos){
+  if(!fila)return;if(pos<0)pos=0;
+  if(!await garantir(pos)){toast('Fim dos áudios de '+fila.nome);pararFila();return}
+  fila.pos=pos;const it=fila.itens[pos];carregarSrc(it);marcar(it.faixa);atualizarMini();
+  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:fila.nome+' · '+dia(it.data),artist:(it.texto||'').slice(0,80),album:'Balitu Voice'})}catch{}}
+}
+function proxima(){if(fila)irPara(fila.pos+1)}
+function anterior(){if(fila)irPara(Math.max(0,fila.pos-1))}
+function tocarTodos(inicio=0){
+  if(!atual)return;if(botaoAtual){botaoAtual.textContent='▶ Ouvir';botaoAtual=null}
+  if(!fila||fila.pessoa!==atual.pessoa.id)fila={pessoa:atual.pessoa.id,nome:atual.pessoa.nome||'Voz sem nome',itens:[...atual.todos],next:atual.proximo,total:atual.total,pos:0,carregando:false};
+  irPara(inicio);
+}
+// "Ouvir daqui": começa neste áudio e segue para os mais antigos.
+document.addEventListener('click',e=>{const b=e.target.closest('[data-daqui]');if(!b||!atual)return;
+  const f=Number(b.dataset.daqui);
+  if(fila&&fila.pessoa===atual.pessoa.id){const i=fila.itens.findIndex(x=>x.faixa===f);if(i>=0){if(i===fila.pos){player.paused?player.play():player.pause();return}irPara(i);return}}
+  const i=atual.todos.findIndex(x=>x.faixa===f);if(i<0)return;fila=null;tocarTodos(i)});
+function pararFila(){if(!fila)return;fila=null;player.pause();fimTrecho=null;$('#mini').hidden=true;document.body.classList.remove('tocando');marcar(null)}
+function marcar(faixa){document.querySelectorAll('.audio.tocando').forEach(e=>e.classList.remove('tocando'));if(faixa==null)return;const el=document.querySelector(`.audio[data-faixa="${faixa}"]`);if(el){el.classList.add('tocando');el.scrollIntoView({block:'center',behavior:'smooth'})}}
+function atualizarMini(){if(!fila)return;const it=fila.itens[fila.pos]||{};$('#mini').hidden=false;document.body.classList.add('tocando');
+  $('#miniT').textContent=`${fila.nome} · ${fmt(fila.pos+1)}/${fmt(fila.total)}`;
+  $('#miniS').textContent=dia(it.data)+' · '+(it.texto||'(sem transcrição)');$('#miniPP').textContent=player.paused?'▶':'⏸'}
+if('mediaSession' in navigator){try{navigator.mediaSession.setActionHandler('nexttrack',proxima);navigator.mediaSession.setActionHandler('previoustrack',anterior)}catch{}}
+
+// Links do Google Agenda (um toque) enquanto a agenda automática não estiver ligada.
+function gcal(ev){
+  const d=s=>s.replace(/[-:]/g,'').slice(0,15);
+  const datas=ev.dia_todo?`${ev.inicio.replace(/-/g,'')}/${ev.fim.replace(/-/g,'').slice(0,8)}`:`${d(ev.inicio)}/${d(ev.fim)}`;
+  const q=new URLSearchParams({action:'TEMPLATE',text:ev.titulo,dates:datas,details:`Combinado em áudio de ${dia(ev.data_audio)}${ev.nome?' ('+ev.nome+')':''}${ev.trecho?': “'+ev.trecho+'”':''}`,location:ev.local||'',ctz:'America/Sao_Paulo'});
+  return 'https://calendar.google.com/calendar/render?'+q;
+}
+function quando(ev){const dt=new Date(ev.dia_todo?ev.inicio+'T12:00':ev.inicio);return dt.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'})+(ev.dia_todo?'':' · '+dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}
+function eventoHtml(ev,ligada){
+  const feito=ev.estado==='na_agenda',passou=new Date(ev.fim||ev.inicio)<new Date();
+  return `<div class="ev" data-ev="${ev.id}"><b>📅 ${esc(ev.titulo)}</b><small>${quando(ev)}${ev.local?' · '+esc(ev.local):''}${ev.nome?' · falado por '+esc(ev.nome):''}</small>
+  ${ev.trecho?`<span class="muted">“${esc(ev.trecho)}”</span>`:''}
+  <div class="row">${feito?'<span class="muted">✓ Está na sua agenda</span>':passou?'<span class="muted">Já passou</span>':`${ligada?'<span class="muted">⏳ Indo para a agenda…</span>':`<a class="btn pri" target="_blank" rel="noopener" href="${gcal(ev)}" data-add="${ev.id}">＋ Pôr na agenda</a>`}<button data-ign="${ev.id}">Ignorar</button>`}
+  ${ev.audio?`<button data-play="${ev.audio}|0|">▶ Ouvir</button>`:''}</div></div>`;
+}
+document.addEventListener('click',async e=>{
+  const a=e.target.closest('[data-add]'),i=e.target.closest('[data-ign]');
+  if(a){setTimeout(()=>post('/api/perfis/agenda',{id:Number(a.dataset.add),acao:'adicionado'}).then(()=>a.closest('.ev').querySelector('.row').innerHTML='<span class="muted">✓ Está na sua agenda</span>').catch(()=>{}),800)}
+  if(i){try{await post('/api/perfis/agenda',{id:Number(i.dataset.ign),acao:'ignorar'});i.closest('.ev').remove();toast('Compromisso ignorado')}catch(err){toast(err.message)}}
+});
+
+// Contatos do WhatsApp: quem é quem. Nome para mostrar, com o final do número.
+const zapNome=c=>c.nome?(c.proprio?c.nome:`${c.nome}${c.final?` (final ${c.final})`:''}`):`Número de final ${c.final}`;
+const nMsg=n=>plural(Number(n||0),'mensagem','mensagens');
+function zapLista(z,pessoas){
+  const box=$('#zapBox');if(box.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;   // você está escolhendo: não mexe
+  if(!z){box.innerHTML='';return}
+  const pq=z.perguntas||[];
+  box.innerHTML=(z.mensagens?`<p class="status">💬 ${nMsg(z.mensagens)} do WhatsApp nos perfis, até ${dia(z.ate)}. Para trazer as novas: no aplicativo do celular, “Exportar conversas do WhatsApp”.</p>`:'')+
+    (pq.length?`<h2>Contatos do WhatsApp · quem é?</h2><p class="muted">As mensagens destes contatos só entram em um perfil depois da sua resposta.</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(270px,1fr))">${pq.map(c=>`<div class="nova" data-zc="${c.id}"><b>${esc(zapNome(c))} é ${esc(c.de)}?</b>
+    <small class="muted">${nMsg(c.mensagens)}${c.ouvidos?` · a voz de ${esc(c.de)} está em ${fmt(c.votos)} de ${plural(c.ouvidos,'áudio','áudios')} deste contato`:' · sem áudio para comparar a voz'}</small>
+    ${c.exemplos.length?`<div class="clips">${c.exemplos.map(x=>`<button data-play="${x.id}|${x.start}|${x.end}">▶ Ouvir</button>`).join('')}</div>`:''}
+    <div class="row"><button class="pri" data-zsim="${c.id}">Sim, é ${esc(c.de)}</button><button data-znao="${c.id}">Não é</button></div>
+    <div class="row"><select aria-label="É outra pessoa" data-zquem="${c.id}" style="flex:1"><option value="">É outra pessoa…</option>${pessoas.filter(p=>p.id!==c.pessoa).map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join('')}</select></div></div>`).join('')}</div>`:'');
+}
+async function zapResponder(id,resposta,pessoa,aviso){try{await post('/api/perfis/zap',{id,resposta,...(pessoa?{pessoa}:{})});toast(aviso);dados=null;if(document.activeElement)document.activeElement.blur();const q=new URLSearchParams(location.search).get('id');if(q)abrirPessoa(Number(q));else carregarLista()}catch(e){toast(e.message)}}
+document.addEventListener('click',e=>{const s=e.target.closest('[data-zsim]'),n=e.target.closest('[data-znao]');
+  if(s)zapResponder(Number(s.dataset.zsim),'sim',null,'Ligado. O perfil será refeito com estas mensagens.');
+  if(n)zapResponder(Number(n.dataset.znao),'nao',null,'Anotado: estas mensagens ficam de fora.')});
+document.addEventListener('change',e=>{const s=e.target.closest('[data-zquem]');if(!s||!s.value)return;zapResponder(Number(s.dataset.zquem),'sim',Number(s.value),'Ligado a '+s.selectedOptions[0].textContent)});
+function zapPessoa(z,nome){
+  if(!z)return'';
+  return `<h2>Mensagens do WhatsApp</h2>${z.mensagens?`<p class="muted" style="margin-top:-4px">${nMsg(z.mensagens)} que ${esc(nome)} escreveu, de ${dia(z.de)} a ${dia(z.ate)}, entram neste perfil. As mensagens em si não aparecem aqui.</p>`:''}
+  ${z.contatos.map(c=>`<div class="audio"><div class="row" style="justify-content:space-between"><span>${esc(zapNome(c))}<small class="muted" style="display:block">${c.ligado?`${nMsg(c.mensagens)} · ${c.confirmado?'você confirmou':'reconhecido pela voz dos áudios'}`:`você disse que não é ${esc(nome)}`}</small></span>
+  ${c.ligado?`<button data-znao="${c.id}">Não é ${esc(nome)}</button>`:`<button data-zsim="${c.id}">É ${esc(nome)}, ligar</button>`}</div></div>`).join('')}`;
+}
+async function carregarLista(){
+  const [d,ag]=await Promise.all([fetch('/api/perfis',{cache:'no-store'}).then(r=>r.json()),fetch('/api/perfis/agenda',{cache:'no-store'}).then(r=>r.json()).catch(()=>({itens:[]}))]);
+  if(d.error){$('#status').textContent=d.error;return}
+  dados=d;juntarLidos(d);
+  const pct=d.total?Math.min(100,Math.floor(d.varridos*100/d.total)):0;
+  $('#status').innerHTML=d.estado==='ligando'?'⏳ O reconhecimento de vozes está ligando no PC…':
+    (pct<100?`🔎 Reconhecendo vozes no acervo: ${fmt(d.varridos)} de ${fmt(d.total)} áudios (${pct}%). Os áudios novos entram sozinhos.`:`✅ Todos os ${fmt(d.total)} áudios analisados. Os novos entram sozinhos.`)+`<div class="bar"><i style="width:${pct}%"></i></div>`;
+  zapLista(d.zap,d.pessoas);
+  const futuros=(ag.itens||[]).filter(ev=>ev.estado!=='ignorado'&&new Date(ev.fim||ev.inicio)>=new Date(Date.now()-864e5));
+  $('#agendaBox').innerHTML=(futuros.length?`<h2>Compromissos ouvidos nos áudios</h2><div class="agenda">${futuros.map(ev=>eventoHtml(ev,ag.ligada)).join('')}</div>`:'')+
+    (ag.ligada?'':`<div class="banner">📅 <b>Agenda automática</b><br><span class="muted">Os compromissos falados nos áudios novos aparecem aqui. Para irem sozinhos para o seu Google Agenda, falta só você autorizar uma vez.</span></div>`);
+  $('#pessoas').innerHTML=d.pessoas.length?`<h2>Pessoas reconhecidas · ${d.pessoas.length}${d.pessoas.filter(temNovidade).length?` <span class="novidades"><i class="ponto-novo"></i>${d.pessoas.filter(temNovidade).length} com novidade no perfil</span>`:''}</h2><div class="grid">${d.pessoas.map(p=>`<button class="card" data-p="${p.id}"><div class="ph">${foto(p)}${temNovidade(p)?'<i class="ponto-novo" title="Perfil atualizado pela IA"></i>':''}</div><b>${esc(p.nome)}</b>${p.nascimento?`<span class="idade">${idadeCurta(p.nascimento)}</span>`:''}<small>${fmt(p.audios)} áudios${p.mensagens?' · '+nMsg(p.mensagens):''}${p.ultima?' · último '+dia(p.ultima):''}</small></button>`).join('')}</div>`:'<p class="empty">Ainda não há pessoas reconhecidas.</p>';
+  const nomes=d.pessoas.map(p=>p.nome);
+  $('#novas').innerHTML=d.novas.length?`<h2>Vozes novas · quem é?</h2><p class="muted">Vozes que aparecem em vários áudios e ainda não têm nome. Ouça e diga quem é — se já existir alguém com esse nome, as vozes são juntadas.</p>
+    <datalist id="nomes">${nomes.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${d.novas.map(p=>`<div class="nova"><b>Voz em ${fmt(p.audios)} áudios</b><small class="muted">última vez ${dia(p.ultima)}</small>
+    <div class="clips">${(p.exemplos||[]).map((x,i)=>`<button data-play="${x.id}|${x.start}|${x.end}">▶ Ouvir</button>`).join('')}</div>
+    <div class="row"><input list="nomes" placeholder="Quem é?" maxlength="60" data-nome="${p.id}"><button class="pri" data-salvar="${p.id}">Salvar</button></div>
+    <div class="row"><button data-p="${p.id}">Ver áudios</button><button data-esconder="${p.id}">Não importa</button></div></div>`).join('')}</div>`:'';
+}
+document.addEventListener('click',async e=>{
+  const s=e.target.closest('[data-salvar]'),h=e.target.closest('[data-esconder]'),c=e.target.closest('[data-p]');
+  // O cartão some na hora; se o PC não aceitar, ele volta com o aviso.
+  if(s){const id=Number(s.dataset.salvar),nome=document.querySelector(`[data-nome="${id}"]`).value.trim();if(!nome)return toast('Digite o nome');const caixa=s.closest('.nova');if(caixa)caixa.style.display='none';
+    try{const r=await post('/api/perfis/nomear',{id,nome});toast(r.juntou?'Voz juntada a '+nome:'Nome salvo');carregarLista()}catch(err){if(caixa)caixa.style.display='';toast(err.message)}return}
+  if(h){const caixa=h.closest('.nova');if(caixa)caixa.style.display='none';try{await post('/api/perfis/ocultar',{id:Number(h.dataset.esconder),oculta:true});toast('Voz escondida');carregarLista()}catch(err){if(caixa)caixa.style.display='';toast(err.message)}return}
+  if(c){history.pushState({},'',`?id=${c.dataset.p}`);rota()}
+});
+
+function md(t){
+  const out=[];let lista=false;
+  for(const raw of String(t||'').split('\n')){const l=raw.trim();
+    if(/^[-*•]\s+/.test(l)){if(!lista){out.push('<ul>');lista=true}out.push('<li>'+inline(l.replace(/^[-*•]\s+/,''))+'</li>');continue}
+    if(lista){out.push('</ul>');lista=false}
+    if(/^#{1,4}\s+/.test(l))out.push('<h3>'+inline(l.replace(/^#+\s+/,''))+'</h3>');else if(l)out.push('<p>'+inline(l)+'</p>');}
+  if(lista)out.push('</ul>');return out.join('');
+  function inline(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\(perfis\.html\?id=(\d+)\)/g,'<a href="perfis.html?id=$2">$1</a>')}
+}
+
+// ---- Ficha: idade e números calculados a cada instante ----
+function nascData(s){if(!s)return null;const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
+function idadeDe(n,hoje=new Date()){let a=hoje.getFullYear()-n.getFullYear(),m=hoje.getMonth()-n.getMonth(),d=hoje.getDate()-n.getDate();
+  if(d<0){m--;d+=new Date(hoje.getFullYear(),hoje.getMonth(),0).getDate()}if(m<0){a--;m+=12}return {a,m,d}}
+function proxAniv(n,hoje=new Date()){const h=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate());let p=new Date(h.getFullYear(),n.getMonth(),n.getDate());if(p<h)p=new Date(h.getFullYear()+1,n.getMonth(),n.getDate());return {dias:Math.round((p-h)/864e5),faz:p.getFullYear()-n.getFullYear()}}
+const SIGNOS=[[20,'Capricórnio'],[19,'Aquário'],[20,'Peixes'],[20,'Áries'],[20,'Touro'],[20,'Gêmeos'],[22,'Câncer'],[22,'Leão'],[22,'Virgem'],[22,'Libra'],[21,'Escorpião'],[21,'Sagitário'],[31,'Capricórnio']];
+function signo(n){const m=n.getMonth(),d=n.getDate();return d<=SIGNOS[m][0]?SIGNOS[m][1]:SIGNOS[m+1][1]}
+const plural=(n,s,p)=>`${fmt(n)} ${n===1?s:p}`;
+function idadeCurta(s){const n=nascData(s);if(!n)return'';const i=idadeDe(n),pa=proxAniv(n);return plural(i.a,'ano','anos')+(pa.dias===0?' · 🎂 hoje!':pa.dias<=30?` · 🎂 em ${plural(pa.dias,'dia','dias')}`:'')}
+function fichaHtml(f,nome){
+  if(!f||(!f.nome_completo&&!f.nascimento&&!f.parentesco))return `<div class="ficha"><span class="sub">Sem ficha ainda. Toque em “✏️ Nome, ficha e fotos” para pôr o nome completo e a data de nascimento.</span></div>`;
+  const n=nascData(f.nascimento);let nums='';
+  if(n){const i=idadeDe(n),pa=proxAniv(n),dias=Math.floor((new Date()-n)/864e5);
+    nums=`<div class="nums"><div><b>${plural(i.a,'ano','anos')}</b><small>${plural(i.m,'mês','meses')} e ${plural(i.d,'dia','dias')}</small></div>
+    <div><b>${fmt(dias)}</b><small>dias de vida</small></div>
+    <div><b id="segVida">—</b><small>segundos de vida</small></div>
+    <div><b>${pa.dias===0?'🎂 Hoje!':fmt(pa.dias)}</b><small>${pa.dias===0?`faz ${pa.faz} anos`:`dias para fazer ${pa.faz}`}</small></div>
+    <div><b>${fmt(Math.floor(dias/7))}</b><small>semanas de vida</small></div>
+    <div><b>${fmt(Math.floor((new Date()-n)/36e5))}</b><small>horas de vida</small></div></div>`}
+  if(!nums&&!f.observacoes)return '';
+  return `<div class="ficha"><div class="pr-lbl">Tempo de vida</div>${nums}${f.observacoes?`<div class="sub">${esc(f.observacoes)}</div>`:''}</div>`;
+}
+const CAMPOS_DADOS=[['profissao','Profissão'],['trabalho_atual','Trabalho atual'],['escolaridade','Escolaridade'],['situacao_financeira','Situação financeira'],['cidade','Cidade'],['altura','Altura'],['peso','Peso'],['cabelo','Cabelo'],['olhos','Olhos'],['dor_constante','Dor constante'],['gostos','Gostos e hobbies'],['rotina','Rotina']];
+const digital=(n,w=6)=>String(Math.max(0,Number(n)||0)).padStart(w,'0');
+function fichaPsico(d){
+  const p=d.pessoa,f=d.ficha||{},ps=d.psico||{},n=nascData(f.nascimento),dd=d.dados||{};
+  const nomeC=f.nome_completo||p.nome||'Sem nome';
+  const sub=[p.nome&&p.nome!==nomeC?'“'+p.nome+'”':'',f.parentesco].filter(Boolean).map(esc).join(' · ');
+  const idade=n?esc(idadeCurta(f.nascimento))+' · nasceu em '+n.toLocaleDateString('pt-BR'):'';
+  const B=nvBase(d);let nNovos=0;const ESTRELA='<i class="nv-estrela" title="Novo desde a última vez que você abriu">★</i>';
+  /* Novo de verdade = não existia em NENHUMA versão que a pessoa já tinha lido E apareceu numa atualização por coisa nova
+     (mensagens/áudios novos, correção) — não numa releitura de meses antigos, que só reescreve o que já se sabia. */
+  const desde=estrelaDesde[p.id],REL='lendo meses que ainda faltavam';
+  const versoes=B?[...(d.psicoHist||[]),{...ps,releitura:ps.motivo===REL}].sort((a,b)=>a.at-b.at):[];
+  const doCampo=(v,k)=>k==='perfil'?nvFrases(v.perfil):(v[k]||[]);
+  const ehNovo=(x,k)=>{if(!B||!String(x).trim())return false;if(versoes.some(v=>v.at<=desde&&doCampo(v,k).some(y=>nvParecido(x,y))))return false;
+    const primeira=versoes.find(v=>v.at>desde&&doCampo(v,k).some(y=>nvParecido(x,y)));return !!primeira&&!primeira.releitura};
+  const novoNa=(x,k)=>{const n=ehNovo(x,k);if(n)nNovos++;return n};
+  const item=(x,k)=>novoNa(x,k)?`${ESTRELA}<span class="nv-trecho">${esc(x)}</span>`:esc(x);
+  const lista=(t,a,cls='',k)=>a&&a.length?`<div class="cv-sec ${cls}"><h3>${t}</h3><ul>${a.map(x=>`<li>${k?item(x,k):esc(x)}</li>`).join('')}</ul></div>`:'';
+  const perfilHtml=ps.perfil?nvFrases(ps.perfil).map(f=>novoNa(f,'perfil')?`${ESTRELA}<span class="nv-trecho">${esc(f.trim())}</span> `:esc(f)).join(''):'';
+  const tipoNovo=B&&ps.tipo&&B.tipo&&ps.tipo!==B.tipo&&ps.motivo!==REL&&(++nNovos);
+  const tracosHtml=(ps.tracos||[]).map(t=>novoNa(t,'tracos')?`<span class="nv-novo">${ESTRELA}${esc(t)}</span>`:`<span>${esc(t)}</span>`).join('');
+  const fortesH=lista('Pontos fortes',ps.fortes,'cv-ok','fortes'),atencaoH=lista('Pontos de atenção',ps.atencao,'cv-warn','atencao'),sinaisH=lista('Sinais particulares',ps.sinais,'','sinais');
+  const notaNova=(ps.notas||[]).slice(0,12).map(x=>ehNovo(x,'notas')),notasNovas=notaNova.filter(Boolean).length;
+  const notasHtml=ps.notas?.length?`<details class="cv-notas"${notasNovas?' open':''}><summary>📓 O que a IA foi notando nas mensagens e áudios (${ps.notas.length})${notasNovas?` · <i class="nv-estrela">★</i>${notasNovas} ${notasNovas>1?'novas':'nova'}`:''}</summary><ul>${ps.notas.slice(0,12).map((x,i)=>`<li>${notaNova[i]?`${ESTRELA}<span class="nv-trecho">${esc(x)}</span>`:esc(x)}</li>`).join('')}</ul></details>`:'';
+  const avisoNovo=B&&(nNovos+notasNovas)?`<div class="nv-aviso"><i class="nv-estrela">★</i><span>A IA atualizou esta ficha em ${new Date(ps.at*1000).toLocaleDateString('pt-BR')}. A estrelinha vermelha marca só o que mudou desde a última vez que você abriu.</span></div>`:'';
+  const linhas=CAMPOS_DADOS.filter(([k])=>dd[k]?.valor).map(([k,l])=>`<div class="cv-l"><span>${l}</span><b>${esc(dd[k].valor)}${dd[k].fonte==='ia'&&dd[k].evidencia?`<small title="${esc(dd[k].evidencia)}">“${esc(dd[k].evidencia)}”</small>`:''}</b></div>`).join('');
+  return `<section class="cv"><div class="cv-head"><div class="cv-fotobox"><div class="cv-foto">${foto(p)}</div>${ps.tipo?`<div class="cv-vulgo">${tipoNovo?ESTRELA:''}${esc(ps.tipo)}</div>`:''}</div>
+   <div class="cv-id"><div class="cv-lbl">Ficha psicológica</div><h1>${esc(nomeC)}</h1>${sub?`<div class="cv-sub">${sub}</div>`:''}${idade?`<div class="cv-dados">${idade}</div>`:''}
+    <div class="sis"><span class="sis-t">SISTEMA</span><span class="seg"><em>ÁUDIOS</em><b>${digital(d.total)}</b></span>${d.zap?.mensagens?`<span class="seg"><em>MENSAGENS</em><b>${digital(d.zap.mensagens)}</b></span>`:''}<span class="seg"><em>FOTOS</em><b>${digital(p.fotos)}</b></span></div></div></div>
+   ${avisoNovo}${linhas?`<div class="cv-sec"><h3>Dados</h3><div class="cv-tab">${linhas}</div></div>`:''}
+   ${ps.tracos?.length?`<div class="cv-sec"><h3>Traços</h3><div class="chips">${tracosHtml}</div></div>`:''}
+   ${ps.perfil?`<div class="cv-sec"><h3>Perfil</h3><p>${perfilHtml}</p>${ps.at?`<small class="cv-atual">🧠 Atualizado em ${new Date(ps.at*1000).toLocaleDateString('pt-BR')}${ps.meses?` · ${ps.meses} ${ps.meses===1?'mês':'meses'} de mensagens e áudios lidos até agora`:''}. Vai se ajustando sozinho conforme chegam mensagens novas.</small>`:''}</div>`:'<div class="cv-sec"><p class="muted">Perfil psicológico ainda não montado para esta pessoa.</p></div>'}
+   <div class="cv-cols">${fortesH}${atencaoH}</div>
+   ${sinaisH}${notasHtml}</section>`;
+}
+// ---- "Em números": as listas do perfil viram tabelas com ranking ----
+// O texto vem do motor BALITU-VOZES.py sempre no mesmo formato ("- Rótulo: item (N vezes), item (N vezes).").
+// O que for reconhecido sai do "Resumo da vida" e vai para as tabelas; o que não for continua no texto como antes.
+const NP_LISTAS=[[/^Palavras que mais voltam\s*(.*)$/,'🗣','Palavras que mais fala','Palavra'],[/^Expressões que mais usa$/,'💬','Expressões que mais usa','Expressão'],[/^De quem mais fala$/,'👥','De quem mais fala','Pessoa'],[/^Assunto que se repete$/,'🔁','Assuntos que se repetem','Assunto'],[/^Aparece mais com$/,'📸','Com quem mais aparece nas fotos','Pessoa'],[/^Tipos de foto em que aparece$/,'🏞','Tipos de foto em que aparece','Tipo de foto']];
+const npNum=s=>Number(String(s).replace(/\./g,''));
+function npPartir(s){const out=[];let n=0,cur='';for(let i=0;i<s.length;i++){const ch=s[i];if(ch==='('||ch==='[')n++;else if(ch===')'||ch===']')n=Math.max(0,n-1);if(!n&&ch===','&&s[i+1]===' '){out.push(cur.trim());cur='';i++;continue}cur+=ch}if(cur.trim())out.push(cur.trim());return out}
+function npItem(s){const m=s.match(/^(.*\S)\s+\((\d[\d.]*)\s+(vezes|áudios|fotos)(?:,\s*(.+))?\)$/);if(!m)return null;let nome=m[1],id=null;const l=nome.match(/^\[(.+)\]\(perfis\.html\?id=(\d+)\)$/);if(l){nome=l[1];id=Number(l[2])}return {nome:nome.replace(/^"(.*)"$/,'“$1”'),id,n:npNum(m[2]),un:m[3],quando:m[4]||''}}
+function npTile(s){let m;
+  if((m=s.match(/^(\d[\d.]*) áudios com a voz reconhecida, de (\S+) a (\S+)$/)))return [['🎙',fmt(npNum(m[1])),'áudios com a voz',m[2]===m[3]?'em '+m[2]:m[2]+' a '+m[3]]];
+  if((m=s.match(/^(\d[\d.]*) mensagens escritas no WhatsApp, de (\S+) a (\S+)$/)))return [['✍',fmt(npNum(m[1])),'mensagens no WhatsApp',m[2]===m[3]?'em '+m[2]:m[2]+' a '+m[3]]];
+  if((m=s.match(/^Costuma mandar áudios (\S+) \(em média (\d+) segundos\)$/)))return [['⏱',m[2]+' s','tempo médio de um áudio','áudios '+m[1]]];
+  if((m=s.match(/^Escreve mensagens (.+?) \(em média (\d+) palavras\)(?:, mais (.+))?$/)))return [['💬',m[2],'palavras por mensagem','mensagens '+m[1]+(m[3]?' · mais '+m[3]:'')]];
+  if((m=s.match(/^Aparece em (\d[\d.]*) fotos do arquivo(?:, de (\d+) a (\d+); o ano com mais fotos é (\d+) \((\d[\d.]*)\))?$/))){const t=[['🖼',fmt(npNum(m[1])),'fotos em que aparece',m[2]?m[2]+' a '+m[3]:'']];if(m[4])t.push(['🏆',m[4],'ano com mais fotos',fmt(npNum(m[5]))+' fotos']);return t}
+  return null}
+function npSeparar(texto){
+  const grupos=new Map(),tiles=[],resto=[];
+  for(const raw of String(texto||'').split('\n')){
+    const b=raw.trim().match(/^-\s+(.+?)\.?$/);let usado=false;
+    if(b){const s=b[1],dp=s.indexOf(': ');
+      if(dp>0){const rot=s.slice(0,dp),txt=s.slice(dp+2);
+        NP_LISTAS.forEach(([re,ic,tit,col],ordem)=>{const mm=!usado&&rot.match(re);if(!mm)return;
+          const itens=ordem===3?[npItem(txt)]:npPartir(txt).map(npItem);if(!itens.length||!itens.every(Boolean))return;
+          const g=grupos.get(ordem)||{ordem,ic,tit,col,sub:mm[1]||'',itens:[]};g.itens.push(...itens);grupos.set(ordem,g);usado=true})}
+      const t=!usado&&npTile(s);if(t){tiles.push(...t);usado=true}}
+    if(!usado)resto.push(raw)}
+  // Títulos que ficaram sem nada embaixo saem do texto.
+  const limpo=resto.filter((l,i)=>{if(!/^#{1,4}\s/.test(l.trim()))return true;let j=i+1;while(j<resto.length&&!resto[j].trim())j++;return j<resto.length&&!/^#{1,4}\s/.test(resto[j].trim())});
+  return {tiles,tabelas:[...grupos.values()].sort((a,b)=>a.ordem-b.ordem),resto:limpo.join('\n')}}
+function npHtml(np){
+  if(!np.tiles.length&&!np.tabelas.length)return'';
+  const pos=i=>['🥇','🥈','🥉'][i]||String(i+1),pessoa=id=>(dados?.pessoas||[]).find(x=>x.id===id);
+  const tab=t=>{const max=Math.max(1,...t.itens.map(x=>x.n)),un=t.itens[0].un;
+    return `<div class="np-card"><h3><span aria-hidden="true">${t.ic}</span>${esc(t.tit)}${t.sub?`<small>${esc(t.sub)}</small>`:''}</h3><table class="np-tab"><thead><tr><th scope="col">#</th><th scope="col">${t.col}</th><th scope="col">${un[0].toUpperCase()+un.slice(1)}</th></tr></thead><tbody>${t.itens.map((x,i)=>{const pp=x.id?pessoa(x.id):null;
+      return `<tr><td class="np-pos">${pos(i)}</td><td><div class="np-nome">${x.id?`<span class="np-av">${pp?foto(pp):esc((x.nome[0]||'?').toUpperCase())}</span>`:''}<div class="np-tx">${x.id?`<a href="perfis.html?id=${x.id}">${esc(x.nome)}</a>`:esc(x.nome)}${x.quando?`<small>${esc(x.quando)}</small>`:''}<span class="np-bar"><i style="width:${Math.max(4,Math.round(x.n*100/max))}%"></i></span></div></div></td><td class="np-n">${fmt(x.n)}</td></tr>`}).join('')}</tbody></table></div>`};
+  return `<h2>Em números</h2>${np.tiles.length?`<div class="np-tiles">${np.tiles.map(([ic,v,t,s])=>`<div class="np-tile"><span aria-hidden="true">${ic}</span><b>${esc(v)}</b><small>${esc(t)}</small>${s?`<em>${esc(s)}</em>`:''}</div>`).join('')}</div>`:''}${np.tabelas.length?`<div class="np-grid">${np.tabelas.map(tab).join('')}</div>`:''}`}
+let relogio=null;
+function ligarRelogio(s){clearInterval(relogio);const n=nascData(s);if(!n)return;const t=()=>{const e=document.getElementById('segVida');if(!e){clearInterval(relogio);return}e.textContent=fmt(Math.floor((Date.now()-n)/1000))};t();relogio=setInterval(t,1000)}
+
+let atual=null,offset=0;
+/* 2026-12-11 Estrelinha vermelha só no trecho novo da ficha psicológica: guarda quando a pessoa tinha sido lida
+   (antes de marcar como lida) e compara a ficha de agora com a versão daquele momento (psicoHist vem do servidor). */
+const estrelaDesde={};
+const nvNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(w=>w.length>2);
+function nvParecido(a,b){const A=new Set(nvNorm(a)),B=new Set(nvNorm(b));if(!A.size||!B.size)return String(a).trim().toLowerCase()===String(b).trim().toLowerCase();let c=0;for(const w of A)if(B.has(w))c++;return c/Math.max(A.size,B.size)>=.7}
+const nvFrases=t=>String(t||'').match(/[^.!?…]+[.!?…]*\s*/g)||[];
+function nvBase(d){const desde=estrelaDesde[d.pessoa?.id];const ps=d.psico||{};if(desde==null||!ps.at||ps.at<=desde)return null;const h=(d.psicoHist||[]).filter(v=>v.at<ps.at);if(!h.length)return null;return h.find(v=>v.at<=desde)||h[h.length-1]}
+async function abrirPessoa(id){{const p=(dados?.pessoas||[]).find(x=>String(x.id)===String(id));if(p&&temNovidade(p))estrelaDesde[p.id]=Number(lidosAgora[p.id]||0)}marcarLido(id);
+  $('#lista').hidden=true;const v=$('#perfil-view');v.hidden=false;v.innerHTML='<p class="muted">Carregando…</p>';$('#back').href='perfis.html';scrollTo(0,0);
+  const d=await fetch('/api/perfis/pessoa?id='+id,{cache:'no-store'}).then(r=>r.json());
+  if(d.error){v.innerHTML=`<p>${esc(d.error)}</p>`;return}
+  atual=d;offset=0;
+  if(!dados)dados=await fetch('/api/perfis').then(r=>r.json()).catch(()=>({rostos:[],pessoas:[]}));
+  const p=d.pessoa,rostos=dados.rostos||[];
+  const np=npSeparar(d.perfil?.texto);
+  v.innerHTML=`${fichaPsico(d)}
+    <div class="row" style="margin:10px 0 4px">${d.total?`<button class="pri" id="tocarTodos">▶ Ouvir todos</button>`:''}${p.rosto?`<a class="btn" href="/fotos.html?pessoa=${p.rosto}">🖼 Ver as fotos</a>`:''}</div>
+    <details><summary>✏️ Nome, ficha e fotos</summary><div class="row" style="margin-top:10px"><input id="nm" value="${esc(p.nome||'')}" placeholder="Nome" maxlength="60"><button class="pri" id="salvarNome">Salvar nome</button></div>
+      <div style="display:grid;gap:8px;margin-top:12px"><input id="fNome" list="catalogo" placeholder="Nome completo (comece a digitar)" maxlength="120" value="${esc(d.ficha?.nome_completo||'')}"><datalist id="catalogo"></datalist>
+      <div class="row"><label class="muted" for="fNasc">Nascimento:</label><input id="fNasc" type="date" value="${esc(d.ficha?.nascimento||'')}"><input id="fPar" placeholder="Parentesco (ex.: esposa, mãe)" maxlength="60" value="${esc(d.ficha?.parentesco||'')}" style="flex:1"></div>
+      <input id="fObs" placeholder="Observações" maxlength="600" value="${esc(d.ficha?.observacoes||'')}"><div><button class="pri" id="salvarFicha">Salvar ficha</button></div></div>
+      ${p.rosto?`<div class="cv-lbl" style="margin-top:16px">Foto do perfil</div><button class="btn" id="escolherFoto" style="margin-top:6px">🖼 Escolher outra foto do rosto</button><div id="fotosRosto" class="fotos-rosto" hidden></div>`:''}
+      <div class="cv-lbl" style="margin-top:16px">Dados (o que você escrever aqui a IA não troca)</div>
+      <div class="dados-form">${CAMPOS_DADOS.map(([k,l])=>`<label><span>${l}</span><input data-dado="${k}" maxlength="120" value="${esc(d.dados?.[k]?.valor||'')}"></label>`).join('')}</div>
+      <div><button class="pri" id="salvarDados">Salvar dados</button></div>
+      <div class="row" style="margin-top:10px"><label class="muted" for="rs">Rosto nas fotos:</label><select id="rs"><option value="">— nenhum —</option>${rostos.map(r=>`<option value="${r.id}"${Number(p.rosto)===r.id?' selected':''}>${esc(r.nome)} (${fmt(r.fotos)} fotos)</option>`).join('')}</select><button id="salvarRosto">Ligar</button></div>
+      <div class="row" style="margin-top:10px"><label class="muted" for="jt">É a mesma pessoa que:</label><select id="jt"><option value="">—</option>${(dados.pessoas||[]).filter(x=>x.id!==p.id).map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join('')}</select><button id="juntar">Juntar</button></div></details>
+    ${npHtml(np)}<h2>Resumo da vida</h2><div class="texto">${d.perfil?md(np.resto)+`<p class="muted" style="font-size:12px">Atualizado em ${new Date(d.perfil.at*1000).toLocaleDateString('pt-BR')}.</p>`:'<p class="muted">O perfil está sendo montado pela IA do PC com o que esta pessoa fala e escreve. Ele aparece aqui e vai se completando sozinho.</p>'}</div>
+    <div class="corrige"><div><button class="btn" id="perfilErrado" type="button">Isto está errado</button></div><div id="corrigeBox" hidden><label class="muted" for="corrigeTxt">Escreva o que é o certo sobre ${esc(p.nome||'esta pessoa')}. O motor passa a tratar isto como verdade e refaz o perfil.</label><textarea id="corrigeTxt" maxlength="600" rows="4" placeholder="Ex.: é minha sogra, mora em outra cidade e está aposentada.">${esc(d.ficha?.observacoes||'')}</textarea><div class="row"><button class="pri" id="corrigeSalvar" type="button">Salvar correção</button><button class="btn" id="corrigeCancelar" type="button">Cancelar</button></div></div></div>
+    ${d.compromissos.length?`<h2>Compromissos</h2><div class="agenda">${d.compromissos.map(ev=>eventoHtml(ev,dados.agendaLigada)).join('')}</div>`:''}
+    ${d.meses.length?`<h2>Mês a mês</h2>${d.meses.map(m=>`<details><summary>${mesNome(m.mes)} · ${[m.audios?fmt(m.audios)+' áudios':'',m.mensagens?nMsg(m.mensagens):''].filter(Boolean).join(' · ')}</summary><div class="texto" style="padding:0">${m.texto?md(m.texto):''}${m.escrito?`<h3>Nas mensagens escritas</h3>${md(m.escrito)}`:''}${m.texto||m.escrito?'':'<p class="muted">Nada concreto neste mês.</p>'}</div></details>`).join('')}`:''}
+    ${zapPessoa(d.zap,p.nome||'esta pessoa')}
+    <h2>Áudios</h2><p class="muted" style="margin-top:-4px">Algum não é desta pessoa? Toque em “Não é ${esc(p.nome||'esta voz')}” — o reconhecimento aprende com isso.</p><div id="audios"></div><button id="mais" hidden>Ver mais áudios</button>`;
+  $('#salvarNome').onclick=async()=>{try{const r=await post('/api/perfis/nomear',{id:p.id,nome:$('#nm').value});toast(r.juntou?'Juntado com a pessoa de mesmo nome':'Nome salvo');dados=null;abrirPessoa(r.juntou||p.id)}catch(e){toast(e.message)}};
+  const ef=$('#escolherFoto');if(ef)ef.onclick=async()=>{const box=$('#fotosRosto');box.hidden=false;box.innerHTML='<p class="muted">Carregando fotos…</p>';
+    const r=await fetch('/api/people/faces?pessoa='+p.rosto).then(x=>x.json()).catch(()=>({rostos:[]}));
+    box.innerHTML=(r.rostos||[]).slice(0,60).map(f=>`<button type="button" data-capa="${f.id}"><img loading="lazy" src="/api/people/face?id=${f.id}&v=3" alt=""></button>`).join('')||'<p class="muted">Nenhuma foto encontrada.</p>';
+    box.querySelectorAll('[data-capa]').forEach(b=>b.onclick=async()=>{try{await post('/api/people/capa',{id:p.rosto,rosto:Number(b.dataset.capa)});toast('Foto do perfil trocada');dados=null;abrirPessoa(p.id)}catch(e){toast(e.message)}});};
+  $('#salvarDados').onclick=async()=>{const dados={};for(const i of document.querySelectorAll('[data-dado]'))dados[i.dataset.dado]=i.value;try{await post('/api/perfis/dados',{id:p.id,dados});toast('Dados salvos');abrirPessoa(p.id)}catch(e){toast(e.message)}};
+  $('#perfilErrado').onclick=()=>{$('#corrigeBox').hidden=false;$('#corrigeTxt').focus()};
+  $('#corrigeCancelar').onclick=()=>{$('#corrigeBox').hidden=true};
+  $('#corrigeSalvar').onclick=async()=>{try{await post('/api/perfis/ficha',{id:p.id,nome_completo:d.ficha?.nome_completo||'',nascimento:d.ficha?.nascimento||'',parentesco:d.ficha?.parentesco||'',observacoes:$('#corrigeTxt').value});toast('Correção anotada. O perfil será refeito.');dados=null;abrirPessoa(p.id)}catch(e){toast(e.message)}};
+  $('#salvarFicha').onclick=async()=>{try{await post('/api/perfis/ficha',{id:p.id,nome_completo:$('#fNome').value,nascimento:$('#fNasc').value,parentesco:$('#fPar').value,observacoes:$('#fObs').value});toast('Ficha salva');dados=null;abrirPessoa(p.id)}catch(e){toast(e.message)}};
+  ligarRelogio(d.ficha?.nascimento);
+  fetch('/api/perfis/catalogo').then(r=>r.json()).then(c=>{const it=c.itens||[];$('#catalogo').innerHTML=it.map(x=>`<option value="${esc(x.nome)}">${x.nascimento?dia(x.nascimento):''}</option>`).join('');
+    $('#fNome').onchange=()=>{const x=it.find(y=>y.nome.toLowerCase()===$('#fNome').value.trim().toLowerCase());if(x&&x.nascimento)$('#fNasc').value=x.nascimento}}).catch(()=>{});
+  $('#salvarRosto').onclick=async()=>{try{await post('/api/perfis/rosto',{id:p.id,rosto:$('#rs').value?Number($('#rs').value):null});toast('Fotos ligadas');dados=null;abrirPessoa(p.id)}catch(e){toast(e.message)}};
+  $('#juntar').onclick=async()=>{const para=Number($('#jt').value);if(!para)return;try{await post('/api/perfis/juntar',{de:p.id,para});toast('Pessoas juntadas');dados=null;history.replaceState({},'',`?id=${para}`);abrirPessoa(para)}catch(e){toast(e.message)}};
+  atual.todos=[...d.audios];atual.proximo=d.next;
+  const tt=$('#tocarTodos');if(tt)tt.onclick=()=>{if(fila&&fila.pessoa===p.id){player.paused?player.play():player.pause();return}tocarTodos()};
+  mostrarAudios(d.audios,d.next);
+  if(d.parcial)$('#audios').insertAdjacentHTML('afterend','<p class="muted">Na nuvem ficam os 30 áudios mais recentes. Os outros aparecem com o PC ligado.</p>');
+}
+function mostrarAudios(lista,next){
+  const nome=atual.pessoa.nome||'esta voz';
+  $('#audios').insertAdjacentHTML('beforeend',lista.map(a=>`<div class="audio" data-faixa="${a.faixa}"><small>${dia(a.data)}${a.certeza<0.68&&a.certeza<1?' · reconhecimento com dúvida':''}</small><div class="t">${esc(a.texto)||'<span class="muted">(sem transcrição)</span>'}</div>
+    <div class="row"><button data-daqui="${a.faixa}">▶ Ouvir daqui</button><button data-nao="${a.faixa}">Não é ${esc(nome)}</button></div></div>`).join('')||'<p class="empty">Nenhum áudio ainda.</p>');
+  $('#mais').hidden=!next;$('#mais').onclick=async()=>{const d=await fetch(`/api/perfis/pessoa?id=${atual.pessoa.id}&offset=${next}`).then(r=>r.json());atual.todos.push(...d.audios);atual.proximo=d.next;mostrarAudios(d.audios,d.next);if(fila)marcar((fila.itens[fila.pos]||{}).faixa)};
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-nao]');if(!b)return;try{await post('/api/perfis/nao-e',{faixa:Number(b.dataset.nao)});b.closest('.audio').remove();toast('Anotado: não é esta pessoa')}catch(err){toast(err.message)}});
+
+function rota(){const id=new URLSearchParams(location.search).get('id');if(!fila||String(fila.pessoa)!==id)pararFila();if(!fila)player.pause();
+  if(id)abrirPessoa(Number(id));else{$('#perfil-view').hidden=true;$('#lista').hidden=false;$('#back').href='/';carregarLista()}}
+addEventListener('popstate',rota);
+$('#back').onclick=e=>{if(new URLSearchParams(location.search).get('id')){e.preventDefault();history.pushState({},'','perfis.html');rota()}};
+$('#miniPrev').onclick=anterior;$('#miniNext').onclick=proxima;$('#miniX').onclick=pararFila;$('#miniPP').onclick=()=>{player.paused?player.play():player.pause()};
+rota();setInterval(()=>{if(!$('#lista').hidden&&player.paused)carregarLista()},60000);
+</script><script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body></html>
