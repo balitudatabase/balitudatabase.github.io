@@ -1060,7 +1060,7 @@ async function pcFetch(s, pathAndSearch, request, timeoutMs = 25000) {
   const pc = await getPcSession(s), tok = await cloudAuthToken(s);
   if (!pc || !tok) return null;
   // Versão deste motor: o PC anota no registro do Reader para saber se o celular já pegou o sw.js novo.
-  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261213-2045'};
+  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-0955'};
   for (const k of ['Content-Type', 'Range', 'X-Locadora-Token', 'Accept']) {
     const v = request?.headers?.get(k);
     if (v) headers[k] = v;
@@ -1439,6 +1439,18 @@ async function fotoPc(s, it) {
   if (d.state === 'ready') fotoLinks.set(it[1] + '|' + it[2], link);
   return link;
 }
+async function galPorCaminho(s, g, token) {
+  let caminho = '';
+  try { const b = atob(token.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(token.length / 4) * 4, '=')); caminho = new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))); } catch { return null; }
+  const p = /[\\/](\d{4})[\\/](\d{2})[\\/]([^\\/]+)$/.exec(caminho), nome = caminho.split(/[\\/]/).pop().toLowerCase();
+  if (!nome) return null;
+  const meses = p && g.meses[p[1] + '-' + p[2]] ? [p[1] + '-' + p[2]] : [];
+  for (const m of meses) {
+    const l = await galIndice(g, m), it = l.find(x => String(x[0]).toLowerCase() === nome);
+    if (it) return galMiniatura(g.meses[m], it);
+  }
+  return null;
+}
 async function galeriaApi(s, path, url, request) {
   if (!/^\/api\/(timeline|years|photos|thumb|preview|media|video|video-status|ai\/status)$/.test(path)) return null;
   if (path === '/api/ai/status') {
@@ -1454,6 +1466,9 @@ async function galeriaApi(s, path, url, request) {
   if (path === '/api/years') return json({years: [...new Set(datados.map(m => m.slice(0, 4)))]});
   const id = q.get('id') || '';
   if (path !== '/api/photos') {
+    // "Neste dia" e a busca da página inicial usam o código do PC (caminho da foto). Sem esta ponte, com o PC fora do alcance
+    // do celular, aparecia o quadro "Balitu" (2026-12-14). Agora acha a mesma foto na galeria da nuvem: mês da pasta + nome.
+    if (path === '/api/thumb' && !id.startsWith('g~')) { const r = await galPorCaminho(s, g, id).catch(() => null); if (r) return r; return null; }
     const m = /^g~(\d{4}-\d{2}|sem-data)~(\d+)$/.exec(id); if (!m) return null;
     const e = g.meses[m[1]], it = (await galIndice(g, m[1]))[Number(m[2])];
     if (/^\/api\/video/.test(path)) {
