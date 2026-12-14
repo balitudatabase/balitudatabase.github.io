@@ -48,8 +48,9 @@ footer{color:#8f8aa8;font-size:12px;text-align:center;margin-top:20px}
 <script>
 'use strict';
 const CLIENT_ID='330955968953-hkm76a032m98apcoidf3jc00m7qm15r7.apps.googleusercontent.com';
-const SCOPE='https://www.googleapis.com/auth/drive.readonly openid email';
-const API='https://www.googleapis.com/drive/v3/files';
+// 2026-12-14: só nome e e-mail. Pedir para ler o Drive fazia o Google avisar "app não verificado" para todo mundo;
+// agora o porteiro (Cloudflare) entrega a cópia da conta e os arquivos do Drive com o login do site.
+const SCOPE='openid email profile';
 const BASE='';
 const FB_KEY='AIzaSyAOB_pyCITzJGAX_ScV4-QE2tb5YAP_rxo';
 const PORTEIRO='https://balitu-porteiro.alaorfrangullysjunior.workers.dev';
@@ -73,25 +74,36 @@ let client,btnHtml='';
 function token(){return new Promise((ok,no)=>{if(!window.google?.accounts?.oauth2)return no(new Error('O Google ainda está carregando, tente de novo.'));
  client=client||google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,callback:r=>r.error?client._no(new Error('Login cancelado.')):client._ok(r),error_callback:()=>client._no(new Error('Login cancelado.'))});
  client._ok=ok;client._no=no;client.requestAccessToken({prompt:localStorage.getItem('bal-nuvem-ok')?'':'consent'})})}
-async function drive(tok,path){const r=await fetch(API+path,{headers:{Authorization:'Bearer '+tok}});if(!r.ok)throw new Error('Drive '+r.status);return r}
-async function list(tok,q){const j=await (await drive(tok,'?q='+encodeURIComponent(q+' and trashed=false')+'&fields=files(id,parents,modifiedTime)&orderBy=modifiedTime desc&pageSize=20&supportsAllDrives=true&includeItemsFromAllDrives=true')).json();return j.files||[]}
-const media=async(tok,id)=>(await drive(tok,'/'+id+'?alt=media')).json();
+// A conta (pasta, cópia das páginas, mapa das imagens e catálogo dos audiolivros) vem do porteiro.
+async function daConta(idToken){
+ for(let vez=0;vez<3;vez++){
+  const r=await fetch(PORTEIRO+'/conta',{headers:{'X-Balitu-Cloud-Auth':idToken},cache:'no-store'}).catch(()=>null);
+  const j=r?await r.json().catch(()=>null):null;
+  if(r&&r.ok&&j)return j;
+  if(r&&r.status!==503&&r.status!==502)return j||{error:'Não consegui abrir a sua conta agora. Tente de novo em instantes.'};
+  await new Promise(ok=>setTimeout(ok,2000*(vez+1)));
+ }
+ return {error:'O Drive está ocupado agora. Tente de novo em instantes.'};
+}
 async function entrar(){
  const btn=document.getElementById('go');btnHtml=btnHtml||btn.innerHTML;btn.disabled=true;
  try{
   msg('');const t=await token();localStorage.setItem('bal-nuvem-ok','1');
-  const tok=t.access_token,tokenExp=Date.now()+(t.expires_in-60)*1000;
+  const tok=t.access_token;
   msg('');
   const me=await (await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+tok}})).json();
   const email=String(me.email||'').toLowerCase();
   const fb=await firebase(tok,email);
-  localStorage.setItem('bal-nuvem-email',email);localStorage.setItem('bal-nuvem-exp',String(tokenExp));
-  // Cada conta só enxerga a própria pasta no Drive.
+  localStorage.setItem('bal-nuvem-email',email);localStorage.removeItem('bal-nuvem-exp');
+  if(!fb?.idToken){msg('Não consegui entrar agora. Tente de novo em instantes.');btn.disabled=false;btn.innerHTML=btnHtml;return}
+  // Cada conta só recebe a própria pasta (o porteiro confere o e-mail do login).
+  const c0=await daConta(fb.idToken);
+  if(c0?.error){msg(c0.error);btn.disabled=false;btn.innerHTML=btnHtml;return}
   let conta=null,pasta=null;
-  for(const f of await list(tok,"name='balitu-espelho-conta.json'")){const c=await media(tok,f.id);if(c.emails?.includes(email)){conta=c;pasta=f.parents?.[0];break}}
+  if(c0?.ok&&!c0.semConta){conta=c0.conta||{user:fb.user||''};pasta=c0.pasta}
   // 2026-12-11: conta Google nova entra na hora (sem pedir acesso). Até a foto própria ficar pronta no PC, usa a da conta
   // modelo (só Flix e Jogos), entregue pelo porteiro. O PC cria a conta de verdade na primeira vez que for chamado.
-  let novo=false,man=null,blobs=null,cat=null;
+  let novo=false,man=conta?c0.manifesto:null,blobs=conta?c0.blobs:null,cat=conta?c0.catalogo:null;
   if(!conta){
    if(!fb?.idToken){msg('Não consegui criar a sua conta agora. Tente de novo em instantes.');btn.disabled=false;return}
    document.getElementById('go').textContent='Criando a sua conta…';
@@ -102,15 +114,12 @@ async function entrar(){
   }
   if(fb){fb.user=fb.user||conta.user;fb.role=fb.role||conta.role||(conta.user==='jucabalitu'?'master':'user');}
   document.getElementById('go').textContent='Entrando…';
-  const achar=async n=>{const f=(await list(tok,"name='"+n+"' and '"+pasta+"' in parents"))[0];return f?media(tok,f.id):null};
-  const catF=(await list(tok,"name='catalogo.json'"))[0];
-  if(!novo)[man,blobs,cat]=await Promise.all([achar('balitu-espelho-manifesto.json'),achar('balitu-espelho-blobs.json'),catF?media(tok,catF.id):null]);
   if(!man){msg('Não encontrei a cópia da sua conta. Tente mais tarde.');btn.disabled=false;return}
   try{navigator.storage?.persist?.().catch(()=>{})}catch{}
   try{if(fb?.refreshToken)localStorage.setItem('bal-nuvem-sessao',JSON.stringify({fb,email,pasta,user:conta.user,created:man.created,novo}))}catch{}
   const reg=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
   const sw=(await navigator.serviceWorker.ready).active;
-  await new Promise(ok=>{navigator.serviceWorker.addEventListener('message',e=>e.data?.type==='ok'&&ok(),{once:true});sw.postMessage({type:'estado',state:{token:tok,tokenExp,fb,email,pasta,novo,user:conta.user,entries:man.entries,blobs:blobs||{},books:cat?.books||[],created:man.created}})});
+  await new Promise(ok=>{navigator.serviceWorker.addEventListener('message',e=>e.data?.type==='ok'&&ok(),{once:true});sw.postMessage({type:'estado',state:{token:'',tokenExp:0,fb,email,pasta,novo,user:conta.user,entries:man.entries,blobs:blobs||{},books:cat?.books||[],created:man.created}})});
   location.replace(BASE+volta);
  }catch(e){msg(e.message||'Não foi possível entrar.');btn.disabled=false;btn.innerHTML=btnHtml}
 }
