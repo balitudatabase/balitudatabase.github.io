@@ -52,3 +52,5 @@
   sessao(); atualizar();
   window.__balituMusica = {audio, faixas, get indice() { return indice; }, get ligado() { return ligado; }, tocar: iniciar, pausar, proxima: () => { carregar(indice + 1); return iniciar(); }};
 })();
+
+
