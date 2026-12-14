@@ -1060,7 +1060,7 @@ async function pcFetch(s, pathAndSearch, request, timeoutMs = 25000, forcar = fa
   const pc = await getPcSession(s, forcar), tok = await cloudAuthToken(s);
   if (!pc || !tok) return null;
   // Versão deste motor: o PC anota no registro do Reader para saber se o celular já pegou o sw.js novo.
-  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1140'};
+  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1155'};
   for (const k of ['Content-Type', 'Range', 'X-Locadora-Token', 'Accept']) {
     const v = request?.headers?.get(k);
     if (v) headers[k] = v;
@@ -1124,10 +1124,13 @@ async function driveJson(id, versao = '') {
 async function gamesLive() {
   const cfg = await nuvemConfig();
   if (!cfg.jogos) return null;
-  if (gamesCat && gamesCatId === cfg.jogos) return gamesCat;
-  const list = await driveJson(cfg.jogos);
+  // O catálogo novo sobe por cima do mesmo arquivo do Drive (mesmo id): a versão é a hora do envio (jogosAt).
+  // Sem ela o aparelho ficava com a lista antiga para sempre (2026-12-14: Atari e PlayStation não apareciam).
+  const vJogos = cfg.jogos + '@' + (cfg.jogosAt || '');
+  if (gamesCat && gamesCatId === vJogos) return gamesCat;
+  const list = await driveJson(cfg.jogos, String(cfg.jogosAt || ''));
   for (const g of list) g.s = (g.n + ' ' + g.c).toLocaleLowerCase('pt-BR');
-  gamesCat = {list, byId: new Map(list.map(g => [g.i, g]))}; gamesCatId = cfg.jogos;
+  gamesCat = {list, byId: new Map(list.map(g => [g.i, g]))}; gamesCatId = vJogos;
   return gamesCat;
 }
 // Jogo salvo: fica no Google Drive (pasta "Balitu Jogos Salvos", pelo porteiro) e com uma cópia no aparelho para abrir
@@ -1671,11 +1674,12 @@ let flixCat = null, flixCatId = '';
 async function flixLive() {
   const cfg = await nuvemConfig();
   if (!cfg.filmes) return null;
-  if (flixCat && flixCatId === cfg.filmes) return flixCat;
-  const data = await driveJson(cfg.filmes);
+  const vFilmes = cfg.filmes + '@' + (cfg.filmesAt || '');
+  if (flixCat && flixCatId === vFilmes) return flixCat;
+  const data = await driveJson(cfg.filmes, String(cfg.filmesAt || ''));
   const eps = new Map();
   for (const sh of data.shows || []) for (const e of sh.episodes || []) eps.set(e.id, e);
-  flixCat = {data, eps}; flixCatId = cfg.filmes;
+  flixCat = {data, eps}; flixCatId = vFilmes;
   return flixCat;
 }
 const srtToVtt = t => 'WEBVTT\n\n' + t.replace(/^\uFEFF/, '').replace(/\r/g, '').replace(/(\d\d:\d\d:\d\d),(\d\d\d)/g, '$1.$2');
