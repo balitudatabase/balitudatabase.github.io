@@ -1,0 +1,14 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Xadrez · Balitu Database</title>
+<style>
+html,body{margin:0;height:100%;background:#070a1a;color:#eaf2ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{overflow:hidden}
+/* O jogo ocupa a tela toda, menos a barra de baixo do Balitu Database. */
+#jogo{position:fixed;left:0;top:0;width:100%;height:calc(100% - 66px - env(safe-area-inset-bottom));border:0;background:#070a1a}
+#fora{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:5;font-size:12px;font-weight:600;color:#eaf2ff;text-decoration:none;background:#0e1330cc;border:1px solid #2b3573;border-radius:20px;padding:6px 11px;opacity:.7}
+#fora:hover,#fora:focus-visible{opacity:1}
+</style><link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head><body>
+<!-- O Xadrez é o site do Alisson (xadrez.davidluky.com). Aqui ele abre dentro do Balitu Database, com a barra de baixo,
+     para dar para sair do jogo e escolher outra coisa. Se o login não funcionar aqui dentro, o botão abre em outra aba. -->
+<iframe id="jogo" src="https://xadrez.davidluky.com/" title="Xadrez" allow="fullscreen; clipboard-write; autoplay; identity-credentials-get" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<a id="fora" href="https://xadrez.davidluky.com/" target="_blank" rel="noopener" title="Abrir o Xadrez sozinho, em outra aba">Abrir em outra aba ↗</a>
+<script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body></html>
