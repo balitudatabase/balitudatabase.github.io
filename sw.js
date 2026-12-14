@@ -1060,7 +1060,7 @@ async function pcFetch(s, pathAndSearch, request, timeoutMs = 25000, forcar = fa
   const pc = await getPcSession(s, forcar), tok = await cloudAuthToken(s);
   if (!pc || !tok) return null;
   // Versão deste motor: o PC anota no registro do Reader para saber se o celular já pegou o sw.js novo.
-  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1135'};
+  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1140'};
   for (const k of ['Content-Type', 'Range', 'X-Locadora-Token', 'Accept']) {
     const v = request?.headers?.get(k);
     if (v) headers[k] = v;
@@ -1905,7 +1905,7 @@ async function handle(request) {
   // celular recebia a cópia velha a cada atualização (ex.: "Sair da conta" não mudava).
   if (request.method === 'GET' && (isNav || /\.(?:html|m?js|css)$/.test(path)) && !path.startsWith('/api/') && (isNav || Date.now() > pcLentoAte)) {
     // Versão nova (?v=...) que a cópia ainda não tem: espera o PC em vez de entregar a velha na hora.
-    const temCopia = Boolean(s.entries[path + url.search] || (!url.search && s.entries[path])), pedido = pcFetch(s, path + url.search, request, 6000, isNav);
+    const temCopia = Boolean(s.entries[path + url.search] || (!url.search && s.entries[path])), pedido = pcFetch(s, path + url.search, isNav ? null : request, 6000, isNav);   // página: sem o Accept do navegador (barrava o pedido ao PC, 2026-12-14)
     // Abrir página: o primeiro pedido também pega o passe do PC (ping + ticket), então 1,2 s era pouco e voltava a cópia
     // velha (ex.: Flix com o Dragon Ball fixo). Página espera até 3,5 s; código (js/css) continua 1,2 s.
     const rPc = temCopia ? await Promise.race([pedido, new Promise(ok => setTimeout(ok, isNav ? 6000 : (pcSession ? 1200 : 3500), 'lento'))]) : await pedido;
