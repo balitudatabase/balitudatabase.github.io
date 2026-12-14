@@ -5,6 +5,9 @@
   const $ = id => document.getElementById(id);
   const n = x => Number(x || 0).toLocaleString('pt-BR');
   const TB = 1024 ** 4, GB = 1024 ** 3, MB = 1024 ** 2;
+  // Conta de instituição (ex.: balitu03, 259 TB) fica fora do total livre. Antes o corte era 1 TB e a conta nova de 5 TB
+  // (balitu09, 2026-12-14) também ficava de fora.
+  const INSTITUICAO = 50 * TB;
   const size = x => { x = Number(x || 0); return x >= TB ? (x / TB).toFixed(2).replace('.', ',') + ' TB' : x >= GB ? (x / GB).toFixed(x >= 100 * GB ? 0 : 1).replace('.', ',') + ' GB' : (x / MB).toFixed(x >= 10 * MB || x === 0 ? 0 : 1).replace('.', ',') + ' MB'; };
   const plural = (count, one, many) => n(count) + ' ' + (Number(count) === 1 ? one : many);
   const SP = { timeZone: 'America/Sao_Paulo' };
@@ -102,7 +105,7 @@
     const list = info && Array.isArray(info.accounts) ? info.accounts : [];
     panel.hidden = summary.hidden = !list.length;
     if (!list.length) return;
-    const readable = list.filter(a => a.used !== null && a.total > 0), personal = readable.filter(a => a.total < TB);
+    const readable = list.filter(a => a.used !== null && a.total > 0), personal = readable.filter(a => a.total < INSTITUICAO);
     const used = personal.reduce((s, a) => s + a.used, 0), total = personal.reduce((s, a) => s + a.total, 0);
     const files = list.reduce((s, a) => s + (a.files || 0), 0), bytes = list.reduce((s, a) => s + (a.balituBytes || 0), 0);
     const p = pct(used, total), outside = readable.length - personal.length;
@@ -114,7 +117,7 @@
       const has = a.used !== null && a.total > 0, q = has ? pct(a.used, a.total) : 0;
       const folders = (a.folders || []).filter(f => f.files > 0).map(f => escape(String(f.name).replace(/^Balitu\s+/, '')) + ' ' + n(f.files)).join(' · ');
       const usage = has ? '<b class="' + level(q) + '">' + size(Math.max(0, a.total - a.used)) + ' livres</b> de ' + size(a.total) + meter(q) : a.used !== null ? '<b>' + size(a.used) + '</b> usados (sem limite informado)' : '<span class="falha-texto">Sem leitura</span>';
-      return '<tr><td class="conta"><b>' + escape(a.email || a.name) + '</b><span>' + escape(a.name) + (a.total >= TB ? ' · conta de instituição' : '') + (a.trash ? ' · lixeira ' + size(a.trash) : '') + '</span>' + (a.error ? '<span class="falha-texto" style="display:block">' + escape(a.error) + '</span>' : '') + '</td>' +
+      return '<tr><td class="conta"><b>' + escape(a.email || a.name) + '</b><span>' + escape(a.name) + (a.total >= INSTITUICAO ? ' · conta de instituição' : '') + (a.trash ? ' · lixeira ' + size(a.trash) : '') + '</span>' + (a.error ? '<span class="falha-texto" style="display:block">' + escape(a.error) + '</span>' : '') + '</td>' +
         '<td class="uso">' + usage + '</td>' +
         '<td class="direita arquivos"><b>' + n(a.files || 0) + '</b>' + (a.balituBytes ? ' <span class="pastas">(' + size(a.balituBytes) + ')</span>' : '') + (folders ? '<div class="pastas">' + folders + '</div>' : '') + '</td></tr>';
     }).join('');
