@@ -1,0 +1,31 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070a1a"><link rel="icon" href="/logo.svg"><title>Treino de Inglês</title><link rel="stylesheet" href="/ingles.css?v=2"><link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head><body>
+<main class="ing">
+ <header><a class="volta" href="/" aria-label="Voltar ao início">‹</a><div><h1>Treino de Inglês</h1><p id="sub">As 3.000 frases mais ditas em filmes e séries</p></div></header>
+ <nav class="metodos" aria-label="Método"><button type="button" data-metodo="1">1 · Significado</button><button type="button" data-metodo="2">2 · Escrever</button></nav>
+ <section id="placar" aria-label="Seu placar">
+  <div class="barra" id="barra" aria-hidden="true"></div>
+  <div class="caixas">
+   <button type="button" class="cx falta" data-lista="falta"><b id="n-falta">…</b><span>Falta testar</span></button>
+   <button type="button" class="cx naosei" data-lista="naosei"><b id="n-naosei">…</b><span>Não sei</span></button>
+   <button type="button" class="cx talvez" data-lista="talvez"><b id="n-talvez">…</b><span>Talvez eu saiba</span></button>
+   <button type="button" class="cx sei" data-lista="sei"><b id="n-sei">…</b><span>Já sei</span></button>
+  </div>
+ </section>
+ <p id="aviso" role="status" hidden></p>
+ <section id="inicio"><p id="hoje"></p><button type="button" class="pri" id="comecar" disabled>Carregando…</button><label class="som"><input type="checkbox" id="som"> Falar a frase em voz alta</label>
+  <details><summary>Como o jogo sabe o que eu já aprendi?</summary><ul><li><b>Não sei:</b> você errou no último teste. Ela volta logo, na mesma rodada.</li><li><b>Talvez eu saiba:</b> você acertou, mas ainda não provou que não esquece. Ela volta em 1 dia, depois em 3, depois em 7.</li><li><b>Já sei:</b> 4 acertos seguidos, espaçados por uns 11 dias ou mais. Quem errou muito a frase precisa de 5 ou 6. Ela ainda volta de vez em quando (16 dias, 1 mês, 2 meses…) e, se você errar, cai para “Não sei”.</li><li>Acertar várias vezes no mesmo dia não adianta a frase: o que conta é lembrar depois de um tempo.</li></ul></details>
+ </section>
+ <section id="jogo" hidden>
+  <div class="topo"><div class="prog"><i id="prog"></i></div><button type="button" id="mudo" aria-pressed="false">🔊 Voz</button><button type="button" id="sair" aria-label="Parar o treino"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 2h40l28 28v40L70 98H30L2 70V30z" fill="#fff"/><path d="M32 7h36l25 25v36L68 93H32L7 68V32z" fill="#c1121f"/><text x="50" y="61" text-anchor="middle" font-family="Arial Narrow,Arial,sans-serif" font-weight="700" font-size="31" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#fff">STOP</text></svg></button></div>
+  <article id="carta"><small id="selo"></small><div class="linha"><h2 id="frase"></h2><button type="button" id="ouvir" aria-label="Ouvir a frase em inglês">🔊</button></div>
+   <div id="opcoes"></div>
+   <form id="escrever" hidden><input id="texto" type="text" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Escreva em inglês…" aria-label="Escreva a frase em inglês"><button class="pri" type="submit">Conferir</button></form>
+   <p id="quase" role="status" hidden>Quase! Falta acertar uma letra. Confira e tente mais uma vez.</p>
+   <button type="button" class="naosei-b" id="naosei">Não sei</button>
+  </article>
+  <div id="painel" hidden><div class="dentro"><div id="resposta" role="status"></div><div class="acoes"><button type="button" id="pausa">⏸ Pausar</button><button type="button" class="pri" id="proxima"><i id="tempo"></i><span id="proxima-t">Continuar</span></button></div></div></div>
+ </section>
+ <section id="fim" hidden><h2 id="fim-t"></h2><p id="fim-p"></p><div id="fim-erros"></div><button type="button" class="pri" id="outra">Mais uma rodada</button><button type="button" class="sec" id="chega">Voltar</button></section>
+ <section id="lista" hidden><div class="topo"><h2 id="lista-t"></h2><button type="button" id="lista-x">Fechar</button></div><input id="busca" type="search" placeholder="Buscar em inglês ou português…" aria-label="Buscar frase"><ul id="itens"></ul><button type="button" class="sec" id="mais" hidden>Mostrar mais</button></section>
+ <footer>Frases e traduções contadas em legendas de filmes e séries: OpenSubtitles.org, pelo projeto OPUS.</footer>
+</main><script src="/ingles-motor.js?v=2"></script><script src="/ingles.js?v=3"></script><script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body></html>
