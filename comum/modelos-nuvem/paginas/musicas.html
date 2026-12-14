@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#120b27">
+  <title>Balitu Database · Músicas</title>
+  <link rel="stylesheet" href="musicas.css?v=305">
+  <link rel="stylesheet" href="musicas-extra.css?v=5">
+<link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
+<body>
+  <header class="top">
+    <a href="/" aria-label="Voltar para Balitu Database">Balitu <span class="brand-database">Database</span></a>
+    <strong>Minhas músicas</strong>
+    <button id="showFavorites" class="header-action" type="button" aria-label="Abrir favoritas" title="Favoritas">♥</button>
+  </header>
+  <main id="library">
+    <p id="breadcrumb">Músicas</p>
+    <h1>Para ouvir agora</h1>
+    <div id="songList" class="song-list" aria-live="polite">Carregando músicas…</div>
+  </main>
+  <section id="player" class="player" hidden aria-label="Player de música">
+    <button id="closePlayer" class="close" type="button" aria-label="Fechar player">×</button>
+    <div class="player-inner">
+      <div class="album" aria-hidden="true">♫</div>
+      <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="playing-label">TOCANDO AGORA</p>
+      <h2 id="songTitle">Música</h2>
+      <audio id="audio" controls preload="metadata"></audio>
+      <div class="controls" aria-label="Controles da música">
+        <button id="previous" type="button" aria-label="Música anterior" title="Anterior">‹</button>
+        <button id="favorite" class="favorite" type="button" aria-label="Adicionar aos favoritos" title="Favoritar">♡</button>
+        <button id="speedButton" class="speed" type="button" aria-label="Velocidade normal" title="Velocidade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15a8 8 0 1 1 16 0"/><path d="m12 12 4-3"/><path d="M7 16h.01M17 16h.01M12 7h.01"/></svg></button>
+        <button id="next" type="button" aria-label="Próxima música" title="Próxima">›</button>
+      </div>
+      <div id="speedMenu" class="speed-menu" hidden aria-label="Escolher velocidade">
+        <button type="button" data-speed="0.75">0,75×</button><button type="button" data-speed="1">Normal</button><button type="button" data-speed="1.25">1,25×</button><button type="button" data-speed="1.5">1,5×</button><button type="button" data-speed="2">2×</button>
+      </div>
+      <button id="categoryButton" class="category-icon" type="button" title="Mover para categoria" aria-label="Mover para categoria"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5h6l2 2h10v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 13v5m-2.5-2.5h5"/></svg></button>
+      <div id="categoryRow" class="category-row" hidden>
+        <select id="category"><option value="">Escolha uma categoria</option><option>Forró e sertanejo</option><option>Rap e hip hop</option><option>Gospel</option><option>Funk</option><option>Rock</option><option>Eletrônica</option><option>Outras músicas</option><option value="__new__">＋ Nova categoria</option></select>
+      </div>
+    </div>
+  </section>
+  <script src="musicas.js?v=307"></script>
+<script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
+</html>
