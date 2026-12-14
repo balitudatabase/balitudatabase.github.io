@@ -1031,8 +1031,8 @@ async function cloudAuthToken(s) {
   if (!tok && s?.token && Date.now() < Number(s.tokenExp || 0)) tok = s.token;
   return tok || '';
 }
-async function getPcSession(s) {
-  if (Date.now() < pcDownUntil) return null;
+async function getPcSession(s, forcar) {
+  if (!forcar && Date.now() < pcDownUntil) return null;
   const base = await resolvePcBase(s);
   if (pcSession && pcSession.base === base && pcSession.exp > Date.now() + 300000) {
     if (Date.now() - pcSession.checkedAt < 25000) return pcSession;
@@ -1056,11 +1056,11 @@ async function getPcSession(s) {
   })().finally(() => { pcSessionPending = null; });
   return pcSessionPending;
 }
-async function pcFetch(s, pathAndSearch, request, timeoutMs = 25000) {
-  const pc = await getPcSession(s), tok = await cloudAuthToken(s);
+async function pcFetch(s, pathAndSearch, request, timeoutMs = 25000, forcar = false) {
+  const pc = await getPcSession(s, forcar), tok = await cloudAuthToken(s);
   if (!pc || !tok) return null;
   // Versão deste motor: o PC anota no registro do Reader para saber se o celular já pegou o sw.js novo.
-  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1040'};
+  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1115'};
   for (const k of ['Content-Type', 'Range', 'X-Locadora-Token', 'Accept']) {
     const v = request?.headers?.get(k);
     if (v) headers[k] = v;
@@ -1084,7 +1084,11 @@ async function pcFetch(s, pathAndSearch, request, timeoutMs = 25000) {
       if (v) outHeaders.set(k, v);
     }
     return new Response(r.body, {status: r.status, headers: outHeaders});
-  } catch { pcDownUntil = Date.now() + 15000; return null; }
+  } catch (e) {
+    // Só lento (tempo esgotado) não quer dizer PC desligado (2026-12-14): antes isso mandava a cópia velha por 15 s.
+    if (e?.name !== 'TimeoutError' && e?.name !== 'AbortError') pcDownUntil = Date.now() + 15000;
+    return null;
+  }
 }
 async function pcMediaRedirect(s, pathAndSearch) {
   const pc = await getPcSession(s);
@@ -1900,7 +1904,7 @@ async function handle(request) {
   // celular recebia a cópia velha a cada atualização (ex.: "Sair da conta" não mudava).
   if (request.method === 'GET' && (isNav || /\.(?:html|m?js|css)$/.test(path)) && !path.startsWith('/api/') && (isNav || Date.now() > pcLentoAte)) {
     // Versão nova (?v=...) que a cópia ainda não tem: espera o PC em vez de entregar a velha na hora.
-    const temCopia = Boolean(s.entries[path + url.search] || (!url.search && s.entries[path])), pedido = pcFetch(s, path + url.search, request, 6000);
+    const temCopia = Boolean(s.entries[path + url.search] || (!url.search && s.entries[path])), pedido = pcFetch(s, path + url.search, request, 6000, isNav);
     // Abrir página: o primeiro pedido também pega o passe do PC (ping + ticket), então 1,2 s era pouco e voltava a cópia
     // velha (ex.: Flix com o Dragon Ball fixo). Página espera até 3,5 s; código (js/css) continua 1,2 s.
     const rPc = temCopia ? await Promise.race([pedido, new Promise(ok => setTimeout(ok, isNav ? 6000 : (pcSession ? 1200 : 3500), 'lento'))]) : await pedido;
