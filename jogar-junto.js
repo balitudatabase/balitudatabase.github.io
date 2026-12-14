@@ -1695,7 +1695,7 @@
   function botaoRetro(p, topo) {
     if (!topo || topo.querySelector('.jj-retro')) return;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'jj-retro'; b.textContent = '⏪ Retroceder'; b.title = 'Segure e escolha voltar 5 ou 10 segundos (o amigo precisa aceitar)';
-    b.style.cssText = 'border:0;border-radius:999px;padding:8px 13px;font:700 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap;background:linear-gradient(135deg,#ffb020,#ff6a3d);color:#1a0d00';
+    b.style.cssText = 'border:1px solid #ffffff40;border-radius:999px;padding:7px 12px;font:500 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap;background:#ffffff12;color:#e8ecff';
     topo.insertBefore(b, topo.querySelector('.jj-tv-sair'));
     var pedir = function (s) { window.__jjRetroceder(s); };
     // Meus botões (2026-12-13): o mesmo painel da página de jogos, para criar botões que apertam vários de uma vez.
