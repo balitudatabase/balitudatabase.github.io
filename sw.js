@@ -1060,7 +1060,7 @@ async function pcFetch(s, pathAndSearch, request, timeoutMs = 25000, forcar = fa
   const pc = await getPcSession(s, forcar), tok = await cloudAuthToken(s);
   if (!pc || !tok) return null;
   // Versão deste motor: o PC anota no registro do Reader para saber se o celular já pegou o sw.js novo.
-  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1220'};
+  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1400'};
   for (const k of ['Content-Type', 'Range', 'X-Locadora-Token', 'Accept']) {
     const v = request?.headers?.get(k);
     if (v) headers[k] = v;
@@ -1800,7 +1800,7 @@ async function flixApi(s, path, url, request) {
 }
 
 const PC_STREAM_RE = /^\/(?:api\/(?:backups\/file|drive\/(?:file|play)|perfis\/audio|audio|music\/file|original|download|downloads\/[a-f0-9-]+\/file)|Balitu-App\.apk|JucaFotos\.apk|Bloqueador-Chamadas\.apk)$/;
-const PC_LIVE_RE = /^\/(?:api\/(?:search-all|backups(?:\/|$)|drive(?:\/|$)|music(?:\/|$)|downloads(?:\/|$)|audiobooks(?:\/|$)|usage-log|trash(?:\/|$)|duplicates(?:\/|$)|organization\/|continue-cards(?:\/|$)|favorites|share|upload|photos\/(?:delete|set-date)|me\/(?:tema|pessoa-inicio))|balituflix\/(?:cast\.js|upload\.js|clean-ui\.js|admin\/))/;
+const PC_LIVE_RE = /^\/(?:api\/(?:saude(?:\/|$)|search-all|backups(?:\/|$)|drive(?:\/|$)|music(?:\/|$)|downloads(?:\/|$)|audiobooks(?:\/|$)|usage-log|trash(?:\/|$)|duplicates(?:\/|$)|organization\/|continue-cards(?:\/|$)|favorites|share|upload|photos\/(?:delete|set-date)|me\/(?:tema|pessoa-inicio))|balituflix\/(?:cast\.js|upload\.js|clean-ui\.js|admin\/))/;
 // Só a lista e os rostos de cada pessoa; a foto do rosto (/face) continua vindo da cópia no Drive.
 const LISTA_VIVA_RE = /^\/api\/(people(\/(faces|name|merge|hide|remove|capa))?|perfis(\/(pessoa|familia|agenda|zap|nomear|juntar|rosto|ocultar|nao-e|e|ficha|dados|lido))?)$/;
 let mudouEm = 0;   // última mudança feita daqui: logo depois dela, espera mais pelo PC em vez de mostrar a cópia
