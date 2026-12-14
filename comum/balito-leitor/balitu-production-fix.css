@@ -1,0 +1,63 @@
+/* BALITU - CORRECAO VISUAL DA PRODUCAO */
+
+#production,
+#productionQueue,
+.production-list,
+.production-queue {
+  color: #f8f5ff !important;
+}
+
+#production article,
+#productionQueue article,
+.production-card,
+.production-item,
+.production-list > *,
+.production-queue > * {
+  background: linear-gradient(145deg, #211633, #151126) !important;
+  border: 1px solid #633c8a !important;
+  border-radius: 18px !important;
+  color: #f8f5ff !important;
+  box-shadow: 0 8px 28px rgba(0,0,0,.18) !important;
+}
+
+#production article h3,
+#productionQueue article h3,
+.production-card h3,
+.production-item h3,
+.production-card strong,
+.production-item strong {
+  color: #ffffff !important;
+}
+
+#production article p,
+#productionQueue article p,
+.production-card p,
+.production-item p,
+.production-card small,
+.production-item small {
+  color: #c9bddc !important;
+}
+
+#production article button,
+#productionQueue article button,
+.production-card button,
+.production-item button {
+  border-radius: 10px !important;
+  min-height: 40px;
+}
+
+#production progress,
+#productionQueue progress,
+.production-card progress,
+.production-item progress {
+  accent-color: #bb38ff !important;
+}
+
+@media (max-width: 600px) {
+  .production-card,
+  .production-item,
+  .production-list > *,
+  .production-queue > * {
+    padding: 18px !important;
+  }
+}
