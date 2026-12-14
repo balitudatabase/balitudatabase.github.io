@@ -1,0 +1,24 @@
+/* Regras compartilhadas para telas de celular. */
+html{max-width:100%;overflow-x:hidden}body{max-width:100%;overflow-x:hidden}.brand-database{color:#a98dff!important;text-shadow:0 0 16px #8d68ff66}.portal .hero{background:linear-gradient(90deg,#050505 0%,#050505d9 35%,#09000055 62%,#05000022 100%),url('/balitu-hero.png') center right/cover no-repeat!important}.portal .hero-art{display:none!important}.portal .tag{color:#ff9a9a!important}.portal .hero-button{background:#fff;color:#5a0707}.portal .hero-button.download-app{background:#d71920;color:#fff}
+@media(max-width:680px){
+  body{font-size:16px}
+  body>header{min-height:64px;height:auto;display:flex;flex-wrap:wrap;gap:8px;padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left))}
+  body>header .brand{font-size:18px;white-space:nowrap}
+  body>header .drive-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body>header .back{font-size:13px;white-space:nowrap}
+  body>header .search{order:4;width:100%;min-width:0}
+  body>header .files-link,body>header .upload{font-size:13px;min-height:38px}
+  main,.drive-main,.games-main,.pages-main,.video-main{width:100%;max-width:100%;padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));margin-left:auto;margin-right:auto}
+  h1{font-size:clamp(24px,7vw,32px);line-height:1.12}
+  .intro h1{font-size:clamp(25px,7.5vw,35px)}
+  .library-tools,.media-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  .library-tools>#summary{grid-column:1/-1}.library-tools .sort-label{min-width:0;font-size:13px}.library-tools select{width:100%;min-width:0}
+  .media-shortcuts button{width:100%;margin:0;min-height:42px;font-size:13px}
+  .files{overflow:visible}.files .file{grid-template-columns:30px minmax(0,1fr) auto;gap:7px;padding:11px 5px}.files .file .size,.files .file .date{display:none}.files .file>a:not(.download){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.files .file .download{font-size:12px}
+  .preview{padding:max(18px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}.preview button#previewClose{top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
+  .sections,.choices{grid-template-columns:1fr}.section,.choice{min-width:0}
+  .game-list,.page-list{grid-template-columns:1fr}.games-card,.pages-main{padding:18px 14px}.game-search,.page-search{width:100%}.game-area{padding:0}.game-top{flex-wrap:wrap;gap:9px}.game-top strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.game-area canvas,.game-area iframe,#game{max-width:100%!important;width:100%!important}
+  .cards{grid-template-columns:1fr!important}.card,.uploads{padding:14px!important}
+  .portal{padding:0 max(16px,env(safe-area-inset-right)) 28px max(16px,env(safe-area-inset-left))}.portal header{padding-top:max(25px,env(safe-area-inset-top))}.portal .hero{grid-template-columns:1fr;gap:22px;padding:24px 18px}.portal .hero-art{min-height:150px;order:-1}.portal .hero-button{display:block;width:100%;text-align:center;margin:9px 0}.portal .choices{grid-template-columns:1fr}.portal .choice{padding:16px;gap:12px}.portal .choice h2{font-size:18px}.portal .choice p{font-size:14px}
+  .viewer{padding:max(50px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}.viewer #media{max-width:100%;max-height:72dvh}.viewer .nav{width:42px;height:42px}.viewer .prev{left:8px}.viewer .next{right:8px}
+}
