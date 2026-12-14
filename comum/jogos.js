@@ -156,6 +156,28 @@ function retroNoPad(doc,fazer){
   else Object.assign(b.style,{position:'fixed',top:'',left:'50%',bottom:'4px',width:'',transform:'translateX(-50%)'});
   return true;
 }
+// 2026-12-14: problemas do emulador vão para o PC (Status › Saúde do site), para não depender de alguém descrever.
+// Manda erros do emulador, jogo que não começa e jogo que começa parado. No máximo 4 avisos por abertura.
+let vjAbertura=0,vjEnviados=0,vjJogo=null;
+function avisarProblemaJogo(tipo,detalhe){
+  if(!vjJogo||vjEnviados>=4)return;vjEnviados++;
+  const g=vjJogo;
+  try{fetch('/api/saude/erro-jogo',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,
+    body:JSON.stringify({tipo,detalhe:String(detalhe||'').slice(0,300),jogo:String(g.name||'').slice(0,120),core:g.core||'',
+      tela:innerWidth+'x'+innerHeight,aparelho:navigator.userAgent.slice(0,160)})}).catch(()=>{})}catch{}
+}
+addEventListener('error',e=>{if(vjJogo&&currentGame)avisarProblemaJogo('erro',(e.message||'')+(e.filename?' @'+String(e.filename).split('/').pop().slice(0,40):''))});
+addEventListener('unhandledrejection',e=>{if(!vjJogo||!currentGame)return;const m=String(e.reason?.message||e.reason||'');if(/Wake Lock|AbortError|NotAllowedError/i.test(m))return;avisarProblemaJogo('erro',m)});
+function vigiarJogo(g){
+  const minha=++vjAbertura;vjJogo=g;vjEnviados=0;const t0=Date.now();
+  const limite=g.core==='psx'?180000:60000;
+  setTimeout(()=>{if(minha!==vjAbertura||!currentGame||document.hidden)return;if(!(gameStartedAt>=t0))avisarProblemaJogo('nao-comecou','sem começar em '+Math.round(limite/1000)+' s')},limite);
+  const olhar=()=>{if(minha!==vjAbertura||!currentGame)return;
+    if(!(gameStartedAt>=t0)){if(Date.now()-t0<limite)setTimeout(olhar,3000);return}
+    setTimeout(()=>{try{if(minha!==vjAbertura||document.hidden)return;const emu=window.EJS_emulator,gm=emu?.gameManager;if(!gm||emu.paused)return;
+      const f0=gm.getFrameNum();setTimeout(()=>{try{if(minha!==vjAbertura||document.hidden||emu.paused)return;if(gm.getFrameNum()===f0)avisarProblemaJogo('parado','imagem congelada logo depois de abrir')}catch{}},2500)}catch{}},6000)};
+  setTimeout(olhar,3000);
+}
 let retroPadT=0;
 function vigiarRetroNoPad(){clearInterval(retroPadT);const um=()=>{const ok=retroNoPad(document,retroceder),t=document.getElementById('retroceder');if(t){if(ok)t.style.setProperty('display','none','important');else t.style.removeProperty('display')}};um();retroPadT=setInterval(um,1500)}
 window.balituMenuRetroceder=menuRetroceder;window.balituRetroNoPad=retroNoPad;window.balituRetrocederAqui=retrocederAqui;
@@ -330,6 +352,7 @@ async function play(full){if(!selected)return;const g=selected;currentGame=g;try
    else{stateData=outro;saved={...saved,updatedAt:antes.updatedAt};if(!guardou)saveBlocked=true}
   }
  }
+ vigiarJogo(g);
  avisouConta='';$('#game').replaceChildren();window.EJS_player='#game';window.EJS_core=g.core;window.EJS_gameUrl='/api/games/file?id='+encodeURIComponent(g.id)+arcadeNome(g)+(g.core==='psx'?'&n=/jogo.chd':'');window.EJS_gameName=g.name;window.EJS_gameID='balitu-'+g.id;delete window.EJS_loadStateURL;   /* vazio ('') quebrava o Atari ao abrir (2026-12-14) */window.EJS_Buttons={...(window.EJS_Buttons||{}),quickSave:false,quickLoad:false,exitEmulation:false};window.EJS_onSaveState=salvarNoBotao;window.EJS_onLoadState=carregarNoBotao;window.EJS_pathtodata='https://cdn.emulatorjs.org/stable/data/';window.EJS_startOnLoaded=true;window.EJS_language='pt-BR';gameStartedAt=0;lastCloudSave=Date.now();window.EJS_onGameStart=async()=>{
   if(stateData){try{if(!await colocarPonto(stateData,vale))return;avisoJogo('▶ Continuando de onde você parou (salvo '+quando(saved.updatedAt)+').')}catch{saveBlocked=true}}
   if(saveBlocked)avisoJogo('⚠ Não consegui abrir o seu jogo salvo agora (internet ou login). O jogo começou do início e não vai salvar por cima do seu progresso.',true);
