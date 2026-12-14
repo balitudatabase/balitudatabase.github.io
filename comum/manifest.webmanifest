@@ -1,0 +1,23 @@
+{
+  "name": "Balitu Database",
+  "short_name": "Balitu",
+  "description": "Fotos, filmes, músicas, jogos e backups do Balitu Database.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0e16",
+  "theme_color": "#0d1b4d",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/icons/logo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/logo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Fotos", "url": "/fotos.html", "icons": [{ "src": "/icons/logo-192.png", "sizes": "192x192" }] },
+    { "name": "BalituFlix", "url": "/balituflix/", "icons": [{ "src": "/icons/logo-192.png", "sizes": "192x192" }] },
+    { "name": "Jogos", "url": "/jogos.html", "icons": [{ "src": "/icons/logo-192.png", "sizes": "192x192" }] }
+  ]
+}
