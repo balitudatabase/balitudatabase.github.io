@@ -1,0 +1,77 @@
+<!doctype html><html lang="pt-BR"><head><script src="/rostos-de-novo.js?v=1"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Árvore da família · Balitu Database</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#070a1a;color:#eaf2ff;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.page{width:min(100%,1100px);margin:auto;padding:calc(14px + env(safe-area-inset-top)) 14px 60px}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:6px}.back{display:grid;place-items:center;width:39px;height:39px;color:#eaf2ff;text-decoration:none;border-radius:4px;background:#0e1330;flex:none}
+.brand{font-size:20px;font-weight:800}.brand small{display:block;color:#3de8ff;font-size:12px;margin-top:3px;letter-spacing:.08em}
+h1{font-size:24px;margin:10px 0 2px}.muted{color:#9fb0d9;font-size:13px}
+.ger{margin:22px 0 0;position:relative}.ger h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#3de8ff;margin:0 0 10px}
+.ger+.ger:before{content:"";position:absolute;left:50%;top:-20px;height:16px;border-left:2px dashed #2b3573}
+.lado{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.grupo{display:flex;gap:8px;align-items:stretch;background:#0e133099;border:1px solid #2b3573;border-radius:4px;padding:8px;color:#eaf2ff}
+.casal-sep{display:grid;place-items:center;color:#3de8ff;font-size:16px}
+.p{width:118px;border:0;padding:8px;background:#0e1330;color:#eaf2ff;border-radius:4px;text-align:center;cursor:default;display:grid;gap:4px;justify-items:center;font:inherit}
+.p.link{cursor:pointer}.p.link:hover{background:#151b42;color:#eaf2ff}.p.eu{outline:2px solid #3de8ff}
+.ph{width:64px;height:64px;border-radius:50%;overflow:hidden;background:linear-gradient(145deg,#3de8ff,#0e1330);display:grid;place-items:center;font-size:26px;font-weight:800;color:#04121a}
+.ph img{width:100%;height:100%;object-fit:cover}.p b{font-size:13px;line-height:1.2}.p small{color:#9fb0d9;font-size:11px;line-height:1.25}
+.rel{color:#3de8ff!important}.vz{color:#3de8ff!important}
+.legenda{margin-top:26px}
+</style><link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head><body><main class="page">
+<header class="top"><a class="back" href="perfis.html" aria-label="Voltar">←</a><div class="brand"><img src="/logo.svg" class="balitu-logo" alt="">Balitu Database<small>FAMÍLIA</small></div></header>
+<h1>🌳 Árvore da família</h1>
+<div class="muted" id="sub">Carregando…</div>
+<div id="arvore"></div>
+<p class="muted legenda">Montada a partir das certidões e documentos do Drive (só nomes e datas). Toque numa pessoa com 🎙️ para ver o perfil e ouvir os áudios dela.</p>
+</main><script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('pt-BR');
+function idade(s){if(!s)return null;const [y,m,d]=s.split('-').map(Number),h=new Date();let a=h.getFullYear()-y;if(h.getMonth()+1<m||(h.getMonth()+1===m&&h.getDate()<d))a--;return a}
+(async()=>{
+  const fam=await fetch('/api/perfis/familia',{cache:'no-store'}).then(r=>r.json()).catch(()=>({pessoas:[]}));
+  if(!fam.pessoas?.length){$('#sub').textContent='Ainda não há dados da família.';return}
+  const P=new Map(fam.pessoas.map(p=>[p.id,p])),pais=new Map(),filhos=new Map(),conj=new Map();
+  for(const f of fam.filhos){pais.set(f.filho,[f.pai,f.mae].filter(Boolean));for(const x of [f.pai,f.mae].filter(Boolean)){if(!filhos.has(x))filhos.set(x,[]);filhos.get(x).push(f.filho)}}
+  for(const [a,b] of fam.casais){(conj.get(a)||conj.set(a,[]).get(a)).push(b);(conj.get(b)||conj.set(b,[]).get(b)).push(a)}
+  // Geração: pais uma acima dos filhos, casais na mesma.
+  const ger=new Map([[fam.eu,2]]);let mudou=true;
+  while(mudou){mudou=false;for(const p of P.keys()){if(!ger.has(p))continue;const g=ger.get(p);
+    for(const x of pais.get(p)||[])if(!ger.has(x)){ger.set(x,g-1);mudou=true}
+    for(const x of filhos.get(p)||[])if(!ger.has(x)){ger.set(x,g+1);mudou=true}
+    for(const x of conj.get(p)||[])if(!ger.has(x)){ger.set(x,g);mudou=true}}}
+  for(const p of P.keys())if(!ger.has(p)){const y=Number((P.get(p).nascimento||'1970').slice(0,4));ger.set(p,y<1960?0:y<1985?1:y<2005?2:3)}
+  // Parentesco com você.
+  const eu=fam.eu,esp=(conj.get(eu)||[])[0],F=p=>P.get(p)?.sexo==='F';
+  const meusPais=pais.get(eu)||[],paisEsp=pais.get(esp)||[];
+  const rel=p=>{if(p===eu)return'Você';if(p===esp)return F(p)?'Esposa':'Esposo';
+    if((filhos.get(eu)||[]).includes(p))return F(p)?'Filha':'Filho';
+    if(meusPais.includes(p))return F(p)?'Mãe':'Pai';
+    if(meusPais.some(x=>(conj.get(x)||[]).includes(p)))return F(p)?'Madrasta':'Padrasto';
+    if(paisEsp.includes(p))return F(p)?'Sogra':'Sogro';
+    const irmaos=q=>new Set((pais.get(q)||[]).flatMap(x=>filhos.get(x)||[]).filter(x=>x!==q));
+    if(irmaos(eu).has(p)){const comum=(pais.get(p)||[]).filter(x=>meusPais.includes(x)).length;return (comum<2?(F(p)?'Meia-irmã':'Meio-irmão'):(F(p)?'Irmã':'Irmão'))}
+    if(irmaos(esp).has(p))return F(p)?'Cunhada':'Cunhado';
+    if(meusPais.some(x=>(pais.get(x)||[]).includes(p)))return F(p)?'Avó':'Avô';
+    if(paisEsp.some(x=>(pais.get(x)||[]).includes(p)))return (F(p)?'Avó':'Avô')+' da '+esc(P.get(esp).curto);
+    if(meusPais.some(x=>irmaos(x).has(p)))return F(p)?'Tia':'Tio';
+    if(paisEsp.some(x=>irmaos(x).has(p)))return (F(p)?'Tia':'Tio')+' da '+esc(P.get(esp).curto);
+    if(meusPais.some(x=>[...irmaos(x)].some(t=>(filhos.get(t)||[]).includes(p))))return F(p)?'Prima':'Primo';
+    return''};
+  // Lado: família do eu (esquerda) ou da esposa (direita).
+  const dist=(ini,proibidos)=>{const d=new Map([[ini,0]]),q=[ini];while(q.length){const a=q.shift();for(const b of [...(pais.get(a)||[]),...(filhos.get(a)||[]),...(conj.get(a)||[])]){if(d.has(b)||proibidos.includes(b))continue;d.set(b,d.get(a)+1);q.push(b)}}return d};
+  const dEu=dist(eu,[esp,...(filhos.get(eu)||[])]),dEsp=dist(esp,[eu,...(filhos.get(esp)||[])]);
+  const lado=p=>p===eu?0:p===esp?1:(filhos.get(eu)||[]).includes(p)?0.5:(dEsp.get(p)??99)<(dEu.get(p)??99)?1:0;
+  let grupoAtual=[];const card=id=>{const p=P.get(id),a=idade(p.nascimento),r=rel(id);
+    return `<button class="p${p.voz?' link':''}${id===eu?' eu':''}" ${p.voz?`data-voz="${p.voz}"`:''} title="${esc(p.nome)}"><div class="ph">${p.capa?`<img loading="lazy" src="/api/people/face?id=${p.capa}&v=3" alt="">`:esc(p.curto[0])}</div>
+      <b>${esc(p.curto)}</b>${r?`<small class="rel">${r}</small>`:''}<small>${a!=null?a+' anos':''}${p.nascimento?' · '+p.nascimento.slice(0,4):''}</small>${(conj.get(id)||[]).filter(x=>!grupoAtual.includes(x)).map(x=>`<small>❤ ${esc(P.get(x).curto)}</small>`).join('')}${p.voz?`<small class="vz">🎙️ ${fmt(p.audios)} áudios</small>`:''}</button>`};
+  const nomes=['Bisavós','Avós e tios','Pais','Filhos'];
+  const gens=[...new Set(ger.values())].sort((a,b)=>a-b);let html='';
+  for(const g of gens){const ids=[...P.keys()].filter(p=>ger.get(p)===g),feitos=new Set(),grupos=[];
+    ids.sort((a,b)=>lado(a)-lado(b)||String(P.get(a).nascimento||'').localeCompare(String(P.get(b).nascimento||'')));
+    for(const id of ids){if(feitos.has(id))continue;const par=(conj.get(id)||[]).filter(x=>ids.includes(x)&&!feitos.has(x));const g2=[id,...par];g2.forEach(x=>feitos.add(x));grupos.push(g2)}
+    const rotulo=g===0?'Avós':g===1?'Pais e tios':g===2?'Nossa geração':'Filhos';
+    html+=`<section class="ger"><h2>${rotulo}</h2><div class="lado">${grupos.map(gr=>`<div class="grupo">${(grupoAtual=gr,gr.map(card)).join('<span class="casal-sep">❤</span>')}</div>`).join('')}</div></section>`}
+  $('#arvore').innerHTML=html;
+  const comVoz=fam.pessoas.filter(p=>p.voz).length;
+  $('#sub').textContent=`${fam.pessoas.length} pessoas · ${comVoz} com voz reconhecida nos áudios`;
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-voz]');if(b)location.href='perfis.html?id='+b.dataset.voz});
+})();
+</script><script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body></html>
