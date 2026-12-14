@@ -72,7 +72,7 @@ const msg=t=>{const m=document.getElementById('msg');m.textContent=t||'';m.class
 const volta=(()=>{const v=new URLSearchParams(location.search).get('volta')||'/';return /^\/(?!\/)[^\\\s]*$/.test(v)?v:'/'})();
 let client,btnHtml='';
 function token(){return new Promise((ok,no)=>{if(!window.google?.accounts?.oauth2)return no(new Error('O Google ainda está carregando, tente de novo.'));
- client=client||google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,callback:r=>r.error?client._no(new Error('Login cancelado.')):client._ok(r),error_callback:()=>client._no(new Error('Login cancelado.'))});
+ client=client||google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,include_granted_scopes:false,callback:r=>r.error?client._no(new Error('Login cancelado.')):client._ok(r),error_callback:()=>client._no(new Error('Login cancelado.'))});
  client._ok=ok;client._no=no;client.requestAccessToken({prompt:localStorage.getItem('bal-nuvem-ok')?'':'consent'})})}
 // A conta (pasta, cópia das páginas, mapa das imagens e catálogo dos audiolivros) vem do porteiro.
 async function daConta(idToken){
