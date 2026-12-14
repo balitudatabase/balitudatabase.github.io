@@ -1,0 +1,33 @@
+:root{--falta:#9fb0d9;--naosei:#ff7b8a;--talvez:#ffd166;--sei:#5be7a9;--acc:#3de8ff;--card:#0e1330;--card2:#151b42;--line:#2b3573;--mut:#9fb0d9;--tx:#eaf2ff}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#070a1a;color:var(--tx);font:16px/1.45 system-ui,sans-serif}
+.ing{width:min(100%,600px);margin:auto;padding:18px 16px 30px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:16px}header h1{margin:0;font-size:24px;line-height:1.15}header p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.volta{width:44px;height:44px;display:grid;place-items:center;font-size:28px;line-height:1;text-decoration:none;border:1px solid var(--line);border-radius:4px;flex:none}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:4px;-webkit-tap-highlight-color:transparent}
+.metodos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.metodos button{background:none;border:1px solid var(--line);color:var(--mut);font-weight:600}.metodos .on{border-color:var(--acc);color:var(--acc)}
+.barra{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--card2);margin-bottom:10px}.barra i{display:block;transition:width .4s}
+.caixas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cx{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--c);padding:10px 4px;text-align:center;min-width:0}.cx b{display:block;font-size:22px;line-height:1.2;color:var(--c);font-variant-numeric:tabular-nums}.cx span{font-size:12.5px;color:var(--mut);line-height:1.2;display:block}
+.falta{--c:var(--falta)}.naosei{--c:var(--naosei)}.talvez{--c:var(--talvez)}.sei{--c:var(--sei)}
+#aviso{border:1px solid var(--talvez);color:var(--talvez);border-radius:4px;padding:10px 12px;font-size:14px}
+#inicio,#fim{margin-top:22px}#hoje{margin:0 0 14px}
+.pri{display:block;width:100%;background:var(--acc);color:#04121a;border:0;font-weight:700;padding:13px;min-height:50px}.pri:disabled{opacity:.5}.sec{display:block;width:100%;background:none;border:1px solid var(--line);margin-top:10px}
+.som{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:10px;color:var(--mut)}.som input{width:20px;height:20px;accent-color:var(--acc)}
+details{margin-top:8px;border-top:1px solid var(--line);padding-top:6px;color:var(--mut);font-size:14.5px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--tx)}details ul{margin:0;padding-left:18px}details li{margin-bottom:8px}details b{color:var(--tx)}
+#jogo,#lista{margin-top:16px}.topo{display:flex;align-items:center;gap:12px;margin-bottom:12px}.topo h2{flex:1;margin:0;font-size:18px}.topo button{background:none;border:1px solid var(--line);padding:0 14px;color:var(--mut)}.prog{flex:1;height:6px;background:var(--card2);border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+#carta{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:18px 16px}#selo{color:var(--mut);font-size:13px}.linha{display:flex;align-items:center;gap:10px;margin:8px 0 16px}#frase{flex:1;margin:0;font-size:clamp(22px,6vw,28px);line-height:1.25;overflow-wrap:anywhere}#ouvir{width:48px;height:48px;background:none;border:1px solid var(--line);font-size:20px;flex:none}
+#opcoes{display:grid;gap:8px}.op{display:flex;gap:12px;align-items:center;text-align:left;background:var(--card2);border:1px solid var(--line);padding:12px;width:100%;min-height:52px}.op kbd{font:600 13px system-ui;color:var(--mut);min-width:12px}.op.certa{border-color:var(--sei);background:#12392f}.op.errada{border-color:var(--naosei);background:#3d1826}.op:disabled{cursor:default;color:inherit;opacity:1}@media(hover:hover){.op:not(:disabled):hover{border-color:var(--acc)}}@media(hover:none){.op kbd{display:none}}
+#escrever{display:grid;gap:10px}#texto,#busca{width:100%;background:#070a1a;color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:13px;font-size:18px}#busca{font-size:16px}
+.naosei-b{width:100%;margin-top:8px;background:none;border:0;color:var(--mut);text-decoration:underline;text-underline-offset:3px}
+/* Resultado sempre à vista, preso embaixo: ninguém precisa descer a tela. */
+#painel{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -10px 30px #000a;padding:12px 16px calc(12px + env(safe-area-inset-bottom));max-height:72vh;max-height:72dvh;overflow:auto}.dentro{width:min(100%,568px);margin:auto}
+.acoes{display:grid;grid-template-columns:auto 1fr;gap:8px}#pausa{background:none;border:1px solid var(--line);padding:0 16px;font-weight:600}#pausa:disabled{color:var(--talvez);border-color:var(--talvez);opacity:1;cursor:default}
+#proxima{position:relative;overflow:hidden}#proxima span{position:relative;font-variant-numeric:tabular-nums}#tempo{position:absolute;inset:0;background:#ffffff59;transform:scaleX(0);transform-origin:left}.andando #tempo{animation:tempo 5s linear forwards}@keyframes tempo{to{transform:scaleX(1)}}
+#quase{margin:10px 0 0;color:var(--talvez)}
+/* Durante o treino só fica o que serve para responder. */
+.jogando #bnav{display:none!important}.jogando header,.jogando .metodos,.jogando .caixas,.jogando footer{display:none}.jogando .ing{padding-top:12px}.jogando #jogo{margin-top:10px}
+#mudo{white-space:nowrap}#mudo[aria-pressed=true]{color:var(--talvez);border-color:var(--talvez)}.topo #sair{border:0;padding:0;width:56px;height:56px;flex:none}#sair svg{display:block;width:100%;height:100%}#sair:active svg{transform:scale(.94)}
+#resposta{margin:0 0 12px;padding:2px 0 2px 12px;border-left:3px solid var(--c,var(--line))}#resposta b{color:var(--c)}#resposta p{margin:4px 0 0}#resposta small{display:block;color:var(--mut);margin-top:6px;font-size:13.5px}
+#fim-erros{margin:0 0 16px}#fim-erros p{margin:0;padding:10px 0;border-bottom:1px solid var(--line)}#fim-erros span{color:var(--mut);display:block}
+#itens{list-style:none;margin:10px 0 0;padding:0}#itens li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}#itens div{flex:1;min-width:0}#itens span{display:block;color:var(--mut);font-size:14.5px}#itens small{display:block;color:var(--mut);font-size:13px;margin-top:2px}#itens button{width:44px;background:none;border:1px solid var(--line);flex:none}
+footer{margin-top:26px;color:var(--mut);font-size:12.5px;text-align:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
