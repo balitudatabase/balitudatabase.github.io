@@ -1060,7 +1060,7 @@ async function pcFetch(s, pathAndSearch, request, timeoutMs = 25000, forcar = fa
   const pc = await getPcSession(s, forcar), tok = await cloudAuthToken(s);
   if (!pc || !tok) return null;
   // Versão deste motor: o PC anota no registro do Reader para saber se o celular já pegou o sw.js novo.
-  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1400'};
+  const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261214-1405'};
   for (const k of ['Content-Type', 'Range', 'X-Locadora-Token', 'Accept']) {
     const v = request?.headers?.get(k);
     if (v) headers[k] = v;
@@ -2055,7 +2055,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method === 'POST' && /\/(api\/audiobooks\/remove|balito-leitor\/api\/drama\/jobs\/[^/]+\/delete)$/.test(new URL(e.request.url).pathname)) p.then(() => { liveBooks = null; liveBooksAt = 0; }).catch(() => {});
   e.respondWith(p);
   // Diagnóstico (2026-12-14): página aberta sem vir do PC avisa o PC o motivo (fica no paginas-nuvem-registro.log).
-  if (e.request.mode === 'navigate') e.waitUntil(p.then(async r => { if (r && r.headers.get('X-Balitu-De') !== 'pc') { const s = await loadState(); if (s) await pcFetch(s, '/nuvem/diagnostico-copia/' + encodeURIComponent(navMotivo) + '/pcfora-' + Math.max(0, pcDownUntil - Date.now()) + '/sessao-' + (pcSession ? 1 : 0) + '/pagina' + new URL(e.request.url).pathname, null, 8000, true); } }).catch(() => {}));
+  if (e.request.mode === 'navigate') e.waitUntil(p.then(async r => { if (r && r.headers.get('X-Balitu-De') !== 'pc' && !r.headers.get('X-Balitu-Pagina')) {   /* página montada do código novo (GitHub) não é cópia velha */ const s = await loadState(); if (s) await pcFetch(s, '/nuvem/diagnostico-copia/' + encodeURIComponent(navMotivo) + '/pcfora-' + Math.max(0, pcDownUntil - Date.now()) + '/sessao-' + (pcSession ? 1 : 0) + '/pagina' + new URL(e.request.url).pathname, null, 8000, true); } }).catch(() => {}));
   // Mantém vivo o download do audiolivro para o aparelho.
   e.waitUntil(p.then(() => Promise.all([...downloading.values(), galGuardando])).catch(() => {}));
 });
