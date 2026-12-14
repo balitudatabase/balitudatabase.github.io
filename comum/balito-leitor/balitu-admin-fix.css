@@ -1,0 +1,133 @@
+/* BALITU - AREA DE CRIACAO E UPLOAD */
+
+#start {
+  width: 100% !important;
+  max-width: 780px !important;
+  margin: 0 auto !important;
+  color: #f8f5ff !important;
+}
+
+#start h1 {
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  text-align: center !important;
+}
+
+#start .creation-modes {
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 24px 0 !important;
+  background: transparent !important;
+  min-width: 0 !important;
+}
+
+#start .creation-modes legend {
+  color: #c9bfe1 !important;
+  font-weight: 600 !important;
+  padding-bottom: 12px !important;
+}
+
+#start .creation-modes > label {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16px !important;
+  padding: 20px 22px !important;
+  margin: 0 0 14px !important;
+  background: #1c1732 !important;
+  border: 1px solid #514073 !important;
+  border-radius: 18px !important;
+  color: #fff !important;
+  cursor: pointer !important;
+}
+
+#start .creation-modes > label:has(input:checked) {
+  border-color: #b343ff !important;
+  background: #28183f !important;
+  box-shadow: 0 0 22px #a72cff20 !important;
+}
+
+#start .creation-modes strong {
+  display: block !important;
+  color: #ffffff !important;
+  font-size: 16px !important;
+  font-weight: 750 !important;
+}
+
+#start .creation-modes small {
+  display: block !important;
+  margin-top: 6px !important;
+  color: #c6bdd9 !important;
+  font-size: 13px !important;
+}
+
+#start input[type="radio"] {
+  accent-color: #b43cff !important;
+  width: 18px !important;
+  height: 18px !important;
+  flex-shrink: 0 !important;
+}
+
+#start label.upload {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 185px !important;
+  padding: 25px !important;
+  border: 2px dashed #8455bb !important;
+  border-radius: 22px !important;
+  background: linear-gradient(145deg,#211734,#151127) !important;
+  color: #ffffff !important;
+}
+
+#start label.upload:hover,
+#start label.upload:focus-within {
+  border-color: #ce56ff !important;
+  background: #2a1a45 !important;
+}
+
+#start label.upload > span {
+  color: #d56cff !important;
+  font-size: 40px !important;
+}
+
+#start label.upload > strong {
+  color: #ffffff !important;
+  font-size: 18px !important;
+  font-weight: 750 !important;
+}
+
+#start label.upload > small {
+  color: #c9bddb !important;
+  font-size: 13px !important;
+}
+
+#start .quiet,
+#start summary {
+  color: #cdb9f5 !important;
+}
+
+#start .quiet:hover,
+#start summary:hover {
+  color: #ffffff !important;
+}
+
+#start textarea {
+  background: #1c1732 !important;
+  border: 1px solid #594478 !important;
+  color: #ffffff !important;
+}
+
+#start .primary {
+  background: linear-gradient(135deg,#c02fff,#7b2cf5) !important;
+  color: #ffffff !important;
+}
+
+@media(max-width:600px) {
+  #start .creation-modes > label {
+    padding: 16px !important;
+  }
+  #start label.upload {
+    min-height: 160px !important;
+  }
+}
