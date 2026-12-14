@@ -691,8 +691,8 @@ async function paginaFlix(s, url) {
 
 // Páginas comuns (public/*.html): modelo com as trocas do PC (lib/pagina-publica.mjs) + barra. Só as que o PC liberou para
 // esta conta (lista "paginas" dos dados da conta; sem ela, as páginas que estão na cópia), igual às permissões de hoje.
-// Fotos e Pessoas esperam a sessão "Cada conta vê só as suas fotos" terminar as permissões (até lá, cópia).
-const PAGINAS_ESPERANDO = new Set(['/fotos.html', '/pessoas.html']);
+// Fotos e Pessoas entraram depois que a sessão "Cada conta vê só as suas fotos" terminou as permissões (2026-12-14).
+const PAGINAS_ESPERANDO = new Set();
 async function paginaComum(s, path, url) {
   if (!/^\/[a-z0-9-]+\.html$/.test(path) || PAGINAS_ESPERANDO.has(path)) return null;
   const modelo = '/modelos-nuvem/paginas' + path;
