@@ -7,7 +7,7 @@
     return s < 90 ? 'agora' : s < 5400 ? 'há ' + Math.round(s / 60) + ' min' : s < 172800 ? 'há ' + Math.round(s / 3600) + ' h' : 'há ' + Math.round(s / 86400) + ' dias'; };
   const bola = c => '<span class="estado ' + c + '"></span>';
   const linha = (cor, nome, valor, detalhe) => '<div class="linha"><div class="linha-topo"><span class="nome">' + bola(cor) + nome + '</span><span class="num">' + valor + '</span></div>' + (detalhe ? '<div class="detalhe">' + detalhe + '</div>' : '') + '</div>';
-  const MOTIVOS = { 'nao-chegou-na-regra-do-pc': 'a página não pôde vir do PC', 'pc-fora': 'PC fora do ar', 'sem-sessao': 'sem login no PC', 'lento': 'PC demorou' };
+  const MOTIVOS = { 'nao-chegou-na-regra-do-pc': 'a página não pôde vir do PC', 'pc-fora': 'PC fora do ar', 'sem-sessao': 'sem login no PC', 'lento': 'PC demorou', 'sem-resposta': 'PC não respondeu a tempo' };
   const TIPOS = { erro: 'Erro do emulador', 'nao-comecou': 'Não começou', parado: 'Começou parado', teste: 'Teste' };
   async function carregar() {
     const caixa = $('saude-site'); if (!caixa) return;
