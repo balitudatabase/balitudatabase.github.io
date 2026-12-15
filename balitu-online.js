@@ -1,4 +1,4 @@
-// Balitu Online v9 — Ninja Adventure, Pixel-boy & AAA (CC0).
+// Balitu World’s v9 — Ninja Adventure, Pixel-boy & AAA (CC0).
 // Atlas conferido nas pranchas qa-balitu-online/v9-atlas-*.png (coluna, linha):
 // Field: grama lisa (3,3), terra lisa (3,0), bordas TL/T/TR/L/R/BL/B/BR (0,0)/(1,0)/(4,0)/(0,1)/(4,1)/(0,2)/(1,2)/(2,2).
 // Water: miolo liso (11,0). Nature: árvore inteira começa em (0,0), mede 2×3.
@@ -67,98 +67,7 @@ setTimeout(() => {
         : "wss://balitu-porteiro.alaorfrangullysjunior.workers.dev"
     ).replace(/\/$/, ""),
     ART = "/balitu-online-arte/";
-  const CHARACTERS = [
-      "Boy",
-      "CamouflageGreen",
-      "CamouflageRed",
-      "Cavegirl",
-      "Cavegirl2",
-      "CaveLion",
-      "CaveLion2",
-      "Caveman",
-      "Caveman2",
-      "Child",
-      "DemonGreen",
-      "DemonRed",
-      "EggBoy",
-      "EggGirl",
-      "Eskimo",
-      "FighterRed",
-      "FighterWhite",
-      "Flam",
-      "GladiatorBlue",
-      "GoldStatue",
-      "GreenPig",
-      "Hunter",
-      "Inspector",
-      "Knight",
-      "KnightGold",
-      "Lion",
-      "LionBoy",
-      "LionOrange",
-      "LionYellow",
-      "ManGreen",
-      "MaskFrog",
-      "MaskGoldRacoon",
-      "MaskRacoon",
-      "Master",
-      "Monk",
-      "Monk2",
-      "Monkey",
-      "MonkeyBoxerBlue",
-      "MonkeyBoxerRed",
-      "NinjaBlue",
-      "NinjaBlue2",
-      "NinjaBomb",
-      "NinjaDark",
-      "NinjaEskimo",
-      "NinjaFire",
-      "NinjaGray",
-      "NinjaGreen",
-      "NinjaLeaf",
-      "NinjaMageBlack",
-      "NinjaMageOrange",
-      "NinjaMasked",
-      "NinjaRed",
-      "NinjaRed2",
-      "NinjaThunder",
-      "NinjaWater",
-      "NinjaYellow",
-      "Noble",
-      "OldMan",
-      "OldMan2",
-      "OldMan3",
-      "OldWoman",
-      "Pig",
-      "Princess",
-      "RedGladiator",
-      "RedNinja3",
-      "RobotCamouflage",
-      "RobotGreen",
-      "RobotGrey",
-      "Samurai",
-      "Shaman",
-      "ShamanLion",
-      "Skeleton",
-      "SkeletonDemon",
-      "SorcererBlack",
-      "SorcererOrange",
-      "Spirit",
-      "Statue",
-      "Sultan",
-      "Sultan2",
-      "Tengu",
-      "Tengu2",
-      "Vampire",
-      "Village6",
-      "Villager",
-      "Villager2",
-      "Villager3",
-      "Villager4",
-      "Villager5",
-      "Villager6",
-      "Woman",
-    ],
+  const CHARACTERS = ["Boy","ManGreen","Villager","Villager2","Villager3","Woman","Princess","Villager4","Villager5","OldWoman"],
     NPC_SKIN = {
       sonia: "Woman",
       jorge: "OldMan",
@@ -301,6 +210,7 @@ setTimeout(() => {
       ),
     ).then(() => {
       ready = true;
+      window.__balituAbertura?.pronta?.();
       $("#btnEntrar").disabled = false;
       $("#capaTxt").textContent =
         "Arte pronta. Escolha seu personagem ou entre no mundo.";
@@ -331,7 +241,7 @@ setTimeout(() => {
       try {
         receber(JSON.parse(e.data));
       } catch (err) {
-        console.error("Balitu Online:", err);
+        console.error("Balitu World’s:", err);
         setTimeout(() => {
           throw err;
         });
@@ -358,6 +268,9 @@ setTimeout(() => {
       SEG = m.segredos || [];
       LOTES = m.lotes || [];
       PLACAS = m.placas || [];
+      CASA = !!m.casa;
+      ZONAS_C = m.zonas || [];
+      if (CASA) { BLOQUEIO.clear(); for (const b of ["F", "M", "T"]) BLOQUEIO.add(b); tamanho(); }
       INFO = m.pecasInfo || {};
       CORES = m.cores || [];
       cor = CORES[0] || cor;
@@ -405,7 +318,7 @@ setTimeout(() => {
     let now = performance.now(),
       v = new Set();
     for (let a of m.e || []) {
-      let [eid, tipo, x, y, dir, hp, look, nome, flags, nivel, afid, site] = a;
+      let [eid, tipo, x, y, dir, hp, look, nome, flags, nivel, afid, site, roupa] = a;
       v.add(eid);
       let e = ents.get(eid),
         local = eid === id;
@@ -448,6 +361,7 @@ setTimeout(() => {
         fid: afid,
         nivel,
         site: site || null,
+        roupa: roupa || null,
         local,
       });
       if (local) {
@@ -627,7 +541,7 @@ setTimeout(() => {
     // leitura mais fechada do RPG Maker (cerca de 18 casas em 1280 px).
     // A escala inclui o DPR porque o canvas usa pixels fÃ­sicos.
     // Câmera aberta: pelo menos 13 casas no celular e 24–28 no PC.
-    const tileNaTela = r.width <= 760 ? 31 : 48;
+    const tileNaTela = CASA && !(r.height > r.width && r.width <= 760) ? Math.max(18, Math.min(r.width / W, (r.height - 40) / H)) : r.width <= 760 ? 31 : 48;
     sc = (tileNaTela * d) / T;
     vw = cv.width / sc;
     vh = cv.height / sc;
@@ -741,6 +655,7 @@ setTimeout(() => {
     }
   }
   function ground(z, c, x, y, gx, gy) {
+    if (CASA) return chaoCasa(z, c, x, y, gx, gy);
     let raw = c;
     c = base(c);
     if (raw === "=") cut(z, WATER, 0, 12, x * T, y * T);
@@ -906,6 +821,7 @@ setTimeout(() => {
       );
   }
   function decor(x0, x1, y0, y1, alto) {
+    if (CASA) return moveisCasa();
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         let c = tile(x, y),
@@ -1011,6 +927,7 @@ setTimeout(() => {
       22,
       8,
     );
+    if (im && e.roupa) im = tingir(im, e.roupa, skin(e));
     if (im) crop(g, im, col * 16, f * 16, 16, 16, X, Y - 16, T, T + 16);
     if (e.site) {
       text(e.site.icone, X + 16, Y - 31, "#ffe35b", 9);
@@ -1109,6 +1026,7 @@ setTimeout(() => {
     g.fillText(t, x, y);
   }
   function particles(a, x0, x1, y0, y1) {
+    if (CASA) return;
     if (quality === "leve") return;
     let leaf = I("FX/Particle/Leaf.png");
     for (let i = 0; i < 8; i++) {
@@ -1129,6 +1047,183 @@ setTimeout(() => {
     }
   }
   function noite() { return 0; }
+  // Balitu World's (2026-12-15): a casa. Cada cômodo é uma parte do site. Desenho original em código.
+  var CASA = false,
+    ZONAS_C = [];
+  var COR_COMODO = {
+      a: ["#4a2370", "#552a80", "#c86bff"],
+      c: ["#7d1a27", "#8e2030", "#ff6b5f"],
+      b: ["#24508c", "#2b5d9e", "#70c8ff"],
+      e: ["#d8a92a", "#e5b836", "#ffe15b"],
+      g: ["#13857f", "#179690", "#67f0d4"],
+      s: ["#b06a35", "#bd773f", "#ff9ed2"],
+    },
+    LETRA_COMODO = { Fliperama: "a", Cinema: "c", Biblioteca: "b", Escola: "e", Galeria: "g", Sala: "s" },
+    tintas = new Map();
+  function comodoDe(x, y) {
+    const z = ZONAS_C.find((q) => x >= q.r[0] && y >= q.r[1] && x <= q.r[2] && y <= q.r[3]);
+    return (z && LETRA_COMODO[z.n]) || "s";
+  }
+  function zonaRet(nome) {
+    return (ZONAS_C.find((q) => q.n === nome) || { r: [0, 0, 0, 0] }).r;
+  }
+  function chaoCasa(z, c, x, y, gx, gy) {
+    const X = x * T,
+      Y = y * T;
+    if (c === "F" || c === "T") {
+      z.fillStyle = "#3a2d4c";
+      z.fillRect(X, Y, T, T);
+      z.fillStyle = "#4f4068";
+      z.fillRect(X, Y, T, 5);
+      return;
+    }
+    const k = c === "M" ? comodoDe(gx, gy) : c,
+      p = COR_COMODO[k] || COR_COMODO.s;
+    z.fillStyle = (gx + gy) % 2 ? p[0] : p[1];
+    z.fillRect(X, Y, T, T);
+    z.fillStyle = "rgba(255,255,255,.08)";
+    z.fillRect(X, Y, T, 1);
+    z.fillRect(X, Y, 1, T);
+    const cima = tile(gx, gy - 1);
+    if (cima === "F" || cima === "T") {
+      // parede de frente, clara, com rodapé
+      z.fillStyle = "#f6e7c8";
+      z.fillRect(X, Y, T, 11);
+      z.fillStyle = "#cfa775";
+      z.fillRect(X, Y + 11, T, 3);
+    }
+  }
+  function rr(x, y, w, h, c) {
+    g.fillStyle = c;
+    g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+  const VIVAS = ["#ff4fd8", "#4fd8ff", "#ffe15b", "#7dff8a", "#ff8a3d", "#b07dff"];
+  function moveisCasa() {
+    const t = performance.now();
+    // Fliperama: máquinas encostadas na parede
+    let [a0, a1, a2] = zonaRet("Fliperama");
+    for (let x = a0; x <= a2; x += 2) {
+      const X = x * T + 4,
+        Y = a1 * T - 12,
+        cor = VIVAS[(x / 2) % VIVAS.length | 0];
+      rr(X, Y, 26, 42, "#22163a");
+      rr(X + 2, Y + 2, 22, 6, cor);
+      rr(X + 4, Y + 11, 18, 13, (t / 400 + x) % 2 < 1.7 ? "#0d1430" : cor);
+      rr(X + 6, Y + 14, 14, 7, cor + "99");
+      rr(X + 3, Y + 28, 20, 5, "#3b2a5c");
+      rr(X + 7, Y + 29, 3, 3, "#ff3b3b");
+      rr(X + 15, Y + 29, 3, 3, "#ffe15b");
+    }
+    // Cinema: telão na parede e poltronas vermelhas
+    let [c0, c1, c2] = zonaRet("Cinema");
+    rr((c0 + 1) * T - 4, (c1 - 1) * T + 6, (c2 - c0 - 1) * T + 8, 34, "#15151f");
+    rr((c0 + 1) * T, (c1 - 1) * T + 9, (c2 - c0 - 1) * T, 28, "#dff3ff");
+    rr((c0 + 1) * T, (c1 - 1) * T + 9, (c2 - c0 - 1) * T, 28, "rgba(120,190,255," + (0.25 + 0.15 * Math.sin(t / 700)) + ")");
+    for (let y of [c1 + 4, c1 + 6])
+      for (let x = c0 + 2; x <= c2 - 3; x += 2) {
+        rr(x * T + 4, y * T + 6, 24, 10, "#a8182a");
+        rr(x * T + 4, y * T + 14, 24, 12, "#d6283c");
+      }
+    // Biblioteca: estantes e tapete azul
+    let [b0, b1, b2] = zonaRet("Biblioteca");
+    for (let x = b0; x <= b2; x++) {
+      const X = x * T,
+        Y = b1 * T - 14;
+      rr(X + 1, Y, 30, 44, "#6b4426");
+      for (let p = 0; p < 3; p++) {
+        rr(X + 3, Y + 3 + p * 13, 26, 10, "#3d2614");
+        for (let l = 0; l < 6; l++) rr(X + 4 + l * 4, Y + 4 + p * 13, 3, 9, VIVAS[(x + l + p) % VIVAS.length]);
+      }
+    }
+    rr((b0 + 2) * T, (b1 + 3) * T, 8 * T, 4 * T, "#1d63b8");
+    rr((b0 + 2) * T + 4, (b1 + 3) * T + 4, 8 * T - 8, 4 * T - 8, "#3a86e0");
+    // Escola: lousa, carteiras e armários
+    let [e0, e1, e2, e3] = zonaRet("Escola");
+    rr((e0 + 7) * T, (e1 - 1) * T + 2, 4 * T, 24, "#7b4a22");
+    rr((e0 + 7) * T + 3, (e1 - 1) * T + 5, 4 * T - 6, 18, "#2f6b4a");
+    text("A B C", (e0 + 9) * T, (e1 - 1) * T + 19, "#ffffff", 10);
+    for (let y of [e1 + 4, e1 + 6]) for (let x = e0 + 2; x <= e0 + 8; x += 2) rr(x * T + 4, y * T + 20, 24, 8, "#d9a35c");
+    for (let x = e0; x <= e2; x++) {
+      rr(x * T + 2, e3 * T + 2, 28, 28, "#f2c94c");
+      rr(x * T + 5, e3 * T + 6, 22, 9, VIVAS[x % VIVAS.length]);
+      rr(x * T + 5, e3 * T + 17, 22, 9, VIVAS[(x + 2) % VIVAS.length]);
+    }
+    // Galeria: quadros coloridos e vasos
+    let [g0, g1, g2, g3] = zonaRet("Galeria");
+    for (let x = g0; x <= g2; x++) {
+      if (Math.abs(x - (g0 + g2) / 2) < 2) continue;
+      rr(x * T + 4, (g1 - 1) * T + 4, 24, 20, "#e8c15a");
+      rr(x * T + 7, (g1 - 1) * T + 7, 18, 14, VIVAS[x % VIVAS.length]);
+      rr(x * T + 9, (g1 - 1) * T + 14, 14, 5, VIVAS[(x + 3) % VIVAS.length]);
+    }
+    for (let x = g0; x <= g2; x += 2) {
+      rr(x * T + 8, g3 * T + 14, 16, 16, "#f4f1ea");
+      rr(x * T + 10, g3 * T + 2, 12, 12, VIVAS[(x + 1) % VIVAS.length]);
+    }
+    // Sala: TV, tapete colorido, sofá e plantas
+    let [s0, s1, s2, s3] = zonaRet("Sala");
+    rr((s0 + 1) * T, (s1 - 1) * T + 3, 3 * T, 24, "#1b1b26");
+    rr((s0 + 1) * T + 3, (s1 - 1) * T + 6, 3 * T - 6, 18, "#4fd8ff");
+    for (let i = 0; i < 5; i++) rr((s0 + 2) * T, (s1 + 2 + i) * T / 1, 8 * T, T, VIVAS[i % VIVAS.length] + "cc");
+    rr((s0 + 1) * T, s3 * T - 4, (s2 - s0 - 1) * T, 34, "#e2574c");
+    rr((s0 + 1) * T, s3 * T - 10, (s2 - s0 - 1) * T, 10, "#c23d33");
+    for (let x of [s0, s2]) {
+      rr(x * T + 9, s3 * T + 16, 14, 14, "#9a5b2e");
+      rr(x * T + 4, s3 * T - 6, 24, 22, "#2fa84f");
+      rr(x * T + 9, s3 * T - 12, 14, 12, "#45c766");
+    }
+  }
+  function placaCasa(P) {
+    g.save();
+    g.font = "900 15px system-ui";
+    const w = g.measureText(P.txt).width + 18,
+      h = 22,
+      x = P.x * T + 16 - w / 2,
+      y = (P.y - 1) * T + 2;
+    g.fillStyle = "#1b1530";
+    g.fillRect(Math.round(x) - 2, y - 2, Math.round(w) + 4, h + 4);
+    g.fillStyle = P.cor || "#ffe15b";
+    g.fillRect(Math.round(x), y, Math.round(w), h);
+    g.fillStyle = "#1b1530";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(P.txt, P.x * T + 16, y + h / 2 + 1);
+    g.restore();
+  }
+  function tingir(im, cor, nome) {
+    const k = nome + cor;
+    if (tintas.has(k)) return tintas.get(k);
+    const c = document.createElement("canvas");
+    c.width = im.width;
+    c.height = im.height;
+    const z = c.getContext("2d");
+    z.drawImage(im, 0, 0);
+    try {
+      const d = z.getImageData(0, 0, c.width, c.height),
+        p = d.data,
+        R = parseInt(cor.slice(1, 3), 16),
+        G = parseInt(cor.slice(3, 5), 16),
+        B = parseInt(cor.slice(5, 7), 16);
+      for (let i = 0; i < p.length; i += 4) {
+        if (!p[i + 3]) continue;
+        const r = p[i], gg = p[i + 1], b = p[i + 2],
+          mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sat = mx ? (mx - mn) / mx : 0;
+        // pele e cabelo (tons quentes de laranja/marrom) e contorno escuro ficam como estão
+        const quente = r >= gg && gg >= b && r - b > 40;
+        if (sat < 0.28 || mx < 60 || quente) continue;
+        const l = (r + gg + b) / 3 / 160;
+        p[i] = Math.min(255, R * l);
+        p[i + 1] = Math.min(255, G * l);
+        p[i + 2] = Math.min(255, B * l);
+      }
+      z.putImageData(d, 0, 0);
+    } catch {
+      return im;
+    }
+    tintas.set(k, c);
+    return c;
+  }
+
   function draw(a) {
     requestAnimationFrame(draw);
     if (!eu || !MAPA) return;
@@ -1144,8 +1239,8 @@ setTimeout(() => {
     let me = ents.get(id),
       mx = me?.dx ?? eu.x,
       my = me?.dy ?? eu.y;
-    target.x = Math.max(0, Math.min(W * T - vw, mx * T - vw / 2 + 16));
-    target.y = Math.max(0, Math.min(H * T - vh, my * T - vh / 2 + 16));
+    target.x = W * T <= vw ? (W * T - vw) / 2 : Math.max(0, Math.min(W * T - vw, mx * T - vw / 2 + 16));
+    target.y = H * T <= vh ? (H * T - vh) / 2 : Math.max(0, Math.min(H * T - vh, my * T - vh / 2 + 16));
     cam.x += (target.x - cam.x) * Math.min(0.22, dt / 100);
     cam.y += (target.y - cam.y) * Math.min(0.22, dt / 100);
     let cx = Math.round(cam.x * sc) / sc,
@@ -1183,7 +1278,7 @@ setTimeout(() => {
       if (o.tipo === "piso") objectPiece(x, y, o);
       else alto.push({ x, y: y + 1, desenhar: () => objectPiece(x, y, o) });
     }
-    for (let [e, x, y, t] of [
+    if (!CASA) for (let [e, x, y, t] of [
       [null, 55, 37, "dog"],
       [null, 61, 30, "chicken"],
       [null, 93, 24, "cat"],
@@ -1235,7 +1330,7 @@ setTimeout(() => {
         "#ffe35b",
         20,
       );
-    for (let P of PLACAS) text(P.txt, P.x * T + 16, P.y * T - 5, "#fff3bd", 7);
+    for (let P of PLACAS) CASA ? placaCasa(P) : text(P.txt, P.x * T + 16, P.y * T - 5, "#fff3bd", 7);
     particles(a, x0, x1, y0, y1);
     let n = noite();
     if (n) {
@@ -1253,6 +1348,7 @@ setTimeout(() => {
     z.imageSmoothingEnabled = false;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const raw = tile(x, y), c = base(raw);
+      if (CASA) { z.fillStyle = raw === "F" || raw === "T" ? "#2a2238" : raw === "M" ? "#6b5640" : (COR_COMODO[raw] || COR_COMODO.s)[2]; const a0 = Math.floor(x * w / W), b0 = Math.floor(y * h / H); z.fillRect(a0, b0, Math.ceil((x + 1) * w / W) - a0, Math.ceil((y + 1) * h / H) - b0); continue; }
       const cor = raw === "~" ? "#3d9cc0" : raw === "=" ? "#a97945" : raw === "T" ? "#27643b" : raw === "r" || raw === "w" || raw === "k" || raw === "v" || raw === "D" || SITE_LABEL[raw] ? "#bd6247" : c === "p" ? "#d7ad69" : raw === "," ? "#79a94b" : "#5e9b4a";
       const x0 = Math.floor(x * w / W), y0 = Math.floor(y * h / H), x1 = Math.ceil((x + 1) * w / W), y1 = Math.ceil((y + 1) * h / H);
       z.fillStyle = cor;
@@ -1265,6 +1361,7 @@ setTimeout(() => {
     if (!miniMapa || !e) return;
     mg.clearRect(0, 0, mini.width, mini.height);
     mg.drawImage(miniMapa, 0, 0);
+    if (CASA) for (const o of ents.values()) { if (o === e) continue; mg.fillStyle = o.roupa || "#fff"; mg.fillRect(((o.dx ?? o.x) + 0.5) / W * mini.width - 2, ((o.dy ?? o.y) + 0.5) / H * mini.height - 2, 4, 4); }
     const x = ((e.dx ?? e.x) + 0.5) / W * mini.width, y = ((e.dy ?? e.y) + 0.5) / H * mini.height;
     mg.fillStyle = "#fff8d1";
     mg.beginPath();
