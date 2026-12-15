@@ -315,7 +315,17 @@ function mbPainel(){
 window.balituMeusBotoes=mbPainel;
 // Partida a 2 (também quem só foi convidado e não abriu jogo nenhum aqui): os botões aparecem e somem com ela.
 let mbA2=false;setInterval(()=>{const a2=emPartidaA2();if(a2!==mbA2){mbA2=a2;mbDesenhar()}},2000);
-(function(){const sair=document.getElementById('exitGame');if(!sair||document.getElementById('meusBotoes'))return;const b=document.createElement('button');b.id='meusBotoes';b.type='button';b.textContent='🎮 Meus botões';b.title='Criar botões que apertam vários de uma vez (ex.: correr + pular)';b.style.cssText='border:0;border-radius:999px;padding:8px 13px;font:700 13px system-ui,sans-serif;cursor:pointer;background:#ffffff1f;color:#fff;white-space:nowrap';sair.before(b);b.onclick=mbPainel})();
+// 2026-12-15 (pedido do Alaor): "Meus botões" saiu da barra de cima e foi para dentro do "☰ Menu" do jogo, logo depois de
+// "Configurações do Controle" (mesmo visual dos outros botões do menu). Na partida a 2 o Menu mostra o volume e o botão vai junto.
+function mbNoMenu(){
+  const barra=document.querySelector('#game .ejs_menu_bar');if(!barra||barra.querySelector('#mbMenuBtn'))return;
+  const modelo=[...barra.querySelectorAll('.ejs_menu_button')].find(x=>/controle|control/i.test(x.textContent))||barra.querySelector('.ejs_menu_button');
+  const b=document.createElement('button');b.type='button';b.id='mbMenuBtn';b.className='ejs_menu_button';b.title='Criar botões que apertam vários de uma vez (ex.: correr + pular)';
+  b.innerHTML='<span aria-hidden="true" style="display:inline-block;font-size:18px;line-height:1;filter:grayscale(1) brightness(2.2)">🎮</span><span class="ejs_menu_text">Meus botões</span>';
+  b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();try{window.EJS_emulator?.menu?.close?.()}catch{}mbPainel()});
+  if(modelo)modelo.after(b);else barra.prepend(b);
+}
+setInterval(()=>{if(!document.getElementById('player')?.hidden)mbNoMenu()},1000);
 // Mostra ao lado do nome do jogo quando foi o último salvamento na conta.
 function salvoNaConta(ok,em){
   lastCloudSave=ok?Date.now():Date.now()-40000;
