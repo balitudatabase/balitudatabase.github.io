@@ -23,7 +23,7 @@ const som = (() => {
   let ctx = null, master = null, ruido = null, mudo = localStorage.getItem('bw-mudo') === '1';
   const ligar = () => {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return; }
-    try { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = mudo ? 0 : .55; master.connect(ctx.destination); } catch {}
+    try { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = mudo ? 0 : .22; master.connect(ctx.destination); } catch {}
   };
   addEventListener('pointerdown', ligar, true); addEventListener('keydown', ligar, true);
   const barulho = () => { if (ruido) return ruido; const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .4), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return ruido = b; };
@@ -56,7 +56,7 @@ const som = (() => {
       }
     } catch {}
   };
-  tocar.alternar = () => { mudo = !mudo; localStorage.setItem('bw-mudo', mudo ? '1' : '0'); if (master) master.gain.value = mudo ? 0 : .55; ligar(); return mudo; };
+  tocar.alternar = () => { mudo = !mudo; localStorage.setItem('bw-mudo', mudo ? '1' : '0'); if (master) master.gain.value = mudo ? 0 : .22; ligar(); return mudo; };
   Object.defineProperty(tocar, 'mudo', {get: () => mudo});
   return tocar;
 })();
