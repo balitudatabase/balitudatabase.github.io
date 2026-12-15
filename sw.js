@@ -1834,7 +1834,7 @@ async function handle(request) {
   // A autorização de voz fica só no Painel de gestão: os endereços antigos levam para lá.
   if (path === '/autorizar' || path === '/consoles/autorizar.html' || (path === '/balito-leitor/' && url.searchParams.get('autorizar') === '1')) return Response.redirect(location.origin + '/admin.html#autorizar-voz', 302);
   // Balitu Online e suas faixas leves são arquivos estáticos do próprio site: funcionam sem o PC.
-  if (PROPRIOS.has(path) || path.startsWith('/consoles/') || path.startsWith('/balitu-musicas/') || path.startsWith('/balitu-online-arte/')) return fetch(request);
+  if (PROPRIOS.has(path) || path.startsWith('/consoles/') || path.startsWith('/balitu-musicas/') || path.startsWith('/balitu-online-arte/') || path.startsWith('/balitu-world/')) return fetch(request);
   // Código comum (etapa 1): igual para todos, vem daqui do GitHub, com ou sem o PC.
   if (request.method === 'GET' && !path.endsWith('.html') && !path.startsWith('/api/')) { const c = await comumFetch(path).catch(() => null); if (c) return c; }
   // Salvar na conta e "Continuar de onde parou?" (2026-12-12): enquanto a cópia das páginas ainda pede a versão velha
