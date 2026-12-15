@@ -691,8 +691,8 @@
   setInterval(function () { var fab = document.querySelector('.jj-fab'); if (!fab) return; var b = barraDoJogo(); if (b ? fab.parentNode !== b : fab.parentNode !== document.body) desenharOnline(); }, 700);
   // Botão "☰ Menu" (abre o menu do emulador: som, controle na tela, opções) bem à vista na barra de cima.
   function botaoMenu(emu) {
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'jj-menu-ejs'; b.innerHTML = '☰ Menu'; b.title = 'Opções do jogo (som, controle na tela, configurações)';
-    b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); var x = emu(); if (partida) { menuVolume(partida, x, b); return; } if (x && x.menu && x.menu.toggle) x.menu.toggle(); else aviso('O jogo ainda está abrindo.'); };
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'jj-menu-ejs'; b.innerHTML = '☰ Menu'; b.title = 'Som do jogo e meus botões';
+    b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); var x = emu(); if (partida) { menuVolume(partida, x, b); return; } if (x && typeof x.setVolume === 'function') menuVolume(null, x, b); else aviso('O jogo ainda está abrindo.'); };   // 2026-12-15 (pedido do Alaor): o Menu abre só o som do jogo e o botão dos meus controles
     return b;
   }
   function menuNaBarra() {
@@ -1298,21 +1298,28 @@
   function menuVolume(p, emu, botao, a) {
     var velho = document.getElementById('jj-volume');
     if (velho) { velho.fechar(); return; }
-    try { emu.menu.open(true); } catch (x) {}
-    var cx = document.createElement('div'), n = volEscolhido(); cx.id = 'jj-volume';
-    cx.innerHTML = '<label for="jj-vol-barra">Volume do jogo <output>' + n + '%</output></label><div><span aria-hidden="true">🔈</span><input id="jj-vol-barra" type="range" min="0" max="100" step="5" value="' + n + '"><span aria-hidden="true">🔊</span></div><small>Só muda no seu aparelho. A conversa continua no mesmo volume.</small>';
+    var so = !p && !a;   // jogando sozinho: mexe direto no volume do emulador
+    var cx = document.createElement('div'), n = so ? Math.round((emu && !emu.muted ? Number(emu.volume) : 0) * 100) : volEscolhido(); if (!(n >= 0 && n <= 100)) n = 100; cx.id = 'jj-volume';
+    cx.innerHTML = '<label for="jj-vol-barra">Volume do jogo <output>' + n + '%</output></label><div><span aria-hidden="true">🔈</span><input id="jj-vol-barra" type="range" min="0" max="100" step="5" value="' + n + '"><span aria-hidden="true">🔊</span></div><small>Só muda no seu aparelho.' + (so ? '' : ' A conversa continua no mesmo volume.') + '</small>';
+    if (!a && typeof window.balituMeusBotoes === 'function') {
+      var mb = document.createElement('button'); mb.type = 'button'; mb.className = 'jj-vol-mb'; mb.textContent = '🎮 Meus botões';
+      mb.style.cssText = 'display:block;width:100%;margin-top:10px;min-height:40px;border:0;border-radius:999px;background:linear-gradient(135deg,#ffd54a,#ff9f1a);color:#241500;font:800 14px system-ui,sans-serif;cursor:pointer';
+      mb.onclick = function (e) { e.stopPropagation(); cx.fechar(); window.balituMeusBotoes(); };
+      cx.appendChild(mb);
+    }
     document.querySelectorAll('.jj-aviso').forEach(function (a) { a.remove(); });
     (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(cx);
     var b = botao.getBoundingClientRect(); cx.style.top = Math.round(b.bottom + 8) + 'px';
     cx.style.left = Math.round(Math.max(8, Math.min(b.left + b.width / 2 - cx.offsetWidth / 2, window.innerWidth - cx.offsetWidth - 8))) + 'px';
     function fora(e) { if (!cx.contains(e.target) && !botao.contains(e.target)) cx.fechar(); }
-    var vigia = setInterval(function () { if (a ? assistindo !== a : partida !== p) cx.fechar(); }, 500);
+    var vigia = setInterval(function () { var pl = document.getElementById('player'); if (a ? assistindo !== a : (partida !== p || (so && (!pl || pl.hidden)))) cx.fechar(); }, 500);
     // Tocou no jogo ou no menu do emulador (que ficam na janelinha): some o volume e o menu do emulador fecha sozinho em 3 s.
-    function saiu() { tirar(); try { emu.menu.open(); } catch (x) {} }
+    function saiu() { tirar(); }
     function tirar() { clearInterval(vigia); document.removeEventListener('pointerdown', fora, true); window.removeEventListener('blur', saiu); cx.remove(); }
     cx.fechar = function () { tirar(); try { emu.menu.close(); } catch (x) {} if (p && partida === p) try { focar(p); } catch (x) {} };
     cx.querySelector('input').oninput = function () {
       var x = Number(this.value); cx.querySelector('output').textContent = x + '%';
+      if (so) { try { emu.volume = x / 100; emu.setVolume(emu.volume); } catch (e) {} return; }
       try { localStorage.setItem('jj-vol-jogo', String(x)); } catch (e) {}
       if (a) { a.somOn = x > 0; a.volAtual = null; volumeAssistir(a); var vv = a.tela && a.tela.querySelector('video'); if (a.somOn && vv) vv.play().catch(function () {}); botao.classList.toggle('on', a.somOn); botao.classList.toggle('off', !a.somOn); return; }
       if (!p.voz.jogoOn && x > 0) { p.voz.jogoOn = true; redesenharVoz(p); }
@@ -2180,7 +2187,7 @@
     var em = e.quem.email; if (liberadosEsp[em]) { mandarRep(e, {t: 'permissao', ok: true}); return; }
     if (pedidosEsp[em] && Date.now() - pedidosEsp[em] < 30000) return;   // no máximo 1 pedido a cada 30 s
     pedidosEsp[em] = Date.now();
-    var velho = document.querySelector('.jj-pede'); if (velho) velho.remove();
+    var velho = document.querySelector('.jj-pede:not([data-id])'); if (velho) velho.remove();
     var c = document.createElement('div'); c.className = 'jj-pede';
     c.innerHTML = '<b>✋ ' + esc(primeiroNome(e.quem.nome)) + ' quer falar com você</b><span>Voz, mensagens e reações enquanto assiste.</span><div><button type="button" class="sim">Permitir</button><button type="button" class="nao">Agora não</button></div>';
     ['touchstart', 'touchend', 'pointerdown'].forEach(function (tp) { c.addEventListener(tp, function (ev) { ev.stopPropagation(); }, {passive: true}); });
@@ -2234,13 +2241,38 @@
       return;
     }
     var e = espectadores[id];   // sou quem joga
-    if (d.assistir && !e) { comecarTransmitirPara(id, de); return; }
+    if (d.assistir && !e) { pedidoEntrada(id, de); return; }
+    if (d.desistiu) { var cx = document.querySelector('.jj-pede[data-id="' + id + '"]'); if (cx) cx.remove(); return; }
     if (!e || de.email !== e.quem.email) return;
     if (d.fim) { pararEspectador(id, false); return; }
     if (d.sdp) e.pc.setRemoteDescription(d.sdp).then(function () { e.remotoOk = true; e.fila.splice(0).forEach(function (c) { e.pc.addIceCandidate(c).catch(function () {}); }); }).catch(function () {});
     if (d.cand) { if (e.remotoOk) e.pc.addIceCandidate(d.cand).catch(function () {}); else e.fila.push(d.cand); }
   }
   // ----- Lado de quem joga -----
+  // Antes de entrar (2026-12-15, pedido do Alaor): quem joga decide ANTES se a pessoa pode assistir e se pode falar.
+  // A resposta vale para esta visita do site (sair e voltar a assistir não pergunta de novo). 'Não' vale 1 minuto.
+  var entradaEsp = {}, recusadoEsp = {};
+  function pedidoEntrada(id, quem) {
+    if (CONV || !fonteDoJogo()) { comecarTransmitirPara(id, quem); return; }   // sem jogo aberto nesta aba: segue o caminho de sempre (responde ou fica quieto)
+    var em = quem.email, nome = primeiroNome(quem.nome);
+    if (entradaEsp[em]) { comecarTransmitirPara(id, quem); if (liberadosEsp[em]) setTimeout(function () { var e = espectadores[id]; if (e) mandarRep(e, {t: 'permissao', ok: true, calado: true}); }, 0); return; }
+    if (recusadoEsp[em] && Date.now() - recusadoEsp[em] < 60000) { sinalVer(id, em, quem.cid, {nao: nome + ' preferiu jogar sem ninguém assistindo agora.'}); return; }
+    if (Object.keys(espectadores).length >= MAX_ESPECT) { comecarTransmitirPara(id, quem); return; }
+    var c = document.createElement('div'); c.className = 'jj-pede'; c.dataset.id = id;
+    c.innerHTML = '<b>👀 ' + esc(nome) + ' quer assistir você jogar</b><span>Escolha antes de ' + (/a$/.test(nome) ? 'ela' : 'ele') + ' entrar. "Assistir e falar" deixa usar o microfone, mandar mensagens e reações.</span>' +
+      '<div><button type="button" class="sim" data-r="falar">💬 Assistir e falar</button><button type="button" class="sim2" data-r="ver">👀 Só assistir</button><button type="button" class="nao" data-r="nao">Não</button></div>';
+    ['touchstart', 'touchend', 'pointerdown'].forEach(function (tp) { c.addEventListener(tp, function (ev) { ev.stopPropagation(); }, {passive: true}); });
+    var respondeu = false;
+    c.querySelectorAll('[data-r]').forEach(function (b) { b.onclick = function (ev) {
+      ev.stopPropagation(); if (respondeu) return; respondeu = true; c.remove(); var r = b.dataset.r;
+      if (r === 'nao') { recusadoEsp[em] = Date.now(); sinalVer(id, em, quem.cid, {nao: nome + ' preferiu jogar sem ninguém assistindo agora.'}); return; }
+      entradaEsp[em] = r; if (r === 'falar') liberadosEsp[em] = true; else delete liberadosEsp[em];
+      comecarTransmitirPara(id, quem);
+    }; });
+    c.style.top = (70 + document.querySelectorAll('.jj-pede').length * 140) + 'px';   // dois pedidos juntos: um embaixo do outro
+    (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(c);
+    setTimeout(function () { if (!respondeu) { respondeu = true; c.remove(); sinalVer(id, em, quem.cid, {nao: nome + ' não respondeu. Tente de novo daqui a pouco.'}); } }, 45000);
+  }
   function comecarTransmitirPara(id, quem) {
     if (CONV) { sinalVer(id, quem.email, quem.cid, {nao: 'Essa pessoa não pode transmitir o jogo.'}); return; }
     var f = fonteDoJogo();
@@ -2382,7 +2414,7 @@
     a.pc.ondatachannel = function (ev) { if (ev.channel.label === 'ver-rep') verRepCanal(a, ev.channel); };
     telaAssistir(a);
     if (!sinalVer(a.id, a.alvo.email, a.alvo.cid, {assistir: true}) && !(ws && ws.readyState === 1)) msgAssistir(a, 'Sem conexão com o site agora. Tente de novo em instantes.');
-    a.esperaT = setTimeout(function () { if (assistindo === a && !a.ligado) msgAssistir(a, primeiroNome(a.alvo.nome) + ' não respondeu. Pode ser que tenha fechado o jogo.'); }, 20000);
+    a.esperaT = setTimeout(function () { if (assistindo === a && !a.ligado) msgAssistir(a, primeiroNome(a.alvo.nome) + ' não respondeu. Pode ser que tenha fechado o jogo.'); }, 50000);
   }
   function telaAssistir(a) {
     var t = document.createElement('div'); t.className = 'jj-tv jj-assistindo';
@@ -2391,7 +2423,7 @@
       '<button type="button" class="jj-vz jj-vz-tela" data-a="tela" title="Tela cheia">' + SVG_TELA + '</button></span>' +
       (CONV ? '' : '<button type="button" class="jj-tv-sair jj-pedir-tv" style="background:linear-gradient(135deg,#2ad17a,#1aa0c8);color:#06121a">🎮 Jogar junto</button>') +
       '<button type="button" class="jj-tv-sair">Sair</button></div>' +
-      '<video playsinline autoplay muted></video><div class="jj-tv-msg">Pedindo a imagem do jogo para ' + esc(primeiroNome(a.alvo.nome)) + '…</div>';
+      '<video playsinline autoplay muted></video><div class="jj-tv-msg">Esperando ' + esc(primeiroNome(a.alvo.nome)) + ' deixar você entrar…</div>';
     document.body.appendChild(t); a.tela = t; a.somOn = true; umaVozSo(); foneLugar(); barraRecado();
     t.querySelector('.jj-tv-sair:not(.jj-pedir-tv)').onclick = function () { foneNaoVerMais(a.vez); pararAssistir(true); };
     var bp = t.querySelector('.jj-pedir-tv'); if (bp) bp.onclick = function () { pedirParaJogar(a.alvo); };
@@ -2409,7 +2441,7 @@
     st.textContent = '.jj-recado-esp{order:9;flex:none;display:flex;gap:8px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0b0f22;border-top:1px solid #ffffff22}' +
       '.jj-recado-esp[hidden]{display:none}.jj-recado-esp input{flex:1;min-width:0;height:40px;border-radius:999px;border:1px solid #ffffff40;background:#ffffff12;color:#fff;padding:0 14px;font:500 15px system-ui,sans-serif;outline:none;user-select:text;-webkit-user-select:text;touch-action:auto}' +
       '.jj-recado-esp input:focus{border-color:#3de8ff}.jj-recado-esp button{flex:none;height:40px;border:0;border-radius:999px;padding:0 16px;background:#3de8ff;color:#04121a;font:800 14px system-ui,sans-serif;cursor:pointer}' +
-      '.jj-recado-esp{flex-wrap:wrap}.jj-recado-esp .jj-reacoes{display:flex;gap:6px;width:100%;justify-content:center}.jj-recado-esp .jj-reacoes button{background:#ffffff14;border:1px solid #ffffff30;padding:0;width:48px;height:42px;font-size:24px;line-height:1}.jj-recado-esp .jj-reacoes button:active{transform:scale(.88)}.jj-rec-escrever{display:flex;gap:8px;width:100%}.jj-rec-escrever[hidden]{display:none}' +'#jjReacoes{position:fixed;z-index:2147483301;pointer-events:none;overflow:hidden}#jjReacoes span{position:absolute;bottom:0;font-size:var(--tam,48px);line-height:1;animation:jjSobe 2.6s ease-out forwards;filter:drop-shadow(0 2px 6px #000a)}' +'.jj-pede{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:2147483640;background:#0b0f22f2;color:#fff;border:1px solid #3de8ff66;border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px #000a;font:14px system-ui,sans-serif;display:flex;flex-direction:column;gap:4px;max-width:92vw;text-align:center}.jj-pede span{color:#b9c6ea;font-size:12.5px}.jj-pede div{display:flex;gap:8px;justify-content:center;margin-top:6px}.jj-pede button{border:0;border-radius:999px;padding:9px 16px;font:800 14px system-ui,sans-serif;cursor:pointer}.jj-pede .sim{background:#2ad17a;color:#06121a}.jj-pede .nao{background:#ffffff1f;color:#fff}' +'.jj-recado-esp .jj-rec-pedir{width:100%;height:42px;border:0;border-radius:999px;background:linear-gradient(135deg,#ffd54a,#ff9f1a);color:#241500;font:800 14px system-ui,sans-serif;cursor:pointer}.jj-recado-esp .jj-rec-pedir:disabled{background:#ffffff1f;color:#b9c6ea}.jj-reacoes[hidden],.jj-rec-pedir[hidden]{display:none!important}' +'@keyframes jjSobe{0%{transform:translateY(0) scale(.4);opacity:0}12%{transform:translateY(-8%) scale(1.25);opacity:1}100%{transform:translateY(var(--sobe,-60px)) scale(1);opacity:0}}' +
+      '.jj-recado-esp{flex-wrap:wrap}.jj-recado-esp .jj-reacoes{display:flex;gap:6px;width:100%;justify-content:center}.jj-recado-esp .jj-reacoes button{background:#ffffff14;border:1px solid #ffffff30;padding:0;width:48px;height:42px;font-size:24px;line-height:1}.jj-recado-esp .jj-reacoes button:active{transform:scale(.88)}.jj-rec-escrever{display:flex;gap:8px;width:100%}.jj-rec-escrever[hidden]{display:none}' +'#jjReacoes{position:fixed;z-index:2147483301;pointer-events:none;overflow:hidden}#jjReacoes span{position:absolute;bottom:0;font-size:var(--tam,48px);line-height:1;animation:jjSobe 2.6s ease-out forwards;filter:drop-shadow(0 2px 6px #000a)}' +'.jj-pede{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:2147483640;background:#0b0f22f2;color:#fff;border:1px solid #3de8ff66;border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px #000a;font:14px system-ui,sans-serif;display:flex;flex-direction:column;gap:4px;max-width:92vw;text-align:center}.jj-pede span{color:#b9c6ea;font-size:12.5px}.jj-pede div{display:flex;gap:8px;justify-content:center;margin-top:6px}.jj-pede button{border:0;border-radius:999px;padding:9px 16px;font:800 14px system-ui,sans-serif;cursor:pointer}.jj-pede .sim{background:#2ad17a;color:#06121a}.jj-pede .nao{background:#ffffff1f;color:#fff}.jj-pede .sim2{background:#3de8ff;color:#04121a}.jj-pede div{flex-wrap:wrap}' +'.jj-recado-esp .jj-rec-pedir{width:100%;height:42px;border:0;border-radius:999px;background:linear-gradient(135deg,#ffd54a,#ff9f1a);color:#241500;font:800 14px system-ui,sans-serif;cursor:pointer}.jj-recado-esp .jj-rec-pedir:disabled{background:#ffffff1f;color:#b9c6ea}.jj-reacoes[hidden],.jj-rec-pedir[hidden]{display:none!important}' +'@keyframes jjSobe{0%{transform:translateY(0) scale(.4);opacity:0}12%{transform:translateY(-8%) scale(1.25);opacity:1}100%{transform:translateY(var(--sobe,-60px)) scale(1);opacity:0}}' +
       '#jjRecados{position:fixed;z-index:2147483300;pointer-events:none;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow:hidden;color:#fff;font:600 14px/1.3 system-ui,sans-serif;text-shadow:0 1px 3px #000,0 0 8px #000}' +
       '#jjRecados.cima{justify-content:flex-start}#jjRecados.baixo{justify-content:flex-end}#jjRecados.solto div{background:#000a;padding:6px 12px;border-radius:12px;max-width:100%;align-self:center}' +
       '#jjRecados div{word-break:break-word;transition:opacity .6s}#jjRecados b{color:#fff;font-weight:800}';
@@ -2452,6 +2484,7 @@
       };
       t.appendChild(b);   // fica embaixo de tudo (order:9), também quando a janelinha do emulador entra no lugar do vídeo
     }
+    b.hidden = !(a.rc && a.rc.readyState === 'open');   // só aparece depois que quem joga deixou entrar
     var lib = !!a.liberado, pd = b.querySelector('.jj-rec-pedir');
     pd.hidden = lib; pd.disabled = !!a.pediu; pd.textContent = a.pediu ? '⏳ Esperando ' + primeiroNome(a.alvo.nome) + ' responder…' : '✋ Pedir para falar com ' + primeiroNome(a.alvo.nome);
     b.querySelector('.jj-reacoes').hidden = !lib;
@@ -2532,7 +2565,7 @@
       foneContinuar({email: a.alvo.email, nome: a.alvo.nome, foto: a.alvo.foto || '', micOn: micEsp.on, ouvir: true, mic: mg}, avisar);
     }
     clearTimeout(a.esperaT); verRepParar(a);
-    if (avisar) sinalVer(a.id, a.alvo.email, a.alvo.cid, {fim: true});
+    if (avisar) sinalVer(a.id, a.alvo.email, a.alvo.cid, a.ligado ? {fim: true} : {fim: true, desistiu: true});
     try { a.pc.close(); } catch (x) {}
     if (a.tela) a.tela.remove();
     if (a.vozAudio) { a.vozAudio.srcObject = null; a.vozAudio.remove(); }
