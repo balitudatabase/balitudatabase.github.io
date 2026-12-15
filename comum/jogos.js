@@ -145,7 +145,7 @@ function retroNoPad(doc,fazer){
   const f=bot.querySelector('.b_speed_fast'),l=bot.querySelector('.b_speed_slow');
   // Mesmo visual dos outros botões do controle (transparente, borda clara), copiado do "Rápido" (2026-12-13, pedido do Alaor).
   const modelo=f&&f.offsetWidth?f:bot.querySelector('.ejs_virtualGamepad_button');
-  if(modelo){const c=doc.defaultView.getComputedStyle(modelo);Object.assign(b.style,{background:c.backgroundColor,backgroundImage:'none',border:c.border,borderRadius:c.borderRadius,color:c.color,fontFamily:c.fontFamily,fontWeight:'normal',fontSize:'10px',padding:'0 2px',letterSpacing:'0',opacity:String(Math.min(.55,Number(c.opacity)||.55)),boxShadow:'none',lineHeight:'normal',height:(modelo.offsetHeight||31)+'px'})}
+  if(modelo){const c=doc.defaultView.getComputedStyle(modelo);Object.assign(b.style,{background:c.backgroundColor,backgroundImage:'none',border:c.border,borderRadius:c.borderRadius,color:c.color,fontFamily:c.fontFamily,fontWeight:'normal',fontSize:'10px',padding:'0 2px',letterSpacing:'0',opacity:String(Number(c.opacity)||.8),boxShadow:'none',lineHeight:'normal',height:(modelo.offsetHeight||31)+'px'})}
   if(f&&l&&f.offsetWidth&&l.offsetWidth){
    const pai=(b.offsetParent||bot).getBoundingClientRect(),fr=f.getBoundingClientRect(),lr=l.getBoundingClientRect(),esq=fr.left<lr.left?fr:lr,dir=fr.left<lr.left?lr:fr,vao=dir.left-esq.right;
    // Deitado o vão fica enorme: o botão tem no máximo a largura de um botão do controle, centralizado no vão (2026-12-14).
