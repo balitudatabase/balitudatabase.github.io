@@ -14,6 +14,7 @@
   const u=new URL(location.href),servidor=(/^wss?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(u.searchParams.get('servidor')||'')?u.searchParams.get('servidor'):'wss://balitu-porteiro.alaorfrangullysjunior.workers.dev').replace(/\/$/,'');
   const api=servidor.replace(/^ws/,'http')+'/mundo/presenca',titulo=()=>{
     if(lugar==='praca')return'';
+    const pl=document.querySelector('#player'),pt=document.querySelector('#pTitle');if(pl&&!pl.hidden&&pt?.textContent.trim())return pt.textContent.replace(/\s+/g,' ').trim().slice(0,80);
     const video=document.querySelector('video'),sel=document.querySelector('select'),h=document.querySelector('h1,h2,[data-title],.title');
     return String(video?.getAttribute('title')||sel?.selectedOptions?.[0]?.textContent||h?.textContent||document.title||'').replace(/\s+/g,' ').trim().slice(0,80);
   };
