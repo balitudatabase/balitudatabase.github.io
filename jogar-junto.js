@@ -2162,11 +2162,33 @@
   function naConversa(email) { return !!(conversa && conversa.com.email === email && conversa.estado !== 'chamando'); }
   function umaVozSo() {
     var a = assistindo;
-    if (a) { var d = naConversa(a.alvo.email); if (d) a.semVoz = true; if (a.vozAudio) a.vozAudio.muted = !!a.semVoz; var b = a.tela && a.tela.querySelector('[data-a="ver-mic"]'); if (b) b.style.display = a.semVoz ? 'none' : ''; }
-    Object.keys(espectadores).forEach(function (id) { var e = espectadores[id]; if (naConversa(e.quem.email)) e.semVoz = true; if (e.vozAudio) e.vozAudio.muted = !!(e.semVoz || mutadosEsp[e.quem.email]); });
+    if (a) { var d = naConversa(a.alvo.email); if (d) a.semVoz = true; if (a.vozAudio) a.vozAudio.muted = !!a.semVoz; var b = a.tela && a.tela.querySelector('[data-a="ver-mic"]'); if (b) b.style.display = (a.semVoz || !a.liberado) ? 'none' : ''; }
+    Object.keys(espectadores).forEach(function (id) { var e = espectadores[id]; if (naConversa(e.quem.email)) e.semVoz = true; if (e.vozAudio) e.vozAudio.muted = !!(e.semVoz || mutadosEsp[e.quem.email] || !liberadosEsp[e.quem.email]); });
   }
   // Quem você mutou na lista de quem assiste (vale para esta visita do site, também se a pessoa sair e voltar).
   var mutadosEsp = {};
+  // Permissão para falar (2026-12-15, pedido do Alaor): quem assiste só fala, manda mensagem ou reação depois que quem
+  // joga deixar. Vale para esta visita do site (se a pessoa sair e voltar, continua com a mesma resposta).
+  var liberadosEsp = {}, pedidosEsp = {};
+  function permitirEsp(quem, ok) {
+    if (ok) liberadosEsp[quem.email] = true; else delete liberadosEsp[quem.email];
+    for (var k in espectadores) if (espectadores[k].quem.email === quem.email) mandarRep(espectadores[k], {t: 'permissao', ok: ok});
+    umaVozSo(); seloEspect();
+    aviso(ok ? '✅ ' + primeiroNome(quem.nome) + ' pode falar com você.' : '✋ ' + primeiroNome(quem.nome) + ' agora só assiste.');
+  }
+  function pedidoEsp(e) {
+    var em = e.quem.email; if (liberadosEsp[em]) { mandarRep(e, {t: 'permissao', ok: true}); return; }
+    if (pedidosEsp[em] && Date.now() - pedidosEsp[em] < 30000) return;   // no máximo 1 pedido a cada 30 s
+    pedidosEsp[em] = Date.now();
+    var velho = document.querySelector('.jj-pede'); if (velho) velho.remove();
+    var c = document.createElement('div'); c.className = 'jj-pede';
+    c.innerHTML = '<b>✋ ' + esc(primeiroNome(e.quem.nome)) + ' quer falar com você</b><span>Voz, mensagens e reações enquanto assiste.</span><div><button type="button" class="sim">Permitir</button><button type="button" class="nao">Agora não</button></div>';
+    ['touchstart', 'touchend', 'pointerdown'].forEach(function (tp) { c.addEventListener(tp, function (ev) { ev.stopPropagation(); }, {passive: true}); });
+    c.querySelector('.sim').onclick = function (ev) { ev.stopPropagation(); c.remove(); permitirEsp(e.quem, true); };
+    c.querySelector('.nao').onclick = function (ev) { ev.stopPropagation(); c.remove(); for (var k in espectadores) if (espectadores[k].quem.email === em) mandarRep(espectadores[k], {t: 'permissao', ok: false, recusou: true}); };
+    (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(c);
+    setTimeout(function () { if (c.parentNode) c.remove(); }, 30000);
+  }
   // ---------- Voz de quem fala (2026-12-11) ----------
   // Desde 2026-12-12 o som do jogo NÃO é mais cortado quando alguém fala: quem manda é o controle de volume.
   var ctxGeral = null;
@@ -2231,8 +2253,8 @@
     // Partida a 2 passo a passo: quem assiste recebe o jogo e os botões e roda o jogo no aparelho dele (imagem e som
     // perfeitos, igual ao jogador 2). Jogo sozinho: vai a imagem em vídeo.
     e.rc = e.pc.createDataChannel('ver-rep'); e.rc.binaryType = 'arraybuffer';
-    e.rc.onopen = function () { if (e.modo === 'rep') repEnviarJogo(e); };
-    e.rc.onmessage = function (ev) { if (typeof ev.data !== 'string') return; var m; try { m = JSON.parse(ev.data); } catch (x) { return; } if (m.t === 're' && e.rep && (!e.rep.enviando || Date.now() - (e.rep.fotoEm || 0) > 5000)) repFoto(e); if (m.t === 'recado' && typeof m.txt === 'string') mostrarRecado(e.quem, m.txt); if (m.t === 'reacao') mostrarReacao(e.quem, m.e); };
+    e.rc.onopen = function () { mandarRep(e, {t: 'permissao', ok: !!liberadosEsp[e.quem.email], calado: true}); if (e.modo === 'rep') repEnviarJogo(e); };
+    e.rc.onmessage = function (ev) { if (typeof ev.data !== 'string') return; var m; try { m = JSON.parse(ev.data); } catch (x) { return; } if (m.t === 're' && e.rep && (!e.rep.enviando || Date.now() - (e.rep.fotoEm || 0) > 5000)) repFoto(e); var ok = !!liberadosEsp[e.quem.email]; if (ok && m.t === 'recado' && typeof m.txt === 'string') mostrarRecado(e.quem, m.txt); if (ok && m.t === 'reacao') mostrarReacao(e.quem, m.e); if (m.t === 'pedir') pedidoEsp(e); };
     if (repPossivel()) { e.modo = 'rep'; e.tv = e.pc.addTransceiver('video', {direction: 'sendonly'}); preferir(e.tv, /vp8/i); e.emu = f.emu; }
     else { e.modo = 'video'; ligarImagemEspect(e, f); }
     var vozMs = new MediaStream(); e.vozId = vozMs.id;
@@ -2281,7 +2303,7 @@
   }
   function pararEspectador(id, avisar) {
     var e = espectadores[id]; if (!e) return; delete espectadores[id];
-    if (!conversa && !partida && !convitePendente && !avisar && e.mede && !e.semVoz && !mutadosEsp[e.quem.email]) foneContinuar({email: e.quem.email, nome: e.quem.nome, foto: '', micOn: micEsp.on, ouvir: true}, false);
+    if (!conversa && !partida && !convitePendente && !avisar && e.mede && !e.semVoz && !mutadosEsp[e.quem.email] && liberadosEsp[e.quem.email]) foneContinuar({email: e.quem.email, nome: e.quem.nome, foto: '', micOn: micEsp.on, ouvir: true}, false);
     repParar(e);
     if (avisar) sinalVer(id, e.quem.email, e.quem.cid, {fim: true});
     try { if (e.para) e.para(); } catch (x) {}
@@ -2312,16 +2334,18 @@
     if (!L) { L = document.createElement('div'); L.className = 'jj-esp-lista'; document.body.appendChild(L); }
     L.innerHTML = '<div class="jj-esp-cab"><b>👀 ' + ids.length + (ids.length === 1 ? ' pessoa assistindo' : ' pessoas assistindo') + '</b><button type="button" class="jj-esp-x" aria-label="Fechar">✕</button></div>' +
       ids.map(function (id) {
-        var e = espectadores[id], m = !!mutadosEsp[e.quem.email];
+        var e = espectadores[id], m = !!mutadosEsp[e.quem.email], lib = !!liberadosEsp[e.quem.email];
         return '<div class="jj-esp-item"><span class="jj-esp-nome">' + esc(e.quem.nome || 'Convidado') + '</span>' +
-          '<button type="button" class="jj-esp-mut' + (m ? ' mudo' : '') + '" data-id="' + esc(id) + '">' + (m ? '🔇 Mutado' : '🔊 Ouvindo') + '</button></div>';
-      }).join('') + '<small>Mutado: você não ouve a voz dessa pessoa. Ela continua assistindo.</small>';
+          '<button type="button" class="jj-esp-mut jj-esp-lib' + (lib ? '' : ' mudo') + '" data-lib="' + esc(id) + '">' + (lib ? '✅ Pode falar' : '✋ Sem permissão') + '</button>' +
+          (lib ? '<button type="button" class="jj-esp-mut' + (m ? ' mudo' : '') + '" data-id="' + esc(id) + '">' + (m ? '🔇 Mutado' : '🔊 Ouvindo') + '</button>' : '') + '</div>';
+      }).join('') + '<small>Sem permissão: a pessoa só assiste (não fala, não manda mensagem nem reação). Mutado: você não ouve a voz dela.</small>';
     L.querySelector('.jj-esp-x').onclick = function () { listaEspect(false); };
-    L.querySelectorAll('.jj-esp-mut').forEach(function (b) {
+    L.querySelectorAll('[data-lib]').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); var e = espectadores[b.dataset.lib]; if (e) permitirEsp(e.quem, !liberadosEsp[e.quem.email]); listaEspect(true); }; });
+    L.querySelectorAll('.jj-esp-mut[data-id]').forEach(function (b) {
       b.onclick = function (ev) {
         ev.stopPropagation(); var e = espectadores[b.dataset.id]; if (!e) return;
         var em = e.quem.email; mutadosEsp[em] = !mutadosEsp[em]; if (!mutadosEsp[em]) delete mutadosEsp[em];
-        for (var k in espectadores) if (espectadores[k].quem.email === em && espectadores[k].vozAudio) espectadores[k].vozAudio.muted = !!(mutadosEsp[em] || espectadores[k].semVoz);
+        umaVozSo();
         aviso((mutadosEsp[em] ? '🔇 Você não ouve mais ' : '🔊 Você volta a ouvir ') + primeiroNome(e.quem.nome) + '.');
         seloEspect();
       };
@@ -2346,7 +2370,7 @@
       if (a.vozId && ev.streams && ev.streams[0] && ev.streams[0].id === a.vozId) {
         try { ev.transceiver.direction = 'sendrecv'; } catch (x) {}
         tocarVozEsp(a, ev.track);
-        if (!a.semVoz) micEspect().then(function (t) { if (t && assistindo === a) ev.transceiver.sender.replaceTrack(t).catch(function () {}); });
+        a.vozSender = ev.transceiver.sender; ligarMicAssistir(a);
         return;
       }
       try { if (ev.track.kind === 'video') { ev.receiver.playoutDelayHint = 0.15; } } catch (x) {}
@@ -2385,20 +2409,31 @@
     st.textContent = '.jj-recado-esp{order:9;flex:none;display:flex;gap:8px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0b0f22;border-top:1px solid #ffffff22}' +
       '.jj-recado-esp[hidden]{display:none}.jj-recado-esp input{flex:1;min-width:0;height:40px;border-radius:999px;border:1px solid #ffffff40;background:#ffffff12;color:#fff;padding:0 14px;font:500 15px system-ui,sans-serif;outline:none;user-select:text;-webkit-user-select:text;touch-action:auto}' +
       '.jj-recado-esp input:focus{border-color:#3de8ff}.jj-recado-esp button{flex:none;height:40px;border:0;border-radius:999px;padding:0 16px;background:#3de8ff;color:#04121a;font:800 14px system-ui,sans-serif;cursor:pointer}' +
-      '.jj-recado-esp{flex-wrap:wrap}.jj-recado-esp .jj-reacoes{display:flex;gap:6px;width:100%;justify-content:center}.jj-recado-esp .jj-reacoes button{background:#ffffff14;border:1px solid #ffffff30;padding:0;width:48px;height:42px;font-size:24px;line-height:1}.jj-recado-esp .jj-reacoes button:active{transform:scale(.88)}.jj-rec-escrever{display:flex;gap:8px;width:100%}.jj-rec-escrever[hidden]{display:none}' +'#jjReacoes{position:fixed;inset:0;z-index:2147483301;pointer-events:none;overflow:hidden}#jjReacoes span{position:absolute;bottom:18%;font-size:54px;animation:jjSobe 2.6s ease-out forwards;filter:drop-shadow(0 2px 6px #000a)}' +'@keyframes jjSobe{0%{transform:translateY(0) scale(.4);opacity:0}12%{transform:translateY(-20px) scale(1.25);opacity:1}100%{transform:translateY(-55vh) scale(1);opacity:0}}' +
+      '.jj-recado-esp{flex-wrap:wrap}.jj-recado-esp .jj-reacoes{display:flex;gap:6px;width:100%;justify-content:center}.jj-recado-esp .jj-reacoes button{background:#ffffff14;border:1px solid #ffffff30;padding:0;width:48px;height:42px;font-size:24px;line-height:1}.jj-recado-esp .jj-reacoes button:active{transform:scale(.88)}.jj-rec-escrever{display:flex;gap:8px;width:100%}.jj-rec-escrever[hidden]{display:none}' +'#jjReacoes{position:fixed;z-index:2147483301;pointer-events:none;overflow:hidden}#jjReacoes span{position:absolute;bottom:0;font-size:var(--tam,48px);line-height:1;animation:jjSobe 2.6s ease-out forwards;filter:drop-shadow(0 2px 6px #000a)}' +'.jj-pede{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:2147483640;background:#0b0f22f2;color:#fff;border:1px solid #3de8ff66;border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px #000a;font:14px system-ui,sans-serif;display:flex;flex-direction:column;gap:4px;max-width:92vw;text-align:center}.jj-pede span{color:#b9c6ea;font-size:12.5px}.jj-pede div{display:flex;gap:8px;justify-content:center;margin-top:6px}.jj-pede button{border:0;border-radius:999px;padding:9px 16px;font:800 14px system-ui,sans-serif;cursor:pointer}.jj-pede .sim{background:#2ad17a;color:#06121a}.jj-pede .nao{background:#ffffff1f;color:#fff}' +'.jj-recado-esp .jj-rec-pedir{width:100%;height:42px;border:0;border-radius:999px;background:linear-gradient(135deg,#ffd54a,#ff9f1a);color:#241500;font:800 14px system-ui,sans-serif;cursor:pointer}.jj-recado-esp .jj-rec-pedir:disabled{background:#ffffff1f;color:#b9c6ea}.jj-reacoes[hidden],.jj-rec-pedir[hidden]{display:none!important}' +'@keyframes jjSobe{0%{transform:translateY(0) scale(.4);opacity:0}12%{transform:translateY(-8%) scale(1.25);opacity:1}100%{transform:translateY(var(--sobe,-60px)) scale(1);opacity:0}}' +
       '#jjRecados{position:fixed;z-index:2147483300;pointer-events:none;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow:hidden;color:#fff;font:600 14px/1.3 system-ui,sans-serif;text-shadow:0 1px 3px #000,0 0 8px #000}' +
-      '#jjRecados.solto{justify-content:flex-start;align-items:center}#jjRecados.solto div{background:#000a;padding:6px 12px;border-radius:12px;max-width:100%}' +
+      '#jjRecados.cima{justify-content:flex-start}#jjRecados.baixo{justify-content:flex-end}#jjRecados.solto div{background:#000a;padding:6px 12px;border-radius:12px;max-width:100%;align-self:center}' +
       '#jjRecados div{word-break:break-word;transition:opacity .6s}#jjRecados b{color:#fff;font-weight:800}';
     (document.head || document.documentElement).appendChild(st);
   })();
+  function mandarRepVer(a, o) { try { if (a.rc && a.rc.readyState === 'open') { a.rc.send(JSON.stringify(o)); return true; } } catch (x) {} return false; }
+  // O microfone de quem assiste só vai para quem joga depois da permissão (antes vai mudo: sem faixa nenhuma).
+  function ligarMicAssistir(a) {
+    if (!a.vozSender || assistindo !== a) return;
+    if (!a.liberado || a.semVoz) { a.vozSender.replaceTrack(null).catch(function () {}); return; }
+    micEspect().then(function (t) { if (t && assistindo === a && a.liberado) a.vozSender.replaceTrack(t).catch(function () {}); });
+  }
   function barraRecado() {
     var a = assistindo, t = a && a.tela; if (!t) return;
     var b = t.querySelector('.jj-recado-esp');
     if (!b) {
       b = document.createElement('form'); b.className = 'jj-recado-esp';
-      b.innerHTML = '<div class="jj-reacoes">' + REACOES.map(function (e) { return '<button type="button" data-reacao="' + e + '" aria-label="Reagir ' + e + '">' + e + '</button>'; }).join('') + '</div><div class="jj-rec-escrever" hidden><input type="text" maxlength="' + RECADO_MAX + '" enterkeyhint="send" autocomplete="off" placeholder="Microfone desligado: escreva para ' + esc(primeiroNome(a.alvo.nome)) + '…"><button type="button" class="jj-rec-enviar">Enviar</button></div>';
+      b.innerHTML = '<button type="button" class="jj-rec-pedir">✋ Pedir para falar com ' + esc(primeiroNome(a.alvo.nome)) + '</button><div class="jj-reacoes" hidden>' + REACOES.map(function (e) { return '<button type="button" data-reacao="' + e + '" aria-label="Reagir ' + e + '">' + e + '</button>'; }).join('') + '</div><div class="jj-rec-escrever" hidden><input type="text" maxlength="' + RECADO_MAX + '" enterkeyhint="send" autocomplete="off" placeholder="Microfone desligado: escreva para ' + esc(primeiroNome(a.alvo.nome)) + '…"><button type="button" class="jj-rec-enviar">Enviar</button></div>';
+      b.querySelector('.jj-rec-pedir').addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation();
+        if (!a.rc || a.rc.readyState !== 'open') { aviso('Espere a imagem do jogo chegar para pedir.'); return; }
+        if (mandarRepVer(a, {t: 'pedir'})) { a.pediu = true; barraRecado(); setTimeout(function () { if (assistindo === a && a.pediu && !a.liberado) { a.pediu = false; barraRecado(); } }, 30000); }
+      });
       b.querySelectorAll('[data-reacao]').forEach(function (x) { x.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation();
-        if (Date.now() - reacaoUltima < 350) return;
+        if (!a.liberado || Date.now() - reacaoUltima < 350) return;
         if (!a.rc || a.rc.readyState !== 'open') { aviso('Ainda não deu para reagir: a imagem do jogo está chegando.'); return; }
         try { a.rc.send(JSON.stringify({t: 'reacao', e: x.dataset.reacao})); reacaoUltima = Date.now(); x.animate && x.animate([{transform: 'scale(1.35)'}, {transform: 'scale(1)'}], 250); } catch (y) {}
       }; });
@@ -2410,25 +2445,56 @@
       b.querySelector('input').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); enviarRecado(); } });
       function enviarRecado() {
         var i = b.querySelector('input'), txt = String(i.value || '').replace(/\s+/g, ' ').trim().slice(0, RECADO_MAX);
-        if (!txt) return;
+        if (!txt || !a.liberado) return;
         if (Date.now() - recadoUltimo < 1000) return;
         if (!a.rc || a.rc.readyState !== 'open') { aviso('Ainda não deu para mandar: a imagem do jogo está chegando. Tente de novo em instantes.'); return; }
         try { a.rc.send(JSON.stringify({t: 'recado', txt: txt})); recadoUltimo = Date.now(); i.value = ''; aviso('✉️ Mensagem enviada para ' + primeiroNome(a.alvo.nome) + '.'); } catch (x) { aviso('Não consegui mandar a mensagem. Tente de novo.'); }
       };
       t.appendChild(b);   // fica embaixo de tudo (order:9), também quando a janelinha do emulador entra no lugar do vídeo
     }
-    b.querySelector('.jj-rec-escrever').hidden = micEsp.on;   // escrever só com o microfone desligado; reagir sempre
+    var lib = !!a.liberado, pd = b.querySelector('.jj-rec-pedir');
+    pd.hidden = lib; pd.disabled = !!a.pediu; pd.textContent = a.pediu ? '⏳ Esperando ' + primeiroNome(a.alvo.nome) + ' responder…' : '✋ Pedir para falar com ' + primeiroNome(a.alvo.nome);
+    b.querySelector('.jj-reacoes').hidden = !lib;
+    b.querySelector('.jj-rec-escrever').hidden = !lib || micEsp.on;   // com permissão: reagir sempre, escrever com o microfone desligado
   }
   // Quem joga: a mensagem aparece em letras brancas e some sozinha depois de 15 segundos (até 3 de uma vez).
+  // Onde o recado aparece (2026-12-15, pedido do Alaor): NUNCA em cima da imagem do jogo.
+  // Em pé: na parte preta embaixo da imagem, no vão entre o direcional e os botões (ou logo embaixo da imagem).
+  // Deitado: na parte preta em cima da imagem; se a imagem ocupa a altura toda, no alto da faixa preta do lado.
+  function imagemDoJogo() {
+    var cv = document.querySelector('#game canvas'); if (!cv) return null;
+    var c = cv.getBoundingClientRect(); if (!c.width || !c.height) return null;
+    var asp = 0; try { asp = window.EJS_emulator.gameManager.getVideoDimensions('aspect'); } catch (x) {} if (!(asp > 0.4 && asp < 3)) asp = 4 / 3;
+    var w = Math.min(c.width, c.height * asp), h = w / asp, emPe = innerHeight > innerWidth;
+    var top = emPe ? c.top : c.top + (c.height - h) / 2;   // em pé a imagem fica no alto; deitado, no meio
+    return {c: c, left: c.left + (c.width - w) / 2, top: top, w: w, h: h, bottom: top + h, emPe: emPe};
+  }
   function lugarRecados(c) {
-    var q = function (s) { var e = document.querySelector('#game ' + s); return e && e.offsetParent !== null && e.getClientRects().length ? e.getBoundingClientRect() : null; };
-    var dp = q('.ejs_virtualGamepad_left'), di = q('.ejs_virtualGamepad_right'), rt = q('#gxRetroPad') || q('.b_speed_fast'), sl = q('.b_select') || q('.b_start');
-    if (dp && di && sl && innerHeight > innerWidth) {
-      var topo = (rt ? rt.bottom : dp.top) + 6, esq = dp.right + 6, dir = di.left - 6, base = sl.top - 6;
-      if (dir - esq >= 70 && base - topo >= 40) { c.className = ''; c.style.cssText = 'left:' + esq + 'px;top:' + topo + 'px;width:' + (dir - esq) + 'px;height:' + (base - topo) + 'px;text-align:center'; return; }
+    var q = function (s) { var e = document.querySelector('#game ' + s); return e && e.getClientRects().length && e.getBoundingClientRect().width ? e.getBoundingClientRect() : null; };
+    var im = imagemDoJogo(), por = function (x, y, w, h, alinha) { c.className = alinha || ''; c.style.cssText = 'left:' + Math.round(x) + 'px;top:' + Math.round(y) + 'px;width:' + Math.round(w) + 'px;height:' + Math.round(h) + 'px;text-align:center'; };
+    if (!im) { por(8, 70, innerWidth - 16, 80, 'cima'); return; }
+    if (im.emPe) {
+      var dp = q('.ejs_virtualGamepad_left'), di = q('.ejs_virtualGamepad_right'), sl = q('.b_select') || q('.b_start');
+      var acima = [q('#gxRetroPad'), q('.b_speed_fast'), q('.b_speed_slow'), q('.b_l'), q('.b_r')].filter(Boolean).reduce(function (m, r) { return Math.max(m, r.bottom); }, im.bottom);
+      if (dp && di && sl) {
+        var topo = Math.max(acima, im.bottom) + 6, esq = dp.right + 6, dir = di.left - 6, base = sl.top - 6;
+        if (dir - esq >= 70 && base - topo >= 40) { por(esq, topo, dir - esq, base - topo); return; }
+      }
+      // Sem controle na tela: faixa preta logo embaixo da imagem.
+      por(im.c.left + 8, im.bottom + 6, im.c.width - 16, Math.max(40, Math.min(120, im.c.bottom - im.bottom - 12)), 'cima');
+      return;
     }
-    var g = document.querySelector('#game canvas') || document.getElementById('game'), r = g ? g.getBoundingClientRect() : {left: 0, top: 60, width: innerWidth};
-    c.className = 'solto'; c.style.cssText = 'left:' + Math.round(r.left + r.width * 0.1) + 'px;top:' + Math.round(r.top + 8) + 'px;width:' + Math.round(r.width * 0.8) + 'px;max-height:40vh;text-align:center';
+    var cima = im.top - im.c.top;
+    if (cima >= 26) { por(im.left, im.c.top + 2, im.w, cima - 4, 'baixo'); return; }
+    // A imagem ocupa a altura toda: vai no alto da faixa preta do lado esquerdo (acima do L e do direcional).
+    var lado = im.left - im.c.left;
+    if (lado >= 110) {
+      var limite = [q('.b_l'), q('.ejs_dpad_main'), q('.ejs_virtualGamepad_left')].filter(Boolean).reduce(function (m, r) { return Math.min(m, r.top); }, im.c.bottom);
+      var alto = Math.max(48, limite - im.c.top - 6);
+      por(im.c.left + 4, im.c.top + 4, lado - 8, alto, 'cima'); return;
+    }
+    // Sem nenhuma parte preta (raro): uma linha no alto da tela do jogo, com fundo escuro.
+    por(im.c.left + 8, im.c.top + 4, im.c.width - 16, 60, 'cima solto');
   }
   function mostrarRecado(quem, txt) {
     txt = String(txt || '').replace(/\s+/g, ' ').trim().slice(0, RECADO_MAX); if (!txt) return;
@@ -2440,6 +2506,7 @@
     var d = document.createElement('div'), b = document.createElement('b'); b.textContent = primeiroNome((quem && quem.nome) || 'Quem assiste') + ': ';
     d.appendChild(b); d.appendChild(document.createTextNode(txt)); c.appendChild(d);
     while (c.children.length > 3) c.removeChild(c.firstChild);
+    while (c.children.length > 1 && c.scrollHeight > c.clientHeight + 2) c.removeChild(c.firstChild);   // espaço pequeno: fica o mais novo
     setTimeout(function () { d.style.opacity = '0'; setTimeout(function () { d.remove(); if (!c.children.length) c.remove(); }, 700); }, 15000);
   }
   // Reação de quem assiste (2026-12-15): o emoji sobe grande pela tela de quem joga e some em 2,6 s.
@@ -2448,7 +2515,10 @@
     if (REACOES.indexOf(e) < 0 || (quem && mutadosEsp[quem.email]) || reacoesNaTela >= 12) return;
     var c = document.getElementById('jjReacoes'); if (!c) { c = document.createElement('div'); c.id = 'jjReacoes'; }
     var dono = document.fullscreenElement || document.webkitFullscreenElement || document.body; if (c.parentNode !== dono) dono.appendChild(c);
-    var s = document.createElement('span'); s.textContent = e; s.style.left = (30 + Math.random() * 40) + '%'; c.appendChild(s); reacoesNaTela++;
+    // Sobe dentro da mesma parte preta dos recados (não passa por cima da imagem do jogo).
+    lugarRecados(c); c.className = ''; var alto = c.getBoundingClientRect().height || 80, tam = Math.max(26, Math.min(48, alto * 0.7));
+    c.style.setProperty('--tam', tam + 'px'); c.style.setProperty('--sobe', -Math.max(0, alto - tam) + 'px');
+    var s = document.createElement('span'); s.textContent = e; s.style.left = (10 + Math.random() * 60) + '%'; c.appendChild(s); reacoesNaTela++;
     setTimeout(function () { s.remove(); reacoesNaTela--; }, 2700);
   }
   addEventListener('resize', function () { var c = document.getElementById('jjRecados'); if (c) lugarRecados(c); });
@@ -2457,7 +2527,7 @@
   function msgAssistir(a, txt) { var m = a.tela && a.tela.querySelector('.jj-tv-msg'); if (!m) return; m.textContent = txt; m.hidden = !txt; }
   function pararAssistir(avisar) {
     var a = assistindo; if (!a) return; assistindo = null; contarOnde();
-    if (!conversa && !partida && a.ligado && a.mede && !a.semVoz && !a.vaiJogar) {
+    if (!conversa && !partida && a.ligado && a.mede && !a.semVoz && !a.vaiJogar && a.liberado) {
       var mg = micEsp.track; if (mg) { micEsp.track = null; micEsp.p = null; }
       foneContinuar({email: a.alvo.email, nome: a.alvo.nome, foto: a.alvo.foto || '', micOn: micEsp.on, ouvir: true, mic: mg}, avisar);
     }
@@ -2555,6 +2625,13 @@
   function verRepReceber(a, tam, prog) { return new Promise(function (ok) { if (!tam) { ok(new Uint8Array(0)); return; } a.rcv.push({buf: new Uint8Array(tam), n: 0, prog: prog, fim: ok}); }); }
   function verRepMsg(a, m) {
     var nome = primeiroNome(a.alvo.nome);
+    if (m.t === 'permissao') {
+      var antes = !!a.liberado; a.liberado = m.ok === true; a.pediu = false;
+      if (a.liberado && !antes) aviso('✅ ' + nome + ' deixou você falar com ' + (/a$/.test(nome) ? 'ela' : 'ele') + '.');
+      else if (!a.liberado && m.recusou) aviso('✋ ' + nome + ' preferiu que você só assista agora.');
+      else if (!a.liberado && antes) aviso('✋ ' + nome + ' tirou a permissão de falar. Você continua assistindo.');
+      ligarMicAssistir(a); umaVozSo(); barraRecado(); return;
+    }
     if (m.t === 'jogo') {
       verRepParar(a, true);
       a.q = {}; a.hs = {}; a.ult = -1;
