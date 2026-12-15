@@ -160,3 +160,24 @@ body.mj-aberto{overflow:hidden}
 .gx-continuar h2{margin:0 0 8px;font-size:20px}.gx-continuar p{margin:0 0 16px;color:#a9b8d6;font-size:14px;line-height:1.5}
 .gx-continuar button{display:block;width:100%;min-height:48px;margin-top:10px;border:1px solid #ffffff2e;border-radius:12px;background:#18233b;color:#eef4ff;font:700 16px system-ui,sans-serif;cursor:pointer}
 .gx-continuar .sim{background:#2ad17a;border-color:#2ad17a;color:#04121a;font-size:18px;min-height:54px}.gx-continuar .menor{background:none;border:0;min-height:40px;margin-top:6px;font-size:14px;color:#a9b8d6}
+/* 2026-12-15 (pedido do Alaor): barra de cima do jogo alinhada. Todos os botões com a mesma altura, o mesmo formato e a
+   mesma letra; o nome do jogo à esquerda e os botões em uma fileira só. No celular em pé: nome em cima e os botões numa
+   fileira embaixo, com "Sair do jogo" na ponta direita. "Meus botões" foi para dentro do ☰ Menu. */
+#player .gx-player-top{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;padding:8px 12px!important;min-height:52px;box-sizing:border-box}
+#player .gx-player-top>strong{flex:1 1 auto!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:16px;line-height:1.25}
+#player .gx-player-top>strong small{overflow:hidden;text-overflow:ellipsis}
+#player .gx-player-top>button,#player .gx-player-top>.jj-fab,#player .gx-player-top>.jj-menu-ejs,#player .gx-player-top>.jj-selo{flex:none!important;height:36px!important;box-sizing:border-box!important;margin:0!important;padding:0 14px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;border-radius:999px!important;font:700 13px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;white-space:nowrap!important;box-shadow:none!important;position:static!important;vertical-align:middle}
+#player .gx-player-top>#retroceder{order:1;background:#ffffff14!important;border:1px solid #ffffff40!important;color:#e8ecff!important}
+#player .gx-player-top>.gx-cheia-btn{order:2;width:36px!important;padding:0!important;border:0!important}
+#player .gx-player-top>.gx-cheia-btn span{display:none}
+#player .gx-player-top>.jj-menu-ejs{order:3}
+#player .gx-player-top>.jj-fab{order:4;border:0!important}
+#player .gx-player-top>.jj-selo{order:5;padding:0 6px 0 12px!important}
+#player .gx-player-top>#exitGame{order:6;margin-left:0!important;border:0!important}
+@media (max-width:700px){
+  #player .gx-player-top{flex-wrap:wrap!important;row-gap:8px!important;padding:8px 10px 10px!important}
+  #player .gx-player-top>strong{flex:1 1 100%!important;order:0}
+  #player .gx-player-top>button,#player .gx-player-top>.jj-fab,#player .gx-player-top>.jj-menu-ejs,#player .gx-player-top>.jj-selo{height:34px!important;padding:0 12px!important;font-size:12.5px!important}
+  #player .gx-player-top>.gx-cheia-btn{width:34px!important;padding:0!important}
+  #player .gx-player-top>#exitGame{margin-left:auto!important}
+}
