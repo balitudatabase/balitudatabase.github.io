@@ -149,7 +149,9 @@ function retroNoPad(doc,fazer){
   if(f&&l&&f.offsetWidth&&l.offsetWidth){
    const pai=(b.offsetParent||bot).getBoundingClientRect(),fr=f.getBoundingClientRect(),lr=l.getBoundingClientRect(),esq=fr.left<lr.left?fr:lr,dir=fr.left<lr.left?lr:fr,vao=dir.left-esq.right;
    // Deitado o vão fica enorme: o botão tem no máximo a largura de um botão do controle, centralizado no vão (2026-12-14).
-   if(vao>=60){const w=Math.round(Math.min(vao-4,Math.max(74,(f.offsetWidth||50)*1.3)));Object.assign(b.style,{position:'absolute',top:Math.round(esq.top-pai.top)+'px',left:Math.round(esq.right-pai.left+(vao-w)/2)+'px',width:w+'px',bottom:'',transform:''})}
+   // 2026-12-15 (tela cheia, celular deitado): no meio do vão ele ficava em cima da imagem do jogo e "sumia". Agora fica
+   // logo ao lado do botão da esquerda (Rápido), na faixa preta fora da imagem, onde se vê.
+   if(vao>=60){const w=Math.round(Math.min(vao-4,Math.max(74,(f.offsetWidth||50)*1.3)));Object.assign(b.style,{position:'absolute',top:Math.round(esq.top-pai.top)+'px',left:Math.round(esq.right-pai.left+6)+'px',width:w+'px',bottom:'',transform:''})}
    // Rápido e Lento juntos (celular em pé): o Retroceder fica logo embaixo dos dois, com a mesma largura.
    else Object.assign(b.style,{position:'absolute',top:Math.round(Math.max(esq.bottom,dir.bottom)-pai.top+6)+'px',left:Math.round(esq.left-pai.left)+'px',width:Math.round(dir.right-esq.left)+'px',bottom:'',transform:''});
   }
