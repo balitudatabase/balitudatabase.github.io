@@ -67,7 +67,7 @@ setTimeout(() => {
         : "wss://balitu-porteiro.alaorfrangullysjunior.workers.dev"
     ).replace(/\/$/, ""),
     ART = "/balitu-online-arte/";
-  const CHARACTERS = ["Pessoa01","Pessoa02","Pessoa03","Pessoa04","Pessoa05","Pessoa06","Pessoa07","Pessoa08","Pessoa09","Pessoa10","Pessoa11","Pessoa12","Pessoa13","Pessoa14","Pessoa15","Pessoa16"],
+  const CHARACTERS = ["Pessoa01","Pessoa02","Pessoa03","Pessoa04","Pessoa05","Pessoa06","Pessoa07","Pessoa08"],
     NPC_SKIN = {
       sonia: "Woman",
       jorge: "OldMan",
@@ -272,7 +272,8 @@ setTimeout(() => {
       ZONAS_C = m.zonas || [];
       if (m.imagem && (!casaImg || casaImg.dataset.src !== m.imagem)) { casaImg = new Image(); casaImg.dataset.src = m.imagem; casaImg.onload = () => miniBase(); casaImg.src = ART + m.imagem; }
       if (!m.imagem) casaImg = null;
-      if (CASA) { BLOQUEIO.clear(); for (const b of ["F", "M", "T"]) BLOQUEIO.add(b); tamanho(); }
+      casaPoses = m.poses || {}; casaTela = m.tela || null;
+      if (CASA) { BLOQUEIO.clear(); for (const b of ["F", "M", "T", "A"]) BLOQUEIO.add(b); tamanho(); }
       INFO = m.pecasInfo || {};
       CORES = m.cores || [];
       cor = CORES[0] || cor;
@@ -944,34 +945,34 @@ setTimeout(() => {
     const tx = Math.round(e.dx ?? e.x), ty = Math.round(e.dy ?? e.y),
       noLugar = Math.abs((e.dx ?? e.x) - tx) < 0.05 && Math.abs((e.dy ?? e.y) - ty) < 0.05 && e.parado !== false,
       lugarSite = e.site?.lugar, tp = performance.now() / 1000 + (hash(e.id || "") % 50) / 7;
-    const sentado = grande && noLugar && lugarSite === "cinema" && e.dir === 0 && [20, 22, 24, 26, 28].includes(tx) && (ty === 8 || ty === 10);
-    const naMaquina = grande && noLugar && lugarSite === "fliperama" && e.dir === 0 && [6, 8, 10, 12, 14].includes(tx) && ty === 8;
-    const naPoltrona = grande && noLugar && lugarSite === "biblioteca" && tx === 40 && ty === 10;
+    // Lugares das poses vêm do servidor (casa-mapa.js, gerado com a casa): cada casa da grade diz se ali é poltrona,
+    // máquina ou carteira e onde desenhar.
+    const P = grande && noLugar ? casaPoses[tx + "," + ty] : null;
+    const sentado = P?.tipo === "poltronaCinema" && lugarSite === "cinema";
+    const naMaquina = P?.tipo === "maquina" && lugarSite === "fliperama" && e.dir === 0;
+    const naPoltrona = P?.tipo === "poltrona" && lugarSite === "biblioteca";
     const lendo = grande && noLugar && lugarSite === "biblioteca" && !naPoltrona && e.dir === 2;
-    const CARTEIRA = { "6,20": [206, 610], "10,20": [316, 610], "13,20": [424, 610], "6,22": [206, 682], "10,22": [316, 682], "13,22": [424, 682] };
-    const carteira = grande && noLugar && lugarSite === "escola" && e.dir === 0 && CARTEIRA[tx + "," + ty];
+    const carteira = P?.tipo === "carteira" && lugarSite === "escola" ? [P.px, P.py] : null;
     const olhando = grande && noLugar && (lugarSite === "galeria" || lugarSite === "fotos") && e.dir === 0;
     const celular = grande && noLugar && (lugarSite === "sala" || lugarSite === "praca") && e.dir === 2;
     const fixo = sentado || naMaquina || naPoltrona || carteira;
     if (sentado) {
       // cinema: sentado de costas; o encosto da poltrona (da própria imagem) vai por cima
-      quadro(0, 1, X - 8, Y - 30, 48, 72);
-      g.drawImage(casaImg, X - 14, Y + 8, 60, 40, X - 14, Y + 8, 60, 40);
+      quadro(0, 1, P.px - 24, P.py - 52, 48, 72);
+      if (P.capa) g.drawImage(casaImg, ...P.capa, ...P.capa);
     } else if (naMaquina) {
       // de costas mexendo na máquina: ombros balançam
       quadro(0, 1, X - 8 + Math.round(Math.sin(tp * 9)), Y - 40 + (Math.sin(tp * 5) > 0.6 ? 1 : 0), 48, 72);
     } else if (naPoltrona) {
-      // sentado na poltrona verde, de frente, lendo; braços e assento da poltrona por cima das pernas
-      // corpo inteiro até o quadril; as pernas encolhidas na metade da altura = joelhos dobrados no assento
-      if (pessoa && im) { crop(g, im, 48, linhaP(2) * 72, 48, 48, 1272, 270, 48, 48); crop(g, im, 48, linhaP(2) * 72 + 48, 48, 24, 1270, 318, 52, 13); }
-      else quadro(2, 1, 1272, 268, 48, 72);
-      livro(1296, 312, tp);
+      // sentado na poltrona, de frente, lendo: corpo até o quadril e pernas dobradas na frente
+      if (pessoa && im) { crop(g, im, 48, linhaP(2) * 72, 48, 48, P.px - 24, P.py - 48, 48, 48); crop(g, im, 48, linhaP(2) * 72 + 48, 48, 24, P.px - 26, P.py, 52, 13); }
+      else quadro(2, 1, P.px - 24, P.py - 50, 48, 72);
+      livro(P.px, P.py - 8, tp);
     } else if (carteira) {
-      // na carteira, de costas, escrevendo; a cadeira (da imagem) cobre as pernas
-      const [cx, cy] = carteira;
-      quadro(0, 1, cx - 24, cy - 6, 48, 72);
-      g.drawImage(casaImg, cx - 26, cy + 50, 52, 20, cx - 26, cy + 50, 52, 20);
-      lapis(cx + 10, cy + 4, tp);
+      // na carteira, de costas, escrevendo; o encosto da cadeira (da imagem) cobre as pernas
+      quadro(0, 1, P.px - 24, P.py - 52, 48, 72);
+      if (P.capa) g.drawImage(casaImg, ...P.capa, ...P.capa);
+      lapis(P.px + 12, P.py - 50, tp);
     } else if (grande) {
       quadro(e.dir, colP, X - 8 + (olhando && Math.sin(tp * 0.8) > 0.7 ? 1 : 0), Y - 40, 48, 72);
       if (lendo) livro(X + 16, Y + 2, tp);
@@ -980,7 +981,7 @@ setTimeout(() => {
     else if (im) crop(g, im, col * 16, f * 16, 16, 16, X, Y - 16, T, T + 16);
     if (e.site && (sentado || naMaquina || !grande || !(naPoltrona || carteira || lendo || olhando || celular))) atividade(e, X + (grande ? 10 : 0), Y - (grande ? 14 : 0));
     if (olhando && e.site) { g.save(); g.globalAlpha = 0.5 + 0.5 * Math.sin(tp * 2); g.font = "900 14px system-ui"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText("✨", X + 30, Y - 34); g.restore(); }
-    if (e.site && fixo) text(e.nome, naPoltrona ? 1296 : carteira ? carteira[0] : X + 16, naPoltrona ? 360 : carteira ? carteira[1] + 76 : Y + (sentado ? 50 : 42), "#fff7d1", 12);
+    if (e.site && fixo) text(e.nome, P && !naMaquina ? P.px : X + 16, P && !naMaquina ? P.py + 26 : Y + 42, "#fff7d1", 12);
     else if (e.site) {
       if (!grande) text(e.site.icone, X + 16, Y - 31, "#ffe35b", 9);
       text(e.nome, X + 16, grande ? Y - 46 : Y - 43, "#fff7d1", grande ? 15 : 9);
@@ -1229,11 +1230,12 @@ setTimeout(() => {
   }
   // O que a pessoa está fazendo no site vira uma animação pequena em cima dela (2026-12-15).
   // Tela do cinema (2026-12-15): quem está na Flix faz a tela "passar o filme", com o nome embaixo.
-  let cinemaQuadro = -1, quadroN = 0;
+  let cinemaQuadro = -1, quadroN = 0, casaPoses = {}, casaTela = null;
   function telaCinema(e, t) {
     if (cinemaQuadro === quadroN) return;
     cinemaQuadro = quadroN;
-    const x = 652, y = 112, w = 234, h = 108;
+    if (!casaTela) return;
+    const [x, y, w, h] = casaTela;
     g.save();
     g.globalAlpha = 0.3 + 0.15 * Math.sin(t * 7) * Math.sin(t * 3.1);
     g.fillStyle = "hsl(" + Math.floor((t * 40) % 360) + ",80%,60%)";
@@ -1250,8 +1252,8 @@ setTimeout(() => {
     g.fillText("▶ " + String(e.site?.titulo || "BalituFlix").slice(0, 30), x + w / 2, y + 10);
     g.restore();
   }
-  function telaFliper(tx, t) {
-    const cx = tx * 32 + 14, cy = 202;
+  function telaFliper(r, t) {
+    const tx = r[0] / 32, cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2;
     g.save();
     g.globalAlpha = 0.55 + 0.35 * Math.abs(Math.sin(t * 6 + tx));
     g.fillStyle = ["#40ffb0", "#ff5edb", "#5ec8ff", "#ffe15b"][Math.floor(t * 2 + tx) % 4];
@@ -1298,7 +1300,8 @@ setTimeout(() => {
       return { f, y: topo - f * 26, a: f < 0.15 ? f / 0.15 : 1 - (f - 0.15) / 0.85 };
     };
     if (casaImg && l === "cinema") { telaCinema(e, t); return; }
-    if (casaImg && l === "fliperama" && e.dir === 0 && [6, 8, 10, 12, 14].includes(Math.round(e.dx ?? e.x)) && Math.round(e.dy ?? e.y) === 8) { telaFliper(Math.round(e.dx ?? e.x), t); return; }
+    const Pm = casaPoses[Math.round(e.dx ?? e.x) + "," + Math.round(e.dy ?? e.y)];
+    if (casaImg && l === "fliperama" && Pm?.tipo === "maquina") { telaFliper(Pm.tela, t); return; }
     g.save();
     if (casaImg) { g.translate(cx, Y); g.scale(1.8, 1.8); g.translate(-cx, -Y); }
     g.textAlign = "center";
