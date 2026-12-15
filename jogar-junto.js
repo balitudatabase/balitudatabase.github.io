@@ -2234,7 +2234,7 @@
     // perfeitos, igual ao jogador 2). Jogo sozinho: vai a imagem em vídeo.
     e.rc = e.pc.createDataChannel('ver-rep'); e.rc.binaryType = 'arraybuffer';
     e.rc.onopen = function () { if (e.modo === 'rep') repEnviarJogo(e); };
-    e.rc.onmessage = function (ev) { if (typeof ev.data !== 'string') return; var m; try { m = JSON.parse(ev.data); } catch (x) { return; } if (m.t === 're' && e.rep && (!e.rep.enviando || Date.now() - (e.rep.fotoEm || 0) > 5000)) repFoto(e); };
+    e.rc.onmessage = function (ev) { if (typeof ev.data !== 'string') return; var m; try { m = JSON.parse(ev.data); } catch (x) { return; } if (m.t === 're' && e.rep && (!e.rep.enviando || Date.now() - (e.rep.fotoEm || 0) > 5000)) repFoto(e); if (m.t === 'recado' && typeof m.txt === 'string') mostrarRecado(e.quem, m.txt); };
     if (repPossivel()) { e.modo = 'rep'; e.tv = e.pc.addTransceiver('video', {direction: 'sendonly'}); preferir(e.tv, /vp8/i); e.emu = f.emu; }
     else { e.modo = 'video'; ligarImagemEspect(e, f); }
     var vozMs = new MediaStream(); e.vozId = vozMs.id;
@@ -2370,14 +2370,72 @@
       (CONV ? '' : '<button type="button" class="jj-tv-sair jj-pedir-tv" style="background:linear-gradient(135deg,#2ad17a,#1aa0c8);color:#06121a">🎮 Jogar junto</button>') +
       '<button type="button" class="jj-tv-sair">Sair</button></div>' +
       '<video playsinline autoplay muted></video><div class="jj-tv-msg">Pedindo a imagem do jogo para ' + esc(primeiroNome(a.alvo.nome)) + '…</div>';
-    document.body.appendChild(t); a.tela = t; a.somOn = true; umaVozSo(); foneLugar();
+    document.body.appendChild(t); a.tela = t; a.somOn = true; umaVozSo(); foneLugar(); barraRecado();
     t.querySelector('.jj-tv-sair:not(.jj-pedir-tv)').onclick = function () { foneNaoVerMais(a.vez); pararAssistir(true); };
     var bp = t.querySelector('.jj-pedir-tv'); if (bp) bp.onclick = function () { pedirParaJogar(a.alvo); };
     t.querySelector('[data-a="ver-som"]').onclick = function (ev) {
       ev.stopPropagation(); menuVolume(null, null, ev.currentTarget, a);
     };
   }
-  function desenharMicAssistir() { var a = assistindo, b = a && a.tela && a.tela.querySelector('[data-a="ver-mic"]'); if (b) { b.outerHTML = botaoMicEsp(); umaVozSo(); } }
+  // ---------- Recado escrito de quem assiste (2026-12-15, pedido do Alaor) ----------
+  // Quem assiste e desligou o microfone ganha um campo para escrever. A mensagem vai pelo canal direto que já liga os dois
+  // (o mesmo da imagem do jogo) e aparece para quem joga em letras brancas, no espaço preto do controle da tela (entre
+  // o direcional e os botões, embaixo do Retroceder). Sem controle na tela (PC, deitado) aparece no alto da imagem.
+  var RECADO_MAX = 120, recadoUltimo = 0;
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = '.jj-recado-esp{order:9;flex:none;display:flex;gap:8px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0b0f22;border-top:1px solid #ffffff22}' +
+      '.jj-recado-esp[hidden]{display:none}.jj-recado-esp input{flex:1;min-width:0;height:40px;border-radius:999px;border:1px solid #ffffff40;background:#ffffff12;color:#fff;padding:0 14px;font:500 15px system-ui,sans-serif;outline:none;user-select:text;-webkit-user-select:text;touch-action:auto}' +
+      '.jj-recado-esp input:focus{border-color:#3de8ff}.jj-recado-esp button{flex:none;height:40px;border:0;border-radius:999px;padding:0 16px;background:#3de8ff;color:#04121a;font:800 14px system-ui,sans-serif;cursor:pointer}' +
+      '.jj-recado-esp small{flex:none;color:#9fb0d9;font-size:12px}' +
+      '#jjRecados{position:fixed;z-index:2147483300;pointer-events:none;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow:hidden;color:#fff;font:600 14px/1.3 system-ui,sans-serif;text-shadow:0 1px 3px #000,0 0 8px #000}' +
+      '#jjRecados.solto{justify-content:flex-start;align-items:center}#jjRecados.solto div{background:#000a;padding:6px 12px;border-radius:12px;max-width:100%}' +
+      '#jjRecados div{word-break:break-word;transition:opacity .6s}#jjRecados b{color:#fff;font-weight:800}';
+    (document.head || document.documentElement).appendChild(st);
+  })();
+  function barraRecado() {
+    var a = assistindo, t = a && a.tela; if (!t) return;
+    var b = t.querySelector('.jj-recado-esp');
+    if (!b) {
+      b = document.createElement('form'); b.className = 'jj-recado-esp'; b.hidden = true;
+      b.innerHTML = '<input type="text" maxlength="' + RECADO_MAX + '" enterkeyhint="send" autocomplete="off" placeholder="Microfone desligado: escreva para ' + esc(primeiroNome(a.alvo.nome)) + '…"><button type="submit">Enviar</button>';
+      ['touchstart', 'touchend', 'pointerdown', 'keydown', 'keyup'].forEach(function (tp) { b.addEventListener(tp, function (ev) { ev.stopPropagation(); }, {passive: true}); });
+      b.onsubmit = function (ev) {
+        ev.preventDefault(); var i = b.querySelector('input'), txt = String(i.value || '').replace(/\s+/g, ' ').trim().slice(0, RECADO_MAX);
+        if (!txt) return;
+        if (Date.now() - recadoUltimo < 1000) return;
+        if (!a.rc || a.rc.readyState !== 'open') { aviso('Ainda não deu para mandar: a imagem do jogo está chegando. Tente de novo em instantes.'); return; }
+        try { a.rc.send(JSON.stringify({t: 'recado', txt: txt})); recadoUltimo = Date.now(); i.value = ''; aviso('✉️ Mensagem enviada para ' + primeiroNome(a.alvo.nome) + '.'); } catch (x) { aviso('Não consegui mandar a mensagem. Tente de novo.'); }
+      };
+      t.appendChild(b);   // fica embaixo de tudo (order:9), também quando a janelinha do emulador entra no lugar do vídeo
+    }
+    b.hidden = micEsp.on;
+  }
+  // Quem joga: a mensagem aparece em letras brancas e some sozinha depois de 15 segundos (até 3 de uma vez).
+  function lugarRecados(c) {
+    var q = function (s) { var e = document.querySelector('#game ' + s); return e && e.offsetParent !== null && e.getClientRects().length ? e.getBoundingClientRect() : null; };
+    var dp = q('.ejs_virtualGamepad_left'), di = q('.ejs_virtualGamepad_right'), rt = q('#gxRetroPad') || q('.b_speed_fast'), sl = q('.b_select') || q('.b_start');
+    if (dp && di && sl && innerHeight > innerWidth) {
+      var topo = (rt ? rt.bottom : dp.top) + 6, esq = dp.right + 6, dir = di.left - 6, base = sl.top - 6;
+      if (dir - esq >= 70 && base - topo >= 40) { c.className = ''; c.style.cssText = 'left:' + esq + 'px;top:' + topo + 'px;width:' + (dir - esq) + 'px;height:' + (base - topo) + 'px;text-align:center'; return; }
+    }
+    var g = document.querySelector('#game canvas') || document.getElementById('game'), r = g ? g.getBoundingClientRect() : {left: 0, top: 60, width: innerWidth};
+    c.className = 'solto'; c.style.cssText = 'left:' + Math.round(r.left + r.width * 0.1) + 'px;top:' + Math.round(r.top + 8) + 'px;width:' + Math.round(r.width * 0.8) + 'px;max-height:40vh;text-align:center';
+  }
+  function mostrarRecado(quem, txt) {
+    txt = String(txt || '').replace(/\s+/g, ' ').trim().slice(0, RECADO_MAX); if (!txt) return;
+    if (quem && mutadosEsp[quem.email]) return;   // quem foi mutado na lista de quem assiste também não aparece escrito
+    var c = document.getElementById('jjRecados');
+    if (!c) { c = document.createElement('div'); c.id = 'jjRecados'; c.setAttribute('aria-live', 'polite'); }
+    var dono = document.fullscreenElement || document.webkitFullscreenElement || document.body; if (c.parentNode !== dono) dono.appendChild(c);
+    lugarRecados(c);
+    var d = document.createElement('div'), b = document.createElement('b'); b.textContent = primeiroNome((quem && quem.nome) || 'Quem assiste') + ': ';
+    d.appendChild(b); d.appendChild(document.createTextNode(txt)); c.appendChild(d);
+    while (c.children.length > 3) c.removeChild(c.firstChild);
+    setTimeout(function () { d.style.opacity = '0'; setTimeout(function () { d.remove(); if (!c.children.length) c.remove(); }, 700); }, 15000);
+  }
+  addEventListener('resize', function () { var c = document.getElementById('jjRecados'); if (c) lugarRecados(c); });
+  function desenharMicAssistir() { var a = assistindo, b = a && a.tela && a.tela.querySelector('[data-a="ver-mic"]'); if (b) { b.outerHTML = botaoMicEsp(); umaVozSo(); } barraRecado(); }
   function tocarAssistir(a) { var v = a.tela && a.tela.querySelector('video'); if (v) v.play().then(function () { a.volAtual = null; volumeAssistir(a); }).catch(function () {}); }
   function msgAssistir(a, txt) { var m = a.tela && a.tela.querySelector('.jj-tv-msg'); if (!m) return; m.textContent = txt; m.hidden = !txt; }
   function pararAssistir(avisar) {
