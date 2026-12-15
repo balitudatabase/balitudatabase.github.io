@@ -385,6 +385,7 @@ setTimeout(() => {
     }
   }
   function moverVisual(e, alvoX, alvoY, dt) {
+    if (Math.max(Math.abs(alvoX - e.dx), Math.abs(alvoY - e.dy)) > 3) { e.dx = alvoX; e.dy = alvoY; e.parado = false; return; }
     let ox = e.dx,
       oy = e.dy,
       dx = alvoX - e.dx,
@@ -935,15 +936,16 @@ setTimeout(() => {
     if (im && grande) crop(g, im, col * 32, f * 48, 32, 48, X - 8, Y - 40, 48, 72);
     else if (im && gente) crop(g, im, col * 32, f * 48, 32, 48, X, Y - 16, T, T + 16);
     else if (im) crop(g, im, col * 16, f * 16, 16, 16, X, Y - 16, T, T + 16);
+    if (e.site) atividade(e, X + (grande ? 10 : 0), Y - (grande ? 14 : 0));
     if (e.site) {
-      text(e.site.icone, X + 16, Y - 31 - sobe, "#ffe35b", 9);
-      text(e.nome, X + 16, Y - 43 - sobe, "#fff7d1", 9);
+      if (!grande) text(e.site.icone, X + 16, Y - 31, "#ffe35b", 9);
+      text(e.nome, X + 16, grande ? Y - 46 : Y - 43, "#fff7d1", grande ? 15 : 9);
       let aco = e.site.acao || "no site",
         t = e.site.titulo
           ? aco + " " + String(e.site.titulo).slice(0, 20)
           : aco;
-      text(t, X + 16, Y - 54 - sobe, "#dcecff", 7);
-    } else if (e.nome) text(e.nome, X + 16, Y - 20 - sobe, "#fff7d1", 9);
+      text(t, X + 16, grande ? Y - 62 : Y - 54, "#dcecff", grande ? 12 : 7);
+    } else if (e.nome) text(e.nome, X + 16, Y - 20 - sobe, "#fff7d1", grande ? 15 : 9);
   }
   function linhasFala(txt) {
     const limite = 19,
@@ -1181,6 +1183,80 @@ setTimeout(() => {
       rr(x * T + 9, s3 * T - 12, 14, 12, "#45c766");
     }
   }
+  // O que a pessoa está fazendo no site vira uma animação pequena em cima dela (2026-12-15).
+  function atividade(e, X, Y) {
+    const t = performance.now() / 1000 + (hash(e.id || e.nome || "") % 100) / 37,
+      cx = X + 16,
+      topo = Y - 20,
+      l = e.site?.lugar;
+    const sobe = (i, n) => {
+      const f = (t * 0.6 + i / n) % 1;
+      return { f, y: topo - f * 26, a: f < 0.15 ? f / 0.15 : 1 - (f - 0.15) / 0.85 };
+    };
+    g.save();
+    if (casaImg) { g.translate(cx, Y); g.scale(1.8, 1.8); g.translate(-cx, -Y); }
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    if (l === "biblioteca" || /ouv|m[uú]sica|audio/i.test(e.site?.acao || "")) {
+      // notas musicais saindo (ouvindo audiolivro ou música)
+      for (let i = 0; i < 3; i++) {
+        const s = sobe(i, 3);
+        g.globalAlpha = Math.max(0, s.a);
+        g.font = "900 " + (12 + i * 2) + "px system-ui";
+        g.fillStyle = ["#ffe15b", "#ff72d2", "#70c8ff"][i];
+        g.strokeStyle = "#1b1530";
+        g.lineWidth = 3;
+        const x = cx + 10 + Math.sin((s.f + i) * 6) * 6;
+        g.strokeText(i % 2 ? "♫" : "♪", x, s.y);
+        g.fillText(i % 2 ? "♫" : "♪", x, s.y);
+      }
+    } else if (l === "fliperama") {
+      // controle balançando e estrelinhas
+      g.font = "16px system-ui";
+      g.fillText("🎮", cx + 14 + Math.sin(t * 9) * 2, topo + 2);
+      for (let i = 0; i < 2; i++) {
+        const s = sobe(i, 2);
+        g.globalAlpha = Math.max(0, s.a);
+        g.font = "900 11px system-ui";
+        g.fillStyle = "#ffe15b";
+        g.fillText("✦", cx + 22 + i * 6, s.y);
+      }
+    } else if (l === "cinema") {
+      // pipoca pulando
+      g.font = "15px system-ui";
+      g.fillText("🍿", cx + 15, topo + 4 - Math.abs(Math.sin(t * 4)) * 5);
+    } else if (l === "escola") {
+      g.font = "15px system-ui";
+      g.fillText("✏️", cx + 15 + Math.sin(t * 8) * 3, topo + 4);
+    } else if (l === "galeria" || l === "fotos") {
+      // flash da câmera
+      g.font = "15px system-ui";
+      g.fillText("📷", cx + 15, topo + 4);
+      const p = (t * 0.7) % 1;
+      if (p < 0.12) {
+        g.globalAlpha = 1 - p / 0.12;
+        g.fillStyle = "#ffffff";
+        g.beginPath();
+        g.arc(cx + 15, topo + 2, 6 + p * 90, 0, Math.PI * 2);
+        g.fill();
+      }
+    } else {
+      // conversando: balãozinho com pontinhos
+      g.fillStyle = "#ffffff";
+      g.strokeStyle = "#1b1530";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.roundRect ? g.roundRect(cx + 6, topo - 8, 22, 14, 6) : g.rect(cx + 6, topo - 8, 22, 14);
+      g.fill();
+      g.stroke();
+      for (let i = 0; i < 3; i++) {
+        g.fillStyle = Math.floor(t * 3) % 3 === i ? "#1b1530" : "#9aa0b4";
+        g.fillRect(cx + 10 + i * 6, topo - 2, 3, 3);
+      }
+    }
+    g.restore();
+  }
+
   function placaCasa(P) {
     g.save();
     g.font = "900 " + (casaImg ? 22 : 15) + "px system-ui";
@@ -1743,6 +1819,7 @@ setTimeout(() => {
     function menuV13Aba(aba) { body.innerHTML = ""; const add = (a,b,fn) => { const d=document.createElement("div"); d.className="item"; d.innerHTML="<div>"+a+"<small>"+b+"</small></div>"; if(fn){const x=document.createElement("button");x.textContent="Abrir";x.onclick=fn;d.append(x)} body.append(d); };
       if(aba === "personagem") add("Personagem",(p=>p.startsWith("Gente")?"Pessoa "+(CHARACTERS.indexOf(p)+1):p)(eu?.personagem || skin(ents.get(id)||{})),picker); else add("Gráficos",quality === "bonito" ? "Bonito" : "Leve",()=>{quality=quality === "bonito" ? "leve" : "bonito";localStorage.balituGrafico=quality;menuV13();}); }
   }
+  if ($("#btnAvatar")) $("#btnAvatar").onclick = () => picker();
   $("#btnMenu").onclick = () =>
     $("#menu").style.display === "flex"
       ? ($("#menu").style.display = "none")
