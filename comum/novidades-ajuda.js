@@ -175,7 +175,7 @@ a .ic>.nv-ponto,.ic>.nv-ponto{top:-3px;right:-3px}
     '/downloads.html': 'Baixe vídeos e músicas colando o link.',
     '/novidades.html': 'O que mudou no site recentemente.',
     '/balitu-trap.html': 'Balitu Trap: jogo de plataforma cheio de armadilhas.',
-    '/balitu-online.html': 'Balitu Online: mundo online com todo mundo junto. Explore, cace monstros, faça missões, converse e forme grupo com os amigos.'
+    '/balitu-online.html': "Balitu World's: mundo online para viver no mapa, conversar e encontrar as pessoas nos ambientes do Balitu."
   };
   const DICAS = {
     'voltar': 'Volta para a tela anterior.', '← voltar': 'Volta para a tela anterior.', 'portal': 'Volta para a página inicial do Balitu.', '← portal': 'Volta para a página inicial do Balitu.',
