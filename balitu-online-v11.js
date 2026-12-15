@@ -1,4 +1,4 @@
-/* Balitu Online v11 — camada RPG Maker 2D ligada ao estado autoritativo do mundo. */
+/* Balitu World’s v11 — camada RPG Maker 2D ligada ao estado autoritativo do mundo. */
 (() => {
   'use strict';
   const $ = s => document.querySelector(s), palco = $('#palco'), tela = $('#tela');
