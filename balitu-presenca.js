@@ -1,4 +1,4 @@
-/* Presenca leve do Balitu Online: um POST por minuto, sem WebSocket fora do jogo. */
+/* Presenca leve do Balitu World’s: um POST por minuto, sem WebSocket fora do jogo. */
 (()=>{'use strict';
   if(/\/balitu-online\.html?$/i.test(location.pathname))return;
   const caminho=location.pathname.replace(/\/index\.html?$/i,'/')||'/';
