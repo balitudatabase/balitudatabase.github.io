@@ -251,6 +251,7 @@ setTimeout(() => {
     badFps = 0,
     quality = localStorage.balituGrafico || "bonito",
     walkTimer = 0,
+    ultimoEixo = "y",
     obra = false,
     acao = "piso",
     cor = "#efe2c4",
@@ -434,9 +435,10 @@ setTimeout(() => {
         };
       else if (!local && (e.x !== x || e.y !== y)) {
         if (longe(e.dx, e.dy, x, y)) {
-          e.dx = x;
-          e.dy = y;
-          e.fila = [];
+          // Um pacote atrasado nÃ£o pode teletransportar outro jogador. Troca
+          // a previsÃ£o antiga pelo ponto autoritativo, que Ã© alcanÃ§ado pela
+          // mesma interpolaÃ§Ã£o usada em passos normais.
+          e.fila = [{ x, y }];
           e.folga = 0;
         } else if (!ponto(e, x, y)) {
           let vazia = !e.fila.length;
@@ -460,8 +462,9 @@ setTimeout(() => {
       if (local) {
         let d = Math.max(Math.abs(e.dx - x), Math.abs(e.dy - y));
         if (d > 4) {
-          e.dx = x;
-          e.dy = y;
+          // Mesmo depois de uma reconexÃ£o ou de um servidor atrasado, mantenha
+          // os pÃ©s no chÃ£o: abandona o plano local e alcanÃ§a a posiÃ§Ã£o
+          // confirmada suavemente no prÃ³ximo quadro, sem salto visual.
           e.plano = [];
           e.andarAte = 0;
         }
@@ -488,10 +491,13 @@ setTimeout(() => {
               Math.max(Math.abs(e.x - e.dx), Math.abs(e.y - e.dy)) - 1,
             )
           : 0),
+      // O jogador local nunca acelera para "alcançar" o servidor: essa antiga
+      // compensação podia exceder uma casa por ciclo e parecia um salto. Cada
+      // casa é percorrida sempre a VEL constante; só os remotos recuperam uma
+      // fila atrasada, sem ultrapassar a velocidade máxima normal.
       passo =
-        ((e.local ? VEL : 5.5) *
+        ((e.local ? VEL : Math.min(VEL, 5.5 * (1 + Math.min(0.25, Math.max(0, atraso - 1) * 0.1)))) *
           (e.correndo > performance.now() ? 1.5 : 1) *
-          (1 + Math.min(1.5, Math.max(0, atraso - 1) * 0.35)) *
           dt) /
         1000;
     if (d <= passo || d < 0.0001) {
@@ -568,16 +574,8 @@ setTimeout(() => {
         fim = x + "," + y;
         break;
       }
-      for (let par of [
-        [0, -1],
-        [1, 0],
-        [0, 1],
-        [-1, 0],
-        [1, -1],
-        [1, 1],
-        [-1, -1],
-        [-1, 1],
-      ]) {
+      // Sem atalhos diagonais: cada destino é a próxima casa cardinal.
+      for (let par of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
         let X = x + par[0],
           Y = y + par[1],
           k = X + "," + Y;
@@ -626,7 +624,12 @@ setTimeout(() => {
       d = Math.min(3, devicePixelRatio || 1);
     cv.width = Math.max(1, (r.width * d) | 0);
     cv.height = Math.max(1, (r.height * d) | 0);
-    sc = (48 * d) / T;
+    // No celular, 48 px deixam nove casas legÃ­veis. No PC, 72 px dÃ£o a
+    // leitura mais fechada do RPG Maker (cerca de 18 casas em 1280 px).
+    // A escala inclui o DPR porque o canvas usa pixels fÃ­sicos.
+    // Câmera aberta: pelo menos 13 casas no celular e 24–28 no PC.
+    const tileNaTela = r.width <= 760 ? 31 : 48;
+    sc = (tileNaTela * d) / T;
     vw = cv.width / sc;
     vh = cv.height / sc;
     g.imageSmoothingEnabled = false;
@@ -670,13 +673,20 @@ setTimeout(() => {
   const cut = (z, file, c, r, x, y, w = T, h = T) =>
       crop(z, I(file), c * 16, r * 16, 16, 16, x, y, w, h),
     earthAt = (x, y) => base(tile(x, y)) === "p",
-    waterAt = (x, y) => tile(x, y) === "~";
+    // A ponte cobre o leito: ela conta como água para não criar uma margem
+    // interna, invertida, ao lado das tábuas.
+    waterAt = (x, y) => {
+      const c = tile(x, y);
+      return c === "~" || c === "=";
+    };
   function dirt(z, x, y, gx, gy) {
     let u = earthAt(gx, gy - 1),
       d = earthAt(gx, gy + 1),
       l = earthAt(gx - 1, gy),
       r = earthAt(gx + 1, gy),
       p = [3, 0];
+    // Atlas conferido: linha 0 é a margem de cima; linha 2 a de baixo.
+    // Coluna 0 fica à esquerda e 4 à direita, inclusive nos quatro cantos.
     if (!u && !l) p = [0, 0];
     else if (!u && !r) p = [4, 0];
     else if (!d && !l) p = [0, 2];
@@ -750,6 +760,39 @@ setTimeout(() => {
     // fragmentos de copa/tronco e não podem aparecer isoladas no mapa.
     const p = [[0, 0], [1, 0]][hash("arvore:" + x + ":" + y) % 2];
     crop(g, I(NATURE), p[0] * 32, p[1] * 32, 32, 32, x * T - 16, y * T - 32, 64, 64);
+  }
+  function shrub(x, y, variant = 0) {
+    // Os recortes pequenos do atlas deixam um halo circular translÃºcido.
+    // Este arbusto Ã© composto apenas de pixels opacos e sempre ocupa uma
+    // silhueta inteira, inclusive a base e a sombra no chÃ£o.
+    const X = x * T,
+      Y = y * T,
+      shift = variant % 2;
+    g.fillStyle = "#315a31";
+    g.fillRect(X + 5, Y + 24, 23, 4);
+    g.fillStyle = "#173c2a";
+    g.fillRect(X + 8, Y + 9, 16, 17);
+    g.fillRect(X + 5, Y + 13, 22, 10);
+    g.fillRect(X + 10, Y + 6, 12, 4);
+    g.fillStyle = "#397a3e";
+    g.fillRect(X + 7, Y + 14, 18, 9);
+    g.fillRect(X + 10, Y + 10, 13, 7);
+    g.fillStyle = shift ? "#6eae45" : "#62a542";
+    g.fillRect(X + 11, Y + 11, 7, 4);
+    g.fillRect(X + 8 + shift * 5, Y + 16, 8, 4);
+    g.fillStyle = "#a8cf58";
+    g.fillRect(X + 13, Y + 10, 3, 2);
+  }
+  function grassTuft(x, y) {
+    const X = x * T,
+      Y = y * T;
+    g.fillStyle = "#34733b";
+    g.fillRect(X + 10, Y + 22, 2, 5);
+    g.fillRect(X + 14, Y + 19, 2, 8);
+    g.fillRect(X + 18, Y + 21, 2, 6);
+    g.fillStyle = "#8dbe4d";
+    g.fillRect(X + 12, Y + 21, 2, 4);
+    g.fillRect(X + 16, Y + 20, 2, 5);
   }
   function fence(x, y) {
     cut(g, HOUSE, 10, 4, x * T, y * T);
@@ -860,8 +903,8 @@ setTimeout(() => {
         const grupoArvores = tile(x - 1, y) === "T" || tile(x + 1, y) === "T" || tile(x, y - 1) === "T" || tile(x, y + 1) === "T";
         if (c === "T" && (!grupoArvores || (x + y) % 2 === 0))
           alto.push({ x, y: y + 1, desenhar: () => tree(x, y) });
-        else if (c === "," || (c === "g" && (x * 7 + y * 11) % 3 === 0))
-          cut(g, NATURE, c === "," ? 1 : 5, 10, x * T, y * T);
+        else if (c === ",") shrub(x, y, hash("arbusto:" + x + ":" + y));
+        else if (c === "g" && (x * 7 + y * 11) % 3 === 0) grassTuft(x, y);
         else if (c === "F")
           alto.push({ x, y: y + 1, desenhar: () => fence(x, y) });
         else if ((c === "r" || SITE_LABEL[c]) && l !== c && u !== c)
@@ -942,7 +985,9 @@ setTimeout(() => {
       im = I("Actor/Character/" + skin(e) + "/SpriteSheet.png"),
       X = Math.round((e.dx ?? e.x) * T),
       Y = Math.round((e.dy ?? e.y) * T),
-      col = [1, 2, 0, 3][e.dir ?? 2];
+      // Protocolo: 0 cima, 1 direita, 2 baixo, 3 esquerda. No atlas, as
+      // colunas laterais são 3 (direita) e 2 (esquerda), não o contrário.
+      col = [1, 3, 0, 2][e.dir ?? 2];
     crop(
       g,
       I("Actor/Character/Shadow.png"),
@@ -1434,7 +1479,11 @@ setTimeout(() => {
         y += d[1];
       }
     }
-    return [Math.sign(x), Math.sign(y)];
+    // Duas teclas pressionadas não produzem deslize diagonal. O último eixo
+    // escolhido tem prioridade; ao soltar, o eixo restante continua andando.
+    if (ultimoEixo === "x" && x) return [Math.sign(x), 0];
+    if (ultimoEixo === "y" && y) return [0, Math.sign(y)];
+    return y ? [0, Math.sign(y)] : [Math.sign(x), 0];
   }
   function mover() {
     let [x, y] = dir();
@@ -1458,6 +1507,13 @@ setTimeout(() => {
       ].includes(e.code)
     ) {
       keys.add(e.code);
+      ultimoEixo =
+        e.code === "ArrowLeft" ||
+        e.code === "ArrowRight" ||
+        e.code === "KeyA" ||
+        e.code === "KeyD"
+          ? "x"
+          : "y";
       if (!walkTimer) {
         mover();
         walkTimer = setInterval(mover, 80);
