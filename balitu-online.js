@@ -933,11 +933,20 @@ setTimeout(() => {
     const gente = skin(e).startsWith("Gente");
     if (im && e.roupa && !gente) im = tingir(im, e.roupa, skin(e));
     const grande = gente && CASA && casaImg ? 1 : 0, sobe = grande * 24;
-    if (im && grande) crop(g, im, col * 32, f * 48, 32, 48, X - 8, Y - 40, 48, 72);
+    const tx = Math.round(e.dx ?? e.x), ty = Math.round(e.dy ?? e.y),
+      lugarSite = e.site?.lugar,
+      sentado = grande && lugarSite === "cinema" && e.dir === 0 && [20, 22, 24, 26, 28].includes(tx) && (ty === 8 || ty === 10) && Math.abs((e.dx ?? e.x) - tx) < 0.05 && Math.abs((e.dy ?? e.y) - ty) < 0.05;
+    const naMaquina = grande && lugarSite === "fliperama" && e.dir === 0 && [6, 8, 10, 12, 14].includes(tx) && ty === 8, fixo = sentado || naMaquina;
+    if (im && sentado) {
+      // sentado de costas: desenha o boneco um pouco mais baixo e põe o encosto da poltrona (da própria imagem) por cima
+      crop(g, im, col * 32, 48, 32, 48, X - 8, Y - 30, 48, 72);
+      g.drawImage(casaImg, X - 14, Y + 8, 60, 40, X - 14, Y + 8, 60, 40);
+    } else if (im && grande) crop(g, im, col * 32, f * 48, 32, 48, X - 8, Y - 40, 48, 72);
     else if (im && gente) crop(g, im, col * 32, f * 48, 32, 48, X, Y - 16, T, T + 16);
     else if (im) crop(g, im, col * 16, f * 16, 16, 16, X, Y - 16, T, T + 16);
     if (e.site) atividade(e, X + (grande ? 10 : 0), Y - (grande ? 14 : 0));
-    if (e.site) {
+    if (e.site && fixo) text(e.nome, X + 16, Y + (sentado ? 50 : 42), "#fff7d1", 12);
+    else if (e.site) {
       if (!grande) text(e.site.icone, X + 16, Y - 31, "#ffe35b", 9);
       text(e.nome, X + 16, grande ? Y - 46 : Y - 43, "#fff7d1", grande ? 15 : 9);
       let aco = e.site.acao || "no site",
@@ -1184,6 +1193,45 @@ setTimeout(() => {
     }
   }
   // O que a pessoa está fazendo no site vira uma animação pequena em cima dela (2026-12-15).
+  // Tela do cinema (2026-12-15): quem está na Flix faz a tela "passar o filme", com o nome embaixo.
+  let cinemaQuadro = -1, quadroN = 0;
+  function telaCinema(e, t) {
+    if (cinemaQuadro === quadroN) return;
+    cinemaQuadro = quadroN;
+    const x = 652, y = 112, w = 234, h = 108;
+    g.save();
+    g.globalAlpha = 0.3 + 0.15 * Math.sin(t * 7) * Math.sin(t * 3.1);
+    g.fillStyle = "hsl(" + Math.floor((t * 40) % 360) + ",80%,60%)";
+    g.fillRect(x, y, w, h);
+    // feixe de luz do projetor
+    g.globalAlpha = 0.08 + 0.04 * Math.sin(t * 5);
+    g.fillStyle = "#fff6c8";
+    g.beginPath(); g.moveTo(x + w / 2 - 14, y + h + 150); g.lineTo(x + 10, y + h); g.lineTo(x + w - 10, y + h); g.closePath(); g.fill();
+    g.globalAlpha = 0.85;
+    g.fillStyle = "#000";
+    g.fillRect(x, y, w, 20);
+    g.globalAlpha = 1;
+    g.font = "900 13px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff";
+    g.fillText("▶ " + String(e.site?.titulo || "BalituFlix").slice(0, 30), x + w / 2, y + 10);
+    g.restore();
+  }
+  function telaFliper(tx, t) {
+    const cx = tx * 32 + 14, cy = 202;
+    g.save();
+    g.globalAlpha = 0.55 + 0.35 * Math.abs(Math.sin(t * 6 + tx));
+    g.fillStyle = ["#40ffb0", "#ff5edb", "#5ec8ff", "#ffe15b"][Math.floor(t * 2 + tx) % 4];
+    g.fillRect(cx - 15, cy - 11, 30, 22);
+    g.globalAlpha = 1;
+    g.fillStyle = "#14102a";
+    const bx = cx - 12 + ((t * 18 + tx * 5) % 22);
+    g.fillRect(bx, cy - 3 + Math.round(Math.sin(t * 10) * 3), 4, 4);
+    g.fillRect(cx - 12, cy + 6, 24, 2);
+    const s = Math.floor(t * 4) % 2;
+    g.fillStyle = "#fff";
+    g.font = "900 " + (10 + s * 3) + "px system-ui"; g.textAlign = "center";
+    g.fillText("✦", cx + 13, cy - 16 - s * 3);
+    g.restore();
+  }
   function atividade(e, X, Y) {
     const t = performance.now() / 1000 + (hash(e.id || e.nome || "") % 100) / 37,
       cx = X + 16,
@@ -1193,6 +1241,8 @@ setTimeout(() => {
       const f = (t * 0.6 + i / n) % 1;
       return { f, y: topo - f * 26, a: f < 0.15 ? f / 0.15 : 1 - (f - 0.15) / 0.85 };
     };
+    if (casaImg && l === "cinema") { telaCinema(e, t); return; }
+    if (casaImg && l === "fliperama" && e.dir === 0 && [6, 8, 10, 12, 14].includes(Math.round(e.dx ?? e.x)) && Math.round(e.dy ?? e.y) === 8) { telaFliper(Math.round(e.dx ?? e.x), t); return; }
     g.save();
     if (casaImg) { g.translate(cx, Y); g.scale(1.8, 1.8); g.translate(-cx, -Y); }
     g.textAlign = "center";
@@ -1309,6 +1359,7 @@ setTimeout(() => {
   }
 
   function draw(a) {
+    quadroN++;
     requestAnimationFrame(draw);
     if (!eu || !MAPA) return;
     let dt = Math.min(80, last ? a - last : 16);
