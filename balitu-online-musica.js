@@ -23,7 +23,7 @@
   };
   const sessao = () => {
     if (!('mediaSession' in navigator)) return;
-    try { navigator.mediaSession.metadata = new MediaMetadata({title: faixas[indice].nome, artist: 'Deep Focus Peak', album: 'Balitu Online'}); } catch {}
+    try { navigator.mediaSession.metadata = new MediaMetadata({title: faixas[indice].nome, artist: 'Deep Focus Peak', album: 'Balitu World’s'}); } catch {}
   };
   const carregar = (i) => { indice = (i + faixas.length) % faixas.length; audio.src = '/balitu-musicas/' + encodeURIComponent(faixas[indice].arquivo); audio.load(); gravar('balitu-online-musica-indice', indice); sessao(); atualizar(); };
   const proxima = (passo = 1) => carregar(aleatorio ? Math.floor(Math.random() * faixas.length) : indice + passo);
