@@ -1301,8 +1301,6 @@
     try { emu.menu.open(true); } catch (x) {}
     var cx = document.createElement('div'), n = volEscolhido(); cx.id = 'jj-volume';
     cx.innerHTML = '<label for="jj-vol-barra">Volume do jogo <output>' + n + '%</output></label><div><span aria-hidden="true">🔈</span><input id="jj-vol-barra" type="range" min="0" max="100" step="5" value="' + n + '"><span aria-hidden="true">🔊</span></div><small>Só muda no seu aparelho. A conversa continua no mesmo volume.</small>';
-    // 2026-12-15: os botões personalizados também ficam neste menu (saíram da barra de cima).
-    if (p && !a && typeof window.balituMeusBotoes === 'function') { var mb = document.createElement('button'); mb.type = 'button'; mb.className = 'jj-vol-mb'; mb.textContent = '🎮 Meus botões'; mb.style.cssText = 'display:block;width:100%;margin-top:10px;min-height:40px;border:1px solid #ffffff40;border-radius:999px;background:#ffffff14;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer'; mb.onclick = function (e) { e.stopPropagation(); cx.fechar(); window.balituMeusBotoes(); }; cx.appendChild(mb); }
     document.querySelectorAll('.jj-aviso').forEach(function (a) { a.remove(); });
     (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(cx);
     var b = botao.getBoundingClientRect(); cx.style.top = Math.round(b.bottom + 8) + 'px';
@@ -2234,7 +2232,7 @@
     // perfeitos, igual ao jogador 2). Jogo sozinho: vai a imagem em vídeo.
     e.rc = e.pc.createDataChannel('ver-rep'); e.rc.binaryType = 'arraybuffer';
     e.rc.onopen = function () { if (e.modo === 'rep') repEnviarJogo(e); };
-    e.rc.onmessage = function (ev) { if (typeof ev.data !== 'string') return; var m; try { m = JSON.parse(ev.data); } catch (x) { return; } if (m.t === 're' && e.rep && (!e.rep.enviando || Date.now() - (e.rep.fotoEm || 0) > 5000)) repFoto(e); if (m.t === 'recado' && typeof m.txt === 'string') mostrarRecado(e.quem, m.txt); };
+    e.rc.onmessage = function (ev) { if (typeof ev.data !== 'string') return; var m; try { m = JSON.parse(ev.data); } catch (x) { return; } if (m.t === 're' && e.rep && (!e.rep.enviando || Date.now() - (e.rep.fotoEm || 0) > 5000)) repFoto(e); if (m.t === 'recado' && typeof m.txt === 'string') mostrarRecado(e.quem, m.txt); if (m.t === 'reacao') mostrarReacao(e.quem, m.e); };
     if (repPossivel()) { e.modo = 'rep'; e.tv = e.pc.addTransceiver('video', {direction: 'sendonly'}); preferir(e.tv, /vp8/i); e.emu = f.emu; }
     else { e.modo = 'video'; ligarImagemEspect(e, f); }
     var vozMs = new MediaStream(); e.vozId = vozMs.id;
@@ -2381,13 +2379,13 @@
   // Quem assiste e desligou o microfone ganha um campo para escrever. A mensagem vai pelo canal direto que já liga os dois
   // (o mesmo da imagem do jogo) e aparece para quem joga em letras brancas, no espaço preto do controle da tela (entre
   // o direcional e os botões, embaixo do Retroceder). Sem controle na tela (PC, deitado) aparece no alto da imagem.
-  var RECADO_MAX = 120, recadoUltimo = 0;
+  var RECADO_MAX = 120, recadoUltimo = 0, reacaoUltima = 0, REACOES = ['😀', '😢', '😂', '👏', '❤️'];
   (function () {
     var st = document.createElement('style');
     st.textContent = '.jj-recado-esp{order:9;flex:none;display:flex;gap:8px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0b0f22;border-top:1px solid #ffffff22}' +
       '.jj-recado-esp[hidden]{display:none}.jj-recado-esp input{flex:1;min-width:0;height:40px;border-radius:999px;border:1px solid #ffffff40;background:#ffffff12;color:#fff;padding:0 14px;font:500 15px system-ui,sans-serif;outline:none;user-select:text;-webkit-user-select:text;touch-action:auto}' +
       '.jj-recado-esp input:focus{border-color:#3de8ff}.jj-recado-esp button{flex:none;height:40px;border:0;border-radius:999px;padding:0 16px;background:#3de8ff;color:#04121a;font:800 14px system-ui,sans-serif;cursor:pointer}' +
-      '.jj-recado-esp small{flex:none;color:#9fb0d9;font-size:12px}' +
+      '.jj-recado-esp{flex-wrap:wrap}.jj-recado-esp .jj-reacoes{display:flex;gap:6px;width:100%;justify-content:center}.jj-recado-esp .jj-reacoes button{background:#ffffff14;border:1px solid #ffffff30;padding:0;width:48px;height:42px;font-size:24px;line-height:1}.jj-recado-esp .jj-reacoes button:active{transform:scale(.88)}.jj-rec-escrever{display:flex;gap:8px;width:100%}.jj-rec-escrever[hidden]{display:none}' +'#jjReacoes{position:fixed;inset:0;z-index:2147483301;pointer-events:none;overflow:hidden}#jjReacoes span{position:absolute;bottom:18%;font-size:54px;animation:jjSobe 2.6s ease-out forwards;filter:drop-shadow(0 2px 6px #000a)}' +'@keyframes jjSobe{0%{transform:translateY(0) scale(.4);opacity:0}12%{transform:translateY(-20px) scale(1.25);opacity:1}100%{transform:translateY(-55vh) scale(1);opacity:0}}' +
       '#jjRecados{position:fixed;z-index:2147483300;pointer-events:none;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow:hidden;color:#fff;font:600 14px/1.3 system-ui,sans-serif;text-shadow:0 1px 3px #000,0 0 8px #000}' +
       '#jjRecados.solto{justify-content:flex-start;align-items:center}#jjRecados.solto div{background:#000a;padding:6px 12px;border-radius:12px;max-width:100%}' +
       '#jjRecados div{word-break:break-word;transition:opacity .6s}#jjRecados b{color:#fff;font-weight:800}';
@@ -2397,11 +2395,21 @@
     var a = assistindo, t = a && a.tela; if (!t) return;
     var b = t.querySelector('.jj-recado-esp');
     if (!b) {
-      b = document.createElement('form'); b.className = 'jj-recado-esp'; b.hidden = true;
-      b.innerHTML = '<input type="text" maxlength="' + RECADO_MAX + '" enterkeyhint="send" autocomplete="off" placeholder="Microfone desligado: escreva para ' + esc(primeiroNome(a.alvo.nome)) + '…"><button type="submit">Enviar</button>';
+      b = document.createElement('form'); b.className = 'jj-recado-esp';
+      b.innerHTML = '<div class="jj-reacoes">' + REACOES.map(function (e) { return '<button type="button" data-reacao="' + e + '" aria-label="Reagir ' + e + '">' + e + '</button>'; }).join('') + '</div><div class="jj-rec-escrever" hidden><input type="text" maxlength="' + RECADO_MAX + '" enterkeyhint="send" autocomplete="off" placeholder="Microfone desligado: escreva para ' + esc(primeiroNome(a.alvo.nome)) + '…"><button type="button" class="jj-rec-enviar">Enviar</button></div>';
+      b.querySelectorAll('[data-reacao]').forEach(function (x) { x.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation();
+        if (Date.now() - reacaoUltima < 350) return;
+        if (!a.rc || a.rc.readyState !== 'open') { aviso('Ainda não deu para reagir: a imagem do jogo está chegando.'); return; }
+        try { a.rc.send(JSON.stringify({t: 'reacao', e: x.dataset.reacao})); reacaoUltima = Date.now(); x.animate && x.animate([{transform: 'scale(1.35)'}, {transform: 'scale(1)'}], 250); } catch (y) {}
+      }; });
       ['touchstart', 'touchend', 'pointerdown', 'keydown', 'keyup'].forEach(function (tp) { b.addEventListener(tp, function (ev) { ev.stopPropagation(); }, {passive: true}); });
-      b.onsubmit = function (ev) {
-        ev.preventDefault(); var i = b.querySelector('input'), txt = String(i.value || '').replace(/\s+/g, ' ').trim().slice(0, RECADO_MAX);
+      // O botão e o Enter mandam direto (o clique na tela de assistir é barrado para não virar toque no jogo, e isso
+      // também cancelava o envio normal do formulário).
+      b.onsubmit = function (ev) { ev.preventDefault(); enviarRecado(); };
+      b.querySelector('.jj-rec-enviar').addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); enviarRecado(); });
+      b.querySelector('input').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); enviarRecado(); } });
+      function enviarRecado() {
+        var i = b.querySelector('input'), txt = String(i.value || '').replace(/\s+/g, ' ').trim().slice(0, RECADO_MAX);
         if (!txt) return;
         if (Date.now() - recadoUltimo < 1000) return;
         if (!a.rc || a.rc.readyState !== 'open') { aviso('Ainda não deu para mandar: a imagem do jogo está chegando. Tente de novo em instantes.'); return; }
@@ -2409,7 +2417,7 @@
       };
       t.appendChild(b);   // fica embaixo de tudo (order:9), também quando a janelinha do emulador entra no lugar do vídeo
     }
-    b.hidden = micEsp.on;
+    b.querySelector('.jj-rec-escrever').hidden = micEsp.on;   // escrever só com o microfone desligado; reagir sempre
   }
   // Quem joga: a mensagem aparece em letras brancas e some sozinha depois de 15 segundos (até 3 de uma vez).
   function lugarRecados(c) {
@@ -2433,6 +2441,15 @@
     d.appendChild(b); d.appendChild(document.createTextNode(txt)); c.appendChild(d);
     while (c.children.length > 3) c.removeChild(c.firstChild);
     setTimeout(function () { d.style.opacity = '0'; setTimeout(function () { d.remove(); if (!c.children.length) c.remove(); }, 700); }, 15000);
+  }
+  // Reação de quem assiste (2026-12-15): o emoji sobe grande pela tela de quem joga e some em 2,6 s.
+  var reacoesNaTela = 0;
+  function mostrarReacao(quem, e) {
+    if (REACOES.indexOf(e) < 0 || (quem && mutadosEsp[quem.email]) || reacoesNaTela >= 12) return;
+    var c = document.getElementById('jjReacoes'); if (!c) { c = document.createElement('div'); c.id = 'jjReacoes'; }
+    var dono = document.fullscreenElement || document.webkitFullscreenElement || document.body; if (c.parentNode !== dono) dono.appendChild(c);
+    var s = document.createElement('span'); s.textContent = e; s.style.left = (30 + Math.random() * 40) + '%'; c.appendChild(s); reacoesNaTela++;
+    setTimeout(function () { s.remove(); reacoesNaTela--; }, 2700);
   }
   addEventListener('resize', function () { var c = document.getElementById('jjRecados'); if (c) lugarRecados(c); });
   function desenharMicAssistir() { var a = assistindo, b = a && a.tela && a.tela.querySelector('[data-a="ver-mic"]'); if (b) { b.outerHTML = botaoMicEsp(); umaVozSo(); } barraRecado(); }
