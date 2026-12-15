@@ -370,7 +370,6 @@ setTimeout(() => {
           camada: q[1],
         });
       chunks.clear();
-      window.__balituOnline.missoes = m.missoes || {};
       con = true;
       $("#capa").classList.add("sumir");
       setTimeout(() => ($("#capa").style.display = "none"), 250);
@@ -391,21 +390,6 @@ setTimeout(() => {
     if (m.t === "chat") chat(m);
     if (m.t === "falaNpc") mostrarFala(m.id, m.txt);
     if (m.t === "aviso") aviso(m.txt);
-    if (m.t === "dialogo") {
-      if (m.npc && m.texto) mostrarFala("n" + m.npc, m.texto);
-      dialogo(m);
-    }
-    if (m.t === "caixa") caixa(m);
-    if (m.t === "lista") {
-      window.__balituOnline.online = m.on || [];
-      if ($("#menu").style.display === "flex") menu("online");
-    }
-    if (m.t === "conviteGrupo")
-      toast(m.nome + " chamou você para o grupo.", [
-        ["Aceitar", () => send({ t: "grupo", acao: "aceitar", id: m.id })],
-      ]);
-    if (m.t === "missaoOk")
-      banner("MISSÃO CONCLUÍDA", m.n + " · " + m.premio.join(" · "));
     if (m.t === "pong")
       $("#ping").textContent =
         Math.round(performance.now() - m.at) + " ms · " + m.n + " online";
@@ -1294,15 +1278,7 @@ setTimeout(() => {
   function hud() {
     if (!eu) return;
     $("#hNome").textContent = eu.nome;
-    $("#hNivel").textContent = "★ " + (eu.diploma ? "Formado" : "Explorador");
-    $("#hOuro").textContent = "🪙 " + eu.ouro;
     $("#hPocao").textContent = eu.zona || "";
-    let M = $("#missaoBox");
-    if (eu.missao) {
-      M.style.display = "block";
-      M.innerHTML =
-        "<b>" + eu.missao.n + "</b>" + eu.missao.prog + "/" + eu.missao.qtd;
-    } else M.style.display = "none";
   }
   function aviso(t) {
     let d = document.createElement("div");
