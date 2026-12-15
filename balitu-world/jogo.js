@@ -4,8 +4,9 @@
 //   (quem está atrás do sofá fica atrás do sofá).
 // • Quem está no site aparece sentado/usando o móvel da atividade (cinema, fliperama, carteira, poltrona, sofá).
 // • A conta principal mobília a casa pelo editor (editor.js).
-import {DADOS as D} from './casa-dados.js?v=3';
-import {montar, rota, livrePos, assentos, caixa, pegada, solido, noChao, zonaDe, perto} from './casa-regras.js?v=3';
+import {DADOS as D} from './casa-dados.js?v=4';
+import {montar, rota, livrePos, assentos, caixa, pegada, solido, noChao, zonaDe, perto, limparEstilo, LOOK_RE} from './casa-regras.js?v=4';
+import {base as baseDe, PORTAS, chaoEm} from './casa-base.js?v=4';
 
 const $ = s => document.querySelector(s);
 const T = D.T, WPX = D.W * T, HPX = D.H * T, ART = '/balitu-online-arte/';
@@ -17,10 +18,54 @@ const cv = $('#tela'), g = cv.getContext('2d'), mini = $('#mini'), mg = mini.get
 const hash = s => { let n = 2166136261; for (const c of String(s)) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return n >>> 0; };
 const toast = (txt, ms = 2600) => { const t = $('#toast'); t.textContent = txt; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', ms); };
 
+// ---------- sons (feitos na hora, sem arquivos) ----------
+const som = (() => {
+  let ctx = null, master = null, ruido = null, mudo = localStorage.getItem('bw-mudo') === '1';
+  const ligar = () => {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return; }
+    try { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = mudo ? 0 : .55; master.connect(ctx.destination); } catch {}
+  };
+  addEventListener('pointerdown', ligar, true); addEventListener('keydown', ligar, true);
+  const barulho = () => { if (ruido) return ruido; const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .4), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return ruido = b; };
+  function tom(f, dur, tipo = 'sine', vol = .2, quando = 0, f2 = 0) {
+    const t = ctx.currentTime + quando, o = ctx.createOscillator(), gn = ctx.createGain();
+    o.type = tipo; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(vol, t + .008); gn.gain.exponentialRampToValueAtTime(.0008, t + dur);
+    o.connect(gn).connect(master); o.start(t); o.stop(t + dur + .03);
+  }
+  function chiado(dur, filtro, freq, vol, quando = 0, q = 1) {
+    const t = ctx.currentTime + quando, src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), gn = ctx.createGain();
+    src.buffer = barulho(); fl.type = filtro; fl.frequency.value = freq; fl.Q.value = q;
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.0008, t + dur);
+    src.connect(fl).connect(gn).connect(master); src.start(t, Math.random() * .3); src.stop(t + dur + .03);
+  }
+  const tocar = (nome, vol = 1) => {
+    if (!ctx || mudo || ctx.state !== 'running' || vol < .04) return;
+    try {
+      switch (nome) {
+        case 'passo-l': chiado(.045, 'highpass', 2300, .09 * vol); tom(190, .035, 'sine', .05 * vol); break;
+        case 'passo-x': chiado(.045, 'highpass', 2700, .09 * vol); tom(210, .035, 'sine', .05 * vol); break;
+        case 'passo-m': chiado(.07, 'lowpass', 750, .22 * vol); tom(115, .06, 'sine', .1 * vol); break;
+        case 'passo-c': chiado(.09, 'lowpass', 400, .12 * vol); break;
+        case 'passo-g': chiado(.08, 'bandpass', 1600, .09 * vol, 0, .8); break;
+        case 'porta': chiado(.32, 'bandpass', 520, .09 * vol, 0, 5); tom(160, .26, 'triangle', .045 * vol, 0, 100); break;
+        case 'sentar': chiado(.18, 'lowpass', 260, .3 * vol); tom(95, .15, 'sine', .12 * vol, 0, 60); break;
+        case 'plim': tom(988, .35, 'sine', .14 * vol); tom(1319, .5, 'sine', .12 * vol, .12); break;
+        case 'chat': tom(660, .08, 'sine', .09 * vol); tom(880, .1, 'sine', .07 * vol, .06); break;
+        case 'bip': tom([523, 659, 784, 988, 1175][Math.floor(Math.random() * 5)], .07, 'square', .035 * vol); break;
+      }
+    } catch {}
+  };
+  tocar.alternar = () => { mudo = !mudo; localStorage.setItem('bw-mudo', mudo ? '1' : '0'); if (master) master.gain.value = mudo ? 0 : .55; ligar(); return mudo; };
+  Object.defineProperty(tocar, 'mudo', {get: () => mudo});
+  return tocar;
+})();
+
 // ---------- arte ----------
 const img = {};
 function carregar() {
-  const lista = [['base', '/balitu-world/base.webp?v=3'], ['pecas', '/balitu-world/pecas.webp?v=3'], ...AVATARES.map(a => [a, ART + 'Actor/Character/' + a + '/SpriteSheet.png?v=3'])];
+  const lista = [['pecas', '/balitu-world/pecas.webp?v=4'], ...AVATARES.map(a => [a, ART + 'Actor/Character/' + a + '/SpriteSheet.png?v=3']),
+    ...AVATARES.map(a => ['m' + a, ART + 'Actor/Character/' + a + '/Mascara.png?v=1'])];
   let feitos = 0;
   return Promise.all(lista.map(([k, src]) => new Promise(ok => {
     const im = new Image();
@@ -31,8 +76,9 @@ function carregar() {
 }
 
 // ---------- estado ----------
-let ws = null, conectado = false, meuId = null, editor = false, ping = 0, online = 0;
-let moveis = D.MOVEIS, casa = montar(D, moveis);
+let ws = null, conectado = false, meuId = null, editor = false, ping = 0, online = 0, visitante = false, primeiroS = true;
+const VISITA = url.searchParams.get('visita') === '1';
+let moveis = D.MOVEIS, casa = montar(D, moveis), estilo = limparEstilo({}), decs = [], decAtual = '';
 const ents = new Map(), falas = new Map();
 const eu = {x: D.INICIO[0] + .5, y: D.INICIO[1] + .5, dir: 2, mov: 0, passo: 0, look: 'Pessoa01', nome: '', sen: null, caminho: [], alvoSentar: null, enviado: 0, ultEnvio: {x: 0, y: 0, dir: 2, mov: 0, sen: null}};
 const cam = {x: eu.x * T, y: eu.y * T, zoomUser: 1};
@@ -42,13 +88,13 @@ const api = {editando: false, desenharEditor: null, aoReceber: null};
 // ---------- camadas da casa ----------
 function reconstruir(lista = moveis) {
   casa = montar(D, lista);
-  [fundo, miniFundo] = camadas(lista);
+  [fundo, miniFundo] = camadas(lista, estilo);
   if (!livrePos(D, casa.grade, eu.x, eu.y) && !eu.sen) { [eu.x, eu.y] = perto(D, casa, eu.x, eu.y); eu.caminho = []; }
 }
-function camadas(lista) {
+function camadas(lista, est = estilo) {
   const fundo = document.createElement('canvas'); fundo.width = WPX; fundo.height = HPX;
   const f = fundo.getContext('2d'); f.imageSmoothingEnabled = false;
-  if (img.base) f.drawImage(img.base, 0, 0);
+  f.drawImage(baseDe(D, est), 0, 0);
   for (const m of lista) if (D.PECAS[m.p] && noChao(D, m)) desenharPeca(f, m);
   placas(f);
   const miniFundo = document.createElement('canvas'); miniFundo.width = mini.width; miniFundo.height = mini.height;
@@ -91,33 +137,35 @@ async function token() {
 async function conectar() {
   if (ws) return;
   $('#capaTxt').textContent = 'Conectando à casa…';
-  const t = await token();
-  if (!t) { $('#capaTxt').textContent = 'Entre com sua conta Google no site para jogar.'; return; }
-  const meu = ws = new WebSocket(SERV + '/mundo?t=' + encodeURIComponent(t));
+  const t = VISITA ? null : await token();
+  if (!t && !VISITA) { $('#capaTxt').innerHTML = 'Entre com sua conta Google no site para jogar.<br><a href="?visita=1" style="color:#ffe05a">👀 Ou só olhar a casa como visitante</a>'; return; }
+  const meu = ws = new WebSocket(SERV + '/mundo?' + (t ? 't=' + encodeURIComponent(t) : 'visita=1'));
   meu.onmessage = e => { try { receber(JSON.parse(e.data)); } catch (err) { console.error('Balitu World’s:', err); } };
   meu.onclose = () => { if (ws !== meu) return; ws = null; conectado = false; if (!foraDeVez) setTimeout(conectar, 1500); };
 }
 let foraDeVez = false;
-const mandar = m => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
+const mandar = m => { if (visitante && m.t !== 'ping') return; if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
 function receber(m) {
   if (api.aoReceber && api.aoReceber(m)) return;
   switch (m.t) {
     case 's': return snapshot(m);
     case 'oi':
-      meuId = m.eu; editor = !!m.editor; conectado = true;
-      Object.assign(eu, {x: m.x, y: m.y, look: m.look, nome: m.nome, caminho: [], sen: null});
+      meuId = m.eu; editor = !!m.editor; conectado = true; visitante = !!m.visitante; primeiroS = true;
+      Object.assign(eu, {x: m.x, y: m.y, look: m.look, nome: visitante ? 'Você (visitante)' : m.nome, caminho: [], sen: null});
       cam.x = eu.x * T; cam.y = eu.y * T;
-      moveis = m.moveis; reconstruir();
+      moveis = m.moveis; estilo = limparEstilo(m.estilo); decs = m.decs || []; decAtual = m.dec || ''; reconstruir();
       $('#btnEditar').hidden = !editor;
+      if (visitante) modoVisitante();
       $('#log').innerHTML = ''; for (const f of m.falas || []) linhaChat(f.de, f.txt);
       $('#capa').classList.add('sumir'); setTimeout(() => $('#capa').style.display = 'none', 400);
       return;
     case 'casa':
-      moveis = m.moveis; if (!api.editando) reconstruir();
+      moveis = m.moveis; if (m.estilo) estilo = limparEstilo(m.estilo); decAtual = m.dec || ''; if (!api.editando) reconstruir();
       if (m.por && m.por !== eu.nome) toast('🛋️ ' + m.por + ' mudou os móveis da casa');
       return;
     case 'corr': eu.x = m.x; eu.y = m.y; eu.caminho = []; eu.sen = null; return;
-    case 'chat': linhaChat(m.de, m.txt); falas.set(m.id, {txt: m.txt, ate: performance.now() + 6000}); return;
+    case 'chat': linhaChat(m.de, m.txt); falas.set(m.id, {txt: m.txt, ate: performance.now() + 6000}); if (m.id !== meuId) som('chat'); return;
+    case 'decs': decs = m.lista || []; decAtual = m.atual || ''; return;
     case 'pong': ping = Math.round(performance.now() - m.at); online = m.n; $('#ping').textContent = ping + ' ms'; return;
     case 'fora': foraDeVez = true; $('#capa').style.display = 'flex'; $('#capa').classList.remove('sumir'); $('#capaTxt').textContent = m.txt + ' Recarregue a página para voltar aqui.'; return;
     case 'casaErro': return toast('⚠️ ' + m.txt, 5000);
@@ -130,12 +178,16 @@ function snapshot(m) {
     vistos.add(id);
     if (id === meuId) { eu.siteServ = site || null; continue; }
     let e = ents.get(id);
-    if (!e) { e = {id, buf: [], x: x100 / 100, y: y100 / 100, passo: 0, bot: id[0] === 'b'}; ents.set(id, e); }
+    if (!e) {
+      e = {id, buf: [], x: x100 / 100, y: y100 / 100, passo: 0, bot: id[0] === 'b'}; ents.set(id, e);
+      if (!primeiroS && !e.bot) { som('plim'); toast('👋 ' + nome + ' entrou na casa'); }
+    }
     e.buf.push([agora, x100 / 100, y100 / 100, dir, mov]); if (e.buf.length > 12) e.buf.shift();
     e.look = look; e.nome = nome; e.site = site || null; e.sen = sen || null;
   }
   for (const id of ents.keys()) if (!vistos.has(id)) ents.delete(id);
-  $('#nGente').textContent = String(m.e.length);
+  primeiroS = false;
+  $('#nGente').textContent = String(m.e.length) + (m.v ? ' · 👀' + m.v : '');
   if (!$('#gentePainel').hidden) listaGente();
 }
 function interpolar(e, agora) {
@@ -177,8 +229,9 @@ function atualizarEu(dt) {
   if (api.editando) { eu.mov = 0; return; }
   let [dx, dy] = entrada();
   const correndo = teclas.has('ShiftLeft') || teclas.has('ShiftRight') || (stick?.ativo && Math.hypot(stick.vx, stick.vy) > .95);
-  if (dx || dy) { eu.caminho = []; eu.alvoSentar = null; if (eu.sen) levantar(); }
-  else if (eu.caminho.length) {
+  if (dx || dy) { eu.caminho = []; eu.alvoSentar = null; if (eu.sen) levantar(); if (seguindo) pararSeguir(); }
+  else if (seguindo) seguirPasso();
+  if (!dx && !dy && eu.caminho.length) { // anda pelo caminho (tocou no chão ou está seguindo alguém)
     const [tx, ty] = eu.caminho[0], ddx = tx + .5 - eu.x, ddy = ty + .5 - eu.y, d = Math.hypot(ddx, ddy);
     if (d < .08) { eu.caminho.shift(); if (!eu.caminho.length) chegou(); }
     else { dx = ddx / d; dy = ddy / d; }
@@ -212,8 +265,37 @@ function chegou() {
   const k = eu.alvoSentar, a = casa.assento.get(k); eu.alvoSentar = null;
   if (!a) return;
   eu.sen = k; eu.x = a.tx + .5; eu.y = a.ty + .5; eu.dir = a.pose === 'frente' ? 2 : 0;
+  if (a.pose === 'maquina') { if (!visitante) toast('🎮 Toque em “Jogar” para abrir um jogo nesta máquina.'); }
+  else som('sentar');
+}
+// ---------- seguir alguém ----------
+let seguindo = null, segT = 0;
+function seguir(id) {
+  const o = ents.get(id); if (!o) return;
+  seguindo = id; segT = 0;
+  let chip = $('#seguindo');
+  if (!chip) {
+    chip = document.createElement('button'); chip.id = 'seguindo'; chip.className = 'janela';
+    chip.style.cssText = 'position:absolute;z-index:5;left:50%;top:52px;transform:translateX(-50%);padding:6px 12px;font:800 14px system-ui;color:#fff;cursor:pointer';
+    chip.onclick = pararSeguir; $('#palco').append(chip);
+  }
+  chip.textContent = '👣 Seguindo ' + o.nome + '  ✖'; chip.hidden = false;
+  toast('👣 Seguindo ' + o.nome + '. Ande ou toque no ✖ para parar.');
+}
+function pararSeguir() { seguindo = null; const c = $('#seguindo'); if (c) c.hidden = true; }
+function seguirPasso() {
+  const o = ents.get(seguindo), agora = performance.now();
+  if (!o) return pararSeguir();
+  if (agora - segT < 450) return;
+  segT = agora;
+  if (Math.hypot(o.x - eu.x, o.y - eu.y) < 1.7) { eu.caminho = []; return; }
+  const tx = Math.floor(o.x), ty = Math.floor(o.y), sx = Math.floor(eu.x), sy = Math.floor(eu.y);
+  const opcoes = [[0, 1], [-1, 0], [1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([dx, dy]) => [tx + dx, ty + dy])
+    .filter(([x, y]) => casa.grade[y * D.W + x] === '.').sort((a, b) => Math.hypot(a[0] - sx, a[1] - sy) - Math.hypot(b[0] - sx, b[1] - sy));
+  for (const [x, y] of opcoes.slice(0, 3)) { const r = rota(D, casa.grade, sx, sy, x, y); if (r) { eu.caminho = r; eu.alvoSentar = null; return; } }
 }
 function irPara(tx, ty) {
+  pararSeguir();
   const sx = Math.floor(eu.x), sy = Math.floor(eu.y);
   if (eu.sen) levantar();
   const a = casa.assento.get(tx + ',' + ty) || casa.assento.get(tx + ',' + (ty + 1));
@@ -282,7 +364,9 @@ function soltar(e) {
   if (api.editando || Math.hypot(d.x - d.x0, d.y - d.y0) > 14) return;
   const [wx, wy] = mundoDeTela(e.clientX, e.clientY);
   // tocou numa pessoa: vai até ela
-  for (const o of ents.values()) if (Math.abs(o.x * T - wx) < 18 && wy < o.y * T + 14 && wy > o.y * T - 60) return irPara(Math.floor(o.x), Math.floor(o.y) + 1);
+  for (const o of ents.values()) if (Math.abs(o.x * T - wx) < 18 && wy < o.y * T + 14 && wy > o.y * T - 60) return seguir(o.id);
+  // tocou na máquina em que já está: abre o jogo
+  if (naMaquina()) { const a = casa.assento.get(eu.sen); if (a?.tela && wx > a.tela[0] - 20 && wx < a.tela[0] + a.tela[2] + 20 && wy > a.tela[1] - 40 && wy < a.tela[1] + a.tela[3] + 60) return abrirFliperama(); }
   irPara(Math.floor(wx / T), Math.floor((wy - 6) / T));
 }
 cv.addEventListener('pointerup', soltar);
@@ -320,28 +404,73 @@ function listaGente() {
     l.append(d);
   };
   linha(eu.nome + ' (você)', zonaAtual || '', null);
-  for (const e of ents.values()) linha(e.nome, ATIV(e) + ' · ' + (zonaDe(D, e.x, e.y)?.n || 'casa'), () => irPara(Math.floor(e.x), Math.floor(e.y) + 1));
+  for (const e of ents.values()) linha(e.nome, ATIV(e) + ' · ' + (zonaDe(D, e.x, e.y)?.n || 'casa'), () => seguir(e.id));
+  for (const b of l.querySelectorAll('.pessoa button')) b.textContent = '👣 Seguir';
+  if (!visitante) {
+    const d = document.createElement('div'); d.className = 'pessoa';
+    d.innerHTML = '<div><b>👀 Mostrar a casa para alguém</b><small>Quem abrir o link só olha: não fala e não vê o que cada um assiste.</small></div><button>🔗 Copiar link</button>';
+    d.querySelector('button').onclick = async () => { const u = 'https://balitudatabase.github.io/balitu-online.html?visita=1'; try { await navigator.clipboard.writeText(u); toast('🔗 Link copiado! Mande para quem você quiser mostrar a casa.'); } catch { prompt('Copie o link:', u); } };
+    l.append(d);
+  }
 }
 $('#btnGente').onclick = () => { const p = $('#gentePainel'); p.hidden = !p.hidden; if (!p.hidden) listaGente(); };
 $('#gentePainel .fechar').onclick = () => $('#gentePainel').hidden = true;
+// ---------- avatar: modelo + cores (cabelo, pele, roupa) ----------
+const CAB = ['#2a1d16', '#5a3418', '#8a5428', '#c98a3c', '#f2cf62', '#e8e4da', '#9a9aa4', '#c8402e', '#e86a1e', '#3a6ad8', '#d04ca8', '#3aa866'];
+const PELE = ['#ffe0c4', '#f6c8a0', '#e8b088', '#d09468', '#b07448', '#8c5634', '#6a3e24', '#4a2a18'];
+const ROUPA = ['#d83a3a', '#e8862a', '#f0c830', '#5aa83a', '#2a9a8a', '#3a8ad8', '#3a4ab0', '#8a4ad0', '#d84aa0', '#f2f2f2', '#3a3a44', '#8a5a3a', '#f08aa0', '#7acbe8'];
+const PAL = [CAB, PELE, ROUPA], CLASSE = [2, 1, 3]; // máscara: 1 pele, 2 cabelo, 3 roupa
 $('#btnAvatar').onclick = () => {
   const p = $('#avatares'); p.hidden = !p.hidden; if (p.hidden) return;
+  const [n0, c0] = String(eu.look).split('~');
+  const esc = {nome: AVATARES.includes(n0) ? n0 : 'Pessoa01', cod: (c0 || '---').split('')};
   const gr = $('#avataresGrade'); gr.innerHTML = '';
+  gr.style.cssText = 'display:flex;flex-direction:column;gap:8px;align-items:stretch';
+  const topo = document.createElement('div'); topo.style.cssText = 'display:flex;gap:10px;align-items:center';
+  const prev = document.createElement('canvas'); prev.width = 96; prev.height = 144; prev.style.cssText = 'width:96px;height:144px;image-rendering:pixelated;background:#0d1838;border-radius:8px;flex:0 0 auto';
+  const mods = document.createElement('div'); mods.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;flex:1';
+  topo.append(prev, mods); gr.append(topo);
   AVATARES.forEach((a, i) => {
-    const b = document.createElement('button'), c = document.createElement('canvas'); c.width = 48; c.height = 72;
-    b.append(c, 'Pessoa ' + (i + 1)); if (a === eu.look) b.classList.add('on');
-    b.onclick = () => { eu.look = a; mandar({t: 'personagem', personagem: a}); p.hidden = true; };
-    gr.append(b);
+    const b = document.createElement('button'), c = document.createElement('canvas'); c.width = 48; c.height = 72; c.style.cssText = 'width:32px;height:48px;image-rendering:pixelated';
+    b.append(c); b.title = 'Pessoa ' + (i + 1); b.dataset.a = a; b.style.cssText = 'padding:2px;min-height:0';
+    b.onclick = () => { esc.nome = a; marcarMods(); };
+    mods.append(b);
   });
+  const marcarMods = () => mods.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.a === esc.nome));
+  marcarMods();
+  ['Cabelo', 'Pele', 'Roupa'].forEach((nome, k) => {
+    const linha = document.createElement('div'); linha.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;align-items:center';
+    const t = document.createElement('b'); t.textContent = nome; t.style.cssText = 'width:52px;font-size:13px'; linha.append(t);
+    ['-', ...PAL[k].map((_, i) => i.toString(36))].forEach(ch => {
+      const b = document.createElement('button'); b.dataset.ch = ch;
+      b.style.cssText = 'width:26px;height:26px;min-height:0;padding:0;border-radius:50%;border:2px solid #0006;font-size:12px;' + (ch === '-' ? 'background:#fff3;color:#fff' : 'background:' + PAL[k][parseInt(ch, 36)]);
+      if (ch === '-') { b.textContent = '↺'; b.title = 'Cor original'; }
+      b.onclick = () => { esc.cod[k] = ch; marcar(); };
+      linha.append(b);
+    });
+    linha.dataset.k = k; gr.append(linha);
+  });
+  const marcar = () => gr.querySelectorAll('[data-k]').forEach(l => l.querySelectorAll('button').forEach(b => b.style.outline = esc.cod[+l.dataset.k] === b.dataset.ch ? '3px solid #ffe05a' : ''));
+  marcar();
+  const ok = document.createElement('button'); ok.textContent = '✅ Pronto'; ok.style.cssText = 'min-height:40px;font-weight:900';
+  ok.onclick = () => {
+    const cod = esc.cod.join(''), look = esc.nome + (cod === '---' ? '' : '~' + cod);
+    if (!LOOK_RE.test(look)) return;
+    eu.look = look; mandar({t: 'personagem', personagem: look}); p.hidden = true;
+  };
+  gr.append(ok);
+  avatarPrev = () => {
+    const col = Math.floor(performance.now() / 160) % 4, cod = esc.cod.join(''), look = esc.nome + (cod === '---' ? '' : '~' + cod);
+    const x = prev.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 96, 144);
+    const f = folha(look); if (f) x.drawImage(f.cv, col * 48, 0, 48, 72, 0, 0, 96, 144);
+    mods.querySelectorAll('canvas').forEach((c, i) => { const xx = c.getContext('2d'); xx.clearRect(0, 0, 48, 72); const ff = folha(AVATARES[i] + (cod === '---' ? '' : '~' + cod)); if (ff) xx.drawImage(ff.cv, 48, 0, 48, 72, 0, 0, 48, 72); });
+  };
 };
+let avatarPrev = null;
 $('#avatares .fechar').onclick = () => $('#avatares').hidden = true;
-setInterval(() => {
-  if ($('#avatares').hidden) return;
-  const col = Math.floor(performance.now() / 160) % 4;
-  [...$('#avataresGrade').querySelectorAll('canvas')].forEach((c, i) => { const x = c.getContext('2d'); x.clearRect(0, 0, 48, 72); if (img[AVATARES[i]]) x.drawImage(img[AVATARES[i]], col * 48, 0, 48, 72, 0, 0, 48, 72); });
-}, 160);
+setInterval(() => { if (!$('#avatares').hidden && avatarPrev) avatarPrev(); }, 160);
 $('#btnEditar').onclick = async () => {
-  const m = await import('./editor.js?v=3');
+  const m = await import('./editor.js?v=4');
   m.abrir(api);
 };
 
@@ -355,9 +484,124 @@ function tamanho() {
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
 }
 const linhaSprite = d => [3, 2, 0, 1][d ?? 2];
-function quadro(look, d, col, x, y, sy = 0, sh = 72, dw = 48, dh = sh) {
-  const im = img[look] || img.Pessoa01; if (!im) return;
-  g.drawImage(im, col * 48, linhaSprite(d) * 72 + sy, 48, sh, Math.round(x), Math.round(y), dw, dh);
+const lum = (d, i) => d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
+const rgbDe = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const dadosBase = {}, folhas = new Map();
+function prepararBase(nome) {
+  if (dadosBase[nome]) return dadosBase[nome];
+  const im = img[nome]; if (!im) return null;
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(im, 0, 0);
+  const px = x.getImageData(0, 0, c.width, c.height), W = c.width, d = px.data;
+  let mk = null;
+  if (img['m' + nome]) { x.clearRect(0, 0, W, c.height); x.drawImage(img['m' + nome], 0, 0); mk = x.getImageData(0, 0, W, c.height).data; }
+  const cls = i => mk && mk[i + 3] ? Math.round(mk[i] / 60) : 0;
+  const ref = [0, 128, 128, 128];
+  if (mk) for (let k = 1; k <= 3; k++) { const v = []; for (let i = 0; i < d.length; i += 4) if (cls(i) === k) v.push(lum(d, i)); v.sort((a, b) => a - b); ref[k] = v[v.length >> 1] || 128; }
+  const topo = [];
+  for (let r = 0; r < 4; r++) { topo[r] = []; for (let col = 0; col < 4; col++) {
+    let ty = -1; for (let y = 0; y < 72 && ty < 0; y++) for (let xx = 0; xx < 48; xx++) if (d[((r * 72 + y) * W + col * 48 + xx) * 4 + 3] > 100) { ty = y; break; }
+    let sx = 0, n = 0; if (ty >= 0) for (let y = ty; y < ty + 8; y++) for (let xx = 0; xx < 48; xx++) if (d[((r * 72 + y) * W + col * 48 + xx) * 4 + 3] > 100) { sx += xx; n++; }
+    // testa: primeira linha com pele (onde o gorro encaixa); largura da cabeça logo acima
+    let testa = -1;
+    for (let y = Math.max(0, ty); y < 50 && testa < 0; y++) for (let xx = 0; xx < 48; xx++) if (cls(((r * 72 + y) * W + col * 48 + xx) * 4) === 1) { testa = y; break; }
+    topo[r][col] = [Math.max(0, ty), n ? sx / n : 24, testa, 0];
+  } }
+  for (let r = 0; r < 4; r++) for (let col = 0; col < 4; col++) {
+    const t = topo[r][col];
+    if (t[2] < 0) t[2] = topo[0][col][2] >= 0 ? topo[0][col][2] - topo[0][col][0] + t[0] : t[0] + 12; // de costas: igual ao de frente
+    let a = 99, b = -1; const y = Math.max(t[0], t[2] - 3);
+    for (let xx = 0; xx < 48; xx++) if (d[((r * 72 + y) * W + col * 48 + xx) * 4 + 3] > 100) { a = Math.min(a, xx); b = Math.max(b, xx); }
+    t[3] = b > a ? b - a + 1 : 26;
+  }
+  const olhos = [];
+  if (mk && nome !== 'Pessoa04') for (let y = 18; y < 46; y++) for (let xx = 0; xx < 48; xx++) {
+    const i = (y * W + 48 + xx) * 4; if (d[i + 3] < 100 || lum(d, i) > 45) continue;
+    let cima = false, baixo = false;
+    for (let k = 1; k <= 3; k++) { if (cls(((y - k) * W + 48 + xx) * 4) === 1) cima = true; if (cls(((y + k) * W + 48 + xx) * 4) === 1) baixo = true; }
+    if (cima && baixo) olhos.push([xx, y]);
+  }
+  return dadosBase[nome] = {d, cls, ref, topo, olhos, W, H: c.height};
+}
+// folha do avatar já com as cores escolhidas (e o quadro de olhos fechados)
+function folha(look) {
+  if (folhas.has(look)) return folhas.get(look);
+  const [n0, cod] = String(look || '').split('~'), nome = AVATARES.includes(n0) ? n0 : 'Pessoa01', b = prepararBase(nome);
+  if (!b) return null;
+  const c = document.createElement('canvas'); c.width = b.W; c.height = b.H;
+  const x = c.getContext('2d'), out = new ImageData(new Uint8ClampedArray(b.d), b.W, b.H), d = out.data;
+  if (cod && cod.length === 3) {
+    const alvo = {}; CLASSE.forEach((cl, k) => { const ch = cod[k], i = parseInt(ch, 36); if (ch !== '-' && PAL[k][i]) alvo[cl] = rgbDe(PAL[k][i]); });
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      const cl = b.cls(i), a = alvo[cl]; if (!a) continue;
+      const r = Math.max(.22, Math.min(1.7, lum(b.d, i) / b.ref[cl]));
+      for (let k = 0; k < 3; k++) { let v = a[k] * Math.min(1, r); if (r > 1) v += (255 - v) * (r - 1) * .75; d[i + k] = v; }
+    }
+  }
+  x.putImageData(out, 0, 0);
+  let pisca = null;
+  if (b.olhos.length) {
+    pisca = document.createElement('canvas'); pisca.width = 48; pisca.height = 72;
+    const px = pisca.getContext('2d'); px.drawImage(c, 48, 0, 48, 72, 0, 0, 48, 72);
+    const fd = px.getImageData(0, 0, 48, 72), q = fd.data, eh = new Set(b.olhos.map(([xx, y]) => xx + ',' + y));
+    for (const [xx, y] of b.olhos) {
+      if (!eh.has(xx + ',' + (y + 1))) continue; // a linha de baixo do olho fica (pálpebra fechada)
+      for (let k = 1; k <= 4; k++) if (b.cls(((y - k) * b.W + 48 + xx) * 4) === 1) { const j = ((y - k) * 48 + xx) * 4, i = (y * 48 + xx) * 4; q[i] = q[j]; q[i + 1] = q[j + 1]; q[i + 2] = q[j + 2]; break; }
+    }
+    px.putImageData(fd, 0, 0);
+  }
+  const f = {cv: c, pisca, topo: b.topo};
+  if (folhas.size > 60) folhas.clear();
+  folhas.set(look, f); return f;
+}
+function quadro(look, d, col, x, y, sy = 0, sh = 72, dw = 48, dh = sh, o = {}) {
+  const f = folha(look) || folha('Pessoa01'); if (!f) return;
+  const lin = linhaSprite(d), X = Math.round(x), Y = Math.round(y);
+  const src = o.pisca && f.pisca && lin === 0 && col === 1 ? [f.pisca, 0, 0] : [f.cv, col * 48, lin * 72];
+  if (o.resp && sy === 0 && sh === 72) { // respirando: o tronco sobe 1 pixel
+    g.drawImage(src[0], src[1], src[2], 48, 46, X, Y - 1, 48, 46);
+    g.drawImage(src[0], src[1], src[2] + 45, 48, 27, X, Y + 45, 48, 27);
+  } else g.drawImage(src[0], src[1], src[2] + sy, 48, sh, X, Y, dw, dh);
+  if (o.chapeu !== false && EPOCA) { const [ty, cx, testa, larg] = f.topo[lin][col], r = o.resp ? 1 : 0; chapeu(X + cx, Y + ty - r, d, Y + testa - r, larg); }
+}
+// roupa da época: gorro de Natal (dez até 6/jan), chapéu de palha (junho), de bruxa (fim de outubro), de festa (fevereiro)
+const EPOCA = (() => { const h = new Date(), m = h.getMonth(), dia = h.getDate(); return m === 11 || (m === 0 && dia <= 6) ? 'natal' : m === 5 ? 'junina' : m === 9 && dia >= 20 ? 'bruxa' : m === 1 ? 'festa' : ''; })();
+function chapeu(cx, top, d, testa = top + 12, larg = 26) {
+  const lado = d === 1 ? 1 : d === 3 ? -1 : 0;
+  g.save(); g.lineJoin = 'round'; g.lineWidth = 2; g.strokeStyle = '#1a1018';
+  const forma = (pts, cor) => { g.beginPath(); g.moveTo(...pts[0]); for (const p of pts.slice(1)) g.lineTo(...p); g.closePath(); g.fillStyle = cor; g.stroke(); g.fill(); };
+  if (EPOCA === 'natal') {
+    // gorro encaixado na testa: corpo vermelho cobrindo o cabelo, ponta caindo para o lado, faixa branca e pompom
+    const L = Math.max(10, Math.min(17, larg / 2)), by = testa - 1, ap = Math.min(top - 4, by - 15), cai = lado || 1;
+    const P = (dx, y) => [cx + dx * cai, y];
+    g.beginPath(); g.moveTo(...P(-L, by));
+    g.quadraticCurveTo(...P(-L + 1, ap + 3), ...P(2, ap));
+    g.quadraticCurveTo(...P(L + 1, ap - 2), ...P(L + 5, ap + 9));
+    g.lineTo(...P(L + 2, ap + 10));
+    g.quadraticCurveTo(...P(L - 1, ap + 4), ...P(L - 3, ap + 6));
+    g.lineTo(...P(L, by)); g.closePath();
+    g.fillStyle = '#d8283a'; g.stroke(); g.fill();
+    g.fillStyle = '#f04a5a'; g.fillRect(...P(-L + 4, ap + 6), 3 * cai, Math.max(3, by - ap - 10));
+    g.beginPath(); g.roundRect(cx - L - 2, by - 3, 2 * L + 4, 7, 3); g.fillStyle = '#f6f6fa'; g.stroke(); g.fill();
+    g.fillStyle = '#d6dbe8'; g.fillRect(cx - L, by + 2, 2 * L, 1);
+    g.beginPath(); g.arc(...P(L + 4, ap + 11), 3.6, 0, 7); g.fillStyle = '#f6f6fa'; g.stroke(); g.fill();
+  } else if (EPOCA === 'junina') {
+    const by = Math.min(testa - 2, top + 8);
+    g.beginPath(); g.ellipse(cx, by, 19, 5, 0, 0, 7); g.fillStyle = '#e8c870'; g.stroke(); g.fill();
+    forma([[cx - 10, by], [cx - 8, top - 6], [cx + 8, top - 6], [cx + 10, by]], '#f0d684');
+    g.fillStyle = '#c8402e'; g.fillRect(cx - 10, by - 4, 20, 3);
+  } else if (EPOCA === 'bruxa') {
+    const by = Math.min(testa - 2, top + 8);
+    g.beginPath(); g.ellipse(cx, by, 18, 4, 0, 0, 7); g.fillStyle = '#3a2a5a'; g.stroke(); g.fill();
+    forma([[cx - 10, by], [cx + 10, by], [cx + 4 + lado * 6, top - 18]], '#4a3270');
+    g.fillStyle = '#f0a030'; g.fillRect(cx - 9, by - 4, 18, 3);
+  } else if (EPOCA === 'festa') {
+    forma([[cx - 8, top + 6], [cx + 8, top + 6], [cx + lado * 4, top - 14]], '#ff5ec8');
+    g.fillStyle = '#ffe05a'; g.fillRect(cx - 5, top - 1, 10, 2); g.fillStyle = '#5ec8ff'; g.fillRect(cx - 3, top - 7, 6, 2);
+    g.beginPath(); g.arc(cx + lado * 4, top - 15, 3, 0, 7); g.fillStyle = '#ffe05a'; g.stroke(); g.fill();
+  }
+  g.restore();
 }
 function sombra(x, y, w = 13) { g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(x, y, w, 5, 0, 0, Math.PI * 2); g.fill(); }
 function livro(cx, cy, t) {
@@ -392,6 +636,7 @@ function telaCinema(r, t, titulo) {
   g.fillText('▶ ' + String(titulo || 'BalituFlix').slice(0, 32), x + w / 2, y + 9);
   g.restore();
 }
+const piscando = tp => (tp % 3.7) < .13;
 const rotulos = [];
 function rotulo(x, y, txt, cor = '#fff7d1', tam = 13, peso = 800) { rotulos.push({x, y, txt, cor, tam, peso}); }
 
@@ -402,14 +647,14 @@ function pessoa(e, t, souEu) {
   const parado = !e.mov && (!a || Math.hypot(e.x - (a.tx + .5), e.y - (a.ty + .5)) < .15);
   if (a && parado && a.pose !== 'maquina') {
     if (a.pose === 'costas') {
-      quadro(e.look, 0, 1, a.px - 24, a.py - 52);
+      quadro(e.look, 0, 1, a.px - 24, a.py - 52, 0, 72, 48, 72, {resp: Math.sin(tp * 2.1) > .3});
       const m = moveis.find(q => q.id === a.movel) || (api.moveisVisiveis || []).find(q => q.id === a.movel);
       if (a.capa && m) desenharPeca(g, m, a.capa[4]);
       if (lugar === 'escola') lapis(a.px + 12, a.py - 50, tp);
       rotulo(a.px, a.py - 58, e.nome);
     } else {
-      quadro(e.look, 2, 1, a.px - 24, a.py - 48, 0, 48);
-      quadro(e.look, 2, 1, a.px - 26, a.py, 48, 24, 52, 13);
+      quadro(e.look, 2, 1, a.px - 24, a.py - 48, 0, 48, 48, 48, {pisca: piscando(tp)});
+      quadro(e.look, 2, 1, a.px - 26, a.py, 48, 24, 52, 13, {chapeu: false});
       if (lugar === 'biblioteca') livro(a.px, a.py - 8, tp);
       else if (lugar === 'sala' || (!lugar && souEu)) { if (e.site) telefone(a.px + 10, a.py - 14, tp); }
       rotulo(a.px, a.py - 54, e.nome);
@@ -422,7 +667,11 @@ function pessoa(e, t, souEu) {
     if (a.tela && (lugar === 'fliperama' || souEu || e.site)) telaFliper(a.tela, tp, a.tx);
   } else {
     const col = e.mov ? Math.floor(e.passo * 4.2) % 4 : 1;
-    quadro(e.look, e.dir, col, fx - 24, fy - 70);
+    // parado há um tempo: olha para os lados de vez em quando
+    if (e.mov) e.paradoDesde = t; else if (!e.paradoDesde) e.paradoDesde = t;
+    let dir = e.dir;
+    if (!e.mov && !e.site && dir === 2 && t - e.paradoDesde > 4) { const fase = (t + hash(e.id || 'eu') % 7) % 6; if (fase < .9) dir = 1; else if (fase > 3 && fase < 3.8) dir = 3; }
+    quadro(e.look, dir, col, fx - 24, fy - 70, 0, 72, 48, 72, {pisca: !e.mov && piscando(tp), resp: !e.mov && Math.sin(tp * 2.1) > .3});
     if (parado && e.site) {
       if (lugar === 'biblioteca' && e.dir === 2) livro(fx, fy - 28, tp);
       else if ((lugar === 'sala' || lugar === 'corredor') && e.dir === 2) telefone(fx + 9, fy - 30, tp);
@@ -469,8 +718,10 @@ function quadroDoJogo(agora) {
     if (!D.PECAS[m.p] || noChao(D, m)) continue;
     const [x, y, w, h] = caixa(D, m), base = solido(D, m) ? pegada(D, m)[3] : y + h;
     if (x > cam.x + vw / 2 + 50 || x + w < cam.x - vw / 2 - 50 || y > cam.y + vh / 2 + 50 || y + h < cam.y - vh / 2 - 50) continue;
-    cenas.push({y: base, f: () => { desenharPeca(g, m); if (cinema && D.PECAS[m.p].tela) { const p = D.PECAS[m.p], s = m.s || 1; telaCinema([m.x + p.tela[0] * s, m.y + p.tela[1] * s, p.tela[2] * s, p.tela[3] * s], t, cinema); } }});
+    cenas.push({y: base, f: () => { desenharPeca(g, m); luzes(m, t); if (cinema && D.PECAS[m.p].tela) { const p = D.PECAS[m.p], s = m.s || 1; telaCinema([m.x + p.tela[0] * s, m.y + p.tela[1] * s, p.tela[2] * s, p.tela[3] * s], t, cinema); } }});
   }
+  for (const m of lista) if (noChao(D, m) && D.PECAS[m.p]?.luzes) cenas.push({y: -1, f: () => luzes(m, t)});
+  if (!api.editando) { atualizarPortas(dt, todos); for (const p of portas) cenas.push({y: (p.y + p.h) * T - .5, f: () => desenharPorta(p)}); }
   for (const e of todos) {
     const a = sentadoEm.get(e);
     let y = e.y * T + 12;
@@ -479,6 +730,7 @@ function quadroDoJogo(agora) {
   }
   cenas.sort((a, b) => a.y - b.y);
   for (const c of cenas) c.f();
+  if (!api.editando) sonsDoQuadro(todos, agora);
   if (api.desenharEditor) api.desenharEditor(g, z);
   // textos (nomes, atividades, balões) por cima de tudo, em pixels da tela
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -497,6 +749,83 @@ function quadroDoJogo(agora) {
   }
   desenharMini(todos);
   requestAnimationFrame(quadroDoJogo);
+}
+// luzinhas das peças de Natal piscando
+function luzes(m, t) {
+  const p = D.PECAS[m.p]; if (!p?.luzes) return;
+  const s = m.s || 1;
+  g.save(); g.globalCompositeOperation = 'lighter';
+  p.luzes.forEach(([lx, ly, cor], i) => {
+    const a = .18 + .32 * (.5 + .5 * Math.sin(t * 2.6 + i * 1.9));
+    g.globalAlpha = a; g.fillStyle = cor;
+    g.beginPath(); g.arc(m.x + (m.fl ? p.r[2] - lx : lx) * s, m.y + ly * s, 5 * s, 0, 7); g.fill();
+  });
+  g.restore();
+}
+// ---------- portas que abrem quando alguém chega perto ----------
+const portas = PORTAS.map(p => ({...p, k: 0}));
+function atualizarPortas(dt, todos) {
+  for (const p of portas) {
+    const perto = todos.some(e => e.x > p.x - .7 && e.x < p.x + p.w + .7 && e.y > p.y - 1.3 && e.y < p.y + p.h + 1.4);
+    const antes = p.k;
+    p.k = Math.max(0, Math.min(1, p.k + (perto ? 1 : -1) * dt * 4.5));
+    if ((antes === 0 && p.k > 0) || (antes === 1 && p.k < 1)) som('porta', Math.max(0, 1 - Math.hypot(eu.x - p.x - 1, eu.y - p.y - p.h / 2) / 8));
+  }
+}
+function desenharPorta(p) {
+  const x0 = p.x * T, w = p.w * T, y1 = (p.y + p.h) * T, h = p.lado === 'cima' ? 30 : 3 * T - 12, y0 = y1 - h;
+  const larg = Math.max(3, Math.round((w / 2) * (1 - .86 * p.k)));
+  for (const dir of [0, 1]) {
+    const fx = dir ? x0 + w - larg : x0;
+    g.fillStyle = '#2e1c10'; g.fillRect(fx, y0, larg, h);
+    g.fillStyle = '#9a6638'; g.fillRect(fx + 1, y0 + 1, larg - 2, h - 2);
+    g.fillStyle = '#ba8452'; g.fillRect(fx + 1, y0 + 1, larg - 2, 2);
+    if (larg > 12) {
+      g.fillStyle = '#7a4a26';
+      g.fillRect(fx + 4, y0 + 6, larg - 8, 1); g.fillRect(fx + 4, y0 + 6, 1, h * .4 - 6); g.fillRect(fx + larg - 5, y0 + 6, 1, h * .4 - 6); g.fillRect(fx + 4, y0 + h * .4, larg - 8, 1);
+      if (h > 40) { g.fillRect(fx + 4, y0 + h * .5, larg - 8, 1); g.fillRect(fx + 4, y0 + h - 8, larg - 8, 1); g.fillRect(fx + 4, y0 + h * .5, 1, h * .5 - 8); g.fillRect(fx + larg - 5, y0 + h * .5, 1, h * .5 - 8); }
+      g.fillStyle = '#ffd34a'; g.fillRect(dir ? fx + 3 : fx + larg - 5, y0 + h * .45, 2, 3);
+    }
+  }
+}
+// passos de quem anda (os seus e os de quem está perto), bipes do fliperama
+function sonsDoQuadro(todos, agora) {
+  for (const e of todos) {
+    if (!e.mov) continue;
+    const k = Math.floor(e.passo * 2.1);
+    if (k === e.kSom) continue;
+    e.kSom = k;
+    const vol = e.eu ? 1 : .55 * Math.max(0, 1 - Math.hypot(e.x - eu.x, e.y - eu.y) / 7);
+    som('passo-' + chaoEm(D, estilo, e.x, e.y), vol);
+  }
+  if (naMaquina() && !$('#fliper') && agora > (sonsDoQuadro.bip || 0)) { sonsDoQuadro.bip = agora + 180 + Math.random() * 420; som('bip', .8); }
+  const b = $('#bJogar'); if (b) b.hidden = !naMaquina() || visitante;
+}
+// ---------- fliperama: abre os Jogos do Balitu sem sair da casa ----------
+function naMaquina() { const a = eu.sen && casa.assento.get(eu.sen); return !!a && a.pose === 'maquina'; }
+function abrirFliperama() {
+  if ($('#fliper') || visitante) return;
+  const d = document.createElement('div'); d.id = 'fliper';
+  d.style.cssText = 'position:fixed;inset:0;z-index:50;background:#070b1c;display:flex;flex-direction:column';
+  d.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:#1b2b50;border-bottom:3px solid #f3d389"><b style="flex:1;color:#ffe05a;font:900 16px system-ui">🎮 Fliperama do Balitu</b><button style="min-height:38px;padding:4px 12px">✖ Voltar para a casa</button></div><iframe src="/jogos.html" style="flex:1;border:0;width:100%" allow="fullscreen; gamepad; autoplay"></iframe>';
+  d.querySelector('button').onclick = () => { d.remove(); cv.focus?.(); };
+  document.body.append(d);
+}
+{
+  const b = document.createElement('button'); b.id = 'bJogar'; b.className = 'janela'; b.hidden = true; b.textContent = '🎮 Jogar';
+  b.style.cssText = 'position:absolute;z-index:5;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 22px;font:900 18px system-ui;color:#fff;cursor:pointer;animation:bwPulsa 1.2s infinite';
+  b.onclick = abrirFliperama;
+  document.head.insertAdjacentHTML('beforeend', '<style>@keyframes bwPulsa{50%{transform:translateX(-50%) scale(1.07)}}</style>');
+  $('#palco').append(b);
+  const m = document.createElement('button'); m.id = 'btnSom'; m.title = 'Ligar/desligar os sons'; m.textContent = som.mudo ? '🔇' : '🔊';
+  m.onclick = () => { m.textContent = som.alternar() ? '🔇' : '🔊'; };
+  $('#btnMusica').before(m);
+}
+// ---------- visitante: só olha ----------
+function modoVisitante() {
+  for (const id of ['#chat', '#acoes', '#btnAvatar', '#btnEditar']) { const e = $(id); if (e) e.style.display = 'none'; }
+  let f = $('#faixaVisita');
+  if (!f) { f = document.createElement('div'); f.id = 'faixaVisita'; f.className = 'janela'; f.style.cssText = 'position:absolute;z-index:4;left:8px;bottom:8px;padding:8px 12px;font:700 13px system-ui;color:#fff;max-width:330px'; f.innerHTML = '👀 <b>Você está visitando a casa do Balitu.</b><br>Ande à vontade para conhecer. Ninguém vê você e não dá para falar.'; $('#palco').append(f); }
 }
 function balao(x, y, txt, dpr) {
   const linhas = []; let l = '';
@@ -519,14 +848,17 @@ function desenharMini(todos) {
 }
 
 // ---------- API para o editor e os testes ----------
-Object.assign(api, {
+// defineProperties (não Object.assign): assim moveis/estilo/casa são sempre os de agora, não uma cópia da hora que o jogo abriu
+Object.defineProperties(api, Object.getOwnPropertyDescriptors({
   D, img, cam, mandar, toast, desenharPeca, montar, mundoDeTela, escala, reconstruir,
   get moveis() { return moveis; }, set moveis(v) { moveis = v; },
   get casa() { return casa; }, get editor() { return editor; }, get canvas() { return cv; },
+  get estilo() { return estilo; }, set estilo(v) { estilo = limparEstilo(v); }, get decs() { return decs; }, get decAtual() { return decAtual; },
   fundoDe: camadas,
-});
+}));
 window.__balituOnline = {
-  get conectado() { return conectado; }, get eu() { return {x: eu.x, y: eu.y, dir: eu.dir, sen: eu.sen, look: eu.look, zona: zonaAtual}; },
+  get conectado() { return conectado; }, get eu() { return {x: eu.x, y: eu.y, dir: eu.dir, sen: eu.sen, look: eu.look, zona: zonaAtual, seguindo}; },
+  get visitante() { return visitante; }, get estilo() { return estilo; }, get portas() { return portas; }, seguir, abrirFliperama,
   ents, get casa() { return casa; }, get moveis() { return moveis; }, mandar, irPara, api,
 };
 
