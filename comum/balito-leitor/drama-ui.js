@@ -153,7 +153,7 @@ export function mountDrama({api,post,stage,setBusy,status,pause,listenTo}) {
   $('dramaSubmit').disabled=true;
   try{
    const remote5080=placaEscolhida()==='5080';
-   const data=await post('/drama/jobs',{sourceId:draft.sourceId,title:$('dramaTitle').value,author:$('dramaAuthor').value,seriesId:$('dramaSeries').value==='rangers'?'rangers':undefined,...(standalone()?{standalone:true}:{series:seriesName(),volume:Number($('dramaVolume').value)}),effects:$('dramaEffects').checked,allowProvisional:$('dramaProvisional').checked,remote5080,chooseVoices:true});
+   const data=await post('/drama/jobs',{sourceId:draft.sourceId,title:$('dramaTitle').value,author:$('dramaAuthor').value,seriesId:$('dramaSeries').value==='rangers'?'rangers':undefined,...(standalone()?{standalone:true}:{series:seriesName(),volume:Number($('dramaVolume').value)}),effects:$('dramaEffects').checked,privado:document.querySelector('input[name=dramaQuem]:checked')?.value==='eu',allowProvisional:$('dramaProvisional').checked,remote5080,chooseVoices:true});
    draft=null;
    if(data.choosingVoices){jobs=[data,...jobs.filter(j=>j.id!==data.id)];openCasting(data.id);void refresh();return;}
    (window.balituIrParaBiblioteca||(m=>{stage('start');status(m)}))(remote5080?'“'+data.title+'” enviado para a fila automática Premium (RTX 5080). Ele aparece aqui na biblioteca enquanto é produzido.':'“'+data.title+'” entrou na produção deste computador. Ele aparece aqui na biblioteca enquanto é produzido.');await refresh();
