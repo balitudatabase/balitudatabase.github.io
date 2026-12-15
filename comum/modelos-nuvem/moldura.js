@@ -81,7 +81,7 @@ L.setItem('balitu-ls-dono',U)}catch(x){}})();`;
 function withNavigation(html, account, grants = [], pathname = '/') {
   if (!account || typeof html !== 'string' || !html.includes('<html') || html.includes('id="bnav"')) return html;
   const nav = '<style>' + navCss + '</style>' + navHtml(grants, pathname);
-  const activityScript = '<script src="/database-activity.js?v=1" defer></script><script src="/novidades-ajuda.js?v=4" defer></script><script src="/cursor-neon.js?v=1" defer></script><script src="/balitu-presenca.js?v=13" defer></script>';
+  const activityScript = '<script src="/database-activity.js?v=1" defer></script><script src="/novidades-ajuda.js?v=4" defer></script><script src="/cursor-neon.js?v=1" defer></script><script src="/balitu-presenca.js?v=14" defer></script>';
   const bootstrap = '<script>window.BALITU_ME=' + JSON.stringify({user: account.user, role: account.role, permissions: grants}).replaceAll('<', '\\u003c') + ';</script>';
   // Saguão dos jogos (quem está online, convites, bolinha azul em "Jogos") em todas as páginas do PC. Na nuvem quem carrega é o offline.js.
   const saguao = grants.includes('games') && !html.includes('/jogar-junto.js') ? "<script>if(!/github\\.io$/.test(location.hostname)){var jj=document.createElement('script');jj.src='/jogar-junto.js?v=49';document.head.appendChild(jj)}</script>" : '';
