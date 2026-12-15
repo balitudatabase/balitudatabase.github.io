@@ -1301,6 +1301,8 @@
     try { emu.menu.open(true); } catch (x) {}
     var cx = document.createElement('div'), n = volEscolhido(); cx.id = 'jj-volume';
     cx.innerHTML = '<label for="jj-vol-barra">Volume do jogo <output>' + n + '%</output></label><div><span aria-hidden="true">🔈</span><input id="jj-vol-barra" type="range" min="0" max="100" step="5" value="' + n + '"><span aria-hidden="true">🔊</span></div><small>Só muda no seu aparelho. A conversa continua no mesmo volume.</small>';
+    // 2026-12-15: os botões personalizados também ficam neste menu (saíram da barra de cima).
+    if (p && !a && typeof window.balituMeusBotoes === 'function') { var mb = document.createElement('button'); mb.type = 'button'; mb.className = 'jj-vol-mb'; mb.textContent = '🎮 Meus botões'; mb.style.cssText = 'display:block;width:100%;margin-top:10px;min-height:40px;border:1px solid #ffffff40;border-radius:999px;background:#ffffff14;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer'; mb.onclick = function (e) { e.stopPropagation(); cx.fechar(); window.balituMeusBotoes(); }; cx.appendChild(mb); }
     document.querySelectorAll('.jj-aviso').forEach(function (a) { a.remove(); });
     (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(cx);
     var b = botao.getBoundingClientRect(); cx.style.top = Math.round(b.bottom + 8) + 'px';
