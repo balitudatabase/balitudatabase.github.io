@@ -224,7 +224,10 @@ setTimeout(() => {
     ents = new Map(),
     chunks = new Map(),
     keys = new Set(),
-    OBRAS = new Map();
+    OBRAS = new Map(),
+    // Falas vivem no canvas: acompanham a posição interpolada e ficam acima
+    // da cenografia, em vez de ficarem presas a um elemento do DOM.
+    falas = new Map();
   let ws,
     W = 0,
     H = 0,
@@ -386,8 +389,12 @@ setTimeout(() => {
       return;
     }
     if (m.t === "chat") chat(m);
+    if (m.t === "falaNpc") mostrarFala(m.id, m.txt);
     if (m.t === "aviso") aviso(m.txt);
-    if (m.t === "dialogo") dialogo(m);
+    if (m.t === "dialogo") {
+      if (m.npc && m.texto) mostrarFala("n" + m.npc, m.texto);
+      dialogo(m);
+    }
     if (m.t === "caixa") caixa(m);
     if (m.t === "lista") {
       window.__balituOnline.online = m.on || [];
@@ -607,6 +614,13 @@ setTimeout(() => {
     let e = ents.get(id);
     if (e) {
       e.plano = caminhoLocal(x, y);
+      let p = e.plano[0];
+      // A direção já muda antes do primeiro quadro desenhado.
+      if (p) {
+        let dx = p.x - Math.round(e.dx),
+          dy = p.y - Math.round(e.dy);
+        if (dx || dy) e.dir = dy < 0 ? 0 : dy > 0 ? 2 : dx > 0 ? 1 : 3;
+      }
       e.andarAte = 0;
     }
   }
@@ -615,6 +629,7 @@ setTimeout(() => {
     if (e) {
       e.plano = [];
       e.andar = { x, y };
+      if (x || y) e.dir = y < 0 ? 0 : y > 0 ? 2 : x > 0 ? 1 : 3;
       e.andarAte = performance.now() + 840;
       e.parado = false;
     }
@@ -704,16 +719,28 @@ setTimeout(() => {
       d = waterAt(gx, gy + 1),
       l = waterAt(gx - 1, gy),
       r = waterAt(gx + 1, gy),
-      p = [11, 0];
-    if (!u && !l) p = [0, 0];
-    else if (!u && !r) p = [4, 0];
-    else if (!d && !l) p = [0, 2];
-    else if (!d && !r) p = [4, 2];
-    else if (!u) p = [1, 0];
-    else if (!d) p = [1, 2];
-    else if (!l) p = [0, 1];
-    else if (!r) p = [4, 1];
-    cut(z, WATER, p[0], p[1], x * T, y * T);
+      X = x * T,
+      Y = y * T;
+    // As peças de margem do atlas têm pontas brancas por tile. Em uma margem
+    // longa elas viram uma escada serrilhada. A água continua pixelada, mas a
+    // borda agora é uma linha contínua, com os cantos definidos pelo mapa.
+    z.fillStyle = "#72b4c8";
+    z.fillRect(X, Y, T, T);
+    z.fillStyle = "#82c5d2";
+    if (hash("agua:" + gx + ":" + gy) % 3 === 0) {
+      z.fillRect(X + 8, Y + 9, 10, 1);
+      z.fillRect(X + 13, Y + 10, 7, 1);
+    }
+    z.fillStyle = "#d5f1e4";
+    if (!u) z.fillRect(X, Y, T, 1);
+    if (!d) z.fillRect(X, Y + T - 1, T, 1);
+    if (!l) z.fillRect(X, Y, 1, T);
+    if (!r) z.fillRect(X + T - 1, Y, 1, T);
+    z.fillStyle = "#3a91aa";
+    if (!u) z.fillRect(X, Y + 1, T, 2);
+    if (!d) z.fillRect(X, Y + T - 3, T, 2);
+    if (!l) z.fillRect(X + 1, Y, 2, T);
+    if (!r) z.fillRect(X + T - 3, Y, 2, T);
   }
   function detalheChao(z, raw, x, y, gx, gy) {
     let n = hash("chao:" + gx + ":" + gy),
@@ -1011,6 +1038,65 @@ setTimeout(() => {
       text(t, X + 16, Y - 54, "#dcecff", 7);
     } else if (e.nome) text(e.nome, X + 16, Y - 20, "#fff7d1", 9);
   }
+  function linhasFala(txt) {
+    const limite = 19,
+      max = 3,
+      palavras = String(txt || "").replace(/\s+/g, " ").trim().split(" ");
+    let linhas = [],
+      linha = "";
+    for (let palavra of palavras) {
+      while (palavra.length > limite) {
+        if (linha) linhas.push(linha);
+        linhas.push(palavra.slice(0, limite - 1) + "-");
+        linha = "";
+        palavra = palavra.slice(limite - 1);
+      }
+      let proxima = linha ? linha + " " + palavra : palavra;
+      if (proxima.length > limite) {
+        if (linha) linhas.push(linha);
+        linha = palavra;
+      } else linha = proxima;
+      if (linhas.length >= max) break;
+    }
+    if (linha && linhas.length < max) linhas.push(linha);
+    if (linhas.length > max) linhas.length = max;
+    if (palavras.join(" ").length > linhas.join(" ").replace(/-/g, "").length)
+      linhas[linhas.length - 1] = linhas.at(-1).slice(0, Math.max(1, limite - 1)) + "…";
+    return linhas.length ? linhas : ["…"];
+  }
+  function mostrarFala(eid, txt) {
+    txt = String(txt || "").replace(/\s+/g, " ").trim().slice(0, 200);
+    if (txt) falas.set(String(eid), { txt, ate: performance.now() + 5000 });
+  }
+  function balao(e, fala) {
+    const linhas = linhasFala(fala.txt),
+      largura = Math.max(52, Math.min(116, Math.max(...linhas.map((l) => l.length)) * 6 + 16)),
+      altura = linhas.length * 10 + 10,
+      X = Math.round((e.dx ?? e.x) * T) + 16,
+      fundo = Math.round((e.dy ?? e.y) * T) - 31,
+      Y = fundo - altura;
+    g.save();
+    g.fillStyle = "#fffdf3";
+    g.strokeStyle = "#18243a";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.roundRect(X - largura / 2, Y, largura, altura, 5);
+    g.fill();
+    g.stroke();
+    g.beginPath();
+    g.moveTo(X - 5, Y + altura - 1);
+    g.lineTo(X, fundo + 6);
+    g.lineTo(X + 5, Y + altura - 1);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.font = "700 7px system-ui";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = "#172033";
+    linhas.forEach((linha, i) => g.fillText(linha, X, Y + 7 + i * 10));
+    g.restore();
+  }
   function animal(a, x, y, type) {
     let f = Math.floor(a / 250) % 2,
       im =
@@ -1140,6 +1226,19 @@ setTimeout(() => {
       });
     alto.sort((q, r) => q.y - r.y || q.x - r.x);
     for (let q of alto) q.desenhar();
+    // Camada final: não fica atrás de copa, telhado ou personagem algum.
+    for (let [eid, fala] of falas) {
+      if (fala.ate <= performance.now()) {
+        falas.delete(eid);
+        continue;
+      }
+      let e = ents.get(eid);
+      if (!e && eid.startsWith("n")) {
+        let n = NPCS.find((q) => "n" + q.id === eid);
+        if (n) e = { x: n.x, y: n.y, dx: n.x, dy: n.y };
+      }
+      if (e) balao(e, fala);
+    }
     for (let s of SEG) {
       let [, x, y] = s;
       text("♦", x * T + 16, y * T + 1, "#e8a9ff", 16);
@@ -1236,6 +1335,7 @@ setTimeout(() => {
     p.textContent = m.de + ": " + m.txt;
     $("#log").append(p);
     $("#log").scrollTop = 99999;
+    mostrarFala(m.id, m.txt);
   }
   function dialogo(m) {
     let d = $("#dialogo");
@@ -1657,6 +1757,11 @@ setTimeout(() => {
     get desenhado() {
       let e = ents.get(id);
       return e && { x: e.dx, y: e.dy, passos: e.passos, parado: e.parado };
+    },
+    get baloes() {
+      return Object.fromEntries(
+        [...falas].filter(([, fala]) => fala.ate > performance.now()),
+      );
     },
     mandar: (m) => {
       if (m?.t === "ir") preverIr(m.x, m.y);
