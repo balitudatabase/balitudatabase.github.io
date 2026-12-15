@@ -962,8 +962,9 @@ setTimeout(() => {
       quadro(0, 1, X - 8 + Math.round(Math.sin(tp * 9)), Y - 40 + (Math.sin(tp * 5) > 0.6 ? 1 : 0), 48, 72);
     } else if (naPoltrona) {
       // sentado na poltrona verde, de frente, lendo; braços e assento da poltrona por cima das pernas
-      quadro(2, 1, 1272, 268, 48, 72);
-      g.drawImage(casaImg, 1256, 324, 70, 24, 1256, 324, 70, 24);
+      // corpo inteiro até o quadril; as pernas encolhidas na metade da altura = joelhos dobrados no assento
+      if (pessoa && im) { crop(g, im, 48, linhaP(2) * 72, 48, 48, 1272, 270, 48, 48); crop(g, im, 48, linhaP(2) * 72 + 48, 48, 24, 1270, 318, 52, 13); }
+      else quadro(2, 1, 1272, 268, 48, 72);
       livro(1296, 312, tp);
     } else if (carteira) {
       // na carteira, de costas, escrevendo; a cadeira (da imagem) cobre as pernas
