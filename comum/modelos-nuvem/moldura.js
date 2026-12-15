@@ -84,7 +84,7 @@ function withNavigation(html, account, grants = [], pathname = '/') {
   const activityScript = '<script src="/database-activity.js?v=1" defer></script><script src="/novidades-ajuda.js?v=4" defer></script><script src="/cursor-neon.js?v=1" defer></script><script src="/balitu-presenca.js?v=8" defer></script>';
   const bootstrap = '<script>window.BALITU_ME=' + JSON.stringify({user: account.user, role: account.role, permissions: grants}).replaceAll('<', '\\u003c') + ';</script>';
   // Saguão dos jogos (quem está online, convites, bolinha azul em "Jogos") em todas as páginas do PC. Na nuvem quem carrega é o offline.js.
-  const saguao = grants.includes('games') && !html.includes('/jogar-junto.js') ? "<script>if(!/github\\.io$/.test(location.hostname)){var jj=document.createElement('script');jj.src='/jogar-junto.js?v=44';document.head.appendChild(jj)}</script>" : '';
+  const saguao = grants.includes('games') && !html.includes('/jogar-junto.js') ? "<script>if(!/github\\.io$/.test(location.hostname)){var jj=document.createElement('script');jj.src='/jogar-junto.js?v=45';document.head.appendChild(jj)}</script>" : '';
   const key = pageKey(pathname);
   html = html.replace(/<html([^>]*)>/i, (all, attrs) => attrs.includes('data-pg=') ? all : '<html' + attrs + ' data-pg="' + key + '">');
   if (!html.includes("'balitu-ls-dono'")) html = /<head[^>]*>/i.test(html) ? html.replace(/<head([^>]*)>/i, (h) => h + memoriaDaConta(account.user, account.auto)) : memoriaDaConta(account.user, account.auto) + html;
