@@ -1620,26 +1620,26 @@ setTimeout(() => {
       send({ t: "falar", txt: i.value, canal: $("#canal").value });
     i.value = "";
   };
+  function menuV13() {
+    let M = $("#menu"), nav = M.querySelector("nav"), body = $("#menuCorpo");
+    nav.innerHTML = ""; body.innerHTML = "";
+    for (const [id,label] of [["personagem","🧍 Personagem"],["opcoes","⚙ Opções"]]) {
+      const b = document.createElement("button"); b.textContent = label; b.onclick = () => menuV13Aba(id); nav.append(b);
+    }
+    const fechar = document.createElement("button"); fechar.className = "fechar"; fechar.textContent = "×"; fechar.onclick = () => M.style.display = "none"; nav.append(fechar);
+    M.style.display = "flex"; menuV13Aba("personagem");
+    function menuV13Aba(aba) { body.innerHTML = ""; const add = (a,b,fn) => { const d=document.createElement("div"); d.className="item"; d.innerHTML="<div>"+a+"<small>"+b+"</small></div>"; if(fn){const x=document.createElement("button");x.textContent="Abrir";x.onclick=fn;d.append(x)} body.append(d); };
+      if(aba === "personagem") add("Personagem",eu?.personagem || skin(ents.get(id)||{}),picker); else add("Gráficos",quality === "bonito" ? "Bonito" : "Leve",()=>{quality=quality === "bonito" ? "leve" : "bonito";localStorage.balituGrafico=quality;menuV13();}); }
+  }
   $("#btnMenu").onclick = () =>
     $("#menu").style.display === "flex"
       ? ($("#menu").style.display = "none")
-      : menu();
-  $("#aObra").onclick = () => {
-    obra = !obra;
-    barraObra();
-  };
-  $("#aPegar").onclick = () => {
-    if (!eu) return;
-    let n = NPCS.find(
-      (n) => Math.max(Math.abs(n.x - eu.x), Math.abs(n.y - eu.y)) <= 2,
-    );
-    n ? send({ t: "npc", id: n.id }) : send({ t: "foto" });
-  };
+      : menuV13();
   $("#aFalar").onclick = () => {
     $("#app").classList.toggle("chat-aberto");
     $("#msg").focus();
   };
-  $("#btnPersonagem").onclick = picker;
+  $("#btnPersonagem")?.addEventListener("click", picker);
   $("#btnEscolherCapa").onclick = picker;
   cv.addEventListener("pointerdown", (e) => {
     if (!eu) return;
@@ -1647,13 +1647,6 @@ setTimeout(() => {
       d = cv.width / r.width,
       x = Math.floor((((e.clientX - r.left) * d) / sc + cam.x) / T),
       y = Math.floor((((e.clientY - r.top) * d) / sc + cam.y) / T);
-    if (obra) {
-      if (acao === "remover") send({ t: "remover", x, y });
-      else if (acao === "pintar") send({ t: "pintar", x, y, cor });
-      else if (acao === "quebrar") send({ t: "quebrar", x, y });
-      else send({ t: "construir", x, y, peca: acao });
-      return;
-    }
     let n = NPCS.find((n) => n.x === x && n.y === y);
     if (n) send({ t: "npc", id: n.id });
     else {
