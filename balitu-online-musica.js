@@ -29,7 +29,7 @@
   const proxima = (passo = 1) => carregar(aleatorio ? Math.floor(Math.random() * faixas.length) : indice + passo);
   const iniciar = async () => { ligado = true; gravar('balitu-online-musica-ligado', true); try { await audio.play(); } catch { ligado = false; gravar('balitu-online-musica-ligado', false); } atualizar(); };
   const pausar = () => { ligado = false; audio.pause(); gravar('balitu-online-musica-ligado', false); atualizar(); };
-  botao.onclick = () => { document.querySelector('#app').classList.toggle('musica-aberto'); atualizar(); };
+  botao?.addEventListener('click', () => { document.querySelector('#app').classList.toggle('musica-aberto'); atualizar(); });
   painel.querySelector('.musica-fechar').onclick = () => document.querySelector('#app').classList.remove('musica-aberto');
   painel.querySelector('[data-musica="tocar"]').onclick = () => audio.paused ? iniciar() : pausar();
   painel.querySelector('[data-musica="proxima"]').onclick = () => { carregar(indice + 1); iniciar(); };
