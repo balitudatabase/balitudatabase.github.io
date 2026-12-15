@@ -4,16 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,maximum-scale=1">
 <meta name="theme-color" content="#0b1d55">
-<title>Balitu Online</title>
+<title>Balitu World’s</title>
 <style>#dpad{display:none!important}
 #bnav,#bnavSpacer,.bnav{display:none!important}:root{--ouro:#ffe05a;--madeira:#5b3926}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#07101d;color:#fff;font:14px system-ui,Arial}body{touch-action:manipulation}#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#topo{height:52px;flex:0 0 52px;display:flex;align-items:center;gap:7px;padding:2px 8px;background:#18254a;border-bottom:3px solid #ba713e;z-index:3}#topo a{color:#fff0b0;text-decoration:none;min-width:48px;min-height:48px;display:grid;place-items:center}#topo h1{margin:0;flex:1;font-size:17px}#topo b,h2,h3{color:var(--ouro)}button{font:700 12px system-ui;cursor:pointer;color:#fff9df;text-shadow:0 1px #382114;background:var(--madeira) url('/balitu-online-arte/UI/Theme/Theme%20Wood/button_normal.png') center/100% 100%;border:2px solid #ffd991;border-radius:7px;padding:7px;min-height:42px;touch-action:manipulation}button:disabled{opacity:.6}#btnMusica,#btnPersonagem{width:42px;padding:0;font-size:18px}#btnMenu{min-width:58px}#palco{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}#tela{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}.janela{background:#1b2b50 url('/balitu-online-arte/UI/Theme/Theme%20Wood/nine_path_panel.png') center/16px 16px;border:3px solid #f3d389;border-radius:8px;box-shadow:0 3px 0 #382114,0 8px 20px #0008}#hud{position:absolute;left:8px;top:8px;width:205px;padding:7px;pointer-events:none}.nome,.linha{display:flex;justify-content:space-between}.nome{font-weight:900}.linha{margin-top:4px;font-size:12px}#mini{position:absolute;right:8px;top:8px;width:160px;height:120px;border:2px solid #f3d389;image-rendering:pixelated;background:#000}#missaoBox{position:absolute;right:8px;top:136px;width:190px;padding:7px;font-size:12px;display:none}#missaoBox b{display:block;color:var(--ouro)}#avisos{position:absolute;top:28%;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 2px #000}#banner{position:absolute;top:38%;left:0;right:0;text-align:center;display:none;text-shadow:0 3px #000;pointer-events:none}#chat{position:absolute;left:8px;bottom:8px;width:min(410px,calc(100% - 16px))}#log{max-height:100px;overflow:auto;background:#0009;border-radius:7px;padding:5px}#log p{margin:2px 0}#chatForm{display:flex;gap:4px;margin-top:4px}#chatForm input,#chatForm select{min-width:0;flex:1;background:#101b42;color:#fff;border:1px solid #e7c781;border-radius:7px;padding:7px}#chatForm select{flex:0}#acoes{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}#acoes button{width:58px;height:56px;display:flex;flex-direction:column;align-items:center;font-size:11px}#acoes span{font-size:19px}#dpad{position:absolute;left:8px;bottom:8px;display:none;grid-template-columns:repeat(3,56px);gap:3px}#dpad button{width:56px;height:56px;font-size:20px;touch-action:none;user-select:none}.v{visibility:hidden}#dialogo{position:absolute;z-index:5;display:none;left:50%;bottom:12px;transform:translateX(-50%);width:min(560px,calc(100% - 16px));padding:12px}#dialogo h3{margin:0 0 6px}.ops{display:flex;flex-direction:column;gap:5px}.ops button{text-align:left}#menu{position:absolute;z-index:6;display:none;flex-direction:column;inset:8px;max-width:580px;margin:auto}#menu nav{display:flex;gap:4px;flex-wrap:wrap;padding:7px;border-bottom:1px solid #f6da91}#menu nav .on{background:#ffe05a;color:#362000;text-shadow:none}.fechar{margin-left:auto}#menuCorpo{padding:10px;overflow:auto;flex:1}.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #ffffff33}.item small{display:block;opacity:.85}#obraBar,#caixaPainel{position:absolute;z-index:7;display:none;bottom:8px;left:50%;transform:translateX(-50%);max-width:95%;padding:7px;gap:4px;flex-wrap:wrap;justify-content:center}#toast{position:absolute;z-index:9;display:none;top:65px;left:50%;transform:translateX(-50%);padding:10px;text-align:center}#capa{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(#556b3c,#10192b 70%)}#capa .janela{max-width:440px;margin:18px;padding:20px;text-align:center}#capa h2{font:900 36px Impact,sans-serif;margin:0;text-shadow:0 3px #6d4100}.dica{text-align:left;font-size:13px;opacity:.95}.load{height:11px;background:#090f1d;border:2px solid #f6d590;border-radius:6px;overflow:hidden;margin:12px 0}.load i{display:block;width:0;height:100%;background:#8fd75d;transition:width .15s}.sumir{opacity:0;transition:opacity .25s}.personagens{position:absolute;z-index:12;inset:8px;display:none;flex-direction:column;padding:12px;max-width:850px;margin:auto;overflow:hidden}.personagens h2{margin:0}.personagens p{margin:4px 0 9px}.personagensGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:5px;overflow:auto;padding:3px}.personagem{min-height:76px;padding:3px;font-size:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.personagem canvas{image-rendering:pixelated;width:32px;height:38px}#musicaPainel{position:absolute;z-index:8;display:none;right:8px;top:8px;width:min(370px,calc(100% - 16px));padding:10px}.musica-aberto #musicaPainel{display:block}.musica-titulo{font-weight:900;color:var(--ouro);padding-right:32px}.musica-nome{margin:7px 0;min-height:20px}.musica-controles{display:flex;gap:5px;align-items:center}.musica-controles button{min-width:42px;padding:4px;font-size:16px}.musica-controles input{min-width:0;flex:1}.musica-fechar{position:absolute;right:7px;top:5px;min-width:38px!important;min-height:38px!important;border:0;background:transparent;font-size:23px!important}@media(max-width:760px){#dpad{display:grid;bottom:max(8px,env(safe-area-inset-bottom))}#chat{display:none;left:8px;right:8px;bottom:calc(184px + env(safe-area-inset-bottom));width:auto;z-index:4}#app.chat-aberto #chat{display:block}#log{max-height:76px}#chatForm input,#chatForm select{min-height:48px}#mini{width:105px;height:79px}#missaoBox{top:95px;width:145px}.nome{font-size:12px}#hud{width:165px}#acoes{bottom:max(8px,env(safe-area-inset-bottom))}.personagens{inset:3px;padding:8px}.personagensGrid{grid-template-columns:repeat(auto-fill,minmax(73px,1fr))}.personagem{min-height:67px;font-size:8px}}@media(max-width:760px) and (orientation:landscape){#topo{height:48px;flex-basis:48px}#dpad{grid-template-columns:repeat(3,48px);gap:2px}#dpad button{width:48px;height:48px;min-height:48px}#acoes button{width:52px;height:48px;min-height:48px}#chat{bottom:62px;left:160px}.dica{display:none}}
 </style>
 </head>
 <body>
+<div id="bwAbertura" role="presentation"><style>
+#bwAbertura{position:fixed;inset:0;z-index:9999;background:#06070d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s ease;cursor:pointer}
+#bwAbertura.sai{opacity:0;pointer-events:none}
+#bwAbertura .bw-s{width:min(34vw,170px);height:auto;filter:drop-shadow(0 0 28px rgba(255,255,255,.18))}
+#bwAbertura .bw-q{transform-origin:center;transform-box:fill-box;animation:bwQ .9s cubic-bezier(.2,.9,.3,1.3) both}
+#bwAbertura .bw-q:nth-child(2){animation-delay:.12s}#bwAbertura .bw-q:nth-child(3){animation-delay:.24s}#bwAbertura .bw-q:nth-child(4){animation-delay:.36s}
+#bwAbertura b{font:900 clamp(26px,6vw,46px) system-ui;letter-spacing:.04em;color:#fff;opacity:0;animation:bwT .8s .6s ease forwards}
+#bwAbertura b span{color:#ffcf3a}
+#bwAbertura i{display:block;width:min(46vw,220px);height:4px;border-radius:4px;background:#1c2233;overflow:hidden}
+#bwAbertura i u{display:block;height:100%;width:0;background:linear-gradient(90deg,#1565c0,#e53935,#00897b,#fb8c00);transition:width .3s}
+@keyframes bwQ{from{transform:scale(0) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes bwT{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#bwAbertura .bw-q,#bwAbertura b{animation:none;opacity:1}}
+</style><svg class="bw-s" viewBox="0 0 96 96" aria-hidden="true"><g class="bw-q"><rect x="6" y="6" width="38" height="38" rx="10" fill="#1565c0"/><circle cx="31" cy="18" r="3.6" fill="#fff"/><path d="M13 35l9-11 6 7 4-4 6 8z" fill="#fff"/></g><g class="bw-q"><rect x="52" y="6" width="38" height="38" rx="10" fill="#e53935"/><path  d="M65 16l12 9-12 9z" fill="#fff"/></g><g class="bw-q"><rect x="6" y="52" width="38" height="38" rx="10" fill="#00897b"/><path d="M17 79h17a6 6 0 0 0 .5-12 9 9 0 0 0-17-2A7 7 0 0 0 17 79z" fill="#fff"/></g><g class="bw-q"><rect x="52" y="52" width="38" height="38" rx="10" fill="#fb8c00"/><path d="M71 62v14M71 62l7 3" stroke="#fff" stroke-width="3.4" stroke-linecap="round" fill="none"/><circle cx="67" cy="77" r="4.2" fill="#fff"/></g></svg><b>Balitu <span>World’s</span></b><i><u id="bwBarra"></u></i></div>
+<script>(()=>{const el=document.getElementById('bwAbertura'),t0=Date.now();let pronta=false,foi=false;
+const sair=()=>{if(foi)return;foi=true;el.classList.add('sai');setTimeout(()=>el.remove(),500)};
+const talvez=()=>{if(pronta)setTimeout(sair,Math.max(0,1500-(Date.now()-t0)))};
+el.addEventListener('click',sair);setTimeout(sair,9000);
+let p=0;const tick=setInterval(()=>{p=Math.min(pronta?100:92,p+7);document.getElementById('bwBarra')&&(document.getElementById('bwBarra').style.width=p+'%');if(foi)clearInterval(tick)},120);
+window.__balituAbertura={pronta(){pronta=true;talvez()}};})();</script>
+
 <div id="app">
 <header id="topo">
 <a href="/jogos.html" aria-label="Voltar aos jogos">← Jogos</a>
-<h1>Balitu <b>Online</b>
+<h1>Balitu <b>World’s</b>
 </h1>
 <span id="ping">
 </span>
@@ -105,11 +126,11 @@
 </div>
 </main>
 </div>
-<script src="/balitu-online.js?v=30">
+<script src="/balitu-online.js?v=40">
 </script>
 <script src="/balitu-online-musica.js?v=7">
 </script>
-<script src="/balitu-online-v11.js?v=30">
+<script src="/balitu-online-v11.js?v=40">
 </script>
 </body>
 </html>
