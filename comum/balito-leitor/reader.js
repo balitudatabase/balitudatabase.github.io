@@ -1,4 +1,4 @@
-import {mountDrama,barraProducao,cardStyle,fasesProducao,detalheProducao,dicaToque} from './drama-ui.js?v=barra-tudo-20261213';
+import {mountDrama,barraProducao,cardStyle,fasesProducao,detalheProducao,dicaToque} from './drama-ui.js?v=privado-20261214';
 const $=id=>document.getElementById(id),base='/balito-leitor/api';
 const edicoesDoLivro=new Map();
 // Aquecer a voz (2026-12-13): ao mexer na caixa de texto o PC já liga o modelo; quando a pessoa termina de escrever
