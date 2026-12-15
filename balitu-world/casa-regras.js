@@ -163,3 +163,35 @@ export function perto(D, casa, x, y) {
     }
   return [D.INICIO[0] + .5, D.INICIO[1] + .5];
 }
+
+// ---------- chão e paredes de cada cômodo (2026-12-15) ----------
+// Pisos: l = ladrilho [base, linha, claro], m = madeira [base, linha, claro], x = xadrez [cor1, cor2], c = carpete [base, ponto], g = grama.
+export const PISOS = {
+  roxo: ['Roxo', 'l', '#8e40c4', '#482680', '#aa60dc'], vermelho: ['Vermelho', 'l', '#aa2028', '#6e0e16', '#c43c42'],
+  azul: ['Azul', 'l', '#2668ce', '#143c8c', '#4688e6'], amarelo: ['Amarelo', 'l', '#f6c830', '#c89614', '#fcde6e'],
+  verde: ['Verde-água', 'l', '#36b6a4', '#1c786c', '#5acebe'], pedra: ['Pedra', 'l', '#d6c4b2', '#aa9686', '#ecdece'],
+  rosa: ['Rosa', 'l', '#f08cbc', '#b4507e', '#f8b4d4'], branco: ['Branco', 'l', '#ecebe6', '#b8b6ae', '#ffffff'],
+  preto: ['Preto', 'l', '#3a3848', '#1c1a26', '#55526a'], laranja: ['Laranja', 'l', '#f08a3a', '#b4561c', '#f8aa66'],
+  madeira: ['Madeira', 'm', '#b06834', '#7a421e', '#c68046'], madeiraClara: ['Madeira clara', 'm', '#d8a868', '#a87a40', '#ecc488'],
+  madeiraEscura: ['Madeira escura', 'm', '#6e3e22', '#45240f', '#8a5232'],
+  xadrez: ['Xadrez', 'x', '#f2f0ea', '#2a2a34'], xadrezVermelho: ['Xadrez vermelho', 'x', '#f2f0ea', '#b8222e'],
+  carpeteVerde: ['Carpete verde', 'c', '#3e8e4a', '#2c6c36'], carpeteAzul: ['Carpete azul', 'c', '#3a5ca8', '#28427c'],
+  carpeteVinho: ['Carpete vinho', 'c', '#7a2234', '#561624'], carpeteCinza: ['Carpete cinza', 'c', '#8a8a92', '#6a6a74'], grama: ['Grama', 'g'],
+};
+export const PAREDES = {
+  bege: ['Bege', '#f0d6a8'], branco: ['Branco', '#f4f2ec'], rosa: ['Rosa', '#f6c4d4'], azul: ['Azul', '#b8d4f0'], verde: ['Verde', '#c4e4b8'],
+  amarelo: ['Amarelo', '#f6e49c'], lilas: ['Lilás', '#d8c4ec'], cinza: ['Cinza', '#c8c8cc'], vermelho: ['Vermelho', '#d06a6a'],
+  marrom: ['Marrom', '#b88a64'], verdeEscuro: ['Verde-escuro', '#5f8f6a'], azulEscuro: ['Azul-escuro', '#4f6a9a'], preto: ['Preto', '#4a4656'],
+};
+export const ESTILO_PADRAO = {fliperama: {c: 'roxo', p: 'bege'}, cinema: {c: 'vermelho', p: 'bege'}, biblioteca: {c: 'azul', p: 'bege'},
+  corredor: {c: 'pedra', p: 'bege'}, escola: {c: 'amarelo', p: 'bege'}, galeria: {c: 'verde', p: 'bege'}, sala: {c: 'madeira', p: 'bege'}};
+export function limparEstilo(e) {
+  const r = {};
+  for (const [z, pad] of Object.entries(ESTILO_PADRAO)) {
+    const v = e && typeof e === 'object' ? e[z] : null;
+    r[z] = {c: v && PISOS[v.c] ? v.c : pad.c, p: v && PAREDES[v.p] ? v.p : pad.p};
+  }
+  return r;
+}
+// aparência do avatar: 'Pessoa03' ou 'Pessoa03~abc' (a = cabelo, b = pele, c = roupa; '-' = cor original)
+export const LOOK_RE = /^Pessoa0[1-8](~[0-9a-z-]{3})?$/;
