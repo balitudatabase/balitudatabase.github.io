@@ -67,7 +67,7 @@ setTimeout(() => {
         : "wss://balitu-porteiro.alaorfrangullysjunior.workers.dev"
     ).replace(/\/$/, ""),
     ART = "/balitu-online-arte/";
-  const CHARACTERS = ["Boy","ManGreen","Villager","Villager2","Villager3","Woman","Princess","Villager4","Villager5","OldWoman"],
+  const CHARACTERS = ["Gente01","Gente01p1","Gente01p2","Gente02","Gente03","Gente03p1","Gente03p2","Gente04","Gente05","Gente06","Gente07","Gente07p1","Gente07p2","Gente08","Gente08p1","Gente08p2","Gente09","Gente10","Gente10p1","Gente10p2","Gente11","Gente12","Gente12p1","Gente12p2"],
     NPC_SKIN = {
       sonia: "Woman",
       jorge: "OldMan",
@@ -927,8 +927,10 @@ setTimeout(() => {
       22,
       8,
     );
-    if (im && e.roupa) im = tingir(im, e.roupa, skin(e));
-    if (im) crop(g, im, col * 16, f * 16, 16, 16, X, Y - 16, T, T + 16);
+    const gente = skin(e).startsWith("Gente");
+    if (im && e.roupa && !gente) im = tingir(im, e.roupa, skin(e));
+    if (im && gente) crop(g, im, col * 32, f * 48, 32, 48, X, Y - 16, T, T + 16);
+    else if (im) crop(g, im, col * 16, f * 16, 16, 16, X, Y - 16, T, T + 16);
     if (e.site) {
       text(e.site.icone, X + 16, Y - 31, "#ffe35b", 9);
       text(e.nome, X + 16, Y - 43, "#fff7d1", 9);
@@ -1459,7 +1461,7 @@ setTimeout(() => {
     p.style.display = pickerOpen ? "flex" : "none";
     if (!pickerOpen) return;
     let tools = p.querySelector(".pickTools"),
-      nome = (n) => n.replace(/([A-Z])/g, " $1").trim(),
+      nome = (n) => n.startsWith("Gente") ? "Pessoa " + (CHARACTERS.indexOf(n) + 1) : n.replace(/([A-Z])/g, " $1").trim(),
       escolher = (n) => {
         send({ t: "personagem", personagem: n });
         if (eu) eu.personagem = n;
@@ -1495,7 +1497,8 @@ setTimeout(() => {
       c.height = 38;
       let z = c.getContext("2d");
       z.imageSmoothingEnabled = false;
-      if (im) z.drawImage(im, 0, 0, 16, 16, 0, 2, 32, 32);
+      if (im && n.startsWith("Gente")) z.drawImage(im, 0, 0, 32, 48, 4, 0, 25, 38);
+      else if (im) z.drawImage(im, 0, 0, 16, 16, 0, 2, 32, 32);
       b.append(c, document.createTextNode(nome(n)));
       b.onclick = () => escolher(n);
       grid.append(b);
@@ -1726,7 +1729,7 @@ setTimeout(() => {
     const fechar = document.createElement("button"); fechar.className = "fechar"; fechar.textContent = "×"; fechar.onclick = () => M.style.display = "none"; nav.append(fechar);
     M.style.display = "flex"; menuV13Aba("personagem");
     function menuV13Aba(aba) { body.innerHTML = ""; const add = (a,b,fn) => { const d=document.createElement("div"); d.className="item"; d.innerHTML="<div>"+a+"<small>"+b+"</small></div>"; if(fn){const x=document.createElement("button");x.textContent="Abrir";x.onclick=fn;d.append(x)} body.append(d); };
-      if(aba === "personagem") add("Personagem",eu?.personagem || skin(ents.get(id)||{}),picker); else add("Gráficos",quality === "bonito" ? "Bonito" : "Leve",()=>{quality=quality === "bonito" ? "leve" : "bonito";localStorage.balituGrafico=quality;menuV13();}); }
+      if(aba === "personagem") add("Personagem",(p=>p.startsWith("Gente")?"Pessoa "+(CHARACTERS.indexOf(p)+1):p)(eu?.personagem || skin(ents.get(id)||{})),picker); else add("Gráficos",quality === "bonito" ? "Bonito" : "Leve",()=>{quality=quality === "bonito" ? "leve" : "bonito";localStorage.balituGrafico=quality;menuV13();}); }
   }
   $("#btnMenu").onclick = () =>
     $("#menu").style.display === "flex"
