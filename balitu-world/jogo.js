@@ -4,8 +4,8 @@
 //   (quem está atrás do sofá fica atrás do sofá).
 // • Quem está no site aparece sentado/usando o móvel da atividade (cinema, fliperama, carteira, poltrona, sofá).
 // • A conta principal mobília a casa pelo editor (editor.js).
-import {DADOS as D} from './casa-dados.js?v=1';
-import {montar, rota, livrePos, assentos, caixa, pegada, solido, noChao, zonaDe, perto} from './casa-regras.js?v=1';
+import {DADOS as D} from './casa-dados.js?v=3';
+import {montar, rota, livrePos, assentos, caixa, pegada, solido, noChao, zonaDe, perto} from './casa-regras.js?v=3';
 
 const $ = s => document.querySelector(s);
 const T = D.T, WPX = D.W * T, HPX = D.H * T, ART = '/balitu-online-arte/';
@@ -20,7 +20,7 @@ const toast = (txt, ms = 2600) => { const t = $('#toast'); t.textContent = txt; 
 // ---------- arte ----------
 const img = {};
 function carregar() {
-  const lista = [['base', '/balitu-world/base.webp'], ['pecas', '/balitu-world/pecas.webp'], ...AVATARES.map(a => [a, ART + 'Actor/Character/' + a + '/SpriteSheet.png'])];
+  const lista = [['base', '/balitu-world/base.webp?v=3'], ['pecas', '/balitu-world/pecas.webp?v=3'], ...AVATARES.map(a => [a, ART + 'Actor/Character/' + a + '/SpriteSheet.png?v=3'])];
   let feitos = 0;
   return Promise.all(lista.map(([k, src]) => new Promise(ok => {
     const im = new Image();
@@ -341,7 +341,7 @@ setInterval(() => {
   [...$('#avataresGrade').querySelectorAll('canvas')].forEach((c, i) => { const x = c.getContext('2d'); x.clearRect(0, 0, 48, 72); if (img[AVATARES[i]]) x.drawImage(img[AVATARES[i]], col * 48, 0, 48, 72, 0, 0, 48, 72); });
 }, 160);
 $('#btnEditar').onclick = async () => {
-  const m = await import('./editor.js?v=1');
+  const m = await import('./editor.js?v=3');
   m.abrir(api);
 };
 
