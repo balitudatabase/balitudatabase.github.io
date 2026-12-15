@@ -4,7 +4,7 @@
 //   (quem está atrás do sofá fica atrás do sofá).
 // • Quem está no site aparece sentado/usando o móvel da atividade (cinema, fliperama, carteira, poltrona, sofá).
 // • A conta principal mobília a casa pelo editor (editor.js).
-import {DADOS as D} from './casa-dados.js?v=4';
+import {DADOS as D} from './casa-dados.js?v=5';
 import {montar, rota, livrePos, assentos, caixa, pegada, solido, noChao, zonaDe, perto, limparEstilo, LOOK_RE} from './casa-regras.js?v=4';
 import {base as baseDe, PORTAS, chaoEm} from './casa-base.js?v=4';
 
@@ -64,7 +64,7 @@ const som = (() => {
 // ---------- arte ----------
 const img = {};
 function carregar() {
-  const lista = [['pecas', '/balitu-world/pecas.webp?v=4'], ...AVATARES.map(a => [a, ART + 'Actor/Character/' + a + '/SpriteSheet.png?v=3']),
+  const lista = [['pecas', '/balitu-world/pecas.webp?v=5'], ...AVATARES.map(a => [a, ART + 'Actor/Character/' + a + '/SpriteSheet.png?v=3']),
     ...AVATARES.map(a => ['m' + a, ART + 'Actor/Character/' + a + '/Mascara.png?v=1'])];
   let feitos = 0;
   return Promise.all(lista.map(([k, src]) => new Promise(ok => {
@@ -716,8 +716,15 @@ function quadroDoJogo(agora) {
   for (const e of todos) if (e.site?.lugar === 'cinema' && e.sen) { cinema = e.site.titulo; break; }
   for (const m of lista) {
     if (!D.PECAS[m.p] || noChao(D, m)) continue;
-    const [x, y, w, h] = caixa(D, m), base = solido(D, m) ? pegada(D, m)[3] : y + h;
+    const [x, y, w, h] = caixa(D, m);
     if (x > cam.x + vw / 2 + 50 || x + w < cam.x - vw / 2 - 50 || y > cam.y + vh / 2 + 50 || y + h < cam.y - vh / 2 - 50) continue;
+    let base = solido(D, m) ? pegada(D, m)[3] : y + h;
+    // enfeite de parede (festão, guirlanda, meia): fica na frente dos móveis que encostam na parede onde ele está pendurado
+    if (D.PECAS[m.p].parede) for (const o of lista) {
+      if (o === m || !D.PECAS[o.p] || noChao(D, o) || D.PECAS[o.p].parede) continue;
+      const [ox, oy, ow, oh] = caixa(D, o);
+      if (ox < x + w && ox + ow > x && oy < y + h && oy + oh > y) base = Math.max(base, (solido(D, o) ? pegada(D, o)[3] : oy + oh) + .1);
+    }
     cenas.push({y: base, f: () => { desenharPeca(g, m); luzes(m, t); if (cinema && D.PECAS[m.p].tela) { const p = D.PECAS[m.p], s = m.s || 1; telaCinema([m.x + p.tela[0] * s, m.y + p.tela[1] * s, p.tela[2] * s, p.tela[3] * s], t, cinema); } }});
   }
   for (const m of lista) if (noChao(D, m) && D.PECAS[m.p]?.luzes) cenas.push({y: -1, f: () => luzes(m, t)});
