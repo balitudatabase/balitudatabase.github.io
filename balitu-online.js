@@ -67,7 +67,7 @@ setTimeout(() => {
         : "wss://balitu-porteiro.alaorfrangullysjunior.workers.dev"
     ).replace(/\/$/, ""),
     ART = "/balitu-online-arte/";
-  const CHARACTERS = ["Gente01","Gente01p1","Gente01p2","Gente02","Gente03","Gente03p1","Gente03p2","Gente04","Gente05","Gente06","Gente07","Gente07p1","Gente07p2","Gente08","Gente08p1","Gente08p2","Gente09","Gente10","Gente10p1","Gente10p2","Gente11","Gente12","Gente12p1","Gente12p2"],
+  const CHARACTERS = ["Pessoa01","Pessoa02","Pessoa03","Pessoa04","Pessoa05","Pessoa06","Pessoa07","Pessoa08","Pessoa09","Pessoa10","Pessoa11","Pessoa12","Pessoa13","Pessoa14","Pessoa15","Pessoa16"],
     NPC_SKIN = {
       sonia: "Woman",
       jorge: "OldMan",
@@ -930,22 +930,56 @@ setTimeout(() => {
       22,
       8,
     );
-    const gente = skin(e).startsWith("Gente");
+    const pessoa = skin(e).startsWith("Pessoa"), gente = skin(e).startsWith("Gente") || pessoa;
     if (im && e.roupa && !gente) im = tingir(im, e.roupa, skin(e));
     const grande = gente && CASA && casaImg ? 1 : 0, sobe = grande * 24;
+    // Pessoa01..16 (2026-12-15): folha 4x4 de quadros 48x72; linhas baixo, esquerda, direita, cima; coluna 1 = parado.
+    const linhaP = (d) => [3, 2, 0, 1][d ?? 2],
+      colP = e.parado ? 1 : Math.floor((e.passos || 0) * 2) % 4;
+    const quadro = (d, c, x, y, w, h) => {
+      if (!im) return;
+      if (pessoa) crop(g, im, c * 48, linhaP(d) * 72, 48, 72, x, y, w, h);
+      else crop(g, im, [1, 3, 0, 2][d ?? 2] * 32, (c === 3 ? 1 : c) * 48, 32, 48, x, y, w, h);
+    };
     const tx = Math.round(e.dx ?? e.x), ty = Math.round(e.dy ?? e.y),
-      lugarSite = e.site?.lugar,
-      sentado = grande && lugarSite === "cinema" && e.dir === 0 && [20, 22, 24, 26, 28].includes(tx) && (ty === 8 || ty === 10) && Math.abs((e.dx ?? e.x) - tx) < 0.05 && Math.abs((e.dy ?? e.y) - ty) < 0.05;
-    const naMaquina = grande && lugarSite === "fliperama" && e.dir === 0 && [6, 8, 10, 12, 14].includes(tx) && ty === 8, fixo = sentado || naMaquina;
-    if (im && sentado) {
-      // sentado de costas: desenha o boneco um pouco mais baixo e põe o encosto da poltrona (da própria imagem) por cima
-      crop(g, im, col * 32, 48, 32, 48, X - 8, Y - 30, 48, 72);
+      noLugar = Math.abs((e.dx ?? e.x) - tx) < 0.05 && Math.abs((e.dy ?? e.y) - ty) < 0.05 && e.parado !== false,
+      lugarSite = e.site?.lugar, tp = performance.now() / 1000 + (hash(e.id || "") % 50) / 7;
+    const sentado = grande && noLugar && lugarSite === "cinema" && e.dir === 0 && [20, 22, 24, 26, 28].includes(tx) && (ty === 8 || ty === 10);
+    const naMaquina = grande && noLugar && lugarSite === "fliperama" && e.dir === 0 && [6, 8, 10, 12, 14].includes(tx) && ty === 8;
+    const naPoltrona = grande && noLugar && lugarSite === "biblioteca" && tx === 40 && ty === 10;
+    const lendo = grande && noLugar && lugarSite === "biblioteca" && !naPoltrona && e.dir === 2;
+    const CARTEIRA = { "6,20": [206, 610], "10,20": [316, 610], "13,20": [424, 610], "6,22": [206, 682], "10,22": [316, 682], "13,22": [424, 682] };
+    const carteira = grande && noLugar && lugarSite === "escola" && e.dir === 0 && CARTEIRA[tx + "," + ty];
+    const olhando = grande && noLugar && (lugarSite === "galeria" || lugarSite === "fotos") && e.dir === 0;
+    const celular = grande && noLugar && (lugarSite === "sala" || lugarSite === "praca") && e.dir === 2;
+    const fixo = sentado || naMaquina || naPoltrona || carteira;
+    if (sentado) {
+      // cinema: sentado de costas; o encosto da poltrona (da própria imagem) vai por cima
+      quadro(0, 1, X - 8, Y - 30, 48, 72);
       g.drawImage(casaImg, X - 14, Y + 8, 60, 40, X - 14, Y + 8, 60, 40);
-    } else if (im && grande) crop(g, im, col * 32, f * 48, 32, 48, X - 8, Y - 40, 48, 72);
-    else if (im && gente) crop(g, im, col * 32, f * 48, 32, 48, X, Y - 16, T, T + 16);
+    } else if (naMaquina) {
+      // de costas mexendo na máquina: ombros balançam
+      quadro(0, 1, X - 8 + Math.round(Math.sin(tp * 9)), Y - 40 + (Math.sin(tp * 5) > 0.6 ? 1 : 0), 48, 72);
+    } else if (naPoltrona) {
+      // sentado na poltrona verde, de frente, lendo; braços e assento da poltrona por cima das pernas
+      quadro(2, 1, 1272, 268, 48, 72);
+      g.drawImage(casaImg, 1256, 324, 70, 24, 1256, 324, 70, 24);
+      livro(1296, 312, tp);
+    } else if (carteira) {
+      // na carteira, de costas, escrevendo; a cadeira (da imagem) cobre as pernas
+      const [cx, cy] = carteira;
+      quadro(0, 1, cx - 24, cy - 6, 48, 72);
+      g.drawImage(casaImg, cx - 26, cy + 50, 52, 20, cx - 26, cy + 50, 52, 20);
+      lapis(cx + 10, cy + 4, tp);
+    } else if (grande) {
+      quadro(e.dir, colP, X - 8 + (olhando && Math.sin(tp * 0.8) > 0.7 ? 1 : 0), Y - 40, 48, 72);
+      if (lendo) livro(X + 16, Y + 2, tp);
+      if (celular) telefone(X + 24, Y + 0, tp);
+    } else if (im && gente) quadro(e.dir, pessoa ? colP : f, X, Y - 16, T, T + 16);
     else if (im) crop(g, im, col * 16, f * 16, 16, 16, X, Y - 16, T, T + 16);
-    if (e.site) atividade(e, X + (grande ? 10 : 0), Y - (grande ? 14 : 0));
-    if (e.site && fixo) text(e.nome, X + 16, Y + (sentado ? 50 : 42), "#fff7d1", 12);
+    if (e.site && (sentado || naMaquina || !grande || !(naPoltrona || carteira || lendo || olhando || celular))) atividade(e, X + (grande ? 10 : 0), Y - (grande ? 14 : 0));
+    if (olhando && e.site) { g.save(); g.globalAlpha = 0.5 + 0.5 * Math.sin(tp * 2); g.font = "900 14px system-ui"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText("✨", X + 30, Y - 34); g.restore(); }
+    if (e.site && fixo) text(e.nome, naPoltrona ? 1296 : carteira ? carteira[0] : X + 16, naPoltrona ? 360 : carteira ? carteira[1] + 76 : Y + (sentado ? 50 : 42), "#fff7d1", 12);
     else if (e.site) {
       if (!grande) text(e.site.icone, X + 16, Y - 31, "#ffe35b", 9);
       text(e.nome, X + 16, grande ? Y - 46 : Y - 43, "#fff7d1", grande ? 15 : 9);
@@ -1231,6 +1265,27 @@ setTimeout(() => {
     g.font = "900 " + (10 + s * 3) + "px system-ui"; g.textAlign = "center";
     g.fillText("✦", cx + 13, cy - 16 - s * 3);
     g.restore();
+  }
+  // Objetos pequenos das poses (2026-12-15): livro, lápis e celular desenhados em pixel.
+  function livro(cx, cy, t) {
+    const vira = Math.floor(t * 0.7) % 4 === 0;
+    g.fillStyle = "#3b1d0e"; g.fillRect(cx - 11, cy - 2, 22, 13);
+    g.fillStyle = "#b8452f"; g.fillRect(cx - 10, cy - 1, 20, 11);
+    g.fillStyle = "#fffbea"; g.fillRect(cx - 9, cy - 1, 8, 9); g.fillRect(cx + 1, cy - 1, 8, 9);
+    g.fillStyle = "#9aa0b4"; for (let i = 0; i < 3; i++) { g.fillRect(cx - 8, cy + 1 + i * 2, 6, 1); g.fillRect(cx + 2, cy + 1 + i * 2, 6, 1); }
+    if (vira) { g.fillStyle = "#ffffff"; g.fillRect(cx + 1 - ((t * 20) % 8), cy - 3, 3, 10); }
+  }
+  function lapis(x, y, t) {
+    const dx = Math.round(Math.sin(t * 7) * 4), dy = Math.round(Math.cos(t * 11) * 1.5);
+    g.save(); g.translate(x + dx, y + dy); g.rotate(-0.6);
+    g.fillStyle = "#ffcf3a"; g.fillRect(-2, -10, 4, 12); g.fillStyle = "#f2a0a0"; g.fillRect(-2, -12, 4, 2); g.fillStyle = "#3b2a1a"; g.fillRect(-1, 2, 2, 2);
+    g.restore();
+  }
+  function telefone(x, y, t) {
+    g.fillStyle = "#1b1530"; g.fillRect(x - 5, y - 9, 10, 15);
+    const brilho = 0.6 + 0.4 * Math.sin(t * 4);
+    g.fillStyle = "rgba(120,220,255," + brilho + ")"; g.fillRect(x - 4, y - 8, 8, 12);
+    if (Math.floor(t * 3) % 2) { g.fillStyle = "#ffffff"; g.fillRect(x - 2, y - 5 + (Math.floor(t * 3) % 3) * 3, 4, 1); }
   }
   function atividade(e, X, Y) {
     const t = performance.now() / 1000 + (hash(e.id || e.nome || "") % 100) / 37,
@@ -1600,7 +1655,7 @@ setTimeout(() => {
     p.style.display = pickerOpen ? "flex" : "none";
     if (!pickerOpen) return;
     let tools = p.querySelector(".pickTools"),
-      nome = (n) => n.startsWith("Gente") ? "Pessoa " + (CHARACTERS.indexOf(n) + 1) : n.replace(/([A-Z])/g, " $1").trim(),
+      nome = (n) => /^(Gente|Pessoa)/.test(n) ? "Pessoa " + (CHARACTERS.indexOf(n) + 1) : n.replace(/([A-Z])/g, " $1").trim(),
       escolher = (n) => {
         send({ t: "personagem", personagem: n });
         if (eu) eu.personagem = n;
@@ -1636,7 +1691,8 @@ setTimeout(() => {
       c.height = 38;
       let z = c.getContext("2d");
       z.imageSmoothingEnabled = false;
-      if (im && n.startsWith("Gente")) z.drawImage(im, 0, 0, 32, 48, 4, 0, 25, 38);
+      if (im && n.startsWith("Pessoa")) z.drawImage(im, 48, 0, 48, 72, 2, 0, 28, 42);
+      else if (im && n.startsWith("Gente")) z.drawImage(im, 0, 0, 32, 48, 4, 0, 25, 38);
       else if (im) z.drawImage(im, 0, 0, 16, 16, 0, 2, 32, 32);
       b.append(c, document.createTextNode(nome(n)));
       b.onclick = () => escolher(n);
@@ -1868,7 +1924,7 @@ setTimeout(() => {
     const fechar = document.createElement("button"); fechar.className = "fechar"; fechar.textContent = "×"; fechar.onclick = () => M.style.display = "none"; nav.append(fechar);
     M.style.display = "flex"; menuV13Aba("personagem");
     function menuV13Aba(aba) { body.innerHTML = ""; const add = (a,b,fn) => { const d=document.createElement("div"); d.className="item"; d.innerHTML="<div>"+a+"<small>"+b+"</small></div>"; if(fn){const x=document.createElement("button");x.textContent="Abrir";x.onclick=fn;d.append(x)} body.append(d); };
-      if(aba === "personagem") add("Personagem",(p=>p.startsWith("Gente")?"Pessoa "+(CHARACTERS.indexOf(p)+1):p)(eu?.personagem || skin(ents.get(id)||{})),picker); else add("Gráficos",quality === "bonito" ? "Bonito" : "Leve",()=>{quality=quality === "bonito" ? "leve" : "bonito";localStorage.balituGrafico=quality;menuV13();}); }
+      if(aba === "personagem") add("Personagem",(p=>/^(Gente|Pessoa)/.test(p)?"Pessoa "+(CHARACTERS.indexOf(p)+1):p)(eu?.personagem || skin(ents.get(id)||{})),picker); else add("Gráficos",quality === "bonito" ? "Bonito" : "Leve",()=>{quality=quality === "bonito" ? "leve" : "bonito";localStorage.balituGrafico=quality;menuV13();}); }
   }
   if ($("#btnAvatar")) $("#btnAvatar").onclick = () => picker();
   $("#btnMenu").onclick = () =>
