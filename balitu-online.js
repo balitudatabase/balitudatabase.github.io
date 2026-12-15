@@ -270,6 +270,8 @@ setTimeout(() => {
       PLACAS = m.placas || [];
       CASA = !!m.casa;
       ZONAS_C = m.zonas || [];
+      if (m.imagem && (!casaImg || casaImg.dataset.src !== m.imagem)) { casaImg = new Image(); casaImg.dataset.src = m.imagem; casaImg.onload = () => miniBase(); casaImg.src = ART + m.imagem; }
+      if (!m.imagem) casaImg = null;
       if (CASA) { BLOQUEIO.clear(); for (const b of ["F", "M", "T"]) BLOQUEIO.add(b); tamanho(); }
       INFO = m.pecasInfo || {};
       CORES = m.cores || [];
@@ -929,17 +931,19 @@ setTimeout(() => {
     );
     const gente = skin(e).startsWith("Gente");
     if (im && e.roupa && !gente) im = tingir(im, e.roupa, skin(e));
-    if (im && gente) crop(g, im, col * 32, f * 48, 32, 48, X, Y - 16, T, T + 16);
+    const grande = gente && CASA && casaImg ? 1 : 0, sobe = grande * 24;
+    if (im && grande) crop(g, im, col * 32, f * 48, 32, 48, X - 8, Y - 40, 48, 72);
+    else if (im && gente) crop(g, im, col * 32, f * 48, 32, 48, X, Y - 16, T, T + 16);
     else if (im) crop(g, im, col * 16, f * 16, 16, 16, X, Y - 16, T, T + 16);
     if (e.site) {
-      text(e.site.icone, X + 16, Y - 31, "#ffe35b", 9);
-      text(e.nome, X + 16, Y - 43, "#fff7d1", 9);
+      text(e.site.icone, X + 16, Y - 31 - sobe, "#ffe35b", 9);
+      text(e.nome, X + 16, Y - 43 - sobe, "#fff7d1", 9);
       let aco = e.site.acao || "no site",
         t = e.site.titulo
           ? aco + " " + String(e.site.titulo).slice(0, 20)
           : aco;
-      text(t, X + 16, Y - 54, "#dcecff", 7);
-    } else if (e.nome) text(e.nome, X + 16, Y - 20, "#fff7d1", 9);
+      text(t, X + 16, Y - 54 - sobe, "#dcecff", 7);
+    } else if (e.nome) text(e.nome, X + 16, Y - 20 - sobe, "#fff7d1", 9);
   }
   function linhasFala(txt) {
     const limite = 19,
@@ -1050,7 +1054,8 @@ setTimeout(() => {
   }
   function noite() { return 0; }
   // Balitu World's (2026-12-15): a casa. Cada cômodo é uma parte do site. Desenho original em código.
-  var CASA = false,
+  var casaImg = null,
+    CASA = false,
     ZONAS_C = [];
   var COR_COMODO = {
       a: ["#4a2370", "#552a80", "#c86bff"],
@@ -1101,6 +1106,7 @@ setTimeout(() => {
   }
   const VIVAS = ["#ff4fd8", "#4fd8ff", "#ffe15b", "#7dff8a", "#ff8a3d", "#b07dff"];
   function moveisCasa() {
+    if (casaImg) return;
     const t = performance.now();
     // Fliperama: máquinas encostadas na parede
     let [a0, a1, a2] = zonaRet("Fliperama");
@@ -1177,9 +1183,9 @@ setTimeout(() => {
   }
   function placaCasa(P) {
     g.save();
-    g.font = "900 15px system-ui";
+    g.font = "900 " + (casaImg ? 22 : 15) + "px system-ui";
     const w = g.measureText(P.txt).width + 18,
-      h = 22,
+      h = casaImg ? 30 : 22,
       x = P.x * T + 16 - w / 2,
       y = (P.y - 1) * T + 2;
     g.fillStyle = "#1b1530";
@@ -1252,6 +1258,11 @@ setTimeout(() => {
       x1 = Math.ceil((cam.x + vw) / T) + 3,
       y0 = Math.floor(cam.y / T) - 4,
       y1 = Math.ceil((cam.y + vh) / T) + 4;
+    if (CASA && casaImg) {
+      g.fillStyle = "#4f9d3a";
+      g.fillRect(cam.x - 64, cam.y - 64, vw + 128, vh + 128);
+      if (casaImg.complete) g.drawImage(casaImg, 0, 0, W * T, H * T);
+    } else
     for (let yy = Math.floor(y0 / 12); yy <= Math.floor(y1 / 12); yy++)
       for (let xx = Math.floor(x0 / 16); xx <= Math.floor(x1 / 16); xx++)
         g.drawImage(chunk(xx, yy), xx * 16 * T, yy * 12 * T);
@@ -1349,6 +1360,7 @@ setTimeout(() => {
     const z = b.getContext("2d");
     z.imageSmoothingEnabled = false;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (CASA && casaImg?.complete && y === 0 && x === 0) { z.drawImage(casaImg, 0, 0, w, h); y = H; break; }
       const raw = tile(x, y), c = base(raw);
       if (CASA) { z.fillStyle = raw === "F" || raw === "T" ? "#2a2238" : raw === "M" ? "#6b5640" : (COR_COMODO[raw] || COR_COMODO.s)[2]; const a0 = Math.floor(x * w / W), b0 = Math.floor(y * h / H); z.fillRect(a0, b0, Math.ceil((x + 1) * w / W) - a0, Math.ceil((y + 1) * h / H) - b0); continue; }
       const cor = raw === "~" ? "#3d9cc0" : raw === "=" ? "#a97945" : raw === "T" ? "#27643b" : raw === "r" || raw === "w" || raw === "k" || raw === "v" || raw === "D" || SITE_LABEL[raw] ? "#bd6247" : c === "p" ? "#d7ad69" : raw === "," ? "#79a94b" : "#5e9b4a";
