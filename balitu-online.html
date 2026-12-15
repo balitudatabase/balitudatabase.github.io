@@ -5,8 +5,46 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,maximum-scale=1">
 <meta name="theme-color" content="#0b1d55">
 <title>Balitu World’s</title>
-<style>#dpad{display:none!important}
-#bnav,#bnavSpacer,.bnav{display:none!important}:root{--ouro:#ffe05a;--madeira:#5b3926}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#07101d;color:#fff;font:14px system-ui,Arial}body{touch-action:manipulation}#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#topo{height:52px;flex:0 0 52px;display:flex;align-items:center;gap:7px;padding:2px 8px;background:#18254a;border-bottom:3px solid #ba713e;z-index:3}#topo a{color:#fff0b0;text-decoration:none;min-width:48px;min-height:48px;display:grid;place-items:center}#topo h1{margin:0;flex:1;font-size:17px}#topo b,h2,h3{color:var(--ouro)}button{font:700 12px system-ui;cursor:pointer;color:#fff9df;text-shadow:0 1px #382114;background:var(--madeira) url('/balitu-online-arte/UI/Theme/Theme%20Wood/button_normal.png') center/100% 100%;border:2px solid #ffd991;border-radius:7px;padding:7px;min-height:42px;touch-action:manipulation}button:disabled{opacity:.6}#btnMusica,#btnPersonagem{width:42px;padding:0;font-size:18px}#btnMenu{min-width:58px}#palco{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}#tela{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}.janela{background:#1b2b50 url('/balitu-online-arte/UI/Theme/Theme%20Wood/nine_path_panel.png') center/16px 16px;border:3px solid #f3d389;border-radius:8px;box-shadow:0 3px 0 #382114,0 8px 20px #0008}#hud{position:absolute;left:8px;top:8px;width:205px;padding:7px;pointer-events:none}.nome,.linha{display:flex;justify-content:space-between}.nome{font-weight:900}.linha{margin-top:4px;font-size:12px}#mini{position:absolute;right:8px;top:8px;width:160px;height:120px;border:2px solid #f3d389;image-rendering:pixelated;background:#000}#missaoBox{position:absolute;right:8px;top:136px;width:190px;padding:7px;font-size:12px;display:none}#missaoBox b{display:block;color:var(--ouro)}#avisos{position:absolute;top:28%;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 2px #000}#banner{position:absolute;top:38%;left:0;right:0;text-align:center;display:none;text-shadow:0 3px #000;pointer-events:none}#chat{position:absolute;left:8px;bottom:8px;width:min(410px,calc(100% - 16px))}#log{max-height:100px;overflow:auto;background:#0009;border-radius:7px;padding:5px}#log p{margin:2px 0}#chatForm{display:flex;gap:4px;margin-top:4px}#chatForm input,#chatForm select{min-width:0;flex:1;background:#101b42;color:#fff;border:1px solid #e7c781;border-radius:7px;padding:7px}#chatForm select{flex:0}#acoes{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}#acoes button{width:58px;height:56px;display:flex;flex-direction:column;align-items:center;font-size:11px}#acoes span{font-size:19px}#dpad{position:absolute;left:8px;bottom:8px;display:none;grid-template-columns:repeat(3,56px);gap:3px}#dpad button{width:56px;height:56px;font-size:20px;touch-action:none;user-select:none}.v{visibility:hidden}#dialogo{position:absolute;z-index:5;display:none;left:50%;bottom:12px;transform:translateX(-50%);width:min(560px,calc(100% - 16px));padding:12px}#dialogo h3{margin:0 0 6px}.ops{display:flex;flex-direction:column;gap:5px}.ops button{text-align:left}#menu{position:absolute;z-index:6;display:none;flex-direction:column;inset:8px;max-width:580px;margin:auto}#menu nav{display:flex;gap:4px;flex-wrap:wrap;padding:7px;border-bottom:1px solid #f6da91}#menu nav .on{background:#ffe05a;color:#362000;text-shadow:none}.fechar{margin-left:auto}#menuCorpo{padding:10px;overflow:auto;flex:1}.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #ffffff33}.item small{display:block;opacity:.85}#obraBar,#caixaPainel{position:absolute;z-index:7;display:none;bottom:8px;left:50%;transform:translateX(-50%);max-width:95%;padding:7px;gap:4px;flex-wrap:wrap;justify-content:center}#toast{position:absolute;z-index:9;display:none;top:65px;left:50%;transform:translateX(-50%);padding:10px;text-align:center}#capa{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(#556b3c,#10192b 70%)}#capa .janela{max-width:440px;margin:18px;padding:20px;text-align:center}#capa h2{font:900 36px Impact,sans-serif;margin:0;text-shadow:0 3px #6d4100}.dica{text-align:left;font-size:13px;opacity:.95}.load{height:11px;background:#090f1d;border:2px solid #f6d590;border-radius:6px;overflow:hidden;margin:12px 0}.load i{display:block;width:0;height:100%;background:#8fd75d;transition:width .15s}.sumir{opacity:0;transition:opacity .25s}.personagens{position:absolute;z-index:12;inset:8px;display:none;flex-direction:column;padding:12px;max-width:850px;margin:auto;overflow:hidden}.personagens h2{margin:0}.personagens p{margin:4px 0 9px}.personagensGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:5px;overflow:auto;padding:3px}.personagem{min-height:76px;padding:3px;font-size:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.personagem canvas{image-rendering:pixelated;width:32px;height:38px}#musicaPainel{position:absolute;z-index:8;display:none;right:8px;top:8px;width:min(370px,calc(100% - 16px));padding:10px}.musica-aberto #musicaPainel{display:block}.musica-titulo{font-weight:900;color:var(--ouro);padding-right:32px}.musica-nome{margin:7px 0;min-height:20px}.musica-controles{display:flex;gap:5px;align-items:center}.musica-controles button{min-width:42px;padding:4px;font-size:16px}.musica-controles input{min-width:0;flex:1}.musica-fechar{position:absolute;right:7px;top:5px;min-width:38px!important;min-height:38px!important;border:0;background:transparent;font-size:23px!important}@media(max-width:760px){#dpad{display:grid;bottom:max(8px,env(safe-area-inset-bottom))}#chat{display:none;left:8px;right:8px;bottom:calc(184px + env(safe-area-inset-bottom));width:auto;z-index:4}#app.chat-aberto #chat{display:block}#log{max-height:76px}#chatForm input,#chatForm select{min-height:48px}#mini{width:105px;height:79px}#missaoBox{top:95px;width:145px}.nome{font-size:12px}#hud{width:165px}#acoes{bottom:max(8px,env(safe-area-inset-bottom))}.personagens{inset:3px;padding:8px}.personagensGrid{grid-template-columns:repeat(auto-fill,minmax(73px,1fr))}.personagem{min-height:67px;font-size:8px}}@media(max-width:760px) and (orientation:landscape){#topo{height:48px;flex-basis:48px}#dpad{grid-template-columns:repeat(3,48px);gap:2px}#dpad button{width:48px;height:48px;min-height:48px}#acoes button{width:52px;height:48px;min-height:48px}#chat{bottom:62px;left:160px}.dica{display:none}}
+<style>
+#bnav,#bnavSpacer,.bnav{display:none!important}
+:root{--ouro:#ffe05a;--madeira:#5b3926;--azul:#18254a}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#07101d;color:#fff;font:14px system-ui,Arial}
+body{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#topo{height:52px;flex:0 0 52px;display:flex;align-items:center;gap:6px;padding:2px 8px;background:var(--azul);border-bottom:3px solid #ba713e;z-index:5}
+#topo a{color:#fff0b0;text-decoration:none;min-width:44px;min-height:44px;display:grid;place-items:center;white-space:nowrap}
+#topo h1{margin:0;flex:1;font-size:17px;white-space:nowrap;overflow:hidden}#topo h1 b{color:var(--ouro)}
+#ping{font-size:11px;opacity:.75;white-space:nowrap}
+button{font:700 13px system-ui;cursor:pointer;color:#fff9df;text-shadow:0 1px #382114;background:var(--madeira) url('/balitu-online-arte/UI/Theme/Theme%20Wood/button_normal.png') center/100% 100%;border:2px solid #ffd991;border-radius:8px;padding:6px 10px;min-height:42px;touch-action:manipulation}
+button:active{transform:translateY(1px)}button.on{background:#ffe05a;color:#362000;text-shadow:none}
+#palco{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}
+#tela{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.janela{background:#1b2b50ee;border:3px solid #f3d389;border-radius:10px;box-shadow:0 3px 0 #382114,0 10px 28px #000a}
+#mini{position:absolute;right:8px;top:8px;width:176px;height:152px;border:2px solid #f3d389;border-radius:6px;image-rendering:pixelated;background:#000;cursor:pointer;z-index:2}
+#comodo{position:absolute;left:50%;top:14px;transform:translateX(-50%);font:900 22px system-ui;letter-spacing:.06em;color:#fff;text-shadow:0 2px 0 #000,0 0 14px #000;opacity:0;transition:opacity .4s;pointer-events:none;z-index:2}
+#comodo.on{opacity:1}
+#stick{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:3px solid #fff8;background:#0003;pointer-events:none;z-index:3}
+#stick i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:#ffe05acc;border:3px solid #fff}
+#chat{position:absolute;left:8px;bottom:8px;width:min(420px,calc(100% - 90px));z-index:3}
+#log{max-height:120px;overflow:auto;padding:4px 6px;border-radius:8px;background:#0007;font-size:13px;-webkit-user-select:text;user-select:text}
+#log:empty{display:none}#log p{margin:2px 0;text-shadow:0 1px #000}#log b{color:var(--ouro)}
+#chatForm{display:flex;gap:4px;margin-top:4px}#chatForm input{flex:1;min-width:0;background:#101b42e6;color:#fff;border:1px solid #e7c781;border-radius:8px;padding:8px;font-size:15px}
+#acoes{position:absolute;right:8px;bottom:8px;display:none;z-index:3}#acoes button{width:58px;height:56px;display:flex;flex-direction:column;align-items:center;font-size:11px}#acoes span{font-size:19px}
+#toast{position:absolute;z-index:9;display:none;top:64px;left:50%;transform:translateX(-50%);padding:10px 14px;text-align:center;max-width:90%}
+#gentePainel,#avatares{position:absolute;z-index:8;right:8px;top:8px;width:min(380px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;padding:12px}
+#gentePainel h2,#avatares h2{margin:0 0 8px;font-size:17px;color:var(--ouro)}
+.fechar{position:absolute;right:6px;top:4px;min-height:36px;width:36px;padding:0;background:transparent;border:0;font-size:22px}
+.pessoa{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #fff2}.pessoa div{flex:1;min-width:0}.pessoa small{display:block;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pessoa button{min-height:34px;padding:4px 8px}
+#avataresGrade{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#avataresGrade button{padding:4px;min-height:92px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px}#avataresGrade canvas{width:48px;height:72px;image-rendering:pixelated}
+#musicaPainel{position:absolute;z-index:8;display:none;right:8px;top:8px;width:min(370px,calc(100% - 16px));padding:10px}.musica-aberto #musicaPainel{display:block}
+.musica-titulo{font-weight:900;color:var(--ouro);padding-right:32px}.musica-nome{margin:7px 0;min-height:20px}.musica-controles{display:flex;gap:5px;align-items:center}.musica-controles button{min-width:42px;padding:4px;font-size:16px}.musica-controles input{min-width:0;flex:1}
+.musica-fechar{position:absolute;right:7px;top:5px;min-width:38px!important;min-height:38px!important;border:0;background:transparent;font-size:23px!important}
+#capa{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(#556b3c,#10192b 70%);transition:opacity .35s}
+#capa.sumir{opacity:0;pointer-events:none}#capa .janela{max-width:440px;margin:18px;padding:20px;text-align:center}
+#capa h2{font:900 38px Impact,sans-serif;margin:0;color:var(--ouro);text-shadow:0 3px #6d4100}#capa h2 span{color:#fff}
+.dica{font-size:13px;opacity:.9}.load{height:11px;background:#090f1d;border:2px solid #f6d590;border-radius:6px;overflow:hidden;margin:12px 0}.load i{display:block;width:0;height:100%;background:#8fd75d;transition:width .15s}
+@media(max-width:760px){#topo h1{font-size:15px}#topo a{min-width:38px}#btnGente span{display:none}#mini{width:112px;height:97px}#chat{display:none;left:8px;right:8px;width:auto;bottom:calc(72px + env(safe-area-inset-bottom))}#app.chat-aberto #chat{display:block}#acoes{display:flex}#log{max-height:84px}#comodo{font-size:18px;top:10px}}
+@media(max-width:420px){#topo h1{display:none}#topo{justify-content:space-between}}
 </style>
 </head>
 <body>
@@ -30,72 +68,30 @@ const talvez=()=>{if(pronta)setTimeout(sair,Math.max(0,1500-(Date.now()-t0)))};
 el.addEventListener('click',sair);setTimeout(sair,9000);
 let p=0;const tick=setInterval(()=>{p=Math.min(pronta?100:92,p+7);document.getElementById('bwBarra')&&(document.getElementById('bwBarra').style.width=p+'%');if(foi)clearInterval(tick)},120);
 window.__balituAbertura={pronta(){pronta=true;talvez()}};})();</script>
-
 <div id="app">
 <header id="topo">
 <a href="/jogos.html" aria-label="Voltar aos jogos">← Jogos</a>
-<h1>Balitu <b>World’s</b>
-</h1>
-<span id="ping">
-</span>
-<button id="btnMusica" title="Rádio Deep Focus">📻</button><button id="btnAvatar" title="Escolher avatar">👤 Avatar</button><button id="btnMenu">☰ Menu</button>
+<h1>Balitu <b>World’s</b></h1>
+<span id="ping"></span>
+<button id="btnGente" title="Quem está na casa">👥 <span id="nGente">0</span></button>
+<button id="btnMusica" title="Rádio Deep Focus">📻</button>
+<button id="btnAvatar" title="Escolher avatar">👤</button>
+<button id="btnEditar" title="Mobiliar a casa" hidden>✏️ Mobiliar</button>
 </header>
 <main id="palco">
-<canvas id="tela">
-</canvas>
-<div id="hud" class="janela">
-<div class="nome">
-<span id="hNome">…</span>
-<span id="hPocao">
-</span>
-</div>
-</div>
-<canvas id="mini" width="160" height="120">
-</canvas>
-<div id="avisos">
-</div>
-<div id="banner">
-</div>
+<canvas id="tela"></canvas>
+<canvas id="mini" width="176" height="152" title="Mapa: toque para ir"></canvas>
+<div id="comodo"></div>
+<div id="stick" hidden><i></i></div>
 <div id="chat">
-<div id="log">
+<div id="log"></div>
+<form id="chatForm" autocomplete="off"><input id="msg" maxlength="200" placeholder="Fale com a casa… (Enter)" enterkeyhint="send"><button aria-label="Enviar mensagem">➤</button></form>
 </div>
-<form id="chatForm">
-<select id="canal">
-<option value="mundo">Mundo</option>
-<option value="grupo">Grupo</option>
-</select>
-<input id="msg" maxlength="200" placeholder="Converse com o bairro…">
-<button aria-label="Enviar mensagem">➤</button>
-</form>
-</div>
-<div id="dpad">
-<button class="v" tabindex="-1">
-</button>
-<button data-d="0,-1" aria-label="Andar para cima">▲</button>
-<button class="v" tabindex="-1">
-</button>
-<button data-d="-1,0" aria-label="Andar para esquerda">◀</button>
-<button class="v" tabindex="-1">
-</button>
-<button data-d="1,0" aria-label="Andar para direita">▶</button>
-<button class="v" tabindex="-1">
-</button>
-<button data-d="0,1" aria-label="Andar para baixo">▼</button>
-</div>
-<div id="acoes">
-<button id="aFalar">
-<span>💬</span>Chat</button>
-</div>
-<div id="menu" class="janela">
-<nav>
-</nav>
-<div id="menuCorpo">
-</div>
-</div>
+<div id="acoes"><button id="aFalar"><span>💬</span>Chat</button></div>
 <div id="musicaPainel" class="janela" aria-live="polite">
 <button class="musica-fechar" aria-label="Fechar música">×</button>
 <div class="musica-titulo">♫ Deep Focus Peak</div>
-<div class="musica-nome">Escolha uma música</div>
+<div class="musica-nome">…</div>
 <div class="musica-controles">
 <button data-musica="anterior" aria-label="Anterior">⏮</button>
 <button data-musica="tocar" aria-label="Tocar ou pausar">▶</button>
@@ -104,39 +100,14 @@ window.__balituAbertura={pronta(){pronta=true;talvez()}};})();</script>
 <input data-musica="volume" aria-label="Volume" type="range" min="0" max="1" step="0.05">
 </div>
 </div>
-<div id="toast" class="janela">
-</div>
-<div id="personagens" class="personagens janela">
-<h2>Escolher personagem</h2>
-<p>Todos os personagens do Ninja Adventure. Toque em um para escolher.</p>
-<div id="personagensGrid" class="personagensGrid">
-</div>
-</div>
-<div id="capa">
-<div class="janela">
-<h2>BALITU<br>ONLINE</h2>
-<p id="capaTxt">Preparando a arte Ninja Adventure…</p>
-<div class="load">
-<i id="loadBar">
-</i>
-</div>
-<p class="dica">Toque no chão para caminhar. Segure WASD, setas ou o direcional. Encontre as pessoas pelo mapa.</p>
-<button id="btnEscolherCapa">Escolher personagem</button> <button id="btnEntrar" disabled>Entrar no mundo</button>
-</div>
-</div>
+<section id="gentePainel" class="janela" hidden><button class="fechar" aria-label="Fechar">×</button><h2>Na casa agora</h2><div id="genteLista"></div></section>
+<section id="avatares" class="janela" hidden><button class="fechar" aria-label="Fechar">×</button><h2>Escolha seu avatar</h2><div id="avataresGrade"></div></section>
+<div id="toast" class="janela"></div>
+<div id="capa"><div class="janela"><h2>BALITU<br><span>WORLD’S</span></h2><p id="capaTxt">Carregando a casa…</p><div class="load"><i id="loadBar"></i></div>
+<p class="dica">PC: setas ou WASD para andar (Shift corre) e clique para ir. Celular: arraste o dedo para andar ou toque no lugar. Toque numa poltrona ou cadeira para sentar.</p></div></div>
 </main>
 </div>
-<script src="/balitu-online.js?v=48">
-</script>
-<script src="/balitu-online-musica.js?v=9">
-</script>
-<script src="/balitu-online-v11.js?v=48">
-</script>
+<script src="/balitu-online-musica.js?v=9"></script>
+<script type="module" src="/balitu-world/jogo.js?v=1"></script>
 </body>
 </html>
-
-
-
-
-
-
