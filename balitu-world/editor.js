@@ -1,6 +1,8 @@
 // Editor de mobília do Balitu World's (2026-12-15): só a conta principal. Arrasta, aumenta, espelha, apaga e põe
 // peças novas da folha de móveis. Mostra em vermelho onde ninguém passa e em azul os assentos. Salvar manda para o
 // servidor, que confere se todos os cômodos continuam com passagem antes de aceitar.
+import {PISOS, PAREDES, ESTILO_PADRAO, limparEstilo, zonaDe} from './casa-regras.js?v=4';
+import {piso, paredeFace} from './casa-base.js?v=4';
 let aberto = false;
 
 export function abrir(api) {
@@ -8,7 +10,7 @@ export function abrir(api) {
   aberto = true;
   const {D, cam, img} = api, T = D.T, cv = api.canvas;
   const copia = l => l.map(m => ({...m, pe: m.pe ? [...m.pe] : undefined}));
-  let rascunho = copia(api.moveis), sel = null, desfazer = [], mudou = false, verGrade = true, encaixe = true, casaR = null, ultFundo = 0;
+  let rascunho = copia(api.moveis), est = limparEstilo(api.estilo), sel = null, desfazer = [], mudou = false, verGrade = true, encaixe = true, casaR = null, ultFundo = 0;
   const zoomAntes = cam.zoomUser;
   api.editando = true;
 
@@ -30,13 +32,23 @@ export function abrir(api) {
     #edBarra button,#edSel button{min-height:38px;padding:4px 9px}
     #app.editando #chat,#app.editando #acoes,#app.editando #btnGente,#app.editando #btnAvatar,#app.editando #btnEditar{display:none!important}
     @media(max-width:760px){#edBarra{right:126px}}
+    .edPainel{position:absolute;z-index:7;left:50%;top:58px;transform:translateX(-50%);width:min(560px,94%);max-height:calc(100% - 230px);overflow:auto;padding:10px 12px;color:#fff}
+    .edPainel h3{margin:4px 0 6px;font:900 15px system-ui;color:#ffe05a}.edPainel .fechar{float:right}
+    .edLinha{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}.edLinha button{min-height:34px;padding:3px 8px}
+    .edLinha button.on{outline:3px solid #ffe05a}
+    .edAm{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;width:64px;padding:3px!important}
+    .edAm canvas{width:48px;height:32px;border-radius:4px;image-rendering:pixelated}
+    .edDec{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #fff2}.edDec b{flex:1}
+    .edDec input{flex:1;background:#101b42;color:#fff;border:1px solid #e7c781;border-radius:7px;padding:6px 8px;font-size:14px}
   </style>`);
   const palco = document.querySelector('#palco');
   palco.insertAdjacentHTML('beforeend', `
     <div id="edBarra"><span class="titulo">✏️ Mobiliar</span>
       <button id="edSalvar">💾 Salvar</button><button id="edDesfazer">↩ Desfazer</button>
       <button id="edGrade" class="on">🟥 Passagem</button><button id="edEncaixe" class="on">🧲 Encaixar</button>
+      <button id="edCores">🎨 Chão e paredes</button><button id="edDecs">🗂 Decorações</button>
       <button id="edOriginal">⟲ Casa original</button><button id="edSair">✖ Sair</button></div>
+    <div id="edCoresP" class="janela edPainel" hidden></div><div id="edDecsP" class="janela edPainel" hidden></div>
     <div id="edSel" class="janela"><b id="edNome"></b>
       <button id="edMenor">➖</button><button id="edMaior">➕</button><button id="edEspelhar">⇋ Espelhar</button>
       <button id="edSolido"></button><button id="edCamada"></button><button id="edDuplicar">⧉ Duplicar</button><button id="edApagar">🗑 Apagar</button></div>
@@ -45,7 +57,7 @@ export function abrir(api) {
   const $ = s => document.querySelector(s);
 
   // ---- lista de peças ----
-  const chaves = Object.keys(D.PECAS).sort((a, b) => D.PECAS[a].n.localeCompare(D.PECAS[b].n, 'pt') || (+a || 0) - (+b || 0));
+  const chaves = Object.keys(D.PECAS).sort((a, b) => (D.PECAS[b].cat === 'natal') - (D.PECAS[a].cat === 'natal') || D.PECAS[a].n.localeCompare(D.PECAS[b].n, 'pt') || (+a || 0) - (+b || 0));
   for (const k of chaves) {
     const p = D.PECAS[k], b = document.createElement('button'), c = document.createElement('canvas');
     c.width = 64; c.height = 58; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
@@ -58,12 +70,12 @@ export function abrir(api) {
   $('#edBusca').oninput = () => { const q = $('#edBusca').value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); for (const b of $('#edLista').children) b.hidden = q && !b.title.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q); };
 
   // ---- estado ----
-  function guardar() { desfazer.push(JSON.stringify(rascunho)); if (desfazer.length > 80) desfazer.shift(); mudou = true; }
+  function guardar() { desfazer.push(JSON.stringify({m: rascunho, e: est})); if (desfazer.length > 80) desfazer.shift(); mudou = true; }
   function aplicar(fundoJa = true) {
     casaR = api.montar(D, rascunho);
     api.moveisVisiveis = rascunho;
     const agora = performance.now();
-    if (fundoJa || agora - ultFundo > 90) { const [f, mf] = api.fundoDe(rascunho); api.fundoVisivel = f; api.miniVisivel = mf; ultFundo = agora; }
+    if (fundoJa || agora - ultFundo > 90) { const [f, mf] = api.fundoDe(rascunho, est); api.fundoVisivel = f; api.miniVisivel = mf; ultFundo = agora; }
     mostrarSel();
   }
   const peca = m => D.PECAS[m.p], solido = m => (m.sol ?? peca(m).sol) === 1, chao = m => (m.chao ?? peca(m).chao ?? 0) === 1;
@@ -90,15 +102,63 @@ export function abrir(api) {
   $('#edCamada').onclick = () => comSel(m => { const v = chao(m) ? 0 : 1; if (v === (peca(m).chao ?? 0)) delete m.chao; else m.chao = v; });
   $('#edDuplicar').onclick = () => comSel(m => { const id = Math.max(...rascunho.map(q => q.id)) + 1; rascunho.push({...m, id, x: m.x + 24, y: m.y + 24, pe: m.pe ? [...m.pe] : undefined}); sel = id; });
   $('#edApagar').onclick = () => comSel(m => { rascunho = rascunho.filter(q => q !== m); sel = null; });
-  $('#edDesfazer').onclick = () => { const v = desfazer.pop(); if (!v) return api.toast('Nada para desfazer.'); rascunho = JSON.parse(v); sel = null; aplicar(); };
+  $('#edDesfazer').onclick = () => { const v = desfazer.pop(); if (!v) return api.toast('Nada para desfazer.'); const o = JSON.parse(v); rascunho = o.m; est = o.e; sel = null; aplicar(); if (!$('#edCoresP').hidden) painelCores(); };
   $('#edGrade').onclick = () => { verGrade = !verGrade; $('#edGrade').classList.toggle('on', verGrade); };
   $('#edEncaixe').onclick = () => { encaixe = !encaixe; $('#edEncaixe').classList.toggle('on', encaixe); };
-  $('#edOriginal').onclick = () => { if (!confirm('Voltar para a mobília original da casa? (Só vale depois de Salvar.)')) return; guardar(); rascunho = copia(D.MOVEIS); sel = null; aplicar(); };
-  $('#edSalvar').onclick = () => { $('#edSalvar').disabled = true; $('#edSalvar').textContent = '⏳ Salvando…'; api.mandar({t: 'casa', moveis: rascunho}); };
+  $('#edOriginal').onclick = () => { if (!confirm('Voltar para a mobília, o chão e as paredes originais da casa? (Só vale depois de Salvar.)')) return; guardar(); rascunho = copia(D.MOVEIS); est = limparEstilo({}); sel = null; aplicar(); };
+  $('#edSalvar').onclick = () => { $('#edSalvar').disabled = true; $('#edSalvar').textContent = '⏳ Salvando…'; api.mandar({t: 'casa', moveis: rascunho, estilo: est}); };
+  // ---- chão e paredes de cada cômodo ----
+  const NOMES = {fliperama: 'Fliperama', cinema: 'Cinema', biblioteca: 'Biblioteca', corredor: 'Corredor', escola: 'Escola', galeria: 'Galeria', sala: 'Sala'};
+  let comodo = zonaDe(D, cam.x / T, cam.y / T)?.l || 'sala';
+  function amostra(desenho) { const c = document.createElement('canvas'); c.width = 64; c.height = 42; const x = c.getContext('2d'); desenho(x); return c; }
+  function painelCores() {
+    const p = $('#edCoresP'); p.hidden = false; $('#edDecsP').hidden = true;
+    p.innerHTML = '<button class="fechar">×</button><h3>🎨 Chão e paredes</h3><div class="edLinha" id="edComodos"></div><h3>Chão</h3><div class="edLinha" id="edPisos"></div><h3>Parede</h3><div class="edLinha" id="edParedes"></div><small>Vale para o cômodo escolhido. Depois toque em 💾 Salvar.</small>';
+    p.querySelector('.fechar').onclick = () => p.hidden = true;
+    for (const [z, n] of Object.entries(NOMES)) {
+      const b = document.createElement('button'); b.textContent = n; b.classList.toggle('on', z === comodo);
+      b.onclick = () => { comodo = z; painelCores(); const r = D.ZONAS.find(q => q.l === z)?.r; if (r) { cam.x = (r[0] + r[2] + 1) / 2 * T; cam.y = (r[1] + r[3] + 1) / 2 * T; } };
+      $('#edComodos').append(b);
+    }
+    for (const [k, v] of Object.entries(PISOS)) {
+      const b = document.createElement('button'); b.className = 'edAm'; b.classList.toggle('on', est[comodo].c === k);
+      b.append(amostra(x => piso(x, 32, k, 0, 0, 1, 1)), v[0]);
+      b.onclick = () => { guardar(); est = {...est, [comodo]: {...est[comodo], c: k}}; aplicar(); painelCores(); };
+      $('#edPisos').append(b);
+    }
+    for (const [k, v] of Object.entries(PAREDES)) {
+      const b = document.createElement('button'); b.className = 'edAm'; b.classList.toggle('on', est[comodo].p === k);
+      b.append(amostra(x => paredeFace(x, 21, v[1], 0, 0, 2, 1)), v[0]);
+      b.onclick = () => { guardar(); est = {...est, [comodo]: {...est[comodo], p: k}}; aplicar(); painelCores(); };
+      $('#edParedes').append(b);
+    }
+  }
+  $('#edCores').onclick = () => { if ($('#edCoresP').hidden) painelCores(); else $('#edCoresP').hidden = true; };
+  // ---- decorações guardadas (ex.: Natal, Dia a dia) ----
+  function painelDecs() {
+    const p = $('#edDecsP'); p.hidden = false; $('#edCoresP').hidden = true;
+    p.innerHTML = '<button class="fechar">×</button><h3>🗂 Decorações guardadas</h3><div id="edDecLista"></div><h3>Guardar a casa como está agora</h3><div class="edDec"><input id="edDecNome" maxlength="30" placeholder="Nome (ex.: Natal, Aniversário)"><button id="edDecGuardar">💾 Guardar</button></div><small>“Usar” troca a casa de todo mundo na hora.</small>';
+    p.querySelector('.fechar').onclick = () => p.hidden = true;
+    const l = $('#edDecLista');
+    if (!api.decs.length) l.innerHTML = '<p style="opacity:.75">Nenhuma ainda.</p>';
+    for (const d of api.decs) {
+      const r = document.createElement('div'); r.className = 'edDec';
+      const b = document.createElement('b'); b.textContent = (d.nome === api.decAtual ? '✅ ' : '') + d.nome; r.append(b);
+      const usar = document.createElement('button'); usar.textContent = 'Usar';
+      usar.onclick = () => { if (mudou && !confirm('Você tem mudanças sem salvar. Trocar mesmo assim?')) return; if (!confirm('Trocar a casa de todo mundo para “' + d.nome + '”?')) return; api.mandar({t: 'decUsar', nome: d.nome}); };
+      const apagar = document.createElement('button'); apagar.textContent = '🗑';
+      apagar.onclick = () => { if (confirm('Apagar a decoração “' + d.nome + '”? (A casa de agora não muda.)')) api.mandar({t: 'decApagar', nome: d.nome}); };
+      r.append(usar, apagar); l.append(r);
+    }
+    $('#edDecGuardar').onclick = () => { const n = $('#edDecNome').value.trim(); if (!n) return api.toast('Escreva um nome.'); api.mandar({t: 'decSalvar', nome: n, moveis: rascunho, estilo: est}); };
+  }
+  $('#edDecs').onclick = () => { if ($('#edDecsP').hidden) painelDecs(); else $('#edDecsP').hidden = true; };
   $('#edSair').onclick = () => { if (mudou && !confirm('Sair sem salvar as mudanças?')) return; fechar(); };
   api.aoReceber = m => {
     if (m.t === 'casaOk') { mudou = false; $('#edSalvar').disabled = false; $('#edSalvar').textContent = '💾 Salvar'; api.toast('✅ Casa salva! Todo mundo já vê os móveis novos.'); return true; }
     if (m.t === 'casaErro') { $('#edSalvar').disabled = false; $('#edSalvar').textContent = '💾 Salvar'; api.toast('⚠️ Não salvei: ' + m.txt, 6000); return true; }
+    if (m.t === 'casa' && m.dec) { setTimeout(() => { rascunho = copia(api.moveis); est = limparEstilo(api.estilo); desfazer = []; mudou = false; sel = null; aplicar(); api.toast('✅ Agora a casa está com a decoração “' + m.dec + '”.'); }); return false; }
+    if (m.t === 'decs') { setTimeout(() => { if (m.salva) api.toast('✅ Decoração “' + m.salva + '” guardada.'); if (!$('#edDecsP').hidden) painelDecs(); }); return false; }
     return false;
   };
 
@@ -202,7 +262,7 @@ export function abrir(api) {
     cv.removeEventListener('pointerdown', baixo, true); cv.removeEventListener('pointermove', mover, true);
     cv.removeEventListener('pointerup', cima, true); cv.removeEventListener('pointercancel', cima, true);
     cv.removeEventListener('wheel', roda, {capture: true}); removeEventListener('keydown', tecla, true); removeEventListener('beforeunload', sairAntes);
-    for (const id of ['edBarra', 'edSel', 'edPecas', 'edEstilo']) document.getElementById(id)?.remove();
+    for (const id of ['edBarra', 'edSel', 'edPecas', 'edEstilo', 'edCoresP', 'edDecsP']) document.getElementById(id)?.remove();
     document.querySelector('#app').classList.remove('editando');
     api.editando = false; api.desenharEditor = null; api.aoReceber = null;
     api.moveisVisiveis = null; api.fundoVisivel = null; api.miniVisivel = null; cam.zoomUser = zoomAntes;
