@@ -7,14 +7,13 @@
     if(/^\/balito-leitor\b|audiolivros\.html$/i.test(caminho))return'biblioteca';
     if(/^\/ingles\.html$/i.test(caminho))return'escola';
     if(/^\/(jogos|xadrez)\.html$|^\/jogar-junto/i.test(caminho))return'fliperama';
-    if(/^\/fotos\.html$/i.test(caminho))return'fotos';
-    if(/^\/(familia|conversa-familia|pessoas)\.html$/i.test(caminho))return'conversa';
-    if(/^\/musicas\.html$/i.test(caminho))return'radio';
-    return'site';
+    if(/^\/(fotos|galeria|neste-dia)\.html$/i.test(caminho))return'fotos';
+    if(/^\/(familia|conversa-familia|pessoas|agenda)\.html$/i.test(caminho))return'praca';
+    return'praca';
   })();
   const u=new URL(location.href),servidor=(/^wss?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(u.searchParams.get('servidor')||'')?u.searchParams.get('servidor'):'wss://balitu-porteiro.alaorfrangullysjunior.workers.dev').replace(/\/$/,'');
   const api=servidor.replace(/^ws/,'http')+'/mundo/presenca',titulo=()=>{
-    if(lugar==='site'||lugar==='conversa')return'';
+    if(lugar==='praca')return'';
     const video=document.querySelector('video'),sel=document.querySelector('select'),h=document.querySelector('h1,h2,[data-title],.title');
     return String(video?.getAttribute('title')||sel?.selectedOptions?.[0]?.textContent||h?.textContent||document.title||'').replace(/\s+/g,' ').trim().slice(0,80);
   };
@@ -30,7 +29,7 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)enviar(true)});
   document.addEventListener('play',atividade,true);document.addEventListener('change',atividade,true);document.addEventListener('click',atividade,true);
   new MutationObserver(atividade).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
-  enviar(true);setInterval(enviar,60000);
+  enviar(true);setInterval(enviar,20000);
 })();
 
 
