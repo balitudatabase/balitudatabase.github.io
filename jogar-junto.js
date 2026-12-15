@@ -2252,15 +2252,28 @@
   // Antes de entrar (2026-12-15, pedido do Alaor): quem joga decide ANTES se a pessoa pode assistir e se pode falar.
   // A resposta vale para esta visita do site (sair e voltar a assistir não pergunta de novo). 'Não' vale 1 minuto.
   var entradaEsp = {}, recusadoEsp = {};
-  function pedidoEntrada(id, quem) {
+  // Regras de quem assiste: escolhidas no Painel de gestão (arquivo jogar-junto-config.json, no PC e na nuvem).
+  // Desligadas (padrão desde 2026-12-15): qualquer um entra para assistir e já pode falar, mandar mensagem e reagir.
+  // A partida a 2 (Jogar junto) sempre pede permissão.
+  var cfgEsp = {pedirParaAssistir: false, pedirParaFalar: false};
+  function lerCfgEsp() {
+    return fetch('/jogar-junto-config.json', {cache: 'no-store', credentials: 'same-origin'}).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && typeof j === 'object') cfgEsp = {pedirParaAssistir: j.pedirParaAssistir === true, pedirParaFalar: j.pedirParaFalar === true}; return cfgEsp; })
+      .catch(function () { return cfgEsp; });
+  }
+  lerCfgEsp();
+  function pedePermissaoEsp() { return cfgEsp.pedirParaAssistir || cfgEsp.pedirParaFalar; }
+  function pedidoEntrada(id, quem) { lerCfgEsp().then(function () { pedidoEntradaJa(id, quem); }); }   // lê a regra na hora: o que mudar no painel vale já
+  function pedidoEntradaJa(id, quem) {
     if (CONV || !fonteDoJogo()) { comecarTransmitirPara(id, quem); return; }   // sem jogo aberto nesta aba: segue o caminho de sempre (responde ou fica quieto)
     var em = quem.email, nome = primeiroNome(quem.nome);
+    if (!cfgEsp.pedirParaAssistir) { if (!cfgEsp.pedirParaFalar) liberadosEsp[em] = true; comecarTransmitirPara(id, quem); return; }
     if (entradaEsp[em]) { comecarTransmitirPara(id, quem); if (liberadosEsp[em]) setTimeout(function () { var e = espectadores[id]; if (e) mandarRep(e, {t: 'permissao', ok: true, calado: true}); }, 0); return; }
     if (recusadoEsp[em] && Date.now() - recusadoEsp[em] < 60000) { sinalVer(id, em, quem.cid, {nao: nome + ' preferiu jogar sem ninguém assistindo agora.'}); return; }
     if (Object.keys(espectadores).length >= MAX_ESPECT) { comecarTransmitirPara(id, quem); return; }
     var c = document.createElement('div'); c.className = 'jj-pede'; c.dataset.id = id;
-    c.innerHTML = '<b>👀 ' + esc(nome) + ' quer assistir você jogar</b><span>Escolha antes de ' + (/a$/.test(nome) ? 'ela' : 'ele') + ' entrar. "Assistir e falar" deixa usar o microfone, mandar mensagens e reações.</span>' +
-      '<div><button type="button" class="sim" data-r="falar">💬 Assistir e falar</button><button type="button" class="sim2" data-r="ver">👀 Só assistir</button><button type="button" class="nao" data-r="nao">Não</button></div>';
+    c.innerHTML = '<b>👀 ' + esc(nome) + ' quer assistir você jogar</b><span>Escolha antes de ' + (/a$/.test(nome) ? 'ela' : 'ele') + ' entrar.' + (cfgEsp.pedirParaFalar ? ' "Assistir e falar" deixa usar o microfone, mandar mensagens e reações.' : '') + '</span>' +
+      (cfgEsp.pedirParaFalar ? '<div><button type="button" class="sim" data-r="falar">💬 Assistir e falar</button><button type="button" class="sim2" data-r="ver">👀 Só assistir</button><button type="button" class="nao" data-r="nao">Não</button></div>' : '<div><button type="button" class="sim" data-r="falar">👀 Deixar assistir</button><button type="button" class="nao" data-r="nao">Não</button></div>');
     ['touchstart', 'touchend', 'pointerdown'].forEach(function (tp) { c.addEventListener(tp, function (ev) { ev.stopPropagation(); }, {passive: true}); });
     var respondeu = false;
     c.querySelectorAll('[data-r]').forEach(function (b) { b.onclick = function (ev) {
@@ -2368,9 +2381,9 @@
       ids.map(function (id) {
         var e = espectadores[id], m = !!mutadosEsp[e.quem.email], lib = !!liberadosEsp[e.quem.email];
         return '<div class="jj-esp-item"><span class="jj-esp-nome">' + esc(e.quem.nome || 'Convidado') + '</span>' +
-          '<button type="button" class="jj-esp-mut jj-esp-lib' + (lib ? '' : ' mudo') + '" data-lib="' + esc(id) + '">' + (lib ? '✅ Pode falar' : '✋ Sem permissão') + '</button>' +
-          (lib ? '<button type="button" class="jj-esp-mut' + (m ? ' mudo' : '') + '" data-id="' + esc(id) + '">' + (m ? '🔇 Mutado' : '🔊 Ouvindo') + '</button>' : '') + '</div>';
-      }).join('') + '<small>Sem permissão: a pessoa só assiste (não fala, não manda mensagem nem reação). Mutado: você não ouve a voz dela.</small>';
+          (pedePermissaoEsp() ? '<button type="button" class="jj-esp-mut jj-esp-lib' + (lib ? '' : ' mudo') + '" data-lib="' + esc(id) + '">' + (lib ? '✅ Pode falar' : '✋ Sem permissão') + '</button>' : '') +
+          (lib || !pedePermissaoEsp() ? '<button type="button" class="jj-esp-mut' + (m ? ' mudo' : '') + '" data-id="' + esc(id) + '">' + (m ? '🔇 Mutado' : '🔊 Ouvindo') + '</button>' : '') + '</div>';
+      }).join('') + (pedePermissaoEsp() ? '<small>Sem permissão: a pessoa só assiste (não fala, não manda mensagem nem reação). Mutado: você não ouve a voz dela.</small>' : '<small>Mutado: você não ouve a voz dessa pessoa nem vê as mensagens dela. Ela continua assistindo.</small>');
     L.querySelector('.jj-esp-x').onclick = function () { listaEspect(false); };
     L.querySelectorAll('[data-lib]').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); var e = espectadores[b.dataset.lib]; if (e) permitirEsp(e.quem, !liberadosEsp[e.quem.email]); listaEspect(true); }; });
     L.querySelectorAll('.jj-esp-mut[data-id]').forEach(function (b) {
@@ -2389,7 +2402,7 @@
     if (partida) { aviso('Saia da partida a 2 antes de assistir alguém.'); return; }
     if (assistindo) pararAssistir(true);
     painelAberto = false; desenharOnline();
-    var a = {id: idNovo(), alvo: {email: pessoa.email, cid: pessoa.cid, nome: pessoa.nome}, jogo: pessoa.jogo, pc: new RTCPeerConnection({iceServers: ICE, bundlePolicy: 'max-bundle'}), fila: [], remotoOk: false};
+    var a = {id: idNovo(), liberado: !pedePermissaoEsp(), alvo: {email: pessoa.email, cid: pessoa.cid, nome: pessoa.nome}, jogo: pessoa.jogo, pc: new RTCPeerConnection({iceServers: ICE, bundlePolicy: 'max-bundle'}), fila: [], remotoOk: false};
     assistindo = a; contarOnde();
     a.pc.onicecandidate = function (ev) { if (ev.candidate) sinalVer(a.id, a.alvo.email, a.alvo.cid, {cand: ev.candidate}); };
     a.pc.onconnectionstatechange = function () {
@@ -2423,7 +2436,7 @@
       '<button type="button" class="jj-vz jj-vz-tela" data-a="tela" title="Tela cheia">' + SVG_TELA + '</button></span>' +
       (CONV ? '' : '<button type="button" class="jj-tv-sair jj-pedir-tv" style="background:linear-gradient(135deg,#2ad17a,#1aa0c8);color:#06121a">🎮 Jogar junto</button>') +
       '<button type="button" class="jj-tv-sair">Sair</button></div>' +
-      '<video playsinline autoplay muted></video><div class="jj-tv-msg">Esperando ' + esc(primeiroNome(a.alvo.nome)) + ' deixar você entrar…</div>';
+      '<video playsinline autoplay muted></video><div class="jj-tv-msg">' + (cfgEsp.pedirParaAssistir ? 'Esperando ' + esc(primeiroNome(a.alvo.nome)) + ' deixar você entrar…' : 'Pedindo a imagem do jogo para ' + esc(primeiroNome(a.alvo.nome)) + '…') + '</div>';
     document.body.appendChild(t); a.tela = t; a.somOn = true; umaVozSo(); foneLugar(); barraRecado();
     t.querySelector('.jj-tv-sair:not(.jj-pedir-tv)').onclick = function () { foneNaoVerMais(a.vez); pararAssistir(true); };
     var bp = t.querySelector('.jj-pedir-tv'); if (bp) bp.onclick = function () { pedirParaJogar(a.alvo); };
