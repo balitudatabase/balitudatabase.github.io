@@ -125,7 +125,9 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     library.hidden=true;reader.hidden=false;canvas.classList.remove('ready','hold-zoom');canvas.style.transformOrigin='';setStatus('Abrindo o arquivo…');indicator.textContent='Carregando páginas…';disableControls();stage.focus({preventScroll:true});const sequence=++loadSeq;
     try{
       if(book.type==='pdf'){
-        loadingTask=pdfjsLib.getDocument({url:fileUrl(book.id),rangeChunkSize:512*1024});
+        // Ative o carregamento progressivo: se o proxy do Drive não responder a Range,
+        // o PDF ainda começa a abrir conforme os dados chegam, em vez de esperar pelo arquivo inteiro.
+        loadingTask=pdfjsLib.getDocument({url:fileUrl(book.id),rangeChunkSize:512*1024,disableAutoFetch:false,disableStream:false});
         loadingTask.onProgress=({loaded,total})=>{
           if(sequence!==loadSeq)return;
           const received=(Number(loaded)||0)/1048576,all=(Number(total)||0)/1048576;
