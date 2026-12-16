@@ -43,7 +43,7 @@
     if (!item || !item.id) return;
     current = item; player.hidden = false; title.textContent = item.name;
     categoryButton.hidden = !!item.readOnly; categoryRow.hidden = true;
-    audio.src = '/api/drive/file?id=' + encodeURIComponent(item.id); audio.play().catch(() => {}); updateFavorite();
+    audio.src = (item.readOnly ? '/api/music/file' : '/api/drive/file') + '?id=' + encodeURIComponent(item.id); audio.play().catch(() => {}); updateFavorite();
   }
   function step(direction) { if (!current || !queue.length) return; const index = queue.findIndex(song => song.id === current.id); play(queue[(Math.max(0, index) + direction + queue.length) % queue.length]); }
   function closeMusicPlayer() { audio.pause(); player.hidden = true; }
