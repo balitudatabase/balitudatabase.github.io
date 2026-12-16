@@ -8,17 +8,23 @@
   <link rel="stylesheet" href="/balitu-books.css?v=1">
 <link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
 <body>
+  <div class="entry-screen" id="entryScreen" role="status" aria-live="polite">
+    <div class="entry-logo"><span class="book-mark">B</span><span>BALITU <b>BOOKS</b></span></div>
+    <div class="entry-copy"><strong>Preparando sua estante</strong><span>Reunindo séries, volumes e sua leitura recente</span></div>
+    <div class="entry-progress"><i></i></div>
+  </div>
   <header class="topbar">
-    <a class="home" href="/" aria-label="Voltar ao Balitu">‹ <span>Balitu Books</span></a>
-    <p>Leitura online</p>
+    <a class="home" href="/" aria-label="Voltar ao Balitu">‹ <span>BALITU <b>BOOKS</b></span></a>
+    <p>Sua próxima leitura começa aqui</p>
   </header>
   <main>
     <section id="library">
-      <p class="eyebrow">SUA BIBLIOTECA DIGITAL</p>
-      <h1>Gibis e revistas</h1>
-      <p class="intro">PDFs, imagens e arquivos CBZ/ZIP. A biblioteca se atualiza sozinha e salva a página onde você parou.</p>
+      <section class="hero" aria-label="Destaque Balitu Books">
+        <div class="hero-copy"><p class="eyebrow" id="heroKicker">SUA ESTANTE DIGITAL</p><h1 id="heroTitle">Histórias para abrir novos mundos.</h1><p id="heroText">Séries, volumes e revistas reunidos em um só lugar.</p><div class="hero-actions"><button id="heroRead" type="button">Começar a ler <span>›</span></button><button id="heroSeries" type="button">Explorar séries</button></div><small id="heroMeta">Leitura online · seu marcador fica salvo</small></div>
+        <div class="hero-art" id="heroArt" aria-hidden="true"><i></i><i></i><i></i><div class="hero-glow"></div></div>
+      </section>
       <section id="resume" class="resume" hidden aria-label="Continuar lendo"></section>
-      <label class="search"><span>⌕</span><input id="search" type="search" placeholder="Buscar gibi ou revista" autocomplete="off"></label>
+      <div class="library-tools"><nav id="filters" class="filters" aria-label="Seções Balitu Books"><button class="active" type="button" data-filter="all">Início</button><button type="button" data-filter="new">Novidades</button><button type="button" data-filter="series">Séries</button></nav><label class="search"><span>⌕</span><input id="search" type="search" placeholder="Buscar série ou volume" autocomplete="off"></label></div>
       <div id="collections" class="collections" aria-live="polite">Carregando sua biblioteca…</div>
       <div id="books" class="books" hidden></div>
     </section>
