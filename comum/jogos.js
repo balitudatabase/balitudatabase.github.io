@@ -235,7 +235,7 @@ function mbGm(){
   return mbObservarSelect(window.EJS_emulator?.gameManager||null);
 }
 const mbNomeDe=c=>c.nome||c.teclas.map(k=>MB_NOME[k]).join(' + ');
-function mbMarcar(b,on){b.style.boxShadow=on?'0 0 0 3px #ffd54a,0 0 14px #ffd54a':'none';b.style.background=on?'#ffd54a55':b.dataset.fundo||'';b.setAttribute('aria-pressed',String(on))}
+function mbMarcar(b,on){b.classList.toggle('mb-ligado',on);b.style.setProperty('box-shadow',on?'0 0 0 3px #ffd54a,0 0 18px #ffd54a':'none','important');b.style.setProperty('background',on?'#ffd54a':b.dataset.fundo||'','important');b.style.setProperty('color',on?'#1a0d00':b.dataset.cor||'#fff','important');b.style.setProperty('border-color',on?'#fff2a8':b.dataset.borda||'#ffffffaa','important');b.setAttribute('aria-pressed',String(on))}
 // Botões em uso agora (segurando ou travados). O direcional da tela manda as 4 setas a cada toque e soltava o "→"
 // travado: por isso o que está ativo é reapertado a cada 40 ms enquanto estiver ativo.
 const mbAtivos=new Map(),mbTravados=new WeakSet();let mbReforco=0;
@@ -263,7 +263,7 @@ function mbDesenhar(){
     const b=document.createElement('button');b.type='button';b.className='mb-botao';b.textContent=mbNomeDe(c)+(c.modo==='turbo'?' ⚡':c.modo==='travar'?' 🔒':'');
     b.style.cssText='position:fixed;pointer-events:auto;min-width:58px;height:46px;padding:0 10px;touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap;cursor:pointer;'+
      'font:600 14px system-ui,sans-serif;border-radius:12px;'+(c0?'background:'+c0.backgroundColor+';border:'+c0.border+';color:'+c0.color+';opacity:'+c0.opacity:'background:#ffffff1f;border:2px solid #ffffffaa;color:#fff');
-    b.dataset.fundo=b.style.background;
+    b.dataset.fundo=b.style.background;b.dataset.cor=b.style.color;b.dataset.borda=b.style.borderColor;
     const x=Number.isFinite(c.x)?c.x:[.06,.36,.66][i%3],y=Number.isFinite(c.y)?c.y:Math.min(.9,.63+Math.floor(i/3)*.075);
     b.style.left=Math.round(x*innerWidth)+'px';b.style.top=Math.round(y*innerHeight)+'px';
     if(mbMovendo){b.style.outline='2px dashed #ffd54a';b.style.outlineOffset='2px'}
