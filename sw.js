@@ -1005,7 +1005,7 @@ async function adminLive(s, path, request) {
 let nuvemCfg = null, nuvemCfgAt = 0, gamesCat = null, gamesCatId = '';
 async function nuvemConfig() {
   if (nuvemCfg && Date.now() - nuvemCfgAt < 300000) return nuvemCfg;
-  try { nuvemCfg = docJson(await fsCall('GET', '/audiolivros/_nuvem')) || {}; nuvemCfgAt = Date.now(); } catch { nuvemCfg = nuvemCfg || {}; }
+  try { nuvemCfg = docJson(await fsCall('GET', '/audiolivros/_nuvem')) || {}; nuvemCfgAt = Date.now(); } catch { nuvemCfg = nuvemCfg || {}; nuvemCfgAt = Date.now(); }
   return nuvemCfg;
 }
 
@@ -1060,7 +1060,7 @@ async function pcFetch(s, pathAndSearch, request, timeoutMs = 25000, forcar = fa
   const pc = await getPcSession(s, forcar), tok = await cloudAuthToken(s);
   if (!pc || !tok) return null;
   // Versão deste motor: o PC anota no registro do Reader para saber se o celular já pegou o sw.js novo.
-const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261216-1852'};
+const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261216-1955-books-catalog-fallback'};
   for (const k of ['Content-Type', 'Range', 'X-Locadora-Token', 'Accept']) {
     const v = request?.headers?.get(k);
     if (v) headers[k] = v;
@@ -1134,13 +1134,15 @@ async function gamesLive() {
   return gamesCat;
 }
 // ---------- Balitu Books: catálogo/arquivos no Drive e marcadores por conta ----------
+const DEFAULT_GIBIS_CATALOG = '1LeTB9K-_i6_gx3Nm7Qsvd9CgoQwpxsLl';
 let gibisCatalog = null, gibisCatalogId = '';
 async function gibisLive() {
   const cfg = await nuvemConfig();
-  if (!cfg.gibis) return null;
-  const version = cfg.gibis + '@' + (cfg.gibisAt || '');
+  const catalogId = cfg.gibis || DEFAULT_GIBIS_CATALOG;
+  const catalogAt = String(cfg.gibisAt || Math.floor(Date.now() / 300000) * 300000);
+  const version = catalogId + '@' + catalogAt;
   if (gibisCatalog && gibisCatalogId === version) return gibisCatalog;
-  const data = await driveJson(cfg.gibis, String(cfg.gibisAt || ''));
+  const data = await driveJson(catalogId, catalogAt);
   const collections = Array.isArray(data.collections) ? data.collections : [];
   const allowed = new Map();
   for (const group of collections) for (const book of group.books || []) {
