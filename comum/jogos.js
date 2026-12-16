@@ -287,7 +287,7 @@ function mbDesenhar(){
     let arrasto=null;
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch{}
       if(mbMovendo){const r=b.getBoundingClientRect();arrasto={dx:e.clientX-r.left,dy:e.clientY-r.top};return}
-      if(mbSelectFisico||c.modo==='travar'){const liga=!mbAtivos.has(b),travado=mbSelectFisico?{...c,modo:'travar'}:c;if(liga)mbTravados.add(b);else mbTravados.delete(b);mbApertar(b,travado,liga);mbMarcar(b,liga);return}
+      if(mbSelectFisico||c.modo==='travar'){const liga=!mbAtivos.has(b);if(liga)mbTravados.add(b);else mbTravados.delete(b);mbApertar(b,c,liga);mbMarcar(b,liga);return}
       if(mbTravados.has(b))return;
       b.style.filter='brightness(1.8)';mbApertar(b,c,true)});
     b.addEventListener('pointermove',e=>{if(!arrasto)return;const l=Math.min(innerWidth-b.offsetWidth,Math.max(0,e.clientX-arrasto.dx)),t=Math.min(innerHeight-b.offsetHeight,Math.max(0,e.clientY-arrasto.dy));b.style.left=l+'px';b.style.top=t+'px'});
