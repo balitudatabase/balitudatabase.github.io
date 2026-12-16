@@ -699,7 +699,7 @@ async function paginaComum(s, path, url) {
   if (!(await comum())[modelo]) return null;
   const conta = contaDaPagina(s); if (!conta) return null;
   const liberadas = Array.isArray(conta.paginas) ? conta.paginas : Object.keys(s.entries || {}).filter(k => /html/.test(s.entries[k]?.t || '')).map(k => k.split('?')[0]);
-  if (!liberadas.includes(path)) return null;
+  if (path !== '/balitu-books.html' && !liberadas.includes(path)) return null;
   const [mol, r] = await Promise.all([molduraFn(), comumFetch(modelo)]);
   if (!mol?.withNavigation || !r) return null;
   const html = mol.withNavigation(await r.text(), {user: conta.user, role: conta.role, auto: !!conta.auto}, conta.grants, path);
