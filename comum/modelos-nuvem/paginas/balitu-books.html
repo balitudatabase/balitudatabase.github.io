@@ -16,7 +16,8 @@
     <section id="library">
       <p class="eyebrow">SUA BIBLIOTECA DIGITAL</p>
       <h1>Gibis e revistas</h1>
-      <p class="intro">Escolha uma coleção e continue lendo no navegador.</p>
+      <p class="intro">Escolha uma coleção. O Balitu Books salva automaticamente a página onde você parou.</p>
+      <section id="resume" class="resume" hidden aria-label="Continuar lendo"></section>
       <label class="search"><span>⌕</span><input id="search" type="search" placeholder="Buscar gibi ou revista" autocomplete="off"></label>
       <div id="collections" class="collections" aria-live="polite">Carregando sua biblioteca…</div>
       <div id="books" class="books" hidden></div>
@@ -27,10 +28,23 @@
         <strong id="readerTitle">Livro</strong>
         <a id="openPdf" target="_blank" rel="noopener">Abrir PDF ↗</a>
       </div>
-      <iframe id="pdf" title="Leitura do gibi" loading="lazy"></iframe>
+      <div class="reader-tools" aria-label="Navegação e zoom">
+        <button id="prevPage" type="button" aria-label="Página anterior" title="Página anterior">←</button>
+        <span id="pageIndicator" aria-live="polite">Página — de —</span>
+        <button id="nextPage" type="button" aria-label="Próxima página" title="Próxima página">→</button>
+        <span class="tool-gap"></span>
+        <button id="zoomOut" type="button" aria-label="Diminuir zoom" title="Diminuir zoom">−</button>
+        <span id="zoomIndicator">100%</span>
+        <button id="zoomIn" type="button" aria-label="Aumentar zoom" title="Aumentar zoom">+</button>
+        <button id="fitPage" type="button" title="Ajustar à largura">Ajustar</button>
+      </div>
+      <div id="pageStage" tabindex="0" aria-label="Página do gibi">
+        <div id="pageStatus" role="status">Carregando PDF…</div>
+        <canvas id="pdfCanvas" aria-label="Página atual"></canvas>
+      </div>
     </section>
   </main>
-  <script src="/balitu-books.js?v=1"></script>
+  <script type="module" src="/balitu-books.js?v=2"></script>
 <script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
 </html>
 
