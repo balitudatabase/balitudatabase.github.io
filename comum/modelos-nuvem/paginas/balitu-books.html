@@ -44,10 +44,12 @@
         <span id="zoomIndicator">100%</span>
         <button id="zoomIn" type="button" aria-label="Aumentar zoom" title="Aumentar zoom">+</button>
         <button id="fitPage" type="button" title="Ajustar à largura">Ajustar</button>
+        <button id="readerModeToggle" type="button" aria-label="Alternar modo de leitura" title="Alternar entre páginas e rolagem vertical">Rolagem vertical</button>
       </div>
       <div id="pageStage" tabindex="0" aria-label="Página do gibi">
         <div id="pageStatus" role="status">Carregando PDF…</div>
         <canvas id="pdfCanvas" aria-label="Página atual"></canvas>
+        <div id="verticalPages" hidden aria-label="Páginas em rolagem vertical"></div>
       </div>
     </section>
   </main>
