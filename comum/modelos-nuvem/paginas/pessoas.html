@@ -47,7 +47,7 @@ let people=[],merging=false,picked=[],homeIds=[],shareData=null;
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2200)}
 const nameOf=p=>p.nome||('Pessoa '+p.id);
 async function post(url,data){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Não foi possível salvar');return d}
-async function loadShareOptions(){try{const r=await fetch('/api/people/shares',{cache:'no-store'});if(!r.ok)return;shareData=await r.json();$('#sharePeopleBtn').hidden=false;}catch{}}
+async function loadShareOptions(){try{const r=await fetch('/api/people/shares',{cache:'no-store'}),data=await r.json().catch(()=>({}));if(!r.ok){toast(data.error||'Não consegui carregar o compartilhamento.');return}shareData=data;$('#sharePeopleBtn').hidden=false;}catch{toast('Compartilhamento indisponível. Confira a conexão e tente novamente.')}}
 function openShare(){
   if(!shareData)return;
   const panel=$('#sharePanel'),emails=shareData.accounts||[],items=shareData.people||[];
