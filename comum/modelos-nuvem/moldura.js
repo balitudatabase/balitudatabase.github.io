@@ -35,7 +35,7 @@ function navTabs(grants = []) {
   tabs.push({href: '/balito-leitor/', icon: 'reader', label: 'Reader', on: p => p.startsWith('/balito-leitor')});
   if (grants.includes('games')) tabs.push({href: '/jogos.html', icon: 'games', label: 'Jogos', on: p => p === '/jogos.html' || p.startsWith('/balitu-trap') || p.startsWith('/balitu-online') || p === '/balitubtrap' || p === '/balitutrap'});
   if (grants.includes('photos')) tabs.push({href: '/fotos.html', icon: 'photos', label: 'Fotos', on: p => p === '/fotos.html'});
-  if (grants.includes('files')) tabs.push({href: '/balitu-books.html', icon: 'books', label: 'Balitu Books', on: p => p === '/balitu-books.html'});
+  tabs.push({href: '/balitu-books.html', icon: 'books', label: 'Balitu Books', on: p => p === '/balitu-books.html'});
   return tabs;
 }
 
