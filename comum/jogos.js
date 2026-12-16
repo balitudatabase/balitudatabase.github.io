@@ -238,7 +238,7 @@ const mbNomeDe=c=>c.nome||c.teclas.map(k=>MB_NOME[k]).join(' + ');
 function mbMarcar(b,on){b.style.boxShadow=on?'0 0 0 3px #ffd54a,0 0 14px #ffd54a':'none';b.style.background=on?'#ffd54a55':b.dataset.fundo||'';b.setAttribute('aria-pressed',String(on))}
 // Botões em uso agora (segurando ou travados). O direcional da tela manda as 4 setas a cada toque e soltava o "→"
 // travado: por isso o que está ativo é reapertado a cada 40 ms enquanto estiver ativo.
-const mbAtivos=new Map();let mbReforco=0;
+const mbAtivos=new Map(),mbTravados=new WeakSet();let mbReforco=0;
 function mbReforcar(){const gm=mbGm();if(!gm||!mbAtivos.size){clearInterval(mbReforco);mbReforco=0;return}for(const c of mbAtivos.values())if(c.modo!=='turbo')c.teclas.forEach(k=>{try{gm.simulateInput(0,k,1)}catch{}})}
 function mbSoltarTodos(){const gm=mbGm();for(const [el,c] of mbAtivos){clearInterval(el._turbo);if(gm)c.teclas.forEach(k=>{try{gm.simulateInput(0,k,0)}catch{}})}mbAtivos.clear()}
 function mbApertar(el,c,on){
@@ -270,10 +270,11 @@ function mbDesenhar(){
     let arrasto=null;
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch{}
       if(mbMovendo){const r=b.getBoundingClientRect();arrasto={dx:e.clientX-r.left,dy:e.clientY-r.top};return}
-      if(mbSelectFisico||c.modo==='travar'){const liga=!mbAtivos.has(b),travado=mbSelectFisico?{...c,modo:'travar'}:c;mbApertar(b,travado,liga);mbMarcar(b,liga);return}
+      if(mbSelectFisico||c.modo==='travar'){const liga=!mbAtivos.has(b),travado=mbSelectFisico?{...c,modo:'travar'}:c;if(liga)mbTravados.add(b);else mbTravados.delete(b);mbApertar(b,travado,liga);mbMarcar(b,liga);return}
+      if(mbTravados.has(b))return;
       b.style.filter='brightness(1.8)';mbApertar(b,c,true)});
     b.addEventListener('pointermove',e=>{if(!arrasto)return;const l=Math.min(innerWidth-b.offsetWidth,Math.max(0,e.clientX-arrasto.dx)),t=Math.min(innerHeight-b.offsetHeight,Math.max(0,e.clientY-arrasto.dy));b.style.left=l+'px';b.style.top=t+'px'});
-    const solta=()=>{if(c.modo==='travar'&&!arrasto)return;if(arrasto){const l=mbLer();if(l[i]){l[i].x=parseFloat(b.style.left)/innerWidth;l[i].y=parseFloat(b.style.top)/innerHeight;mbGravar(l)}arrasto=null;return}b.style.filter='';mbApertar(b,c,false)};
+    const solta=()=>{if((c.modo==='travar'||mbTravados.has(b))&&!arrasto)return;if(arrasto){const l=mbLer();if(l[i]){l[i].x=parseFloat(b.style.left)/innerWidth;l[i].y=parseFloat(b.style.top)/innerHeight;mbGravar(l)}arrasto=null;return}b.style.filter='';mbApertar(b,c,false)};
     ['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,solta));
     ['touchstart','touchmove','touchend'].forEach(t=>b.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
     b.addEventListener('contextmenu',e=>e.preventDefault());
