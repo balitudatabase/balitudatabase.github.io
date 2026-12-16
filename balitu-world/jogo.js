@@ -307,7 +307,7 @@ function irPara(tx, ty) {
     if (!melhor) return toast('Não tem como chegar nesse lugar.');
     eu.caminho = melhor; eu.alvoSentar = tx + ',' + ty;
     if (!melhor.length) chegou();
-    return marcar(tx, ty);
+    return;
   }
   let alvo = [tx, ty];
   if (casa.grade[ty * D.W + tx] !== '.') alvo = perto(D, casa, tx + .5, ty + .5).map(Math.floor);
@@ -315,10 +315,7 @@ function irPara(tx, ty) {
   if (!r) return;
   eu.caminho = r; eu.alvoSentar = a && alvo[0] === tx && alvo[1] === ty ? tx + ',' + ty : null;
   if (!r.length && eu.alvoSentar) chegou();
-  marcar(alvo[0], alvo[1]);
 }
-let marca = null;
-const marcar = (x, y) => { marca = {x, y, t: performance.now()}; };
 
 // ---------- entrada: teclado, toque, mouse ----------
 addEventListener('keydown', e => {
@@ -705,7 +702,6 @@ function quadroDoJogo(agora) {
   const lista = api.moveisVisiveis || moveis;
   if (api.fundoVisivel) g.drawImage(api.fundoVisivel, 0, 0); else if (fundo) g.drawImage(fundo, 0, 0);
   const t = agora / 1000;
-  if (marca && agora - marca.t < 900) { const k = (agora - marca.t) / 900; g.strokeStyle = `rgba(255,240,140,${1 - k})`; g.lineWidth = 3; g.beginPath(); g.ellipse(marca.x * T + 16, marca.y * T + 26, 10 + k * 8, 5 + k * 4, 0, 0, 7); g.stroke(); }
   // móveis e pessoas, do fundo para a frente
   const cenas = [];
   const sentadoEm = new Map();
