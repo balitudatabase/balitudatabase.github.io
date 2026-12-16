@@ -28,7 +28,7 @@
     // As 3 linhas do canto (menu do emulador) somem: no lugar fica o botão "☰ Menu" na barra de cima.
     // Jogando a 2, Rápido e Lento somem: mudar a velocidade de um lado só atrapalharia o outro.
     // Na área do jogo e do controle o navegador não faz zoom nem rola a página com os dedos (2026-12-13).
-    estiloPad.textContent = '.ejs_virtualGamepad_button.jj-travado{box-shadow:0 0 0 3px #ffd54a,0 0 14px #ffd54a!important;background:#ffd54a55!important}.ejs_dpad_main.jj-dpad-travado{box-shadow:0 0 0 3px #ffd54a,0 0 14px #ffd54a!important}#player,#player *,#game,#game *,.ejs_virtualGamepad_parent,.ejs_virtualGamepad_parent *{touch-action:none!important}.ejs_virtualGamepad_open{display:none!important}html.jj-partida .b_speed_fast,html.jj-partida .b_speed_slow{display:none!important}' +
+    estiloPad.textContent = '.ejs_virtualGamepad_button.jj-travado{box-shadow:0 0 0 3px #ffd54a,0 0 14px #ffd54a!important;background:#ffd54a55!important}.ejs_dpad_main.jj-dpad-up-travado .ejs_dpad_vertical:before{border-bottom-color:#ffd54a!important}.ejs_dpad_main.jj-dpad-down-travado .ejs_dpad_vertical:after{border-top-color:#ffd54a!important}.ejs_dpad_main.jj-dpad-left-travado .ejs_dpad_horizontal:before{border-right-color:#ffd54a!important}.ejs_dpad_main.jj-dpad-right-travado .ejs_dpad_horizontal:after{border-left-color:#ffd54a!important}#player,#player *,#game,#game *,.ejs_virtualGamepad_parent,.ejs_virtualGamepad_parent *{touch-action:none!important}.ejs_virtualGamepad_open{display:none!important}html.jj-partida .b_speed_fast,html.jj-partida .b_speed_slow{display:none!important}' +
       '@media (orientation:portrait){.ejs_virtualGamepad_left .b_l{top:-40px!important;bottom:auto!important;left:-6px!important;right:auto!important}.ejs_virtualGamepad_right .b_r{top:-40px!important;bottom:auto!important;right:-6px!important;left:auto!important}.ejs_virtualGamepad_bottom{bottom:34px!important}}@media (orientation:landscape){.ejs_virtualGamepad_left .b_l,.ejs_virtualGamepad_right .b_r{top:-44px!important}}.ejs_virtualGamepad_parent .b_l,.ejs_virtualGamepad_parent .b_r{font-size:17px!important;line-height:29px!important;text-align:center!important;font-weight:800!important}' +
       '@media (orientation:landscape){.ejs_virtualGamepad_bottom{left:0!important;width:100%!important;margin-left:0!important;bottom:-40px!important}' +
       '.ejs_virtualGamepad_bottom .b_select,.ejs_virtualGamepad_bottom .b_mode{left:12px!important;right:auto!important;top:0!important;width:64px!important}' +
@@ -129,6 +129,14 @@
         if (!sx && !sy) return null;
         return {key: sx + ':' + sy, x: cx + sx * r.width * 0.36, y: cy + sy * r.height * 0.36};
       };
+      var marcaDpadTravado = function (dp, key) {
+        if (!dp) return;
+        ['up', 'down', 'left', 'right'].forEach(function (d) { dp.classList.remove('jj-dpad-' + d + '-travado'); });
+        if (!key) return;
+        var xy = key.split(':').map(Number), x = xy[0] || 0, y = xy[1] || 0;
+        if (y < 0) dp.classList.add('jj-dpad-up-travado'); if (y > 0) dp.classList.add('jj-dpad-down-travado');
+        if (x < 0) dp.classList.add('jj-dpad-left-travado'); if (x > 0) dp.classList.add('jj-dpad-right-travado');
+      };
       // Travar botão (2026-12-13, pedido do Alaor): segurando SELECT e tocando outro botão, esse botão fica apertado
       // sozinho (com um anel amarelo) até fazer SELECT + o mesmo botão de novo. O SELECT usado assim não chega ao jogo;
       // tocado sozinho, ele vai ao jogo quando o dedo sai (um toque rápido).
@@ -155,9 +163,8 @@
             var direcao = direcaoDpad(dp, dpadToque.clientX, dpadToque.clientY);
             if (direcao && direcao.key !== dpadFisico) {
               selUsado = true;
-              if (dpadTravado && dpadTravado.dp === dp && dpadTravado.key === direcao.key) dpadTravado = null;
-              else dpadTravado = {dp: dp, key: direcao.key, x: direcao.x, y: direcao.y};
-              dp.classList.toggle('jj-dpad-travado', !!dpadTravado);
+              if (dpadTravado && dpadTravado.dp === dp && dpadTravado.key === direcao.key) { marcaDpadTravado(dp, null); dpadTravado = null; }
+              else { dpadTravado = {dp: dp, key: direcao.key, x: direcao.x, y: direcao.y}; marcaDpadTravado(dp, direcao.key); }
             }
             dpadFisico = direcao && direcao.key;
             dpadToque = null;
@@ -1529,7 +1536,7 @@
   }
   function paginaMotor() {
     return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">' +
-      '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}*{touch-action:none!important}.ejs_virtualGamepad_button.jj-travado{box-shadow:0 0 0 3px #ffd54a,0 0 14px #ffd54a!important;background:#ffd54a55!important}.ejs_dpad_main.jj-dpad-travado{box-shadow:0 0 0 3px #ffd54a,0 0 14px #ffd54a!important}#game{width:100%;height:100%}' +
+      '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}*{touch-action:none!important}.ejs_virtualGamepad_button.jj-travado{box-shadow:0 0 0 3px #ffd54a,0 0 14px #ffd54a!important;background:#ffd54a55!important}.ejs_dpad_main.jj-dpad-up-travado .ejs_dpad_vertical:before{border-bottom-color:#ffd54a!important}.ejs_dpad_main.jj-dpad-down-travado .ejs_dpad_vertical:after{border-top-color:#ffd54a!important}.ejs_dpad_main.jj-dpad-left-travado .ejs_dpad_horizontal:before{border-right-color:#ffd54a!important}.ejs_dpad_main.jj-dpad-right-travado .ejs_dpad_horizontal:after{border-left-color:#ffd54a!important}#game{width:100%;height:100%}' +
       '.b_speed_fast,.b_speed_slow,.b_speed_rewind{display:none!important}' +
       '.ejs_virtualGamepad_open,.ejs_volume_parent{display:none!important}' +   // o volume da partida fica no Menu da barra de cima
       '@media (orientation:portrait){.ejs_virtualGamepad_left .b_l{top:-40px!important;bottom:auto!important;left:-6px!important;right:auto!important}.ejs_virtualGamepad_right .b_r{top:-40px!important;bottom:auto!important;right:-6px!important;left:auto!important}.ejs_virtualGamepad_bottom{bottom:34px!important}}@media (orientation:landscape){.ejs_virtualGamepad_left .b_l,.ejs_virtualGamepad_right .b_r{top:-44px!important}}.ejs_virtualGamepad_parent .b_l,.ejs_virtualGamepad_parent .b_r{font-size:17px!important;line-height:29px!important;text-align:center!important;font-weight:800!important}' +
