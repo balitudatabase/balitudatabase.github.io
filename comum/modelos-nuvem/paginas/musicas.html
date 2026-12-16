@@ -3,31 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#120b27">
-  <title>Balitu Database · Músicas</title>
-  <link rel="stylesheet" href="musicas.css?v=306">
-  <link rel="stylesheet" href="musicas-extra.css?v=5">
+  <meta name="theme-color" content="#080b13">
+  <title>Balitu Music</title>
+  <link rel="stylesheet" href="musicas.css?v=400">
+  <link rel="stylesheet" href="musicas-extra.css?v=6">
 <link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
 <body>
   <header class="top">
-    <a href="/" aria-label="Voltar para Balitu Database">Balitu <span class="brand-database">Database</span></a>
-    <strong>Minhas músicas</strong>
-    <button id="showFavorites" class="header-action" type="button" aria-label="Abrir favoritas" title="Favoritas">♥</button>
+    <a class="brand" href="/" aria-label="Voltar para o Balitu"><img src="/logo.svg" class="balitu-logo" alt=""><span class="brand-icon">♫</span><span>Balitu <b>Music</b></span></a>
+    <span class="top-note">Seu som. Seu espaço.</span>
+    <button id="showFavorites" class="header-action" type="button" aria-label="Abrir favoritas" title="Favoritas">♡</button>
   </header>
   <main id="library">
-    <p id="breadcrumb">Músicas</p>
-    <h1>Para ouvir agora</h1>
-    <button id="backToCollections" class="back-collections" type="button" hidden>‹ Todas as coleções</button>
-    <div id="songList" class="song-list" aria-live="polite">Carregando músicas…</div>
+    <section class="music-hero">
+      <div class="hero-copy"><p class="eyebrow"><i></i> BALITU MUSIC · STREAM</p><h1>Som para cada momento.</h1><p>Explore sua biblioteca por coleção e estilo. Toque para começar e deixe a próxima faixa vir.</p><div class="hero-stats"><span>ACERVO PESSOAL</span><b id="collectionCount">MÚSICA EM TODOS OS SEUS MOMENTOS</b></div></div>
+      <div class="hero-visual" aria-hidden="true"><div class="hero-ring ring-one"></div><div class="hero-ring ring-two"></div><div class="hero-disc"><span>♫</span></div><div class="hero-signal signal-one"></div><div class="hero-signal signal-two"></div></div>
+    </section>
+    <section class="library-section" aria-label="Biblioteca de músicas">
+      <div class="library-toolbar"><div class="location"><p id="breadcrumb">SUA BIBLIOTECA</p><button id="backToCollections" class="back-collections" type="button" hidden>‹ Todas as coleções</button></div><label class="search"><span>⌕</span><input id="musicSearch" type="search" placeholder="Buscar faixa ou artista" autocomplete="off"></label></div>
+      <div id="songList" class="song-list" aria-live="polite">Preparando sua biblioteca…</div>
+    </section>
   </main>
   <section id="player" class="player" hidden aria-label="Player de música">
     <button id="closePlayer" class="close" type="button" aria-label="Fechar player">×</button>
     <div class="player-inner">
-      <div class="album" aria-hidden="true">♫</div>
+      <div class="album" aria-hidden="true"><div class="album-disc"><span>♫</span></div></div>
       <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <p class="playing-label">TOCANDO AGORA</p>
       <h2 id="songTitle">Música</h2>
-      <audio id="audio" controls preload="metadata"></audio>
+      <p id="songArtist" class="song-artist">Balitu Music</p>
+      <audio id="audio" controls preload="none"></audio>
       <div class="controls" aria-label="Controles da música">
         <button id="previous" type="button" aria-label="Música anterior" title="Anterior">‹</button>
         <button id="favorite" class="favorite" type="button" aria-label="Adicionar aos favoritos" title="Favoritar">♡</button>
@@ -38,11 +43,9 @@
         <button type="button" data-speed="0.75">0,75×</button><button type="button" data-speed="1">Normal</button><button type="button" data-speed="1.25">1,25×</button><button type="button" data-speed="1.5">1,5×</button><button type="button" data-speed="2">2×</button>
       </div>
       <button id="categoryButton" class="category-icon" type="button" title="Mover para categoria" aria-label="Mover para categoria"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5h6l2 2h10v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 13v5m-2.5-2.5h5"/></svg></button>
-      <div id="categoryRow" class="category-row" hidden>
-        <select id="category"><option value="">Escolha uma categoria</option><option>Forró e sertanejo</option><option>Rap e hip hop</option><option>Gospel</option><option>Funk</option><option>Rock</option><option>Eletrônica</option><option>Outras músicas</option><option value="__new__">＋ Nova categoria</option></select>
-      </div>
+      <div id="categoryRow" class="category-row" hidden><select id="category"><option value="">Escolha uma categoria</option><option>Forró e sertanejo</option><option>Rap e hip-hop</option><option>Gospel</option><option>Funk</option><option>Rock</option><option>Eletrônica</option><option>Outras músicas</option><option value="__new__">＋ Nova categoria</option></select></div>
     </div>
   </section>
-  <script src="musicas.js?v=308"></script>
+  <script src="musicas.js?v=400"></script>
 <script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
 </html>
