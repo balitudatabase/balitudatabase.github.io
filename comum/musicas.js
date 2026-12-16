@@ -5,7 +5,7 @@
   const category = $('#category'), categoryButton = $('#categoryButton'), categoryRow = $('#categoryRow'), closePlayer = $('#closePlayer'), showFavorites = $('#showFavorites'), search = $('#musicSearch');
   const favoritesKey = 'juca-play-favorite-songs';
   const palette = ['#57dcb3','#67b9f2','#a78bfa','#f39b6b','#ef7ba8','#80c66b'];
-  let queue = [], current = null, activeCollection = '', activeId = '', activeParent = null, atCollectionRoot = false, requestId = 0;
+  let queue = [], current = null, activeCollection = '', activeId = '', activeParent = null, atCollectionRoot = false, requestId = 0, visibleEntries = [];
   const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const favorites = () => { try { return JSON.parse(localStorage.getItem(favoritesKey) || '[]'); } catch { return []; } };
   const saveFavorites = value => localStorage.setItem(favoritesKey, JSON.stringify(value));
@@ -62,7 +62,8 @@
       const data = await response.json(); if (request !== requestId) return;
       activeParent = data.parent || null; atCollectionRoot = Boolean(data.atCollectionRoot); crumb.textContent = (data.path || 'Músicas').toLocaleUpperCase('pt-BR');
       backToCollections.hidden = !collection; backToCollections.textContent = collection === 'top-300' && id ? '‹ Todas as categorias' : '‹ Todas as coleções';
-      queue = (data.entries || []).filter(entry => !entry.directory).map((entry, index) => ({ ...entry, ...trackInfo(entry, index) }));
+      visibleEntries = data.entries || [];
+      queue = visibleEntries.filter(entry => !entry.directory).map((entry, index) => ({ ...entry, ...trackInfo(entry, index) }));
       const total = (data.entries || []).reduce((sum, entry) => sum + Number(entry.count || 0), 0);
       $('#collectionCount').textContent = total ? `${total} FAIXAS · ${data.entries.filter(entry => entry.directory).length} CATEGORIAS` : 'DEEP FOCUS · SILENT KINGDOM · TOP HITS';
       render(data.entries || []);
@@ -93,18 +94,12 @@
     catch { window.alert('Não foi possível mover esta música agora.'); }
   });
   showFavorites.addEventListener('click', () => {
-    const saved = favorites(); queue = saved; activeCollection = ''; activeId = ''; backToCollections.hidden = false; backToCollections.textContent = '‹ Voltar à biblioteca'; crumb.textContent = 'SUAS FAVORITAS';
+    const saved = favorites(); queue = saved; visibleEntries = saved; activeCollection = ''; activeId = ''; backToCollections.hidden = false; backToCollections.textContent = '‹ Voltar à biblioteca'; crumb.textContent = 'SUAS FAVORITAS';
     list.innerHTML = '<div class="section-head"><div><h2>Favoritas</h2><p>As faixas que você guardou</p></div></div>';
     if (!saved.length) list.insertAdjacentHTML('beforeend', '<p class="empty">Toque no coração do player para guardar suas favoritas.</p>'); else render(saved);
   });
-  backToCollections.addEventListener('click', () => {
-    if (activeCollection === 'top-300' && activeId && !atCollectionRoot && activeParent) load(activeParent, activeCollection);
-    else if (activeCollection === 'silent-kingdom' && activeId && activeParent) load(activeParent, activeCollection);
-    else load();
-  });
-  search.addEventListener('input', () => render(activeCollection || !backToCollections.hidden ? queue : (window.musicRootEntries || [])));
   const loadRoot = async () => {
-    try { const response = await fetch('/api/music/list', {cache:'no-store'}); if (!response.ok) throw new Error(); const data=await response.json(); window.musicRootEntries=data.entries||[]; activeCollection=''; activeId=''; activeParent=null; atCollectionRoot=false; crumb.textContent='SUA BIBLIOTECA'; backToCollections.hidden=true; queue=[]; $('#collectionCount').textContent='DEEP FOCUS · SILENT KINGDOM · TOP HITS'; render(window.musicRootEntries); }
+    try { const response = await fetch('/api/music/list', {cache:'no-store'}); if (!response.ok) throw new Error(); const data=await response.json(); visibleEntries=data.entries||[]; activeCollection=''; activeId=''; activeParent=null; atCollectionRoot=false; crumb.textContent='SUA BIBLIOTECA'; backToCollections.hidden=true; queue=[]; $('#collectionCount').textContent='DEEP FOCUS · SILENT KINGDOM · TOP HITS'; render(visibleEntries); }
     catch { list.innerHTML='<p class="empty">Não foi possível carregar a biblioteca agora. Verifique sua conexão e tente novamente.</p>'; }
   };
   backToCollections.onclick=()=>{
@@ -112,6 +107,6 @@
     else if (activeCollection === 'silent-kingdom' && activeId && activeParent) load(activeParent, activeCollection);
     else loadRoot();
   };
-  search.addEventListener('input', () => render(activeCollection ? queue : (window.musicRootEntries || [])));
+  search.addEventListener('input', () => render(visibleEntries));
   loadRoot();
 })();
