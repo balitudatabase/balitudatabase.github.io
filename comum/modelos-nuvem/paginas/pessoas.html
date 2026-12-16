@@ -33,19 +33,31 @@ h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.65;marg
 <div class="status" id="status">Carregando…</div>
 <div id="same"></div>
 <p class="sub" id="guardadas" hidden></p>
-<div class="tools"><input type="search" id="q" placeholder="Procurar pelo nome…"><button type="button" id="mergeBtn">🔗 Juntar pessoas repetidas</button><label><input type="checkbox" id="few"> Mostrar quem aparece pouco</label><label><input type="checkbox" id="hidden"> Escondidas</label></div>
+<div class="tools"><input type="search" id="q" placeholder="Procurar pelo nome…"><button type="button" id="mergeBtn">🔗 Juntar pessoas repetidas</button><button type="button" id="sharePeopleBtn" hidden>Compartilhar fotos com a conta de email</button><label><input type="checkbox" id="few"> Mostrar quem aparece pouco</label><label><input type="checkbox" id="hidden"> Escondidas</label></div>
 <div id="list"><p class="empty">Carregando as pessoas…</p></div>
 </main>
 <div class="mergebar" id="mergebar" hidden><span id="mergeTxt">Toque nas pessoas que são a mesma pessoa</span><button class="no" id="mergeCancel">Cancelar</button><button class="go" id="mergeGo" disabled>Juntar</button></div>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+<div class="sheet" id="shareSheet"><div class="panel" id="sharePanel"></div></div>
 <div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('pt-BR');
-let people=[],merging=false,picked=[],homeIds=[];
+let people=[],merging=false,picked=[],homeIds=[],shareData=null;
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2200)}
 const nameOf=p=>p.nome||('Pessoa '+p.id);
 async function post(url,data){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Não foi possível salvar');return d}
+async function loadShareOptions(){try{const r=await fetch('/api/people/shares',{cache:'no-store'});if(!r.ok)return;shareData=await r.json();$('#sharePeopleBtn').hidden=false;}catch{}}
+function openShare(){
+  if(!shareData)return;
+  const panel=$('#sharePanel'),emails=shareData.accounts||[],items=shareData.people||[];
+  if(!emails.length){toast('Nenhuma conta com e-mail vinculado');return}
+  panel.innerHTML='<button class="close" aria-label="Fechar">×</button><h2>Compartilhar fotos com a conta de email</h2><p class="hint">Escolha uma conta e as pessoas cujas fotos ela poderá ver.</p><select id="shareEmail" style="width:100%;background:#070a1a;border:1px solid #2b3573;border-radius:4px;color:#eaf2ff;padding:10px;font:inherit">'+emails.map(x=>'<option value="'+esc(x.email)+'">'+esc(x.email)+'</option>').join('')+'</select><div id="shareChoices" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:14px 0;max-height:48vh;overflow:auto"></div><div class="acts"><button class="pri" id="shareSave">Salvar compartilhamento</button></div>';
+  const sheet=$('#shareSheet'),close=()=>sheet.classList.remove('open');sheet.classList.add('open');panel.querySelector('.close').onclick=close;sheet.onclick=e=>{if(e.target===sheet)close()};
+  const drawChoices=()=>{const account=emails.find(x=>x.email===panel.querySelector('#shareEmail').value),selected=new Set((shareData.shares?.[account?.user]||[]));panel.querySelector('#shareChoices').innerHTML=items.map(p=>'<label style="display:flex;align-items:center;gap:8px;background:#ffffff10;border:1px solid #2b3573;border-radius:4px;padding:8px;cursor:pointer"><input type="checkbox" value="'+Number(p.id)+'" '+(selected.has(p.nome)?'checked':'')+'><span><b>'+esc(p.nome||('Pessoa '+p.id))+'</b><small style="display:block;opacity:.7">'+fmt(p.fotos)+' fotos</small></span></label>').join('')||'<p>Nenhuma pessoa encontrada.</p>';};
+  panel.querySelector('#shareEmail').onchange=drawChoices;drawChoices();
+  panel.querySelector('#shareSave').onclick=async()=>{const email=panel.querySelector('#shareEmail').value,ids=[...panel.querySelectorAll('#shareChoices input:checked')].map(x=>Number(x.value));try{const result=await post('/api/people/shares',{email,people:ids});const user=emails.find(x=>x.email===email)?.user;if(user)shareData.shares[user]=result.people;toast('Compartilhamento salvo');close()}catch(error){toast(error.message)}};
+}
 // ---------- Respostas na hora (2026-12-12) ----------
 // O que você responde vale na tela no mesmo instante e fica guardado neste aparelho; o envio ao PC acontece por trás, em
 // ordem, e tenta de novo sozinho se o PC demorar ou estiver desligado. A lista que chega (às vezes uma cópia antiga, no site
@@ -170,6 +182,6 @@ async function open(id){
   $('#faces').onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=Number(b.dataset.f);removing=removing.includes(f)?removing.filter(x=>x!==f):[...removing,f];b.classList.toggle('sel');$('#rm').disabled=!removing.length;$('#rm').textContent=removing.length?`Não é esta pessoa (${removing.length})`:'Não é esta pessoa'};
   $('#rm').onclick=async()=>{const foram=removing,bt=foram.map(f=>$(`#faces [data-f="${f}"]`)).filter(Boolean);bt.forEach(b=>b.hidden=true);removing=[];$('#rm').disabled=true;$('#rm').textContent='Não é esta pessoa';toast('Rostos retirados');try{await post('/api/people/remove',{rostos:foram});bt.forEach(b=>b.remove())}catch(e){bt.forEach(b=>{b.hidden=false;b.classList.remove('sel')});toast('Não consegui retirar agora: '+e.message)}};
 }
-load();enviar();setInterval(()=>{if(!$('#sheet').classList.contains('open')&&!merging)load()},60000);
+$('#sharePeopleBtn').addEventListener('click',openShare);loadShareOptions();load();enviar();setInterval(()=>{if(!$('#sheet').classList.contains('open')&&!$('#shareSheet').classList.contains('open')&&!merging)load()},60000);
 </script>
 <script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body></html>
