@@ -50,6 +50,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   }
   function clearPageUrl(){if(pageObjectUrl){URL.revokeObjectURL(pageObjectUrl);pageObjectUrl='';}}
   async function renderPdfPage(sequence,count){
+    ctx.setTransform(1,0,0,1,0,0);
     const page=await pdfDoc.getPage(pageNumber);if(sequence!==renderSeq)return;
     const natural=page.getViewport({scale:1}),available=Math.max(220,stage.clientWidth-24),baseScale=available/natural.width,viewport=page.getViewport({scale:baseScale*zoom});
     const outputScale=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.ceil(viewport.width*outputScale);canvas.height=Math.ceil(viewport.height*outputScale);canvas.style.width=Math.ceil(viewport.width)+'px';canvas.style.height=Math.ceil(viewport.height)+'px';
@@ -84,7 +85,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
       if(sequence!==loadSeq)return;pageNumber=clampPage(pageNumber);await renderPage();
     }catch(error){if(sequence!==loadSeq)return;console.error('Balitu Books',error);setStatus('Não foi possível abrir este arquivo. Para CBR/RAR ou 7z, converta para CBZ/ZIP.');indicator.textContent='Arquivo indisponível';}
   }
-  async function closeReader(){saveBookmark();loadSeq++;destroyDocument();canvas.classList.remove('ready','hold-zoom');canvas.width=0;canvas.height=0;setStatus('');reader.hidden=true;library.hidden=false;stage.scrollTop=0;}
+  async function closeReader(){saveBookmark();await saveQueue.catch(()=>{});loadSeq++;destroyDocument();canvas.classList.remove('ready','hold-zoom');canvas.width=0;canvas.height=0;setStatus('');reader.hidden=true;library.hidden=false;stage.scrollTop=0;await refreshLibrary();}
   document.querySelector('#back').addEventListener('click',closeReader);prevButton.addEventListener('click',()=>changePage(pageNumber-1));nextButton.addEventListener('click',()=>changePage(pageNumber+1));
   zoomOut.addEventListener('click',()=>changeZoom(zoom-.2));zoomIn.addEventListener('click',()=>changeZoom(zoom+.2));document.querySelector('#fitPage').addEventListener('click',()=>changeZoom(1));
   stage.addEventListener('keydown',event=>{if(event.key==='ArrowLeft'){event.preventDefault();changePage(pageNumber-1);}else if(event.key==='ArrowRight'){event.preventDefault();changePage(pageNumber+1);}});
