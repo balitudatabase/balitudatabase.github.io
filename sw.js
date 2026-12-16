@@ -1144,7 +1144,7 @@ async function gibisLive() {
   const collections = Array.isArray(data.collections) ? data.collections : [];
   const allowed = new Map();
   for (const group of collections) for (const book of group.books || []) {
-    if (book.type === 'images') for (const id of book.pages || []) if (id) allowed.set(id, 'image/jpeg');
+    if (book.type === 'images') { for (const id of book.pages || []) if (id) allowed.set(id, 'image/jpeg'); }
     else if (book.id) allowed.set(book.id, book.type === 'pdf' ? 'application/pdf' : book.type === 'image' ? 'image/jpeg' : 'application/zip');
   }
   gibisCatalog = {data, allowed}; gibisCatalogId = version;
