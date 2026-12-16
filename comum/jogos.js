@@ -252,7 +252,7 @@ function mbGm(){
 }
 setInterval(()=>{if(!document.getElementById('player')?.hidden)mbGm()},250);
 const mbNomeDe=c=>c.nome||c.teclas.map(k=>MB_NOME[k]).join(' + ');
-function mbMarcar(b,on){b.classList.toggle('mb-ligado',on);b.style.setProperty('box-shadow',on?'0 0 0 3px #ffd54a,0 0 18px #ffd54a':'none','important');b.style.setProperty('background',on?'#ffd54a':b.dataset.fundo||'','important');b.style.setProperty('color',on?'#1a0d00':b.dataset.cor||'#fff','important');b.style.setProperty('border-color',on?'#fff2a8':b.dataset.borda||'#ffffffaa','important');b.setAttribute('aria-pressed',String(on))}
+function mbMarcar(b,on){b.classList.toggle('mb-ligado',on);b.style.setProperty('box-shadow',on?'0 0 0 2px #ffd54a,0 0 12px #ffd54a88':'none','important');b.style.setProperty('background',b.dataset.fundo||'','important');b.style.setProperty('color',b.dataset.cor||'#fff','important');b.style.setProperty('border-color',on?'#ffd54a':b.dataset.borda||'#ffffffaa','important');b.setAttribute('aria-pressed',String(on))}
 // Botões em uso agora (segurando ou travados). O direcional da tela manda as 4 setas a cada toque e soltava o "→"
 // travado: por isso o que está ativo é reapertado a cada 40 ms enquanto estiver ativo.
 const mbAtivos=new Map(),mbTravados=new WeakSet();let mbReforco=0;
