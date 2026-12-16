@@ -228,9 +228,11 @@ function mbCore(){if(currentGame?.core)return currentGame.core;try{return docume
 const mbChave=()=>'balitu-meus-botoes-'+mbCore();
 function mbLer(){try{const l=JSON.parse(localStorage.getItem(mbChave())||'[]');return Array.isArray(l)?l:[]}catch{return[]}}
 function mbGravar(l){try{localStorage.setItem(mbChave(),JSON.stringify(l))}catch{}}
+let mbSelectFisico=false;const mbGmVistos=new WeakSet();
+function mbObservarSelect(g){if(!g||typeof g.simulateInput!=='function'||mbGmVistos.has(g))return g;const original=g.simulateInput.bind(g);g.simulateInput=function(player,index,value){if(Number(player)===0&&Number(index)===2)mbSelectFisico=Number(value)>0;return original(player,index,value)};mbGmVistos.add(g);return g}
 function mbGm(){
-  try{if(window.__jjPasso?.()){const f=document.querySelector('iframe.jj-motor');const g=f?.contentWindow?.EJS_emulator?.gameManager;if(g)return g}}catch{}
-  return window.EJS_emulator?.gameManager||null;
+  try{if(window.__jjPasso?.()){const f=document.querySelector('iframe.jj-motor');const g=f?.contentWindow?.EJS_emulator?.gameManager;if(g)return mbObservarSelect(g)}}catch{}
+  return mbObservarSelect(window.EJS_emulator?.gameManager||null);
 }
 const mbNomeDe=c=>c.nome||c.teclas.map(k=>MB_NOME[k]).join(' + ');
 function mbMarcar(b,on){b.style.boxShadow=on?'0 0 0 3px #ffd54a,0 0 14px #ffd54a':'none';b.style.background=on?'#ffd54a55':b.dataset.fundo||'';b.setAttribute('aria-pressed',String(on))}
@@ -268,7 +270,7 @@ function mbDesenhar(){
     let arrasto=null;
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch{}
       if(mbMovendo){const r=b.getBoundingClientRect();arrasto={dx:e.clientX-r.left,dy:e.clientY-r.top};return}
-      if(c.modo==='travar'){const liga=!mbAtivos.has(b);mbApertar(b,c,liga);mbMarcar(b,liga);return}
+      if(mbSelectFisico||c.modo==='travar'){const liga=!mbAtivos.has(b),travado=mbSelectFisico?{...c,modo:'travar'}:c;mbApertar(b,travado,liga);mbMarcar(b,liga);return}
       b.style.filter='brightness(1.8)';mbApertar(b,c,true)});
     b.addEventListener('pointermove',e=>{if(!arrasto)return;const l=Math.min(innerWidth-b.offsetWidth,Math.max(0,e.clientX-arrasto.dx)),t=Math.min(innerHeight-b.offsetHeight,Math.max(0,e.clientY-arrasto.dy));b.style.left=l+'px';b.style.top=t+'px'});
     const solta=()=>{if(c.modo==='travar'&&!arrasto)return;if(arrasto){const l=mbLer();if(l[i]){l[i].x=parseFloat(b.style.left)/innerWidth;l[i].y=parseFloat(b.style.top)/innerHeight;mbGravar(l)}arrasto=null;return}b.style.filter='';mbApertar(b,c,false)};
@@ -291,7 +293,7 @@ function mbPainel(){
   const desenha=()=>{
     const lista=mbLer();
     p.innerHTML='<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px;color:#fff">🎮 Meus botões</b><button type="button" data-a="fechar" style="'+btnCss+'">✕</button></div>'+
-     '<p style="margin:6px 0 12px;color:#aab3d6">Crie um botão que aperta vários de uma vez. Para voar no Mario: crie <b>Voar → 🔒</b> (trava Y + →), toque nele uma vez (fica aceso) e vá tocando no <b>B</b>; toque de novo para soltar. Vale para todos os jogos deste videogame.</p>'+
+     '<p style="margin:6px 0 12px;color:#aab3d6">Crie um botão que aperta vários de uma vez. Segure o <b>Select físico</b> e toque num botão seu para travar; repita para destravar. Sem Select, ele funciona enquanto você o segura. Para voar no Mario: trave <b>Y + →</b> e toque no <b>B</b>. Vale para todos os jogos deste videogame.</p>'+ 
      '<div style="font-weight:800;color:#fff;margin-bottom:6px">Seus botões</div>'+
      (lista.length?lista.map((c,i)=>'<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#ffffff0d;margin-bottom:6px"><span style="flex:1">'+esc(mbNomeDe(c))+(c.modo==='turbo'?' ⚡ turbo':c.modo==='travar'?' 🔒 travar':'')+'<br><small style="color:#aab3d6">'+c.teclas.map(k=>MB_NOME[k]).join(' + ')+'</small></span><button type="button" data-tirar="'+i+'" style="'+btnCss+';background:#ff5b6e33">Tirar</button></div>').join(''):'<p style="color:#aab3d6;margin:0 0 8px">Nenhum ainda.</p>')+
      (lista.length?'<button type="button" data-a="mover" style="'+btnCss+';width:100%;margin:4px 0 12px">✋ Arrastar os botões para o lugar que eu quiser</button>':'')+
