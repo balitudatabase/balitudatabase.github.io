@@ -1104,13 +1104,13 @@ async function driveJson(id, versao = '') {
   let txt = '';
   if (s?.token && Date.now() < Number(s.tokenExp || 0)) {
     try {
-      const r = await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', {headers: {Authorization: 'Bearer ' + s.token}});
+      const r = await fetch(DRIVE + id + '?alt=media&supportsAllDrives=true', {headers: {Authorization: 'Bearer ' + s.token}, cache: 'no-store'});
       if (r.status === 401) { s.tokenExp = 0; saveState(); }
       else if (r.ok) txt = await r.text();
     } catch {}
   }
   if (!txt) {   // pelo porteiro: funciona com o PC desligado
-    try { const r = await porteiroFetch(id); if (r && r.ok) txt = await r.text(); } catch {}
+    try { const r = await porteiroFetch(id, {cache: 'no-store'}); if (r && r.ok) txt = await r.text(); } catch {}
   }
   if (!txt) {
     const rPc = await pcFetch(s, '/nuvem/drive-proxy?id=' + encodeURIComponent(id) + '&type=application%2Fjson', null, 25000);
