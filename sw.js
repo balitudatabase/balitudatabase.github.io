@@ -1133,6 +1133,63 @@ async function gamesLive() {
   gamesCat = {list, byId: new Map(list.map(g => [g.i, g]))}; gamesCatId = vJogos;
   return gamesCat;
 }
+// ---------- Balitu Books: catálogo/arquivos no Drive e marcadores por conta ----------
+let gibisCatalog = null, gibisCatalogId = '';
+async function gibisLive() {
+  const cfg = await nuvemConfig();
+  if (!cfg.gibis) return null;
+  const version = cfg.gibis + '@' + (cfg.gibisAt || '');
+  if (gibisCatalog && gibisCatalogId === version) return gibisCatalog;
+  const data = await driveJson(cfg.gibis, String(cfg.gibisAt || ''));
+  const collections = Array.isArray(data.collections) ? data.collections : [];
+  const allowed = new Map();
+  for (const group of collections) for (const book of group.books || []) {
+    if (book.type === 'images') for (const id of book.pages || []) if (id) allowed.set(id, 'image/jpeg');
+    else if (book.id) allowed.set(book.id, book.type === 'pdf' ? 'application/pdf' : book.type === 'image' ? 'image/jpeg' : 'application/zip');
+  }
+  gibisCatalog = {data, allowed}; gibisCatalogId = version;
+  return gibisCatalog;
+}
+const gibisProgressCol = s => '/progresso/' + encodeURIComponent(s.fb.user) + '/livros';
+let gibisProgress = new Map(), gibisProgressUser = '', gibisProgressAt = 0;
+async function gibisProgressLive(s) {
+  if (gibisProgressUser === s.fb.user && Date.now() - gibisProgressAt < 15000) return gibisProgress;
+  gibisProgress = new Map((await fsList(gibisProgressCol(s).slice(1)).catch(() => []))
+    .filter(d => d.id.startsWith('balitu-books~')).map(d => [d.id.slice('balitu-books~'.length), d.data || {}]));
+  gibisProgressUser = s.fb.user; gibisProgressAt = Date.now(); return gibisProgress;
+}
+async function gibisApi(s, path, url, request) {
+  if (!path.startsWith('/api/gibis/')) return null;
+  if (!s.fb?.user) return json({error: 'Entre de novo para continuar.'}, 401);
+  const cat = await gibisLive().catch(() => null);
+  if (!cat) return json({error: 'A biblioteca ainda está sendo publicada.'}, 503);
+  if (path === '/api/gibis/list' && request.method === 'GET') {
+    const progress = await gibisProgressLive(s);
+    const collections = cat.data.collections.map(group => ({...group, books: (group.books || []).map(book => ({
+      ...book, bookmark: progress.get(book.id) || null
+    }))}));
+    return json({collections, total: cat.data.total || 0});
+  }
+  if (path === '/api/gibis/progress' && request.method === 'GET') {
+    const all = await gibisProgressLive(s), id = url.searchParams.get('id') || '';
+    return json(id ? {bookmark: all.get(id) || null} : {bookmarks: Object.fromEntries(all)});
+  }
+  if (path === '/api/gibis/progress' && request.method === 'POST') {
+    const input = await request.clone().json().catch(() => ({})), id = String(input.id || ''), page = Number(input.page), totalPages = Number(input.totalPages);
+    if (!cat.data.collections.some(group => (group.books || []).some(book => book.id === id)) || !Number.isInteger(page) || page < 1 || !Number.isInteger(totalPages) || totalPages < page || totalPages > 10000)
+      return json({error: 'Marcador inválido.'}, 400);
+    const bookmark = {page, totalPages, title: '', updatedAt: Date.now()};
+    const all = await gibisProgressLive(s); all.set(id, bookmark); gibisProgressAt = Date.now();
+    fsPut(gibisProgressCol(s) + '/' + encodeURIComponent('balitu-books~' + id), bookmark).catch(() => {});
+    return json({ok: true, bookmark});
+  }
+  if (path === '/api/gibis/file' && ['GET', 'HEAD'].includes(request.method)) {
+    const id = url.searchParams.get('id') || '', type = cat.allowed.get(id);
+    if (!type) return json({error: 'Arquivo não encontrado.'}, 404);
+    return (await driveFile(id, request, type, type === 'application/zip')) || offline();
+  }
+  return null;
+}
 // Jogo salvo: fica no Google Drive (pasta "Balitu Jogos Salvos", pelo porteiro) e com uma cópia no aparelho para abrir
 // rápido. O PC sincroniza com a pasta game-saves (vale o mais recente). Até 2026-12-12 ficava no Firestore, que tem limite diário.
 async function salvoNoDrive(method, key, resto = '', body) {
@@ -1906,6 +1963,7 @@ async function handle(request) {
   { const t = await trapLive(s, path, request); if (t) return t; }
   // Jogos: catálogo, capas e ROMs direto do Drive.
   { const g = await gamesApi(s, path, url, request); if (g) return g; }
+  { const g = await gibisApi(s, path, url, request); if (g) return g; }
   // BalituFlix: catálogo e vídeos direto do Drive da Ulbra ou do PC.
   { const f = await flixApi(s, path, url, request); if (f) return f; }
   // Arquivos da Galeria atualizados: tenta do PC primeiro para refletir busca por nome e melhorias na hora.
