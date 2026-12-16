@@ -4,7 +4,7 @@
   const previous = $('#previous'), next = $('#next'), favorite = $('#favorite'), speedButton = $('#speedButton'), speedMenu = $('#speedMenu');
   const category = $('#category'), categoryButton = $('#categoryButton'), categoryRow = $('#categoryRow'), closePlayer = $('#closePlayer'), showFavorites = $('#showFavorites');
   const favoritesKey = 'juca-play-favorite-songs';
-  let queue = [], current = null;
+  let queue = [], current = null, activeCollection = '';
   const escapeHtml = value => String(value).replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
   const favorites = () => { try { return JSON.parse(localStorage.getItem(favoritesKey) || '[]'); } catch { return []; } };
   const saveFavorites = value => localStorage.setItem(favoritesKey, JSON.stringify(value));
@@ -12,20 +12,28 @@
   const updateFavorite = () => { const active = isFavorite(current); favorite.textContent = active ? '♥' : '♡'; favorite.setAttribute('aria-label', active ? 'Remover dos favoritos' : 'Adicionar aos favoritos'); };
 
   function wireEntries() {
-    list.querySelectorAll('[data-folder]').forEach(button => button.addEventListener('click', () => load(button.dataset.folder)));
-    list.querySelectorAll('[data-song]').forEach(button => button.addEventListener('click', () => play({ id: button.dataset.song, name: decodeURIComponent(button.dataset.name), type: button.dataset.type })));
+    list.querySelectorAll('[data-folder]').forEach(button => button.addEventListener('click', () => {
+      const folder = button.dataset.folder || '';
+      if (folder.startsWith('collection:')) load('', folder.slice('collection:'.length));
+      else load(folder, activeCollection);
+    }));
+    list.querySelectorAll('[data-song]').forEach(button => button.addEventListener('click', () => play({ id: button.dataset.song, name: decodeURIComponent(button.dataset.name), type: button.dataset.type, readOnly: button.dataset.readonly === 'true' })));
   }
   function render(entries) {
     if (!entries.length) { list.innerHTML = '<p class="empty">Nenhuma música nesta pasta.</p>'; return; }
     list.innerHTML = entries.map(entry => entry.directory
       ? `<button class="folder" type="button" data-folder="${escapeHtml(entry.id)}"><span>⌁</span><b>${escapeHtml(entry.name)}</b><em>›</em></button>`
-      : `<button class="song" type="button" data-song="${escapeHtml(entry.id)}" data-name="${encodeURIComponent(entry.name)}" data-type="${escapeHtml(entry.type || '')}"><i>♫</i><b>${escapeHtml(entry.name)}</b><em>›</em></button>`).join('');
+      : `<button class="song" type="button" data-song="${escapeHtml(entry.id)}" data-name="${encodeURIComponent(entry.name)}" data-type="${escapeHtml(entry.type || '')}" data-readonly="${entry.readOnly ? 'true' : 'false'}"><i>♫</i><b>${escapeHtml(entry.name)}</b><em>›</em></button>`).join('');
     wireEntries();
   }
-  async function load(id = '') {
+  async function load(id = '', collection = '') {
     list.textContent = 'Carregando músicas…';
     try {
-      const response = await fetch('/api/music/list' + (id ? '?id=' + encodeURIComponent(id) : ''), { cache: 'no-store' });
+      activeCollection = collection;
+      const params = new URLSearchParams();
+      if (collection) params.set('collection', collection);
+      if (id) params.set('id', id);
+      const response = await fetch('/api/music/list' + (params.size ? '?' + params.toString() : ''), { cache: 'no-store' });
       if (!response.ok) throw new Error();
       const data = await response.json();
       crumb.textContent = data.path || 'Músicas'; queue = (data.entries || []).filter(entry => !entry.directory); render(data.entries || []);
@@ -34,6 +42,7 @@
   function play(item) {
     if (!item || !item.id) return;
     current = item; player.hidden = false; title.textContent = item.name;
+    categoryButton.hidden = !!item.readOnly; categoryRow.hidden = true;
     audio.src = '/api/drive/file?id=' + encodeURIComponent(item.id); audio.play().catch(() => {}); updateFavorite();
   }
   function step(direction) { if (!current || !queue.length) return; const index = queue.findIndex(song => song.id === current.id); play(queue[(Math.max(0, index) + direction + queue.length) % queue.length]); }
@@ -65,6 +74,6 @@
       play({ ...current, id: moved.id, name: moved.name, type: moved.type });
     } catch { window.alert('Não foi possível mover esta música agora.'); }
   });
-  showFavorites.addEventListener('click', () => { queue = favorites(); crumb.textContent = 'Favoritas'; render(queue); });
+  showFavorites.addEventListener('click', () => { queue = favorites().filter(song => song.readOnly); crumb.textContent = 'Favoritas'; render(queue); });
   load();
 })();
