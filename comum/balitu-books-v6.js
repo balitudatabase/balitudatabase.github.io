@@ -64,7 +64,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   }
   async function refreshLibrary(){
     if(refreshing)return;refreshing=true;
-    try{const response=await fetch('/api/gibis/list',{cache:'no-store'});if(!response.ok)throw Error();const data=await response.json();collections=data.collections||[];setHero();drawResume();if(selected)selected=collections.find(group=>group.name===selected.name)||null;if(selected)drawBooks();else drawCollections();setTimeout(()=>entryScreen?.classList.add('done'),360);}
+    try{const response=await fetch('/api/gibis/list',{cache:'no-store'});if(response.status===401){location.replace('/entrar?volta='+encodeURIComponent(location.pathname+location.search));return;}if(!response.ok)throw Error();const data=await response.json();collections=data.collections||[];setHero();drawResume();if(selected)selected=collections.find(group=>group.name===selected.name)||null;if(selected)drawBooks();else drawCollections();setTimeout(()=>entryScreen?.classList.add('done'),360);}
     catch{if(!collections.length)collectionsEl.innerHTML='<p class="empty">Não foi possível carregar a estante agora.</p>';entryScreen?.classList.add('done');}
     finally{refreshing=false;}
   }
