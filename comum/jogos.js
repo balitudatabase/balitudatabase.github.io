@@ -228,25 +228,42 @@ function mbCore(){if(currentGame?.core)return currentGame.core;try{return docume
 const mbChave=()=>'balitu-meus-botoes-'+mbCore();
 function mbLer(){try{const l=JSON.parse(localStorage.getItem(mbChave())||'[]');return Array.isArray(l)?l:[]}catch{return[]}}
 function mbGravar(l){try{localStorage.setItem(mbChave(),JSON.stringify(l))}catch{}}
-let mbSelectFisico=false;const mbGmVistos=new WeakSet();
-function mbObservarSelect(g){if(!g||typeof g.simulateInput!=='function'||mbGmVistos.has(g))return g;const original=g.simulateInput.bind(g);g.simulateInput=function(player,index,value){if(Number(player)===0&&Number(index)===2)mbSelectFisico=Number(value)>0;return original(player,index,value)};mbGmVistos.add(g);return g}
+let mbSelectFisico=false,mbSelectEntrada=false,mbSelectToque=false,mbEnviando=0;const mbGmVistos=new WeakSet(),mbDocsSelect=new WeakSet();
+function mbAtualizarSelect(){mbSelectFisico=mbSelectEntrada||mbSelectToque}
+function mbObservarSelect(g){
+  if(!g||mbGmVistos.has(g))return g;
+  const envolver=(obj,key)=>{if(!obj||typeof obj[key]!=='function')return;const original=obj[key].bind(obj);obj[key]=function(player,index,value){if(!mbEnviando&&Number(player)===0&&Number(index)===2){mbSelectEntrada=Number(value)>0;mbAtualizarSelect()}return original(player,index,value)}};
+  envolver(g,'simulateInput');envolver(g.functions,'simulateInput');mbGmVistos.add(g);return g
+}
+function mbObservarSelectNaTela(doc){
+  if(!doc||mbDocsSelect.has(doc))return;mbDocsSelect.add(doc);
+  const ehSelect=e=>{const path=e.composedPath?.()||[];return path.some(x=>x?.classList?.contains('b_select'))||e.target?.closest?.('.b_select')};
+  doc.addEventListener('pointerdown',e=>{if(ehSelect(e)){mbSelectToque=true;mbAtualizarSelect()}},true);
+  const soltar=()=>{if(mbSelectToque){mbSelectToque=false;mbAtualizarSelect()}};
+  doc.addEventListener('pointerup',soltar,true);doc.addEventListener('pointercancel',soltar,true);doc.addEventListener('lostpointercapture',soltar,true);
+  doc.addEventListener('keydown',e=>{if(e.code==='Select'||e.key==='Select'){mbSelectToque=true;mbAtualizarSelect()}},true);
+  doc.addEventListener('keyup',e=>{if(e.code==='Select'||e.key==='Select'){mbSelectToque=false;mbAtualizarSelect()}},true);
+}
 function mbGm(){
+  mbObservarSelectNaTela(document);
+  try{mbObservarSelectNaTela(document.querySelector('iframe.jj-motor')?.contentDocument)}catch{}
   try{if(window.__jjPasso?.()){const f=document.querySelector('iframe.jj-motor');const g=f?.contentWindow?.EJS_emulator?.gameManager;if(g)return mbObservarSelect(g)}}catch{}
   return mbObservarSelect(window.EJS_emulator?.gameManager||null);
 }
+setInterval(()=>{if(!document.getElementById('player')?.hidden)mbGm()},250);
 const mbNomeDe=c=>c.nome||c.teclas.map(k=>MB_NOME[k]).join(' + ');
 function mbMarcar(b,on){b.classList.toggle('mb-ligado',on);b.style.setProperty('box-shadow',on?'0 0 0 3px #ffd54a,0 0 18px #ffd54a':'none','important');b.style.setProperty('background',on?'#ffd54a':b.dataset.fundo||'','important');b.style.setProperty('color',on?'#1a0d00':b.dataset.cor||'#fff','important');b.style.setProperty('border-color',on?'#fff2a8':b.dataset.borda||'#ffffffaa','important');b.setAttribute('aria-pressed',String(on))}
 // Botões em uso agora (segurando ou travados). O direcional da tela manda as 4 setas a cada toque e soltava o "→"
 // travado: por isso o que está ativo é reapertado a cada 40 ms enquanto estiver ativo.
 const mbAtivos=new Map(),mbTravados=new WeakSet();let mbReforco=0;
-function mbReforcar(){const gm=mbGm();if(!gm||!mbAtivos.size){clearInterval(mbReforco);mbReforco=0;return}for(const c of mbAtivos.values())if(c.modo!=='turbo')c.teclas.forEach(k=>{try{gm.simulateInput(0,k,1)}catch{}})}
-function mbSoltarTodos(){const gm=mbGm();for(const [el,c] of mbAtivos){clearInterval(el._turbo);if(gm)c.teclas.forEach(k=>{try{gm.simulateInput(0,k,0)}catch{}})}mbAtivos.clear()}
+function mbReforcar(){const gm=mbGm();if(!gm||!mbAtivos.size){clearInterval(mbReforco);mbReforco=0;return}for(const c of mbAtivos.values())if(c.modo!=='turbo')c.teclas.forEach(k=>{try{mbEnviando++;gm.simulateInput(0,k,1)}catch{}finally{mbEnviando--}})}
+function mbSoltarTodos(){const gm=mbGm();for(const [el,c] of mbAtivos){clearInterval(el._turbo);if(gm)c.teclas.forEach(k=>{try{mbEnviando++;gm.simulateInput(0,k,0)}catch{}finally{mbEnviando--}});mbMarcar(el,false)}mbAtivos.clear()}
 function mbApertar(el,c,on){
   const gm=mbGm();if(!gm)return;clearInterval(el._turbo);
   if(on)mbAtivos.set(el,c);else mbAtivos.delete(el);
   if(on&&!mbReforco)mbReforco=setInterval(mbReforcar,40);
-  if(c.modo==='turbo'&&on){let v=1;const f=()=>{c.teclas.forEach(k=>{try{gm.simulateInput(0,k,v)}catch{}});v=v?0:1};f();el._turbo=setInterval(f,50);return}
-  c.teclas.forEach(k=>{try{gm.simulateInput(0,k,on?1:0)}catch{}});
+  if(c.modo==='turbo'&&on){let v=1;const f=()=>{c.teclas.forEach(k=>{try{mbEnviando++;gm.simulateInput(0,k,v)}catch{}finally{mbEnviando--}});v=v?0:1};f();el._turbo=setInterval(f,50);return}
+  c.teclas.forEach(k=>{try{mbEnviando++;gm.simulateInput(0,k,on?1:0)}catch{}finally{mbEnviando--}});
 }
 function mbCamada(){
   let cam=document.getElementById('mbCamada');
