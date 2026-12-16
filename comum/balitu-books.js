@@ -2,7 +2,7 @@
   const collectionsEl=document.querySelector('#collections'),booksEl=document.querySelector('#books'),search=document.querySelector('#search');
   const library=document.querySelector('#library'),reader=document.querySelector('#reader'),pdf=document.querySelector('#pdf'),title=document.querySelector('#readerTitle'),openPdf=document.querySelector('#openPdf');
   const escapeHtml=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  let collections=[],selected=null,allBooks=[];
+  let collections=[],selected=null;
   const fileUrl=book=>'/api/gibis/file?id='+encodeURIComponent(book.id);
   function drawCollections(){
     collectionsEl.hidden=!!selected;booksEl.hidden=!selected;
