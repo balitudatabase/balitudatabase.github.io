@@ -1284,6 +1284,7 @@ async function gamesApi(s, path, url, request) {
   if (path === '/api/games') {
     const q = lc(P.get('q')), want = lc(P.get('console')), off = Math.max(0, Number(P.get('offset') || 0));
     const all = cat.list.filter(g => (!want || lc(g.c) === want) && (!q || g.s.includes(q)));
+    all.sort((a, b) => Number(!!b.a) - Number(!!a.a));
     return json({games: all.slice(off, off + 120).map(pub), total: all.length, partial: off + 120 < all.length});
   }
   if (path === '/api/games/boxart' || path === '/api/games/cover') {
