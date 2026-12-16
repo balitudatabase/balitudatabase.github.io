@@ -14,6 +14,7 @@ const icons = {
   games: svg('<rect x="2" y="8" width="20" height="10" rx="5"/><path d="M7 13h4M9 11v4M16 12h.01M18 14h.01"/>'),
   photos: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/>'),
   chess: svg('<circle cx="12" cy="6" r="3"/><path d="M9.5 9h5M10 9c0 4-2 6-3 9h10c-1-3-3-5-3-9M6 21h12"/>'),
+  books: svg('<path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H11v17H5.5A2.5 2.5 0 0 0 3 22z"/><path d="M21 5.5A2.5 2.5 0 0 0 18.5 3H13v17h5.5a2.5 2.5 0 0 1 2.5 2z"/><path d="M6 7h2M6 11h2M16 7h2M16 11h2"/>'),
   voice: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
   backup: svg('<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.5 4.5 0 0 0 7 18z"/><path d="M12 16v-5m-2.5 2.5L12 11l2.5 2.5"/>'),
   drive: svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
@@ -34,8 +35,7 @@ function navTabs(grants = []) {
   tabs.push({href: '/balito-leitor/', icon: 'reader', label: 'Reader', on: p => p.startsWith('/balito-leitor')});
   if (grants.includes('games')) tabs.push({href: '/jogos.html', icon: 'games', label: 'Jogos', on: p => p === '/jogos.html' || p.startsWith('/balitu-trap') || p.startsWith('/balitu-online') || p === '/balitubtrap' || p === '/balitutrap'});
   if (grants.includes('photos')) tabs.push({href: '/fotos.html', icon: 'photos', label: 'Fotos', on: p => p === '/fotos.html'});
-  // O Xadrez do Alisson abre dentro do site (public/xadrez.html), para a barra de baixo continuar na tela.
-  tabs.push({href: '/xadrez.html', icon: 'chess', label: 'Xadrez', on: p => p === '/xadrez.html'});
+  if (grants.includes('files')) tabs.push({href: '/balitu-books.html', icon: 'books', label: 'Books', on: p => p === '/balitu-books.html'});
   return tabs;
 }
 
