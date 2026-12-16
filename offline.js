@@ -338,7 +338,7 @@
     /^\/admin\.html$/, /^\/status\.html$/,
     /^\/fotos\.html$/, /^\/pessoas\.html$/, /^\/novidades\.html$/,
     /^\/voice\.html$/, /^\/perfis\.html$/, /^\/familia\.html$/, /^\/conversa-familia\.html$/, /^\/xadrez\.html$/,
-    /^\/drive\.html$/, /^\/musicas\.html$/,
+    /^\/drive\.html$/, /^\/musicas\.html$/, /^\/balitu-books\.html$/,
     /^\/backups\.html$/, /^\/backups-celulares\.html$/,
     /^\/organizacao\.html$/, /^\/conferir-duplicidades\.html$/, /^\/paginas\.html$/
   ];
