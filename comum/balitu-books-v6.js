@@ -124,11 +124,24 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     if(!book)return;destroyDocument();currentBook=book;pageNumber=Number(requestedPage)||Number(book.bookmark?.page)||1;zoom=1;title.textContent=titleOf(book);openPdf.href=fileUrl(book.id);openPdf.textContent=book.type==='pdf'?'Abrir PDF ↗':'Abrir arquivo ↗';updateReaderModeButton();
     library.hidden=true;reader.hidden=false;canvas.classList.remove('ready','hold-zoom');canvas.style.transformOrigin='';setStatus('Abrindo o arquivo…');indicator.textContent='Carregando páginas…';disableControls();stage.focus({preventScroll:true});const sequence=++loadSeq;
     try{
-      if(book.type==='pdf'){loadingTask=pdfjsLib.getDocument({url:fileUrl(book.id),rangeChunkSize:131072,disableAutoFetch:true,disableStream:true});const loaded=await loadingTask.promise;if(sequence!==loadSeq){void loaded.destroy();return;}pdfDoc=loaded;loadingTask=null;}
+      if(book.type==='pdf'){
+        loadingTask=pdfjsLib.getDocument({url:fileUrl(book.id),rangeChunkSize:512*1024});
+        loadingTask.onProgress=({loaded,total})=>{
+          if(sequence!==loadSeq)return;
+          const received=(Number(loaded)||0)/1048576,all=(Number(total)||0)/1048576;
+          setStatus(all>0?`Carregando arquivo… ${Math.min(99,Math.round(received/all*100))}%`:`Carregando arquivo… ${received.toFixed(1)} MB`);
+        };
+        let timer;
+        let loaded;
+        try{
+          loaded=await Promise.race([loadingTask.promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('A conexão demorou demais para abrir o arquivo.')),90000);})]);
+        }finally{clearTimeout(timer);}
+        if(sequence!==loadSeq){void loaded.destroy();return;}pdfDoc=loaded;loadingTask=null;
+      }
       else if(book.type==='archive'){const response=await fetch(fileUrl(book.id));if(!response.ok)throw Error('Não foi possível baixar o arquivo');const zip=await window.JSZip.loadAsync(await response.arrayBuffer());if(sequence!==loadSeq)return;const ext=/\.(jpe?g|png|webp|gif|bmp)$/i;currentPages=Object.values(zip.files).filter(entry=>!entry.dir&&ext.test(entry.name)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{numeric:true,sensitivity:'base'})).map(entry=>({entry}));if(!currentPages.length)throw Error('O pacote não tem páginas em imagem');}
       else currentPages=(book.pages||[]).map(id=>({id}));
       if(sequence!==loadSeq)return;pageNumber=clampPage(pageNumber);if(readingMode==='vertical')renderVerticalStack();else await renderPage();
-    }catch(error){if(sequence!==loadSeq)return;console.error('Balitu Books',error);setStatus('Não foi possível abrir este arquivo. Para CBR/RAR ou 7z, converta para CBZ/ZIP.');indicator.textContent='Arquivo indisponível';}
+    }catch(error){if(sequence!==loadSeq)return;console.error('Balitu Books',error);if(loadingTask){void loadingTask.destroy().catch(()=>{});loadingTask=null;}setStatus(error?.message==='A conexão demorou demais para abrir o arquivo.'?error.message:'Não foi possível abrir este arquivo. Verifique a conexão ou tente novamente.');indicator.textContent='Arquivo indisponível';}
   }
   async function closeReader(){saveBookmark();await saveQueue.catch(()=>{});loadSeq++;destroyDocument();canvas.classList.remove('ready','hold-zoom');canvas.width=0;canvas.height=0;setStatus('');reader.hidden=true;library.hidden=false;stage.scrollTop=0;await refreshLibrary();}
   document.querySelector('#back').addEventListener('click',closeReader);readerModeToggle.addEventListener('click',()=>setReadingMode(readingMode==='vertical'?'page':'vertical'));prevButton.addEventListener('click',()=>changePage(pageNumber-1));nextButton.addEventListener('click',()=>changePage(pageNumber+1));
