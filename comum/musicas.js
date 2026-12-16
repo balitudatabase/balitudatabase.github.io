@@ -61,7 +61,7 @@
       if (!response.ok) throw new Error();
       const data = await response.json(); if (request !== requestId) return;
       activeParent = data.parent || null; atCollectionRoot = Boolean(data.atCollectionRoot); crumb.textContent = (data.path || 'Músicas').toLocaleUpperCase('pt-BR');
-      backToCollections.hidden = !collection; backToCollections.textContent = collection === 'top-300' && id ? '‹ Todas as categorias' : '‹ Todas as coleções';
+      backToCollections.hidden = !collection; backToCollections.textContent = collection === 'top-300' && id && !atCollectionRoot ? '‹ Todas as categorias' : '‹ Todas as coleções';
       visibleEntries = data.entries || [];
       queue = visibleEntries.filter(entry => !entry.directory).map((entry, index) => ({ ...entry, ...trackInfo(entry, index) }));
       const total = (data.entries || []).reduce((sum, entry) => sum + Number(entry.count || 0), 0);
