@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101127">
+  <title>Balitu Books</title>
+  <link rel="stylesheet" href="/balitu-books.css?v=1">
+<link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
+<body>
+  <header class="topbar">
+    <a class="home" href="/" aria-label="Voltar ao Balitu">‹ <span>Balitu Books</span></a>
+    <p>Leitura online</p>
+  </header>
+  <main>
+    <section id="library">
+      <p class="eyebrow">SUA BIBLIOTECA DIGITAL</p>
+      <h1>Gibis e revistas</h1>
+      <p class="intro">Escolha uma coleção e continue lendo no navegador.</p>
+      <label class="search"><span>⌕</span><input id="search" type="search" placeholder="Buscar gibi ou revista" autocomplete="off"></label>
+      <div id="collections" class="collections" aria-live="polite">Carregando sua biblioteca…</div>
+      <div id="books" class="books" hidden></div>
+    </section>
+    <section id="reader" hidden aria-label="Leitor de PDF">
+      <div class="reader-head">
+        <button id="back" type="button">‹ Biblioteca</button>
+        <strong id="readerTitle">Livro</strong>
+        <a id="openPdf" target="_blank" rel="noopener">Abrir PDF ↗</a>
+      </div>
+      <iframe id="pdf" title="Leitura do gibi" loading="lazy"></iframe>
+    </section>
+  </main>
+  <script src="/balitu-books.js?v=1"></script>
+<script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
+</html>
+
