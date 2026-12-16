@@ -22,7 +22,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     const query=search.value.trim().toLocaleLowerCase('pt-BR'),visible=collections.map(group=>({...group,books:group.books.filter(book=>!query||book.name.toLocaleLowerCase('pt-BR').includes(query))})).filter(group=>!query||group.name.toLocaleLowerCase('pt-BR').includes(query)||group.books.length);
     if(!collections.length){collectionsEl.innerHTML='<p class="empty">Ainda não há arquivos de leitura na biblioteca.</p>';return;}
     collectionsEl.innerHTML=visible.length?visible.map(group=>'<button class="collection" type="button" data-collection="'+escapeHtml(group.name)+'"><span class="cover" aria-hidden="true">▤</span><span><b>'+escapeHtml(group.name)+'</b><small>'+group.books.length+' '+(group.books.length===1?'item':'itens')+'</small></span><span class="arrow">›</span></button>').join(''):'<p class="empty">Nenhum título corresponde à busca.</p>';
-    collectionsEl.querySelectorAll('[data-collection]').forEach(button=>button.addEventListener('click',()=>{selected=collections.find(group=>group.name===button.dataset.collection)||null;drawBooks();}));
+    collectionsEl.querySelectorAll('[data-collection]').forEach(button=>button.addEventListener('click',()=>{selected=collections.find(group=>group.name===button.dataset.collection)||null;drawCollections();drawBooks();}));
   }
   function drawBooks(){
     if(!selected)return;
