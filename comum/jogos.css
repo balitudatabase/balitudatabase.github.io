@@ -27,6 +27,7 @@ button{font:inherit;cursor:pointer}
 .gx-art .gx-ph{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;font-size:12px;opacity:.8}
 .gx-art .gx-ph b{font-size:30px}
 .gx-tile b.gx-name{font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
+.gx-tile .gx-console-name{display:block;max-width:100%;padding:2px 7px;border:1px solid #3de8ff55;border-radius:4px;color:#3de8ff;font-size:11px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gx-tile .gx-star{position:absolute;top:5px;right:6px;font-size:16px;color:#3de8ff;text-shadow:0 1px 3px #000}
 .gx-more{display:block;margin:18px auto;background:#ffffff14;color:#eaf2ff;border:1px solid #2b3573;border-radius:4px;padding:9px 18px}
 .gx-detail{width:380px;flex:none;border-left:1px solid #2b3573;background:#070a1a;overflow-y:auto;padding:18px 18px 90px;position:relative;color:#eaf2ff}
