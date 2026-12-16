@@ -1152,17 +1152,25 @@ async function gibisLive() {
   gibisCatalog = {data, allowed}; gibisCatalogId = version;
   return gibisCatalog;
 }
-const gibisProgressCol = s => '/progresso/' + encodeURIComponent(s.fb.user) + '/livros';
+// Uma conta Google válida pode ainda não ter sido vinculada ao nome interno do site.
+// Balitu Books é liberado para todas as contas; usa o e-mail como identidade estável até
+// contaNovaPronta() encontrar o nome interno, sem bloquear a leitura com 401.
+const gibisUser = s => String(s?.fb?.user || s?.fb?.email || s?.email || '').trim().toLowerCase();
+const gibisProgressCol = s => '/progresso/' + encodeURIComponent(gibisUser(s)) + '/livros';
 let gibisProgress = new Map(), gibisProgressUser = '', gibisProgressAt = 0;
 async function gibisProgressLive(s) {
-  if (gibisProgressUser === s.fb.user && Date.now() - gibisProgressAt < 15000) return gibisProgress;
+  const user = gibisUser(s);
+  if (!user) return new Map();
+  if (gibisProgressUser === user && Date.now() - gibisProgressAt < 15000) return gibisProgress;
   gibisProgress = new Map((await fsList(gibisProgressCol(s).slice(1)).catch(() => []))
     .filter(d => d.id.startsWith('balitu-books~')).map(d => [d.id.slice('balitu-books~'.length), d.data || {}]));
-  gibisProgressUser = s.fb.user; gibisProgressAt = Date.now(); return gibisProgress;
+  gibisProgressUser = user; gibisProgressAt = Date.now(); return gibisProgress;
 }
 async function gibisApi(s, path, url, request) {
   if (!path.startsWith('/api/gibis/')) return null;
-  if (!s.fb?.user) return json({error: 'Entre de novo para continuar.'}, 401);
+  if (!s.fb?.refreshToken || !gibisUser(s) || !(await fbToken().catch(() => null)))
+    return json({error: 'Sua sessão expirou. Entre novamente para abrir os gibis.'}, 401, {'X-Balitu-Nuvem': 'entrar'});
+  await contaNovaPronta(s);
   const cat = await gibisLive().catch(() => null);
   if (!cat) return json({error: 'A biblioteca ainda está sendo publicada.'}, 503);
   if (path === '/api/gibis/list' && request.method === 'GET') {
