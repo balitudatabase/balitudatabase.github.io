@@ -1,6 +1,6 @@
 (() => {
   const $ = selector => document.querySelector(selector);
-  const list = $('#songList'), crumb = $('#breadcrumb'), player = $('#player'), audio = $('#audio'), title = $('#songTitle');
+  const list = $('#songList'), crumb = $('#breadcrumb'), backToCollections = $('#backToCollections'), player = $('#player'), audio = $('#audio'), title = $('#songTitle');
   const previous = $('#previous'), next = $('#next'), favorite = $('#favorite'), speedButton = $('#speedButton'), speedMenu = $('#speedMenu');
   const category = $('#category'), categoryButton = $('#categoryButton'), categoryRow = $('#categoryRow'), closePlayer = $('#closePlayer'), showFavorites = $('#showFavorites');
   const favoritesKey = 'juca-play-favorite-songs';
@@ -30,6 +30,7 @@
     list.textContent = 'Carregando músicas…';
     try {
       activeCollection = collection;
+      backToCollections.hidden = !collection;
       const params = new URLSearchParams();
       if (collection) params.set('collection', collection);
       if (id) params.set('id', id);
@@ -75,5 +76,6 @@
     } catch { window.alert('Não foi possível mover esta música agora.'); }
   });
   showFavorites.addEventListener('click', () => { queue = favorites().filter(song => song.readOnly); crumb.textContent = 'Favoritas'; render(queue); });
+  backToCollections.addEventListener('click', () => load());
   load();
 })();
