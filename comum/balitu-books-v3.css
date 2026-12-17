@@ -421,8 +421,8 @@ main {
 .vertical-page canvas, .vertical-page img { display: block; max-width: none; background: #fff; box-shadow: 0 4px 18px #0005; transform-origin: center top; transition: transform .1s ease; }
 
 body.reading-open { overflow: hidden; }
-body.reading-open .topbar { position: relative; height: 42px; min-height: 0; gap: 12px; }
-body.reading-open main { width: 100%; height: calc(100dvh - 42px); min-height: 0; margin: 0; padding: 0; }
+body.reading-open .topbar { position: fixed; z-index: 10; inset: 0 0 auto; height: 42px; min-height: 0; gap: 12px; }
+body.reading-open main { position: fixed; inset: 42px 0 0; width: 100%; height: auto; min-height: 0; margin: 0; padding: 0; }
 body.reading-open .reader-head { min-height: 36px; margin: 0; gap: 8px; }
 body.reading-open .reader-head button, body.reading-open .reader-head a { min-height: 30px; padding: 3px 9px; font-size: 11px; }
 body.reading-open .reader-head strong { font-size: 12px; }
@@ -482,7 +482,7 @@ html.jj-folga body.reading-open.has-bnav { padding-bottom: env(safe-area-inset-b
   body.reading-open .home { font-size: 11px; }
   body.reading-open .home::before { margin-right: 4px; font-size: 17px; vertical-align: -1px; }
   body.reading-open .topbar p { font-size: 9px; }
-  body.reading-open main { height: calc(100dvh - 34px); padding: 0 0 env(safe-area-inset-bottom); }
+  body.reading-open main { inset: 34px 0 env(safe-area-inset-bottom); height: auto; margin: 0; padding: 0; }
   body.reading-open .reader-head { min-height: 30px; gap: 6px; }
   body.reading-open .reader-head button, body.reading-open .reader-head a { min-height: 26px; padding: 2px 7px; font-size: 10px; }
   body.reading-open .reader-head strong { font-size: 11px; }
