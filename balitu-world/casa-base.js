@@ -1,7 +1,7 @@
 // Balitu World's (2026-12-15): desenha a base da casa (grama, paredes, chãos, batentes e tapetinhos das portas) no
 // próprio aparelho, com o chão e a cor da parede que o Alaor escolher para cada cômodo no editor.
 // Mesmo desenho que montar-casa3.py fazia na imagem base.webp, agora com cores trocáveis.
-import {PISOS, PAREDES, limparEstilo, CASA_PRINCIPAL_OFFSET, CASA_PESSOAL_OFFSET} from './casa-regras.js?v=9';
+import {PISOS, PAREDES, limparEstilo, CASA_PRINCIPAL_OFFSET, CASA_PESSOAL_OFFSET} from './casa-regras.js?v=10';
 
 const SALAS_CIMA = [['fliperama', 3, 14], ['cinema', 16, 27], ['biblioteca', 29, 40]];
 const SALAS_BAIXO = [['escola', 3, 14], ['galeria', 16, 27], ['sala', 29, 40]];
@@ -40,8 +40,11 @@ function terra(c, T, x0, y0, x1, y1, semente = 19) {
   const r = aleatorio(semente);
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) pintarTerra(c, T, x, y, r);
 }
-function manchasTerra(c, D) {
-  const {W, H, T} = D, r = aleatorio(20261217), [mx, my] = CASA_PRINCIPAL_OFFSET, [px, py] = CASA_PESSOAL_OFFSET;
+function manchasTerra(c, D, limites = null) {
+  const {W, H, T} = D, [mx, my] = CASA_PRINCIPAL_OFFSET, [px, py] = CASA_PESSOAL_OFFSET;
+  const [lx0, ly0, lx1, ly1] = limites || [0, 0, W - 1, H - 1];
+  const r = aleatorio(20261217 + lx0 * 7919 + ly0 * 104729);
+  const area = (lx1 - lx0 + 1) * (ly1 - ly0 + 1);
   const protegido = (x, y) => {
     const casa = (x >= mx - 3 && x <= mx + 46 && y >= my - 3 && y <= my + 52) ||
       (x >= px - 3 && x <= px + 46 && y >= py - 3 && y <= py + 41);
@@ -49,13 +52,14 @@ function manchasTerra(c, D) {
       (Math.abs(x - (px + 22)) <= 3 && y >= py + 35 && y <= my + 52);
     return casa || trilha;
   };
-  for (let n = 0; n < 36; n++) {
-    const cx = 3 + Math.floor(r() * (W - 6)), cy = 3 + Math.floor(r() * (H - 6));
+  const nManchas = Math.round(area * 36 / (160 * 112));
+  for (let n = 0; n < nManchas; n++) {
+    const cx = lx0 + Math.floor(r() * (lx1 - lx0 + 1)), cy = ly0 + Math.floor(r() * (ly1 - ly0 + 1));
     const rx = 2 + Math.floor(r() * 4), ry = 1 + Math.floor(r() * 3);
-    if (protegido(cx, cy)) continue;
+    if (protegido(cx, cy) || (limites && (cx + rx < limites[0] || cx - rx > limites[2] || cy + ry < limites[1] || cy - ry > limites[3]))) continue;
     for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
       const oval = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
-      if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || oval > .78 + r() * .3 || protegido(x, y)) continue;
+      if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || oval > .78 + r() * .3 || protegido(x, y) || (limites && (x < limites[0] || x > limites[2] || y < limites[1] || y > limites[3]))) continue;
       pintarTerra(c, T, x, y, r);
     }
   }
@@ -146,13 +150,40 @@ export function base(D, estilo, deslocamento = CASA_PRINCIPAL_OFFSET, comManchas
   grama(c, T, 0, 0, W - 1, H - 1);
   if (comManchas) manchasTerra(c, D);
   c.save(); c.translate(dx * T, dy * T); casaLocal(c, T, e); c.restore();
-  if (cacheBase.size > 12) cacheBase.clear();
+  if (cacheBase.size > 4) cacheBase.clear();
   cacheBase.set(chave, cv);
   return cv;
 }
 // A casa pessoal usa a mesma planta de 44×38 casas, em um lote separado no mapa.
 export function baseCasa(D, estilo) {
   return base({...D, W: 44, H: 38}, estilo, [0, 0], false);
+}
+
+// O mapa usa trechos sob demanda: assim a área de 720×500 funciona sem um canvas gigante no celular.
+const TAM_TRECHO = 32, cacheTrechos = new Map();
+function trechoBase(D, estilo, cx, cy) {
+  const {W, H, T} = D, x0 = cx * TAM_TRECHO, y0 = cy * TAM_TRECHO;
+  const w = Math.min(TAM_TRECHO, W - x0), h = Math.min(TAM_TRECHO, H - y0);
+  const chave = `${W}x${H}:${JSON.stringify(estilo)}:${cx},${cy}`;
+  if (cacheTrechos.has(chave)) { const cv = cacheTrechos.get(chave); cacheTrechos.delete(chave); cacheTrechos.set(chave, cv); return cv; }
+  const cv = document.createElement('canvas'); cv.width = w * T; cv.height = h * T;
+  const c = cv.getContext('2d'); c.save(); c.translate(-x0 * T, -y0 * T);
+  grama(c, T, x0, y0, x0 + w - 1, y0 + h - 1, 20261217 + cx * 97 + cy * 193);
+  manchasTerra(c, D, [x0, y0, x0 + w - 1, y0 + h - 1]);
+  const [mx, my] = CASA_PRINCIPAL_OFFSET;
+  if (x0 < mx + 44 && x0 + w > mx && y0 < my + 52 && y0 + h > my) {
+    c.save(); c.translate(mx * T, my * T); casaLocal(c, T, limparEstilo(estilo)); c.restore();
+  }
+  c.restore();
+  cacheTrechos.set(chave, cv);
+  while (cacheTrechos.size > 8) cacheTrechos.delete(cacheTrechos.keys().next().value);
+  return cv;
+}
+export function desenharTrechos(c, D, estilo, camX, camY, vw, vh) {
+  const tamPx = TAM_TRECHO * D.T, cols = Math.ceil(D.W / TAM_TRECHO), rows = Math.ceil(D.H / TAM_TRECHO);
+  const x0 = Math.max(0, Math.floor((camX - vw / 2) / tamPx)), x1 = Math.min(cols - 1, Math.floor((camX + vw / 2) / tamPx));
+  const y0 = Math.max(0, Math.floor((camY - vh / 2) / tamPx)), y1 = Math.min(rows - 1, Math.floor((camY + vh / 2) / tamPx));
+  for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) c.drawImage(trechoBase(D, estilo, cx, cy), cx * tamPx, cy * tamPx);
 }
 // Trilha de terra entre a porta da casa principal e a casa pessoal.
 export function caminhoCasas(c, T) {
