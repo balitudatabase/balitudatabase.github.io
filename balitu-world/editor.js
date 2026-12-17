@@ -1,8 +1,8 @@
 // Editor de mobília do Balitu World's (2026-12-15): só a conta principal. Arrasta, aumenta, espelha, apaga e põe
 // peças novas da folha de móveis. Mostra em vermelho onde ninguém passa e em azul os assentos. Salvar manda para o
 // servidor, que confere se todos os cômodos continuam com passagem antes de aceitar.
-import {PISOS, PAREDES, ESTILO_PADRAO, limparEstilo, zonaDe} from './casa-regras.js?v=9';
-import {piso, paredeFace} from './casa-base.js?v=9';
+import {PISOS, PAREDES, ESTILO_PADRAO, limparEstilo, zonaDe} from './casa-regras.js?v=10';
+import {piso, paredeFace} from './casa-base.js?v=12';
 let aberto = false;
 
 export function abrir(api) {
