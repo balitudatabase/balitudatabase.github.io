@@ -101,10 +101,10 @@ export function base(D, estilo) {
   paredeFace(c, T, '#f0d6a8', 2, 30, 19, 34);
   paredeFace(c, T, '#f0d6a8', 24, 30, 41, 34);
   paredeTopo(c, T, 2, 30, 2, 34); paredeTopo(c, T, 41, 30, 41, 34);
+  piso(c, T, 'pedra', 20, 30, 23, 34);
   c.fillStyle = '#6e4628'; c.fillRect(20 * T, 30 * T, 6, 5 * T); c.fillRect(24 * T - 6, 30 * T, 6, 5 * T);
   c.fillStyle = '#8c5c34'; c.fillRect(20 * T, 30 * T, 2, 5 * T); c.fillRect(24 * T - 2, 30 * T, 2, 5 * T);
   c.fillStyle = '#ba8452'; c.fillRect(20 * T + 5, 30 * T, 4 * T - 10, 3);
-  piso(c, T, 'pedra', 20, 30, 23, 34);
   // Caminho pelo quintal até uma área aberta para as futuras casas pessoais.
   piso(c, T, 'pedra', 20, 35, 23, 49);
   piso(c, T, 'pedra', 16, 47, 27, 49);
