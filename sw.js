@@ -1147,7 +1147,11 @@ async function gibisLive() {
   const allowed = new Map(), covers = new Map();
   for (const group of collections) for (const book of group.books || []) {
     if (book.type === 'images') { for (const id of book.pages || []) if (id) allowed.set(id, 'image/jpeg'); }
-    else if (book.id) { allowed.set(book.id, book.type === 'pdf' ? 'application/pdf' : book.type === 'image' ? 'image/jpeg' : 'application/zip'); covers.set(book.id, book); }
+    else if (book.id) {
+      allowed.set(book.id, book.type === 'pdf' ? 'application/pdf' : book.type === 'image' ? 'image/jpeg' : 'application/zip');
+      if (book.posterId && ['pdf', 'archive'].includes(book.type)) allowed.set(book.posterId, 'image/webp');
+      covers.set(book.id, book);
+    }
   }
   gibisCatalog = {data, allowed, covers}; gibisCatalogId = version;
   return gibisCatalog;
