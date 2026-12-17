@@ -52,8 +52,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .home::before { content: "‹"; margin-right: 10px; color: var(--accent); font-size: 25px; vertical-align: -2px; }
 .home span { color: var(--text); }
 .home b { color: var(--accent); }
-.topbar p { margin: 0; color: var(--muted); font-size: 13px; }
-.topbar p { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar p { flex: 1; min-width: 0; overflow: hidden; margin: 0; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .topbar-search { position: relative; flex: 0 0 auto; }
 .search-toggle {
   display: grid;
