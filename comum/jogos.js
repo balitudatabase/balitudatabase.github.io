@@ -48,6 +48,7 @@ function runSearch(){if(!$('#home').hidden){consoleName='';selected=null;$('#hom
 $('#search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(runSearch,250)});
 $('#searchForm').addEventListener('submit',e=>{e.preventDefault();clearTimeout(searchTimer);runSearch();$('#search').blur()});
 $('#search').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(searchTimer);runSearch();$('#search').blur()}});
+$('#ptBrGamesBtn').addEventListener('click',()=>{clearTimeout(searchTimer);$('#search').value='PT-BR';runSearch();$('#libTitle').textContent='Jogos em Português · PT-BR'});
 $('#grid').addEventListener('click',e=>{const t=e.target.closest('.gx-tile');if(t)select(t.dataset.id,true)});
 $('#grid').addEventListener('dblclick',e=>{const t=e.target.closest('.gx-tile');if(t){select(t.dataset.id);play(false)}});
 let infoToken=0;
