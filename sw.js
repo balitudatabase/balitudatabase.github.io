@@ -1192,7 +1192,7 @@ async function gibisApi(s, path, url, request) {
       const response = await fetch(PORTEIRO + '/gibi-capas/' + encodeURIComponent(id) + '?v=' + encodeURIComponent(version), {
         method: request.method, headers, ...(request.method === 'PUT' ? {body: request.body} : {}), cache: 'no-store'
       });
-      return response;
+      return new Response(response.body, {status: response.status, statusText: response.statusText, headers: response.headers});
     } catch { return offline(); }
   }
   if (path === '/api/gibis/progress' && request.method === 'GET') {
