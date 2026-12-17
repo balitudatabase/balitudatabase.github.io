@@ -486,11 +486,13 @@ function sairMinhaCasa() {
   casaPessoal = false; api.minhaCasaMode = false;
   moveis = estadoCentral.moveis; estilo = estadoCentral.estilo; decs = estadoCentral.decs; decAtual = estadoCentral.decAtual;
   cam.x = estadoCentral.camX; cam.y = estadoCentral.camY; cam.zoomUser = estadoCentral.zoom;
+  Object.assign(eu, estadoCentral.eu);
   estadoCentral = null; reconstruir();
 }
 async function abrirMinhaCasa() {
   if (!conectado || visitante || casaPessoal || api.editando) return;
-  estadoCentral = {moveis, estilo, decs, decAtual, camX: cam.x, camY: cam.y, zoom: cam.zoomUser};
+  estadoCentral = {moveis, estilo, decs, decAtual, camX: cam.x, camY: cam.y, zoom: cam.zoomUser,
+    eu: {x: eu.x, y: eu.y, dir: eu.dir, mov: eu.mov, sen: eu.sen, caminho: [...eu.caminho]}};
   casaPessoal = true; api.minhaCasaMode = true;
   moveis = minhaCasa.moveis; estilo = limparEstilo(minhaCasa.estilo); decs = []; decAtual = '';
   cam.x = D.INICIO[0] * T + T / 2; cam.y = D.INICIO[1] * T + T / 2; cam.zoomUser = .8;
