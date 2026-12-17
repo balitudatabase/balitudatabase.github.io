@@ -4,9 +4,9 @@
 //   (quem está atrás do sofá fica atrás do sofá).
 // • Quem está no site aparece sentado/usando o móvel da atividade (cinema, fliperama, carteira, poltrona, sofá).
 // • A conta principal mobília a casa pelo editor (editor.js).
-import {DADOS as D} from './casa-dados.js?v=8';
-import {montar, rota, livrePos, assentos, caixa, pegada, solido, noChao, zonaDe, perto, limparEstilo, LOOK_RE, CASA_PRINCIPAL_OFFSET, CASA_PESSOAL_OFFSET} from './casa-regras.js?v=8';
-import {base as baseDe, baseCasa, caminhoCasas, PORTAS_MUNDO, chaoEm, itensNatureza} from './casa-base.js?v=8';
+import {DADOS as D} from './casa-dados.js?v=9';
+import {montar, rota, livrePos, assentos, caixa, pegada, solido, noChao, zonaDe, perto, limparEstilo, LOOK_RE, CASA_PRINCIPAL_OFFSET, CASA_PESSOAL_OFFSET} from './casa-regras.js?v=9';
+import {base as baseDe, baseCasa, caminhoCasas, PORTAS_MUNDO, chaoEm, itensNatureza} from './casa-base.js?v=9';
 
 const $ = s => document.querySelector(s);
 const T = D.T, WPX = D.W * T, HPX = D.H * T, ART = '/balitu-online-arte/';
@@ -500,7 +500,7 @@ let avatarPrev = null;
 $('#avatares .fechar').onclick = () => $('#avatares').hidden = true;
 setInterval(() => { if (!$('#avatares').hidden && avatarPrev) avatarPrev(); }, 160);
 $('#btnEditar').onclick = async () => {
-  const m = await import('./editor.js?v=8');
+  const m = await import('./editor.js?v=9');
   m.abrir(api);
 };
 function sairMinhaCasa() {
@@ -519,7 +519,7 @@ async function abrirMinhaCasa() {
   cam.x = (CASA_X + D.INICIO[0] - CASA_PRINCIPAL_X + .5) * T;
   cam.y = (CASA_Y + D.INICIO[1] - CASA_PRINCIPAL_Y + .5) * T; cam.zoomUser = .8;
   reconstruir();
-  const m = await import('./editor.js?v=8'); m.abrir(api);
+  const m = await import('./editor.js?v=9'); m.abrir(api);
 }
 $('#btnMinhaCasa').onclick = abrirMinhaCasa;
 
