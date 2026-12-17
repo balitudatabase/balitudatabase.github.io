@@ -10,7 +10,15 @@ export function abrir(api) {
   aberto = true;
   const {D, cam, img} = api, T = D.T, cv = api.canvas;
   const copia = l => l.map(m => ({...m, pe: m.pe ? [...m.pe] : undefined}));
-  let rascunho = copia(api.moveis), est = limparEstilo(api.estilo), sel = null, desfazer = [], mudou = false, verGrade = true, encaixe = true, casaR = null, ultFundo = 0;
+  const pessoal = !!api.minhaCasaMode;
+  let rascunho = copia(pessoal ? api.minhaCasa.moveis : api.moveis), est = limparEstilo(pessoal ? api.minhaCasa.estilo : api.estilo), sel = null, desfazer = [], mudou = false, verGrade = true, encaixe = true, casaR = null, ultFundo = 0;
+  const limites = pessoal ? {x0: 2 * T, y0: 2 * T, x1: 42 * T, y1: 35 * T} : null;
+  function limitar(m) {
+    if (!limites) return;
+    const [x, y, w, h] = caixa(m);
+    m.x = Math.round(Math.max(limites.x0, Math.min(limites.x1 - w, x)));
+    m.y = Math.round(Math.max(limites.y0, Math.min(limites.y1 - h, y)));
+  }
   const zoomAntes = cam.zoomUser;
   api.editando = true;
 
@@ -43,11 +51,11 @@ export function abrir(api) {
   </style>`);
   const palco = document.querySelector('#palco');
   palco.insertAdjacentHTML('beforeend', `
-    <div id="edBarra"><span class="titulo">✏️ Mobiliar</span>
+    <div id="edBarra"><span class="titulo">${pessoal ? '🏡 Minha casa' : '✏️ Mobiliar a casa do Balitu'}</span>
       <button id="edSalvar">💾 Salvar</button><button id="edDesfazer">↩ Desfazer</button>
       <button id="edGrade" class="on">🟥 Passagem</button><button id="edEncaixe" class="on">🧲 Encaixar</button>
-      <button id="edCores">🎨 Chão e paredes</button><button id="edDecs">🗂 Decorações</button>
-      <button id="edOriginal">⟲ Casa original</button><button id="edSair">✖ Sair</button></div>
+      <button id="edCores">🎨 Chão e paredes</button>${pessoal ? '' : '<button id="edDecs">🗂 Decorações</button><button id="edOriginal">⟲ Casa original</button>'}
+      <button id="edSair">${pessoal ? '✖ Voltar à casa do Balitu' : '✖ Sair'}</button></div>
     <div id="edCoresP" class="janela edPainel" hidden></div><div id="edDecsP" class="janela edPainel" hidden></div>
     <div id="edSel" class="janela"><b id="edNome"></b>
       <button id="edMenor">➖</button><button id="edMaior">➕</button><button id="edEspelhar">⇋ Espelhar</button>
@@ -55,6 +63,10 @@ export function abrir(api) {
     <div id="edPecas" class="janela"><input id="edBusca" placeholder="Procurar peça (ex.: poltrona, planta, quadro)…"><div id="edLista"></div></div>`);
   document.querySelector('#app').classList.add('editando');
   const $ = s => document.querySelector(s);
+  if (pessoal) {
+    $('#edBarra').title = 'Você pode construir e decorar apenas dentro do limite da sua casa.';
+    $('#edBarra .titulo').title = 'Esta casa é salva somente na sua conta.';
+  }
 
   // ---- lista de peças ----
   const chaves = Object.keys(D.PECAS).sort((a, b) => (D.PECAS[b].cat === 'natal') - (D.PECAS[a].cat === 'natal') || D.PECAS[a].n.localeCompare(D.PECAS[b].n, 'pt') || (+a || 0) - (+b || 0));
@@ -92,9 +104,10 @@ export function abrir(api) {
     guardar();
     const p = D.PECAS[k], id = Math.max(0, ...rascunho.map(m => m.id)) + 1;
     const m = {id, p: k, x: Math.round(cam.x - p.r[2] / 2), y: Math.round(cam.y - p.r[3] / 2)};
+    limitar(m);
     rascunho.push(m); sel = id; aplicar();
   }
-  function comSel(f, fundoJa = true) { const m = rascunho.find(q => q.id === sel); if (!m) return; guardar(); f(m); aplicar(fundoJa); }
+  function comSel(f, fundoJa = true) { const m = rascunho.find(q => q.id === sel); if (!m) return; guardar(); f(m); limitar(m); aplicar(fundoJa); }
   $('#edMaior').onclick = () => comSel(m => { const [x, y, w, h] = caixa(m); m.s = Math.min(3, Math.round(((m.s || 1) + .1) * 100) / 100); const [, , w2, h2] = caixa(m); m.x = Math.round(x - (w2 - w) / 2); m.y = Math.round(y - (h2 - h)); if (m.s === 1) delete m.s; });
   $('#edMenor').onclick = () => comSel(m => { const [x, y, w, h] = caixa(m); m.s = Math.max(.3, Math.round(((m.s || 1) - .1) * 100) / 100); const [, , w2, h2] = caixa(m); m.x = Math.round(x - (w2 - w) / 2); m.y = Math.round(y - (h2 - h)); if (m.s === 1) delete m.s; });
   $('#edEspelhar').onclick = () => comSel(m => { if (m.fl) delete m.fl; else m.fl = 1; });
@@ -105,8 +118,8 @@ export function abrir(api) {
   $('#edDesfazer').onclick = () => { const v = desfazer.pop(); if (!v) return api.toast('Nada para desfazer.'); const o = JSON.parse(v); rascunho = o.m; est = o.e; sel = null; aplicar(); if (!$('#edCoresP').hidden) painelCores(); };
   $('#edGrade').onclick = () => { verGrade = !verGrade; $('#edGrade').classList.toggle('on', verGrade); };
   $('#edEncaixe').onclick = () => { encaixe = !encaixe; $('#edEncaixe').classList.toggle('on', encaixe); };
-  $('#edOriginal').onclick = () => { if (!confirm('Voltar para a mobília, o chão e as paredes originais da casa? (Só vale depois de Salvar.)')) return; guardar(); rascunho = copia(D.MOVEIS); est = limparEstilo({}); sel = null; aplicar(); };
-  $('#edSalvar').onclick = () => { $('#edSalvar').disabled = true; $('#edSalvar').textContent = '⏳ Salvando…'; api.mandar({t: 'casa', moveis: rascunho, estilo: est}); };
+  if (!pessoal) $('#edOriginal').onclick = () => { if (!confirm('Voltar para a mobília, o chão e as paredes originais da casa? (Só vale depois de Salvar.)')) return; guardar(); rascunho = copia(D.MOVEIS); est = limparEstilo({}); sel = null; aplicar(); };
+  $('#edSalvar').onclick = () => { $('#edSalvar').disabled = true; $('#edSalvar').textContent = '⏳ Salvando…'; api.mandar({t: pessoal ? 'minhaCasaSalvar' : 'casa', moveis: rascunho, estilo: est}); };
   // ---- chão e paredes de cada cômodo ----
   const NOMES = {fliperama: 'Fliperama', cinema: 'Cinema', biblioteca: 'Biblioteca', corredor: 'Corredor', escola: 'Escola', galeria: 'Galeria', sala: 'Sala'};
   let comodo = zonaDe(D, cam.x / T, cam.y / T)?.l || 'sala';
@@ -152,10 +165,15 @@ export function abrir(api) {
     }
     $('#edDecGuardar').onclick = () => { const n = $('#edDecNome').value.trim(); if (!n) return api.toast('Escreva um nome.'); api.mandar({t: 'decSalvar', nome: n, moveis: rascunho, estilo: est}); };
   }
-  $('#edDecs').onclick = () => { if ($('#edDecsP').hidden) painelDecs(); else $('#edDecsP').hidden = true; };
+  if (!pessoal) $('#edDecs').onclick = () => { if ($('#edDecsP').hidden) painelDecs(); else $('#edDecsP').hidden = true; };
   $('#edSair').onclick = () => { if (mudou && !confirm('Sair sem salvar as mudanças?')) return; fechar(); };
   api.aoReceber = m => {
     if (m.t === 'casaOk') { mudou = false; $('#edSalvar').disabled = false; $('#edSalvar').textContent = '💾 Salvar'; api.toast('✅ Casa salva! Todo mundo já vê os móveis novos.'); return true; }
+    if (m.t === 'minhaCasaOk' && pessoal) {
+      api.minhaCasa = {moveis: m.moveis || [], estilo: m.estilo || {}};
+      rascunho = copia(api.minhaCasa.moveis); est = limparEstilo(api.minhaCasa.estilo); mudou = false; desfazer = []; sel = null; aplicar();
+      $('#edSalvar').disabled = false; $('#edSalvar').textContent = '💾 Salvar'; api.toast('✅ Sua casa foi salva na sua conta.'); return true;
+    }
     if (m.t === 'casaErro') { $('#edSalvar').disabled = false; $('#edSalvar').textContent = '💾 Salvar'; api.toast('⚠️ Não salvei: ' + m.txt, 6000); return true; }
     if (m.t === 'casa' && m.dec) { setTimeout(() => { rascunho = copia(api.moveis); est = limparEstilo(api.estilo); desfazer = []; mudou = false; sel = null; aplicar(); api.toast('✅ Agora a casa está com a decoração “' + m.dec + '”.'); }); return false; }
     if (m.t === 'decs') { setTimeout(() => { if (m.salva) api.toast('✅ Decoração “' + m.salva + '” guardada.'); if (!$('#edDecsP').hidden) painelDecs(); }); return false; }
@@ -199,6 +217,7 @@ export function abrir(api) {
     if (!arrasto.guardou) { if (Math.hypot(e.clientX - arrasto.cx, e.clientY - arrasto.cy) < 4) return; guardar(); arrasto.guardou = true; }
     const passo = encaixe && !e.altKey ? 8 : 1;
     arrasto.m.x = Math.round((arrasto.x0 + dx) / passo) * passo; arrasto.m.y = Math.round((arrasto.y0 + dy) / passo) * passo;
+    limitar(arrasto.m);
     aplicar(false);
   };
   const cima = e => {
@@ -235,6 +254,10 @@ export function abrir(api) {
   api.desenharEditor = (g, z) => {
     if (!casaR) return;
     const t = performance.now() / 1000;
+    if (limites) {
+      g.save(); g.strokeStyle = '#ffe05a'; g.lineWidth = 3 / z * devicePixelRatio; g.setLineDash([12 / z * devicePixelRatio, 7 / z * devicePixelRatio]);
+      g.strokeRect(limites.x0, limites.y0, limites.x1 - limites.x0, limites.y1 - limites.y0); g.restore();
+    }
     if (verGrade) {
       for (let y = 0; y < D.H; y++) for (let x = 0; x < D.W; x++) {
         const c = casaR.grade[y * D.W + x], b = D.BASE[y * D.W + x];
@@ -266,10 +289,10 @@ export function abrir(api) {
     document.querySelector('#app').classList.remove('editando');
     api.editando = false; api.desenharEditor = null; api.aoReceber = null;
     api.moveisVisiveis = null; api.fundoVisivel = null; api.miniVisivel = null; cam.zoomUser = zoomAntes;
-    api.reconstruir();
+    if (pessoal) api.sairMinhaCasa?.(); else api.reconstruir();
   }
   api.fecharEditor = fechar;
   cam.zoomUser = Math.min(cam.zoomUser, .8);
   aplicar();
-  api.toast('Toque num móvel para escolher e arraste para mudar de lugar. Peças novas: lista embaixo.', 5000);
+  api.toast(pessoal ? 'Arraste as peças para mobiliar sua casa. Tudo fica dentro do contorno amarelo e só na sua conta.' : 'Toque num móvel para escolher e arraste para mudar de lugar. Peças novas: lista embaixo.', 5000);
 }
