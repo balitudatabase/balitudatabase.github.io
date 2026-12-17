@@ -9,7 +9,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   const prevButton=document.querySelector('#prevPage'),nextButton=document.querySelector('#nextPage');
   const escapeHtml=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const fileUrl=id=>'/api/gibis/file?id='+encodeURIComponent(id);
-  let collections=[],selected=null,currentBook=null,currentPages=[],pdfDoc=null,loadingTask=null,loadSeq=0,pageNumber=1,zoom=1,saveQueue=Promise.resolve(),pageObjectUrl='',refreshing=false,filterMode='all',styleMode='all',featuredBook=null,verticalObserver=null,verticalGeneration=0,verticalRenderQueue=[],verticalActive=0,verticalRendered=new Set(),verticalPageFrame=0,pinchStartDistance=0,pinchStartZoom=1,pinchActive=false,pinchPreviewTarget=null;
+  let collections=[],selected=null,currentBook=null,currentPages=[],pdfDoc=null,loadingTask=null,loadSeq=0,pageNumber=1,zoom=1,saveQueue=Promise.resolve(),pageObjectUrl='',refreshing=false,filterMode='all',styleMode='all',featuredBook=null,verticalObserver=null,verticalGeneration=0,verticalRenderQueue=[],verticalActive=0,verticalRendered=new Set(),verticalPageFrame=0,pinchStartDistance=0,pinchStartZoom=1,pinchActive=false,pinchPreviewTarget=null,pinchAnchor=null;
   const posterCache=new Map(),posterLoads=new Map(),posterObserved=new WeakSet();let posterObserver=null,heroRequest=0,posterQueue=Promise.resolve();
   const totalBooks=()=>collections.flatMap(group=>group.books);
   const savedBooks=()=>totalBooks().filter(book=>book.bookmark&&Number(book.bookmark.page)>0).sort((a,b)=>Number(b.bookmark.updatedAt||0)-Number(a.bookmark.updatedAt||0));
@@ -92,7 +92,16 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   function clampPage(value){return Math.max(1,Math.min(totalPages()||1,Math.floor(value)||1));}
   function changePage(value){if(!totalPages())return;scrollToVerticalPage(clampPage(value));}
   async function rerenderVerticalPage(index){const generation=verticalGeneration,wrap=pageElement(index),old=wrap?.querySelector('canvas');if(!pdfDoc||!old)return;let page;try{page=await pdfDoc.getPage(index+1);if(generation!==verticalGeneration||!wrap.isConnected||wrap.querySelector('canvas')!==old){page.cleanup();return;}const natural=page.getViewport({scale:1}),width=Math.max(220,stage.clientWidth-20)*zoom,viewport=page.getViewport({scale:width/natural.width}),pixelCap=Math.sqrt(6000000/(viewport.width*viewport.height)),outputScale=Math.min(window.devicePixelRatio||1,matchMedia('(max-width: 720px)').matches?1.25:1.5,pixelCap),item=document.createElement('canvas');item.width=Math.ceil(viewport.width*outputScale);item.height=Math.ceil(viewport.height*outputScale);item.style.width=Math.ceil(viewport.width)+'px';item.style.height=Math.ceil(viewport.height)+'px';await page.render({canvasContext:item.getContext('2d',{alpha:false}),viewport,transform:outputScale===1?null:[outputScale,0,0,outputScale,0,0],background:'rgb(255,255,255)'}).promise;if(generation===verticalGeneration&&wrap.querySelector('canvas')===old)old.replaceWith(item);page.cleanup();}catch(error){page?.cleanup();console.info('Balitu Books: a página ampliada permaneceu na tela antiga.',error);}}
-  function changeZoom(value,previousZoom=zoom){const oldZoom=clampedZoom(previousZoom);zoom=clampedZoom(value);const target=pageElement(pageNumber-1),stageTop=stage.getBoundingClientRect().top,oldTop=target?target.getBoundingClientRect().top-stageTop:NaN,ratio=zoom/oldZoom;for(const wrap of verticalPages.children){wrap.style.width=(zoom*100)+'%';const canvas=wrap.querySelector('canvas');if(canvas){const width=parseFloat(canvas.style.width),height=parseFloat(canvas.style.height);if(width)canvas.style.width=(width*ratio)+'px';if(height)canvas.style.height=(height*ratio)+'px';}}if(target&&Number.isFinite(oldTop)){const newTop=target.getBoundingClientRect().top-stageTop;stage.scrollTop+=newTop-oldTop;}if(pdfDoc)void rerenderVerticalPage(pageNumber-1);scheduleVerticalPageUpdate();}
+  function changeZoom(value,previousZoom=zoom,anchor=null){
+    const oldZoom=clampedZoom(previousZoom);zoom=clampedZoom(value);
+    const pinnedTarget=anchor?.target?.isConnected?anchor.target:null,target=pinnedTarget||pageElement(pageNumber-1),stageTop=stage.getBoundingClientRect().top;
+    let focusRatioY=pinnedTarget?Number(anchor.ratioY):NaN,focusViewportY=pinnedTarget?Number(anchor.viewportY):NaN;
+    if(target&&(!Number.isFinite(focusRatioY)||!Number.isFinite(focusViewportY))){const rect=target.getBoundingClientRect();focusViewportY=Math.min(stage.clientHeight*.42,180);focusRatioY=Math.max(0,Math.min(1,(stageTop+focusViewportY-rect.top)/Math.max(1,rect.height)));}
+    const ratio=zoom/oldZoom;
+    for(const wrap of verticalPages.children){wrap.style.width=(zoom*100)+'%';const canvas=wrap.querySelector('canvas');if(canvas){const width=parseFloat(canvas.style.width),height=parseFloat(canvas.style.height);if(width)canvas.style.width=(width*ratio)+'px';if(height)canvas.style.height=(height*ratio)+'px';}}
+    if(target&&Number.isFinite(focusRatioY)&&Number.isFinite(focusViewportY)){const rect=target.getBoundingClientRect(),currentStageTop=stage.getBoundingClientRect().top;stage.scrollTop+=rect.top+focusRatioY*rect.height-currentStageTop-focusViewportY;}
+    if(pdfDoc)void rerenderVerticalPage(pageNumber-1);scheduleVerticalPageUpdate();
+  }
   function destroyDocument(){
     clearVerticalStack();const task=loadingTask;loadingTask=null;pdfDoc=null;if(task)void task.destroy().catch(()=>{});currentPages=[];clearPageUrl();
   }
@@ -129,10 +138,12 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   stage.addEventListener('touchstart',event=>{
     if(event.touches.length!==2||!matchMedia('(max-width: 720px) and (pointer: coarse)').matches)return;
     pinchStartDistance=Math.hypot(event.touches[0].clientX-event.touches[1].clientX,event.touches[0].clientY-event.touches[1].clientY);
-    pinchStartZoom=zoom;pinchActive=true;pinchPreviewTarget=pageElement(pageNumber-1);
+    const centerX=(event.touches[0].clientX+event.touches[1].clientX)/2,centerY=(event.touches[0].clientY+event.touches[1].clientY)/2;
+    pinchStartZoom=zoom;pinchActive=true;pinchPreviewTarget=pageElement(pageNumber-1);pinchAnchor=null;
     if(pinchPreviewTarget){
-      const rect=pinchPreviewTarget.getBoundingClientRect();
-      pinchPreviewTarget.style.transformOrigin=`${Math.max(0,(event.touches[0].clientX+event.touches[1].clientX)/2-rect.left)}px ${Math.max(0,(event.touches[0].clientY+event.touches[1].clientY)/2-rect.top)}px`;
+      const rect=pinchPreviewTarget.getBoundingClientRect(),stageRect=stage.getBoundingClientRect();
+      pinchAnchor={target:pinchPreviewTarget,ratioY:Math.max(0,Math.min(1,(centerY-rect.top)/Math.max(1,rect.height))),viewportY:centerY-stageRect.top};
+      pinchPreviewTarget.style.transformOrigin=`${Math.max(0,centerX-rect.left)}px ${Math.max(0,centerY-rect.top)}px`;
     }
   },{passive:true});
   stage.addEventListener('touchmove',event=>{
@@ -142,7 +153,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     zoom=clampedZoom(pinchStartZoom*distance/Math.max(1,pinchStartDistance));
     pinchPreviewTarget.style.transform=`scale(${zoom/pinchStartZoom})`;
   },{passive:false});
-  const finishPinch=event=>{if(!pinchActive||event.touches?.length>1)return;pinchActive=false;if(pinchPreviewTarget){pinchPreviewTarget.style.transform='';pinchPreviewTarget.style.transformOrigin='';}pinchPreviewTarget=null;changeZoom(zoom,pinchStartZoom);};
+  const finishPinch=event=>{if(!pinchActive||event.touches?.length>1)return;pinchActive=false;const anchor=pinchAnchor;pinchAnchor=null;if(pinchPreviewTarget){pinchPreviewTarget.style.transform='';pinchPreviewTarget.style.transformOrigin='';}pinchPreviewTarget=null;changeZoom(zoom,pinchStartZoom,anchor);};
   stage.addEventListener('touchend',finishPinch,{passive:true});stage.addEventListener('touchcancel',finishPinch,{passive:true});
   search.addEventListener('input',()=>selected?drawBooks():drawCollections());document.querySelectorAll('#filters button').forEach(button=>button.addEventListener('click',()=>{filterMode=button.dataset.filter;selected=null;drawCollections();}));styleFilters.querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{styleMode=button.dataset.style;selected=null;drawCollections();}));refreshLibrary();setInterval(()=>{if(!document.hidden&&reader.hidden)refreshLibrary();},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&reader.hidden)refreshLibrary();});
 })();
