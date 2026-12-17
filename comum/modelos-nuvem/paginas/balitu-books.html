@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101127">
   <title>Balitu Books</title>
-  <link rel="stylesheet" href="/balitu-books-v3.css?v=20261216-reader">
+  <link rel="stylesheet" href="/balitu-books-v3.css?v=20261216-scroll-pinch">
 <link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
 <body>
   <div class="entry-screen" id="entryScreen" role="status" aria-live="polite">
@@ -36,26 +36,20 @@
         <strong id="readerTitle">Livro</strong>
         <a id="openPdf" target="_blank" rel="noopener">Abrir PDF ↗</a>
       </div>
-      <div class="reader-tools" aria-label="Navegação e zoom">
+      <div class="reader-tools" aria-label="Navegação da leitura">
         <button id="prevPage" type="button" aria-label="Página anterior" title="Página anterior">←</button>
         <span id="pageIndicator" aria-live="polite">Página — de —</span>
         <button id="nextPage" type="button" aria-label="Próxima página" title="Próxima página">→</button>
-        <span class="tool-gap"></span>
-        <button id="zoomOut" type="button" aria-label="Diminuir zoom" title="Diminuir zoom">−</button>
-        <span id="zoomIndicator">100%</span>
-        <button id="zoomIn" type="button" aria-label="Aumentar zoom" title="Aumentar zoom">+</button>
-        <button id="fitPage" type="button" title="Ajustar à largura">Ajustar</button>
-        <button id="readerModeToggle" type="button" aria-label="Alternar modo de leitura" title="Alternar entre páginas e rolagem vertical">Rolagem vertical</button>
+        <span class="pinch-hint">Pinça para ampliar</span>
       </div>
       <div id="pageStage" tabindex="0" aria-label="Página do gibi">
         <div id="pageStatus" role="status">Carregando PDF…</div>
-        <canvas id="pdfCanvas" aria-label="Página atual"></canvas>
         <div id="verticalPages" hidden aria-label="Páginas em rolagem vertical"></div>
       </div>
     </section>
   </main>
   <script src="/jszip.min.js"></script>
-  <script type="module" src="/balitu-books-v6.js?v=20261216-reader-navfix2"></script>
+  <script type="module" src="/balitu-books-v6.js?v=20261216-scroll-pinch"></script>
 <script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
 </html>
 
