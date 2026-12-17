@@ -133,7 +133,7 @@ function casaLocal(c, T, e) {
   c.fillStyle = '#6e4628'; c.fillRect(20 * T, 30 * T, 6, 5 * T); c.fillRect(24 * T - 6, 30 * T, 6, 5 * T);
   c.fillStyle = '#8c5c34'; c.fillRect(20 * T, 30 * T, 2, 5 * T); c.fillRect(24 * T - 2, 30 * T, 2, 5 * T);
   c.fillStyle = '#ba8452'; c.fillRect(20 * T + 5, 30 * T, 4 * T - 10, 3);
-  terra(c, T, 20, 35, 23, 49, 432);
+  // O terreno depois da porta fica livre para exploração e construção dos usuários.
 }
 const cacheBase = new Map();
 // Desenha a casa em qualquer ponto do mapa, sem alterar as coordenadas locais dos cômodos.
