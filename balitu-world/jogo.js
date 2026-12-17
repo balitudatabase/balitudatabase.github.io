@@ -6,7 +6,7 @@
 // • A conta principal mobília a casa pelo editor (editor.js).
 import {DADOS as D} from './casa-dados.js?v=10';
 import {montar, rota, livrePos, assentos, caixa, pegada, solido, noChao, zonaDe, perto, limparEstilo, LOOK_RE, CASA_PRINCIPAL_OFFSET, CASA_PESSOAL_OFFSET} from './casa-regras.js?v=9';
-import {base as baseDe, baseCasa, caminhoCasas, PORTAS_MUNDO, chaoEm, itensNatureza} from './casa-base.js?v=9';
+import {base as baseDe, baseCasa, caminhoCasas, PORTAS_MUNDO, chaoEm, itensNatureza} from './casa-base.js?v=10';
 
 const $ = s => document.querySelector(s);
 const T = D.T, WPX = D.W * T, HPX = D.H * T, ART = '/balitu-online-arte/';
