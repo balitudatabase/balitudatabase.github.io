@@ -10,6 +10,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   const escapeHtml=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const fileUrl=id=>'/api/gibis/file?id='+encodeURIComponent(id);
   let collections=[],selected=null,currentBook=null,currentPages=[],pdfDoc=null,loadingTask=null,loadSeq=0,pageNumber=1,zoom=1,saveQueue=Promise.resolve(),pageObjectUrl='',refreshing=false,filterMode='all',styleMode='all',featuredBook=null,verticalObserver=null,verticalGeneration=0,verticalRenderQueue=[],verticalActive=0,verticalRendered=new Set(),verticalPageFrame=0,pinchStartDistance=0,pinchStartZoom=1,pinchActive=false,pinchPreviewTarget=null,pinchAnchor=null;
+  let horizontalShiftX=0;
   const posterCache=new Map(),posterLoads=new Map(),posterObserved=new WeakSet();let posterObserver=null,heroRequest=0,posterQueue=Promise.resolve();
   const totalBooks=()=>collections.flatMap(group=>group.books);
   const savedBooks=()=>totalBooks().filter(book=>book.bookmark&&Number(book.bookmark.page)>0).sort((a,b)=>Number(b.bookmark.updatedAt||0)-Number(a.bookmark.updatedAt||0));
@@ -94,12 +95,17 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   async function rerenderVerticalPage(index){const generation=verticalGeneration,wrap=pageElement(index),old=wrap?.querySelector('canvas');if(!pdfDoc||!old)return;let page;try{page=await pdfDoc.getPage(index+1);if(generation!==verticalGeneration||!wrap.isConnected||wrap.querySelector('canvas')!==old){page.cleanup();return;}const natural=page.getViewport({scale:1}),width=Math.max(220,stage.clientWidth-20)*zoom,viewport=page.getViewport({scale:width/natural.width}),pixelCap=Math.sqrt(6000000/(viewport.width*viewport.height)),outputScale=Math.min(window.devicePixelRatio||1,matchMedia('(max-width: 720px)').matches?1.25:1.5,pixelCap),item=document.createElement('canvas');item.width=Math.ceil(viewport.width*outputScale);item.height=Math.ceil(viewport.height*outputScale);item.style.width=Math.ceil(viewport.width)+'px';item.style.height=Math.ceil(viewport.height)+'px';await page.render({canvasContext:item.getContext('2d',{alpha:false}),viewport,transform:outputScale===1?null:[outputScale,0,0,outputScale,0,0],background:'rgb(255,255,255)'}).promise;if(generation===verticalGeneration&&wrap.querySelector('canvas')===old)old.replaceWith(item);page.cleanup();}catch(error){page?.cleanup();console.info('Balitu Books: a página ampliada permaneceu na tela antiga.',error);}}
   function changeZoom(value,previousZoom=zoom,anchor=null){
     const oldZoom=clampedZoom(previousZoom);zoom=clampedZoom(value);
-    const pinnedTarget=anchor?.target?.isConnected?anchor.target:null,target=pinnedTarget||pageElement(pageNumber-1),stageTop=stage.getBoundingClientRect().top;
-    let focusRatioY=pinnedTarget?Number(anchor.ratioY):NaN,focusViewportY=pinnedTarget?Number(anchor.viewportY):NaN;
-    if(target&&(!Number.isFinite(focusRatioY)||!Number.isFinite(focusViewportY))){const rect=target.getBoundingClientRect();focusViewportY=Math.min(stage.clientHeight*.42,180);focusRatioY=Math.max(0,Math.min(1,(stageTop+focusViewportY-rect.top)/Math.max(1,rect.height)));}
+    const pinnedTarget=anchor?.target?.isConnected?anchor.target:null,target=pinnedTarget||pageElement(pageNumber-1),focusElement=anchor?.element?.isConnected?anchor.element:(target?.querySelector('canvas,img')||target),stageRect=stage.getBoundingClientRect();
+    let focusRatioY=pinnedTarget?Number(anchor.ratioY):NaN,focusViewportY=pinnedTarget?Number(anchor.viewportY):NaN,focusRatioX=pinnedTarget?Number(anchor.ratioX):NaN,focusViewportX=pinnedTarget?Number(anchor.viewportX):NaN;
+    if(target&&focusElement&&(!Number.isFinite(focusRatioY)||!Number.isFinite(focusViewportY)||!Number.isFinite(focusRatioX)||!Number.isFinite(focusViewportX))){const rect=focusElement.getBoundingClientRect();focusViewportY=Math.min(stage.clientHeight*.42,180);focusRatioY=Math.max(0,Math.min(1,(stageRect.top+focusViewportY-rect.top)/Math.max(1,rect.height)));focusViewportX=stage.clientWidth/2;focusRatioX=Math.max(0,Math.min(1,(stageRect.left+focusViewportX-rect.left)/Math.max(1,rect.width)));}
     const ratio=zoom/oldZoom;
     for(const wrap of verticalPages.children){wrap.style.width=(zoom*100)+'%';const canvas=wrap.querySelector('canvas');if(canvas){const width=parseFloat(canvas.style.width),height=parseFloat(canvas.style.height);if(width)canvas.style.width=(width*ratio)+'px';if(height)canvas.style.height=(height*ratio)+'px';}}
-    if(target&&Number.isFinite(focusRatioY)&&Number.isFinite(focusViewportY)){const rect=target.getBoundingClientRect(),currentStageTop=stage.getBoundingClientRect().top;stage.scrollTop+=rect.top+focusRatioY*rect.height-currentStageTop-focusViewportY;}
+    if(target&&focusElement&&Number.isFinite(focusRatioY)&&Number.isFinite(focusViewportY)){const rect=focusElement.getBoundingClientRect(),currentStageTop=stage.getBoundingClientRect().top;stage.scrollTop+=rect.top+focusRatioY*rect.height-currentStageTop-focusViewportY;}
+    if(target&&focusElement&&Number.isFinite(focusRatioX)&&Number.isFinite(focusViewportX)){
+      const rect=focusElement.getBoundingClientRect(),currentStageLeft=stage.getBoundingClientRect().left,pointX=rect.left+focusRatioX*rect.width-currentStageLeft,deltaX=pointX-focusViewportX,oldScrollLeft=stage.scrollLeft;
+      stage.scrollLeft=oldScrollLeft+deltaX;horizontalShiftX-=deltaX-(stage.scrollLeft-oldScrollLeft);verticalPages.style.transform=`translateX(${horizontalShiftX}px)`;
+      const shifted=focusElement.getBoundingClientRect(),shiftedX=shifted.left+focusRatioX*shifted.width-stage.getBoundingClientRect().left;horizontalShiftX+=focusViewportX-shiftedX;verticalPages.style.transform=`translateX(${horizontalShiftX}px)`;
+    }
     if(pdfDoc)void rerenderVerticalPage(pageNumber-1);scheduleVerticalPageUpdate();
   }
   function destroyDocument(){
