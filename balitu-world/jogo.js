@@ -4,7 +4,7 @@
 //   (quem está atrás do sofá fica atrás do sofá).
 // • Quem está no site aparece sentado/usando o móvel da atividade (cinema, fliperama, carteira, poltrona, sofá).
 // • A conta principal mobília a casa pelo editor (editor.js).
-import {DADOS as D} from './casa-dados.js?v=9';
+import {DADOS as D} from './casa-dados.js?v=10';
 import {montar, rota, livrePos, assentos, caixa, pegada, solido, noChao, zonaDe, perto, limparEstilo, LOOK_RE, CASA_PRINCIPAL_OFFSET, CASA_PESSOAL_OFFSET} from './casa-regras.js?v=9';
 import {base as baseDe, baseCasa, caminhoCasas, PORTAS_MUNDO, chaoEm, itensNatureza} from './casa-base.js?v=9';
 
@@ -66,7 +66,7 @@ const som = (() => {
 // ---------- arte ----------
 const img = {};
 function carregar() {
-  const lista = [['pecas', '/balitu-world/pecas.webp?v=6'], ...AVATARES.map(a => [a, ART + 'Actor/Character/' + a + '/SpriteSheet.png?v=3']),
+  const lista = [['pecas', '/balitu-world/pecas.webp?v=7'], ...AVATARES.map(a => [a, ART + 'Actor/Character/' + a + '/SpriteSheet.png?v=3']),
     ...AVATARES.map(a => ['m' + a, ART + 'Actor/Character/' + a + '/Mascara.png?v=1'])];
   let feitos = 0;
   return Promise.all(lista.map(([k, src]) => new Promise(ok => {
