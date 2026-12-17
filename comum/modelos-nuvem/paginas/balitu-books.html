@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101127">
   <title>Balitu Books</title>
-  <link rel="stylesheet" href="/balitu-books-v3.css?v=20261217-cards-summary-1">
+  <link rel="stylesheet" href="/balitu-books-v3.css?v=20261217-search-header-2">
 <link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
 <body>
   <div class="entry-screen" id="entryScreen" role="status" aria-live="polite">
@@ -16,17 +16,25 @@
   <header class="topbar">
     <a class="home" href="/" aria-label="Voltar ao Balitu">‹ <span>BALITU <b>BOOKS</b></span></a>
     <p>Sua próxima leitura começa aqui</p>
+    <div class="topbar-search">
+      <button id="searchToggle" class="search-toggle" type="button" aria-label="Abrir busca" aria-expanded="false" aria-controls="searchPanel" title="Buscar série ou volume">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+      </button>
+      <label id="searchPanel" class="search search-panel" hidden>
+        <input id="search" type="search" aria-label="Buscar série ou volume" placeholder="Buscar série ou volume" autocomplete="off">
+      </label>
+    </div>
   </header>
   <main>
     <section id="library">
+      <div class="library-tools"><nav id="filters" class="filters" aria-label="Seções Balitu Books"><button class="active" type="button" data-filter="all" aria-pressed="true">Início</button><button type="button" data-filter="new" aria-pressed="false">Novidades</button><button type="button" data-filter="series" aria-pressed="false">Séries</button></nav></div>
+      <nav id="styleFilters" class="filters style-filters" aria-label="Estilos de leitura"><button class="active" type="button" data-style="all" aria-pressed="true">Todos os estilos</button><button type="button" data-style="Mangá" aria-pressed="false">Mangá</button><button type="button" data-style="HQ" aria-pressed="false">HQ</button><button type="button" data-style="Gibi" aria-pressed="false">Gibi</button><button type="button" data-style="Revistas" aria-pressed="false">Revistas</button><button type="button" data-style="Outros" aria-pressed="false">Outros</button></nav>
       <section class="hero" aria-label="Destaque Balitu Books">
         <img class="hero-poster" id="heroPoster" alt="" aria-hidden="true">
         <div class="hero-copy"><p class="eyebrow" id="heroKicker">SUA ESTANTE DIGITAL</p><h1 id="heroTitle">Histórias para abrir novos mundos.</h1><p id="heroText">Séries, volumes e revistas reunidos em um só lugar.</p><div class="hero-rating" id="heroRating" hidden></div><div class="hero-actions"><button id="heroRead" type="button">Começar a ler <span>›</span></button><button id="heroSeries" type="button">Explorar séries</button><a id="heroReviews" target="_blank" rel="noopener" hidden>Ver resenhas online ↗</a></div><small id="heroMeta">Leitura online · seu marcador fica salvo</small></div>
         <div class="hero-art" id="heroArt" aria-hidden="true"><i></i><i></i><i></i><div class="hero-glow"></div></div>
       </section>
       <section id="resume" class="resume" hidden aria-label="Continuar lendo"></section>
-      <div class="library-tools"><nav id="filters" class="filters" aria-label="Seções Balitu Books"><button class="active" type="button" data-filter="all" aria-pressed="true">Início</button><button type="button" data-filter="new" aria-pressed="false">Novidades</button><button type="button" data-filter="series" aria-pressed="false">Séries</button></nav><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Buscar série ou volume" placeholder="Buscar série ou volume" autocomplete="off"></label></div>
-      <nav id="styleFilters" class="filters style-filters" aria-label="Estilos de leitura"><button class="active" type="button" data-style="all" aria-pressed="true">Todos os estilos</button><button type="button" data-style="Mangá" aria-pressed="false">Mangá</button><button type="button" data-style="HQ" aria-pressed="false">HQ</button><button type="button" data-style="Gibi" aria-pressed="false">Gibi</button><button type="button" data-style="Revistas" aria-pressed="false">Revistas</button><button type="button" data-style="Outros" aria-pressed="false">Outros</button></nav>
       <div id="collections" class="collections" aria-live="polite">Carregando sua biblioteca…</div>
       <div id="books" class="books" hidden></div>
     </section>
@@ -45,7 +53,7 @@
     </section>
   </main>
   <script src="/jszip.min.js"></script>
-  <script type="module" src="/balitu-books-v6.js?v=20261217-cards-summary-1"></script>
+  <script type="module" src="/balitu-books-v6.js?v=20261217-search-header-2"></script>
 <script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
 </html>
 
