@@ -15,6 +15,7 @@ body{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #topo a{color:#fff0b0;text-decoration:none;min-width:44px;min-height:44px;display:grid;place-items:center;white-space:nowrap}
 #topo h1{margin:0;flex:1;font-size:17px;white-space:nowrap;overflow:hidden}#topo h1 b{color:var(--ouro)}
 #ping{font-size:11px;opacity:.75;white-space:nowrap}
+#btnMinhaCasa{white-space:nowrap}
 button{font:700 13px system-ui;cursor:pointer;color:#fff9df;text-shadow:0 1px #382114;background:var(--madeira) url('/balitu-online-arte/UI/Theme/Theme%20Wood/button_normal.png') center/100% 100%;border:2px solid #ffd991;border-radius:8px;padding:6px 10px;min-height:42px;touch-action:manipulation}
 button:active{transform:translateY(1px)}button.on{background:#ffe05a;color:#362000;text-shadow:none}
 #palco{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}
@@ -43,7 +44,7 @@ button:active{transform:translateY(1px)}button.on{background:#ffe05a;color:#3620
 #capa.sumir{opacity:0;pointer-events:none}#capa .janela{max-width:440px;margin:18px;padding:20px;text-align:center}
 #capa h2{font:900 38px Impact,sans-serif;margin:0;color:var(--ouro);text-shadow:0 3px #6d4100}#capa h2 span{color:#fff}
 .dica{font-size:13px;opacity:.9}.load{height:11px;background:#090f1d;border:2px solid #f6d590;border-radius:6px;overflow:hidden;margin:12px 0}.load i{display:block;width:0;height:100%;background:#8fd75d;transition:width .15s}
-@media(max-width:760px){#topo h1{font-size:15px}#topo a{min-width:38px}#btnGente span{display:none}#mini{width:112px;height:97px}#chat{display:none;left:8px;right:8px;width:auto;bottom:calc(72px + env(safe-area-inset-bottom))}#app.chat-aberto #chat{display:block}#acoes{display:flex}#log{max-height:84px}#comodo{font-size:18px;top:10px}}
+@media(max-width:760px){#topo h1{font-size:15px}#topo a{min-width:38px}#btnGente span{display:none}#btnMinhaCasa,#btnEditar{font-size:0;width:40px;padding:4px}#btnMinhaCasa::first-letter,#btnEditar::first-letter{font-size:18px}#mini{width:112px;height:97px}#chat{display:none;left:8px;right:8px;width:auto;bottom:calc(72px + env(safe-area-inset-bottom))}#app.chat-aberto #chat{display:block}#acoes{display:flex}#log{max-height:84px}#comodo{font-size:18px;top:10px}}
 @media(max-width:420px){#topo h1{display:none}#topo{justify-content:space-between}}
 </style>
 </head>
@@ -77,6 +78,7 @@ window.__balituAbertura={pronta(){pronta=true;talvez()}};})();</script>
 <button id="btnMusica" title="Rádio Deep Focus">📻</button>
 <button id="btnAvatar" title="Escolher avatar">👤</button>
 <button id="btnEditar" title="Mobiliar a casa" hidden>✏️ Mobiliar</button>
+<button id="btnMinhaCasa" title="Construir e decorar sua casa" aria-label="Minha casa" hidden>🏡 Minha casa</button>
 </header>
 <main id="palco">
 <canvas id="tela"></canvas>
