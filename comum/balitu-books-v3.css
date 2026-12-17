@@ -64,6 +64,8 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   border-radius: 50%;
   background: transparent;
   color: var(--accent);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .search-toggle:hover, .search-toggle[aria-expanded="true"] { border-color: #ffffff20; background: #ffffff0d; }
 .search-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
