@@ -10,6 +10,7 @@ export const PORTAS = [
   {x: 8, y: 14, w: 2, h: 1, z: 'fliperama', lado: 'cima'}, {x: 21, y: 14, w: 2, h: 1, z: 'cinema', lado: 'cima'}, {x: 34, y: 14, w: 2, h: 1, z: 'biblioteca', lado: 'cima'},
   {x: 12, y: 19, w: 2, h: 3, z: 'escola', lado: 'baixo'}, {x: 26, y: 19, w: 2, h: 3, z: 'galeria', lado: 'baixo'}, {x: 29, y: 19, w: 2, h: 3, z: 'sala', lado: 'baixo'},
 ];
+export const PORTA_SAIDA = {x: 20, y: 30, w: 4, h: 5};
 const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const mais = (h, k) => { const c = rgb(h).map(v => Math.max(0, Math.min(255, Math.round(v + k)))); return `rgb(${c})`; };
 function aleatorio(semente) { let s = semente >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -96,8 +97,17 @@ export function base(D, estilo) {
     // tapetinho na frente da porta, do lado do corredor
     if (p.lado === 'cima') tapetinho(c, p.x * T + 6, 15 * T + 3, 2 * T - 12, 12); else tapetinho(c, p.x * T + 6, 18 * T + 16, 2 * T - 12, 12);
   }
-  paredeFace(c, T, '#f0d6a8', 2, 30, 41, 34);
+  // A porta principal fica aberta para o quintal novo.
+  paredeFace(c, T, '#f0d6a8', 2, 30, 19, 34);
+  paredeFace(c, T, '#f0d6a8', 24, 30, 41, 34);
   paredeTopo(c, T, 2, 30, 2, 34); paredeTopo(c, T, 41, 30, 41, 34);
+  c.fillStyle = '#6e4628'; c.fillRect(20 * T, 30 * T, 6, 5 * T); c.fillRect(24 * T - 6, 30 * T, 6, 5 * T);
+  c.fillStyle = '#8c5c34'; c.fillRect(20 * T, 30 * T, 2, 5 * T); c.fillRect(24 * T - 2, 30 * T, 2, 5 * T);
+  c.fillStyle = '#ba8452'; c.fillRect(20 * T + 5, 30 * T, 4 * T - 10, 3);
+  piso(c, T, 'pedra', 20, 30, 23, 34);
+  // Caminho pelo quintal até uma área aberta para as futuras casas pessoais.
+  piso(c, T, 'pedra', 20, 35, 23, 49);
+  piso(c, T, 'pedra', 16, 47, 27, 49);
   if (cacheBase.size > 12) cacheBase.clear();
   cacheBase.set(chave, cv);
   return cv;
