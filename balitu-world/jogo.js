@@ -4,9 +4,9 @@
 //   (quem está atrás do sofá fica atrás do sofá).
 // • Quem está no site aparece sentado/usando o móvel da atividade (cinema, fliperama, carteira, poltrona, sofá).
 // • A conta principal mobília a casa pelo editor (editor.js).
-import {DADOS as D} from './casa-dados.js?v=10';
-import {montar, rota, livrePos, assentos, caixa, pegada, solido, noChao, zonaDe, perto, limparEstilo, LOOK_RE, CASA_PRINCIPAL_OFFSET, CASA_PESSOAL_OFFSET} from './casa-regras.js?v=9';
-import {base as baseDe, baseCasa, caminhoCasas, PORTAS_MUNDO, chaoEm, itensNatureza} from './casa-base.js?v=10';
+import {DADOS as D} from './casa-dados.js?v=11';
+import {montar, rota, livrePos, assentos, caixa, pegada, solido, noChao, zonaDe, perto, limparEstilo, LOOK_RE, CASA_PRINCIPAL_OFFSET, CASA_PESSOAL_OFFSET} from './casa-regras.js?v=10';
+import {baseCasa, desenharTrechos, PORTAS_MUNDO, chaoEm, itensNatureza} from './casa-base.js?v=12';
 
 const $ = s => document.querySelector(s);
 const T = D.T, WPX = D.W * T, HPX = D.H * T, ART = '/balitu-online-arte/';
@@ -85,7 +85,7 @@ let minhaCasa = {moveis: [], estilo: limparEstilo({})}, casaPessoal = false, est
 const ents = new Map(), falas = new Map(), natureza = itensNatureza(D);
 const eu = {x: D.INICIO[0] + .5, y: D.INICIO[1] + .5, dir: 2, mov: 0, passo: 0, look: 'Pessoa01', nome: '', sen: null, caminho: [], alvoSentar: null, enviado: 0, ultEnvio: {x: 0, y: 0, dir: 2, mov: 0, sen: null}};
 const cam = {x: eu.x * T, y: eu.y * T, zoomUser: 1};
-let fundo = null, miniFundo = null, zonaAtual = null;
+let fundo = null, miniFundo = null, zonaAtual = null, estiloMapaCentro = null, estiloMapaPessoal = null;
 const api = {editando: false, desenharEditor: null, aoReceber: null};
 
 // ---------- camadas da casa ----------
@@ -103,22 +103,33 @@ function reconstruir(lista = moveis) {
   if (!livrePos(D, casa.grade, eu.x, eu.y) && !eu.sen) { [eu.x, eu.y] = perto(D, casa, eu.x, eu.y); eu.caminho = []; }
 }
 function camadas(listaCentro = moveis, estCentro = estilo, listaPessoal = minhaCasa.moveis, estPessoal = minhaCasa.estilo) {
-  const fundo = document.createElement('canvas'); fundo.width = WPX; fundo.height = HPX;
-  const f = fundo.getContext('2d'); f.imageSmoothingEnabled = false;
-  f.drawImage(baseDe(D, estCentro), 0, 0);
-  f.drawImage(baseCasa(D, estPessoal), CASA_DX, CASA_DY);
-  caminhoCasas(f, T);
-  for (const m of natureza) desenharPeca(f, m);
-  const lista = listaDoMapa(listaCentro, listaPessoal);
-  for (const m of lista) if (D.PECAS[m.p] && noChao(D, m)) desenharPeca(f, m);
-  placas(f); placaCasa(f);
+  estiloMapaCentro = estCentro; estiloMapaPessoal = estPessoal;
   const miniFundo = document.createElement('canvas'); miniFundo.width = mini.width; miniFundo.height = mini.height;
-  const mf = miniFundo.getContext('2d'); mf.imageSmoothingEnabled = true;
+  const mf = miniFundo.getContext('2d'), sx = mini.width / D.W, sy = mini.height / D.H;
+  mf.fillStyle = '#60b03a'; mf.fillRect(0, 0, mini.width, mini.height);
+  // manchas e trilhas do mapa em miniatura
+  for (let i = 0; i < 720; i++) {
+    const h = hash('terra:' + i), x = (h % D.W) * sx, y = (Math.floor(h / D.W) % D.H) * sy;
+    mf.fillStyle = i % 2 ? '#96613d' : '#a36c44'; mf.fillRect(x, y, Math.max(1, 2 * sx), Math.max(1, 2 * sy));
+  }
+  const mx = CASA_PRINCIPAL_X, my = CASA_PRINCIPAL_Y, x1 = mx + 22, y1 = my + 49, x2 = CASA_X + 22, y2 = CASA_Y + 38;
+  mf.fillStyle = '#93603d'; mf.fillRect(Math.min(x1, x2) * sx, (y1 - 1) * sy, (Math.abs(x1 - x2) + 1) * sx, 3 * sy);
+  mf.fillRect((x2 - 1) * sx, Math.min(y1, y2) * sy, 3 * sx, (Math.abs(y1 - y2) + 1) * sy);
+  mf.fillStyle = '#523e35'; mf.fillRect((mx + 2) * sx, (my + 2) * sy, 40 * sx, 32 * sy);
+  mf.fillStyle = '#bd303b'; mf.fillRect((mx + 4) * sx, (my + 14) * sy, 36 * sx, 2 * sy);
+  for (const m of natureza) {
+    const tree = ['82', '94', '80a', '80b'].includes(m.p);
+    mf.fillStyle = tree ? '#234f2b' : m.p === '100' ? '#b4df5a' : '#397a32';
+    mf.fillRect((m.x + .5) * sx, (m.y + .5) * sy, Math.max(1, tree ? 2 : 1), Math.max(1, tree ? 2 : 1));
+  }
+  const lista = listaDoMapa(listaCentro, listaPessoal);
   const x0 = 0, y0 = 0, w = WPX, h = HPX;
-  mf.drawImage(fundo, x0, y0, w, h, 0, 0, mini.width, mini.height);
-  for (const m of lista) if (D.PECAS[m.p] && !noChao(D, m)) { const [x, y, ww, hh] = caixa(D, m), p = D.PECAS[m.p]; mf.drawImage(img.pecas, p.r[0], p.r[1], p.r[2], p.r[3], (x - x0) * mini.width / w, (y - y0) * mini.height / h, ww * mini.width / w, hh * mini.height / h); }
+  for (const m of lista) if (D.PECAS[m.p]) {
+    const p = D.PECAS[m.p];
+    mf.drawImage(img.pecas, p.r[0], p.r[1], p.r[2], p.r[3], (m.x - x0) * mini.width / w, (m.y - y0) * mini.height / h, p.r[2] * (m.s || 1) * mini.width / w, p.r[3] * (m.s || 1) * mini.height / h);
+  }
   mini.dataset.x0 = x0; mini.dataset.y0 = y0; mini.dataset.w = w; mini.dataset.h = h;
-  return [fundo, miniFundo];
+  return [null, miniFundo];
 }
 function desenharPeca(c, m, sub) {
   const p = D.PECAS[m.p], s = m.s || 1;
@@ -500,7 +511,7 @@ let avatarPrev = null;
 $('#avatares .fechar').onclick = () => $('#avatares').hidden = true;
 setInterval(() => { if (!$('#avatares').hidden && avatarPrev) avatarPrev(); }, 160);
 $('#btnEditar').onclick = async () => {
-  const m = await import('./editor.js?v=9');
+  const m = await import('./editor.js?v=10');
   m.abrir(api);
 };
 function sairMinhaCasa() {
@@ -519,7 +530,7 @@ async function abrirMinhaCasa() {
   cam.x = (CASA_X + D.INICIO[0] - CASA_PRINCIPAL_X + .5) * T;
   cam.y = (CASA_Y + D.INICIO[1] - CASA_PRINCIPAL_Y + .5) * T; cam.zoomUser = .8;
   reconstruir();
-  const m = await import('./editor.js?v=9'); m.abrir(api);
+  const m = await import('./editor.js?v=10'); m.abrir(api);
 }
 $('#btnMinhaCasa').onclick = abrirMinhaCasa;
 
@@ -753,9 +764,11 @@ function quadroDoJogo(agora) {
   g.setTransform(z, 0, 0, z, ox, oy);
   const centro = casaPessoal && estadoCentral ? estadoCentral.moveis : moveis;
   const lista = api.moveisVisiveis || listaDoMapa(centro, minhaCasa.moveis);
-  if (api.fundoVisivel) g.drawImage(api.fundoVisivel, 0, 0); else if (fundo) g.drawImage(fundo, 0, 0);
+  desenharTrechos(g, D, estiloMapaCentro || estilo, cam.x, cam.y, vw, vh);
+  if (casaPessoal) g.drawImage(baseCasa(D, estiloMapaPessoal || minhaCasa.estilo), CASA_DX, CASA_DY);
+  placas(g); if (casaPessoal) placaCasa(g);
   const t = agora / 1000;
-  // móveis e pessoas, do fundo para a frente
+  // natureza, móveis e pessoas, do fundo para a frente
   const cenas = [];
   const sentadoEm = new Map();
   const todos = casaPessoal ? [] : [...ents.values()];
@@ -763,6 +776,13 @@ function quadroDoJogo(agora) {
   for (const e of todos) { const a = e.sen && casa.assento.get(e.sen); if (a && a.pose !== 'maquina' && !e.mov) sentadoEm.set(e, a); }
   let cinema = null;
   for (const e of todos) if (e.site?.lugar === 'cinema' && e.sen) { cinema = e.site.titulo; break; }
+  for (const m of natureza) {
+    if (!D.PECAS[m.p]) continue;
+    const [x, y, w, h] = caixa(D, m);
+    if (x > cam.x + vw / 2 + 50 || x + w < cam.x - vw / 2 - 50 || y > cam.y + vh / 2 + 50 || y + h < cam.y - vh / 2 - 50) continue;
+    cenas.push({y: noChao(D, m) ? -1 : y + h, f: () => desenharPeca(g, m)});
+  }
+  for (const m of lista) if (D.PECAS[m.p] && noChao(D, m)) cenas.push({y: -1, f: () => desenharPeca(g, m)});
   for (const m of lista) {
     if (!D.PECAS[m.p] || noChao(D, m)) continue;
     const [x, y, w, h] = caixa(D, m);
