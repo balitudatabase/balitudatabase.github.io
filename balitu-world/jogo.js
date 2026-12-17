@@ -4,7 +4,7 @@
 //   (quem está atrás do sofá fica atrás do sofá).
 // • Quem está no site aparece sentado/usando o móvel da atividade (cinema, fliperama, carteira, poltrona, sofá).
 // • A conta principal mobília a casa pelo editor (editor.js).
-import {DADOS as D} from './casa-dados.js?v=11';
+import {DADOS as D} from './casa-dados.js?v=12';
 import {montar, rota, livrePos, assentos, caixa, pegada, solido, noChao, zonaDe, perto, limparEstilo, LOOK_RE, CASA_PRINCIPAL_OFFSET, CASA_PESSOAL_OFFSET} from './casa-regras.js?v=10';
 import {baseCasa, desenharTrechos, PORTAS_MUNDO, chaoEm, itensNatureza} from './casa-base.js?v=12';
 
@@ -527,8 +527,8 @@ async function abrirMinhaCasa() {
   estadoCentral = {moveis, estilo, decs, decAtual, camX: cam.x, camY: cam.y, zoom: cam.zoomUser,
     eu: {x: eu.x, y: eu.y, dir: eu.dir, mov: eu.mov, sen: eu.sen, caminho: [...eu.caminho]}};
   casaPessoal = true; api.minhaCasaMode = true;
-  cam.x = (CASA_X + D.INICIO[0] - CASA_PRINCIPAL_X + .5) * T;
-  cam.y = (CASA_Y + D.INICIO[1] - CASA_PRINCIPAL_Y + .5) * T; cam.zoomUser = .8;
+  cam.x = (CASA_X + 21.5) * T;
+  cam.y = (CASA_Y + 16.5) * T; cam.zoomUser = .8;
   reconstruir();
   const m = await import('./editor.js?v=10'); m.abrir(api);
 }
