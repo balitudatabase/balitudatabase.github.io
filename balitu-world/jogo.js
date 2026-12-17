@@ -79,6 +79,7 @@ function carregar() {
 let ws = null, conectado = false, meuId = null, editor = false, ping = 0, online = 0, visitante = false, primeiroS = true;
 const VISITA = url.searchParams.get('visita') === '1';
 let moveis = D.MOVEIS, casa = montar(D, moveis), estilo = limparEstilo({}), decs = [], decAtual = '';
+let minhaCasa = {moveis: [], estilo: limparEstilo({})}, casaPessoal = false, estadoCentral = null;
 const ents = new Map(), falas = new Map();
 const eu = {x: D.INICIO[0] + .5, y: D.INICIO[1] + .5, dir: 2, mov: 0, passo: 0, look: 'Pessoa01', nome: '', sen: null, caminho: [], alvoSentar: null, enviado: 0, ultEnvio: {x: 0, y: 0, dir: 2, mov: 0, sen: null}};
 const cam = {x: eu.x * T, y: eu.y * T, zoomUser: 1};
@@ -154,14 +155,24 @@ function receber(m) {
       Object.assign(eu, {x: m.x, y: m.y, look: m.look, nome: visitante ? 'Você (visitante)' : m.nome, caminho: [], sen: null});
       cam.x = eu.x * T; cam.y = eu.y * T;
       moveis = m.moveis; estilo = limparEstilo(m.estilo); decs = m.decs || []; decAtual = m.dec || ''; reconstruir();
+      minhaCasa = {moveis: Array.isArray(m.minhaCasa?.moveis) ? m.minhaCasa.moveis : [], estilo: limparEstilo(m.minhaCasa?.estilo)};
       $('#btnEditar').hidden = !editor;
+      $('#btnMinhaCasa').hidden = visitante;
       if (visitante) modoVisitante();
       $('#log').innerHTML = ''; for (const f of m.falas || []) linhaChat(f.de, f.txt);
       $('#capa').classList.add('sumir'); setTimeout(() => $('#capa').style.display = 'none', 400);
       return;
     case 'casa':
-      moveis = m.moveis; if (m.estilo) estilo = limparEstilo(m.estilo); decAtual = m.dec || ''; if (!api.editando) reconstruir();
+      if (casaPessoal) {
+        if (estadoCentral) { estadoCentral.moveis = m.moveis; if (m.estilo) estadoCentral.estilo = limparEstilo(m.estilo); estadoCentral.decAtual = m.dec || ''; }
+      } else {
+        moveis = m.moveis; if (m.estilo) estilo = limparEstilo(m.estilo); decAtual = m.dec || ''; if (!api.editando) reconstruir();
+      }
       if (m.por && m.por !== eu.nome) toast('🛋️ ' + m.por + ' mudou os móveis da casa');
+      return;
+    case 'minhaCasaOk':
+      minhaCasa = {moveis: m.moveis || [], estilo: limparEstilo(m.estilo)};
+      if (!api.editando && casaPessoal) { moveis = minhaCasa.moveis; estilo = minhaCasa.estilo; reconstruir(); }
       return;
     case 'corr': eu.x = m.x; eu.y = m.y; eu.caminho = []; eu.sen = null; return;
     case 'chat': linhaChat(m.de, m.txt); falas.set(m.id, {txt: m.txt, ate: performance.now() + 6000}); if (m.id !== meuId) som('chat'); return;
@@ -470,6 +481,23 @@ $('#btnEditar').onclick = async () => {
   const m = await import('./editor.js?v=4');
   m.abrir(api);
 };
+function sairMinhaCasa() {
+  if (!casaPessoal || !estadoCentral) return;
+  casaPessoal = false; api.minhaCasaMode = false;
+  moveis = estadoCentral.moveis; estilo = estadoCentral.estilo; decs = estadoCentral.decs; decAtual = estadoCentral.decAtual;
+  cam.x = estadoCentral.camX; cam.y = estadoCentral.camY; cam.zoomUser = estadoCentral.zoom;
+  estadoCentral = null; reconstruir();
+}
+async function abrirMinhaCasa() {
+  if (!conectado || visitante || casaPessoal || api.editando) return;
+  estadoCentral = {moveis, estilo, decs, decAtual, camX: cam.x, camY: cam.y, zoom: cam.zoomUser};
+  casaPessoal = true; api.minhaCasaMode = true;
+  moveis = minhaCasa.moveis; estilo = limparEstilo(minhaCasa.estilo); decs = []; decAtual = '';
+  cam.x = D.INICIO[0] * T + T / 2; cam.y = D.INICIO[1] * T + T / 2; cam.zoomUser = .8;
+  reconstruir();
+  const m = await import('./editor.js?v=5'); m.abrir(api);
+}
+$('#btnMinhaCasa').onclick = abrirMinhaCasa;
 
 // ---------- desenho ----------
 function escala() {
@@ -686,12 +714,12 @@ function quadroDoJogo(agora) {
   if (conectado) atualizarEu(dt);
   for (const e of ents.values()) interpolar(e, agora);
   // câmera segue suave
-  if (!api.editando) {
+  if (!api.editando && !casaPessoal) {
     const k = 1 - Math.exp(-dt * 9);
     cam.x += (eu.x * T - cam.x) * k; cam.y += (eu.y * T - 20 - cam.y) * k;
   }
   const z = escala(), vw = cv.width / z, vh = cv.height / z;
-  if (!api.editando) {
+  if (!api.editando && !casaPessoal) {
     cam.x = vw >= WPX ? WPX / 2 : Math.max(vw / 2, Math.min(WPX - vw / 2, cam.x));
     cam.y = vh >= HPX ? HPX / 2 : Math.max(vh / 2, Math.min(HPX - vh / 2, cam.y));
   }
@@ -705,8 +733,8 @@ function quadroDoJogo(agora) {
   // móveis e pessoas, do fundo para a frente
   const cenas = [];
   const sentadoEm = new Map();
-  const todos = [...ents.values()];
-  if (meuId) todos.push(Object.assign(eu, {id: meuId, site: eu.siteServ, eu: true}));
+  const todos = casaPessoal ? [] : [...ents.values()];
+  if (!casaPessoal && meuId) todos.push(Object.assign(eu, {id: meuId, site: eu.siteServ, eu: true}));
   for (const e of todos) { const a = e.sen && casa.assento.get(e.sen); if (a && a.pose !== 'maquina' && !e.mov) sentadoEm.set(e, a); }
   let cinema = null;
   for (const e of todos) if (e.site?.lugar === 'cinema' && e.sen) { cinema = e.site.titulo; break; }
@@ -826,7 +854,7 @@ function abrirFliperama() {
 }
 // ---------- visitante: só olha ----------
 function modoVisitante() {
-  for (const id of ['#chat', '#acoes', '#btnAvatar', '#btnEditar']) { const e = $(id); if (e) e.style.display = 'none'; }
+  for (const id of ['#chat', '#acoes', '#btnAvatar', '#btnEditar', '#btnMinhaCasa']) { const e = $(id); if (e) e.style.display = 'none'; }
   let f = $('#faixaVisita');
   if (!f) { f = document.createElement('div'); f.id = 'faixaVisita'; f.className = 'janela'; f.style.cssText = 'position:absolute;z-index:4;left:8px;bottom:8px;padding:8px 12px;font:700 13px system-ui;color:#fff;max-width:330px'; f.innerHTML = '👀 <b>Você está visitando a casa do Balitu.</b><br>Ande à vontade para conhecer. Ninguém vê você e não dá para falar.'; $('#palco').append(f); }
 }
@@ -856,6 +884,8 @@ Object.defineProperties(api, Object.getOwnPropertyDescriptors({
   D, img, cam, mandar, toast, desenharPeca, montar, mundoDeTela, escala, reconstruir,
   get moveis() { return moveis; }, set moveis(v) { moveis = v; },
   get casa() { return casa; }, get editor() { return editor; }, get canvas() { return cv; },
+  get minhaCasa() { return minhaCasa; }, set minhaCasa(v) { minhaCasa = {moveis: Array.isArray(v?.moveis) ? v.moveis : [], estilo: limparEstilo(v?.estilo)}; },
+  get minhaCasaMode() { return casaPessoal; }, set minhaCasaMode(v) { casaPessoal = !!v; }, sairMinhaCasa,
   get estilo() { return estilo; }, set estilo(v) { estilo = limparEstilo(v); }, get decs() { return decs; }, get decAtual() { return decAtual; },
   fundoDe: camadas,
 }));
