@@ -314,9 +314,8 @@ main {
   white-space: nowrap;
   backdrop-filter: blur(8px);
 }
-.tile-info { display: block; padding: 9px 2px 0; }
-.tile-info b { display: block; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.tile-info small { display: block; margin-top: 3px; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.tile-info { display: block; padding: 7px 2px 0; }
+.tile-info small { display: block; margin-top: 0; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .empty { margin: 10px 0; padding: 20px; border: 1px dashed #ffffff2b; border-radius: 14px; color: var(--muted); }
 
 .books { scroll-margin-top: 78px; }
