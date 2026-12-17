@@ -1,7 +1,7 @@
 // Balitu World's (2026-12-15): desenha a base da casa (grama, paredes, chãos, batentes e tapetinhos das portas) no
 // próprio aparelho, com o chão e a cor da parede que o Alaor escolher para cada cômodo no editor.
 // Mesmo desenho que montar-casa3.py fazia na imagem base.webp, agora com cores trocáveis.
-import {PISOS, PAREDES, limparEstilo} from './casa-regras.js?v=4';
+import {PISOS, PAREDES, limparEstilo, CASA_PESSOAL_OFFSET} from './casa-regras.js?v=7';
 
 const SALAS_CIMA = [['fliperama', 3, 14], ['cinema', 16, 27], ['biblioteca', 29, 40]];
 const SALAS_BAIXO = [['escola', 3, 14], ['galeria', 16, 27], ['sala', 29, 40]];
@@ -73,7 +73,7 @@ function tapetinho(c, x, y, w, h) {
 const cacheBase = new Map();
 // desenha a base inteira numa tela nova (guardada por estilo, para o editor não redesenhar à toa)
 export function base(D, estilo) {
-  const e = limparEstilo(estilo), chave = JSON.stringify(e);
+  const e = limparEstilo(estilo), chave = `${D.W}x${D.H}:${JSON.stringify(e)}`;
   if (cacheBase.has(chave)) return cacheBase.get(chave);
   const {W, H, T} = D, cv = document.createElement('canvas'); cv.width = W * T; cv.height = H * T;
   const c = cv.getContext('2d');
@@ -105,12 +105,22 @@ export function base(D, estilo) {
   c.fillStyle = '#6e4628'; c.fillRect(20 * T, 30 * T, 6, 5 * T); c.fillRect(24 * T - 6, 30 * T, 6, 5 * T);
   c.fillStyle = '#8c5c34'; c.fillRect(20 * T, 30 * T, 2, 5 * T); c.fillRect(24 * T - 2, 30 * T, 2, 5 * T);
   c.fillStyle = '#ba8452'; c.fillRect(20 * T + 5, 30 * T, 4 * T - 10, 3);
-  // Caminho pelo quintal até uma área aberta para as futuras casas pessoais.
+  // Caminho do Balitu World para o quintal aberto.
   piso(c, T, 'pedra', 20, 35, 23, 49);
   piso(c, T, 'pedra', 16, 47, 27, 49);
   if (cacheBase.size > 12) cacheBase.clear();
   cacheBase.set(chave, cv);
   return cv;
+}
+// A casa pessoal usa a mesma planta de 44×38 casas, em um lote separado no mapa.
+export function baseCasa(D, estilo) {
+  return base({...D, W: 44, H: 38}, estilo);
+}
+// Rua que sai da porta central e chega ao lote de cada jogador.
+export function caminhoCasas(c, T) {
+  const [x] = CASA_PESSOAL_OFFSET;
+  piso(c, T, 'pedra', 20, 45, x + 23, 47);
+  piso(c, T, 'pedra', x + 20, 35, x + 23, 47);
 }
 // que chão está embaixo (para o som dos passos)
 export function chaoEm(D, estilo, x, y) {
