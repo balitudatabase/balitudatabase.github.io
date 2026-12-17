@@ -4,9 +4,9 @@
 //   (quem está atrás do sofá fica atrás do sofá).
 // • Quem está no site aparece sentado/usando o móvel da atividade (cinema, fliperama, carteira, poltrona, sofá).
 // • A conta principal mobília a casa pelo editor (editor.js).
-import {DADOS as D} from './casa-dados.js?v=5';
-import {montar, rota, livrePos, assentos, caixa, pegada, solido, noChao, zonaDe, perto, limparEstilo, LOOK_RE} from './casa-regras.js?v=4';
-import {base as baseDe, PORTAS, chaoEm} from './casa-base.js?v=4';
+import {DADOS as D} from './casa-dados.js?v=6';
+import {montar, rota, livrePos, assentos, caixa, pegada, solido, noChao, zonaDe, perto, limparEstilo, LOOK_RE} from './casa-regras.js?v=5';
+import {base as baseDe, PORTAS, chaoEm} from './casa-base.js?v=5';
 
 const $ = s => document.querySelector(s);
 const T = D.T, WPX = D.W * T, HPX = D.H * T, ART = '/balitu-online-arte/';
@@ -100,7 +100,7 @@ function camadas(lista, est = estilo) {
   placas(f);
   const miniFundo = document.createElement('canvas'); miniFundo.width = mini.width; miniFundo.height = mini.height;
   const mf = miniFundo.getContext('2d'); mf.imageSmoothingEnabled = true;
-  const x0 = 2 * T, y0 = 1.5 * T, w = 40 * T, h = 34.5 * T;
+  const x0 = 0, y0 = 0, w = WPX, h = HPX;
   mf.drawImage(fundo, x0, y0, w, h, 0, 0, mini.width, mini.height);
   for (const m of lista) if (D.PECAS[m.p] && !noChao(D, m)) { const [x, y, ww, hh] = caixa(D, m), p = D.PECAS[m.p]; mf.drawImage(img.pecas, p.r[0], p.r[1], p.r[2], p.r[3], (x - x0) * mini.width / w, (y - y0) * mini.height / h, ww * mini.width / w, hh * mini.height / h); }
   mini.dataset.x0 = x0; mini.dataset.y0 = y0; mini.dataset.w = w; mini.dataset.h = h;
@@ -478,7 +478,7 @@ let avatarPrev = null;
 $('#avatares .fechar').onclick = () => $('#avatares').hidden = true;
 setInterval(() => { if (!$('#avatares').hidden && avatarPrev) avatarPrev(); }, 160);
 $('#btnEditar').onclick = async () => {
-  const m = await import('./editor.js?v=4');
+  const m = await import('./editor.js?v=5');
   m.abrir(api);
 };
 function sairMinhaCasa() {
