@@ -1,8 +1,8 @@
 // Editor de mobília do Balitu World's (2026-12-15): só a conta principal. Arrasta, aumenta, espelha, apaga e põe
 // peças novas da folha de móveis. Mostra em vermelho onde ninguém passa e em azul os assentos. Salvar manda para o
 // servidor, que confere se todos os cômodos continuam com passagem antes de aceitar.
-import {PISOS, PAREDES, ESTILO_PADRAO, limparEstilo, zonaDe} from './casa-regras.js?v=7';
-import {piso, paredeFace} from './casa-base.js?v=7';
+import {PISOS, PAREDES, ESTILO_PADRAO, limparEstilo, zonaDe} from './casa-regras.js?v=8';
+import {piso, paredeFace} from './casa-base.js?v=8';
 let aberto = false;
 
 export function abrir(api) {
@@ -136,7 +136,7 @@ export function abrir(api) {
     p.querySelector('.fechar').onclick = () => p.hidden = true;
     for (const [z, n] of Object.entries(NOMES)) {
       const b = document.createElement('button'); b.textContent = n; b.classList.toggle('on', z === comodo);
-      b.onclick = () => { comodo = z; painelCores(); const r = D.ZONAS.find(q => q.l === z)?.r; if (r) { cam.x = ((r[0] + r[2] + 1) / 2 + dxCasa / T) * T; cam.y = ((r[1] + r[3] + 1) / 2 + dyCasa / T) * T; } };
+      b.onclick = () => { comodo = z; painelCores(); const r = D.ZONAS.find(q => q.l === z)?.r; if (r) { const ox = pessoal ? dxCasa / T - api.CASA_PRINCIPAL_X : 0, oy = pessoal ? dyCasa / T - api.CASA_PRINCIPAL_Y : 0; cam.x = ((r[0] + r[2] + 1) / 2 + ox) * T; cam.y = ((r[1] + r[3] + 1) / 2 + oy) * T; } };
       $('#edComodos').append(b);
     }
     for (const [k, v] of Object.entries(PISOS)) {
