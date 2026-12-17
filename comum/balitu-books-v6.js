@@ -55,9 +55,9 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     const query=search.value.trim().toLocaleLowerCase('pt-BR'),visible=selected.books.filter(book=>!query||book.name.toLocaleLowerCase('pt-BR').includes(query)),buckets=new Map();
     for(const book of visible){const season=book.season||'Volumes e edições';if(!buckets.has(season))buckets.set(season,[]);buckets.get(season).push(book);}
     const groupIndex=collections.indexOf(selected);
-    booksEl.innerHTML='<div class="books-head"><button id="backCollections" type="button">‹ Todas as séries</button><div class="series-info"><h2>'+escapeHtml(selected.name)+'</h2><p>'+selected.books.length+' volumes e edições · seu progresso fica salvo automaticamente</p></div></div>'+
+    booksEl.innerHTML='<div class="books-head"><button id="backCollections" type="button">‹ Todas as séries</button><div class="series-info"><h2>'+escapeHtml(selected.name)+'</h2><p>'+visible.length+(visible.length!==selected.books.length?' de '+selected.books.length:'')+' volumes e edições · seu progresso fica salvo automaticamente</p></div></div>'+
       ([...buckets].map(([season,books],si)=>row(season,`${books.length} ${books.length===1?'edição':'edições'}`,books.map((book,bi)=>tileBook(book,groupIndex,selected.books.indexOf(book),si+bi)).join())).join('')||'<p class="empty">Nenhum volume corresponde à busca.</p>');
-    booksEl.querySelector('#backCollections')?.addEventListener('click',()=>{selected=null;filterMode='all';drawCollections();});wireTiles(booksEl);
+    booksEl.querySelector('#backCollections')?.addEventListener('click',()=>{selected=null;drawCollections();collectionsEl.scrollIntoView({behavior:'smooth',block:'start'});});wireTiles(booksEl);
   }
   async function refreshLibrary(){
     if(refreshing)return;refreshing=true;
@@ -65,7 +65,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     catch{if(!collections.length)collectionsEl.innerHTML='<p class="empty">Não foi possível carregar a estante agora.</p>';entryScreen?.classList.add('done');}
     finally{refreshing=false;}
   }
-  function setStatus(message){status.textContent=message;status.hidden=!message;}
+  function setStatus(message,retry=false){status.replaceChildren();status.hidden=!message;if(!message)return;const copy=document.createElement('span');copy.textContent=message;status.append(copy);if(retry&&currentBook){const button=document.createElement('button');button.type='button';button.className='reader-retry';button.textContent='Tentar novamente';button.addEventListener('click',()=>void openBook(currentBook,pageNumber));status.append(button);}}
   function totalPages(){return pdfDoc?.numPages||currentPages.length;}
   function disableControls(){const count=totalPages();prevButton.disabled=!count||pageNumber<=1;nextButton.disabled=!count||pageNumber>=count;zoomOut.disabled=zoom<=.5;zoomIn.disabled=zoom>=4;}
   function clampedZoom(value){return Math.max(.5,Math.min(4,Math.round(value*100)/100));}
@@ -109,7 +109,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     const count=totalPages();if(!count)return;
     const sequence=++renderSeq;if(renderTask){try{renderTask.cancel();}catch{}renderTask=null;}setStatus('Preparando página…');disableControls();indicator.textContent='Página '+pageNumber+' de '+count;zoomIndicator.textContent=Math.round(zoom*100)+'%';
     try{if(pdfDoc)await renderPdfPage(sequence,count);else await renderImagePage(sequence,count);if(sequence!==renderSeq)return;canvas.classList.add('ready');setStatus('');stage.scrollTop=0;stage.scrollLeft=0;disableControls();saveBookmark();}
-    catch(error){if(error?.name==='RenderingCancelledException')return;setStatus('Não foi possível abrir esta página. Verifique se o arquivo está completo.');disableControls();}
+    catch(error){if(error?.name==='RenderingCancelledException')return;setStatus('Não foi possível abrir esta página. Confira a conexão e tente novamente.',true);disableControls();}
   }
   function clampPage(value){return Math.max(1,Math.min(totalPages()||1,Math.floor(value)||1));}
   function changePage(value){if(!totalPages())return;const next=clampPage(value);if(readingMode==='vertical'){scrollToVerticalPage(next);return;}if(next===pageNumber)return;pageNumber=next;canvas.classList.remove('hold-zoom');renderPage();}
@@ -137,10 +137,10 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
         }finally{clearTimeout(timer);}
         if(sequence!==loadSeq){void loaded.destroy();return;}pdfDoc=loaded;loadingTask=null;
       }
-      else if(book.type==='archive'){const response=await fetch(fileUrl(book.id));if(!response.ok)throw Error('Não foi possível baixar o arquivo');const zip=await window.JSZip.loadAsync(await response.arrayBuffer());if(sequence!==loadSeq)return;const ext=/\.(jpe?g|png|webp|gif|bmp)$/i;currentPages=Object.values(zip.files).filter(entry=>!entry.dir&&ext.test(entry.name)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{numeric:true,sensitivity:'base'})).map(entry=>({entry}));if(!currentPages.length)throw Error('O pacote não tem páginas em imagem');}
+      else if(book.type==='archive'){setStatus('Baixando o gibi…');const response=await fetch(fileUrl(book.id));if(!response.ok)throw Error('Não foi possível baixar o arquivo');setStatus('Organizando as páginas…');const zip=await window.JSZip.loadAsync(await response.arrayBuffer());if(sequence!==loadSeq)return;const ext=/\.(jpe?g|png|webp|gif|bmp)$/i;currentPages=Object.values(zip.files).filter(entry=>!entry.dir&&ext.test(entry.name)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{numeric:true,sensitivity:'base'})).map(entry=>({entry}));if(!currentPages.length)throw Error('O pacote não tem páginas em imagem');}
       else currentPages=(book.pages||[]).map(id=>({id}));
       if(sequence!==loadSeq)return;pageNumber=clampPage(pageNumber);if(readingMode==='vertical')renderVerticalStack();else await renderPage();
-    }catch(error){if(sequence!==loadSeq)return;console.error('Balitu Books',error);if(loadingTask){void loadingTask.destroy().catch(()=>{});loadingTask=null;}setStatus(error?.message==='A conexão demorou demais para abrir o arquivo.'?error.message:'Não foi possível abrir este arquivo. Verifique a conexão ou tente novamente.');indicator.textContent='Arquivo indisponível';}
+    }catch(error){if(sequence!==loadSeq)return;console.error('Balitu Books',error);if(loadingTask){void loadingTask.destroy().catch(()=>{});loadingTask=null;}setStatus(error?.message==='A conexão demorou demais para abrir o arquivo.'?error.message:'Não foi possível abrir este gibi. Confira a conexão e tente novamente.',true);indicator.textContent='Arquivo indisponível';}
   }
   async function closeReader(){saveBookmark();await saveQueue.catch(()=>{});loadSeq++;destroyDocument();canvas.classList.remove('ready','hold-zoom');canvas.width=0;canvas.height=0;setStatus('');reader.hidden=true;library.hidden=false;document.body.classList.remove('reading-open');stage.scrollTop=0;await refreshLibrary();}
   document.querySelector('#back').addEventListener('click',closeReader);readerModeToggle.addEventListener('click',()=>setReadingMode(readingMode==='vertical'?'page':'vertical'));prevButton.addEventListener('click',()=>changePage(pageNumber-1));nextButton.addEventListener('click',()=>changePage(pageNumber+1));
