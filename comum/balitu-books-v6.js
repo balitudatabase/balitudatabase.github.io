@@ -5,7 +5,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   const collectionsEl=document.querySelector('#collections'),booksEl=document.querySelector('#books'),search=document.querySelector('#search'),resumeEl=document.querySelector('#resume');
   const library=document.querySelector('#library'),reader=document.querySelector('#reader'),stage=document.querySelector('#pageStage'),verticalPages=document.querySelector('#verticalPages');
   const heroTitle=document.querySelector('#heroTitle'),heroText=document.querySelector('#heroText'),heroMeta=document.querySelector('#heroMeta'),heroRead=document.querySelector('#heroRead'),heroSeries=document.querySelector('#heroSeries'),heroPoster=document.querySelector('#heroPoster'),heroRating=document.querySelector('#heroRating'),heroReviews=document.querySelector('#heroReviews'),entryScreen=document.querySelector('#entryScreen'),styleFilters=document.querySelector('#styleFilters');
-  const status=document.querySelector('#pageStatus'),title=document.querySelector('#readerTitle'),openPdf=document.querySelector('#openPdf'),indicator=document.querySelector('#pageIndicator');
+  const status=document.querySelector('#pageStatus'),title=document.querySelector('#readerTitle'),indicator=document.querySelector('#pageIndicator');
   const prevButton=document.querySelector('#prevPage'),nextButton=document.querySelector('#nextPage');
   const escapeHtml=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const fileUrl=id=>'/api/gibis/file?id='+encodeURIComponent(id);
@@ -112,7 +112,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     clearVerticalStack();const task=loadingTask;loadingTask=null;pdfDoc=null;if(task)void task.destroy().catch(()=>{});currentPages=[];clearPageUrl();
   }
   async function openBook(book,requestedPage){
-    if(!book)return;destroyDocument();currentBook=book;pageNumber=Number(requestedPage)||Number(book.bookmark?.page)||1;zoom=1;title.textContent=titleOf(book);openPdf.href=fileUrl(book.id);openPdf.textContent=book.type==='pdf'?'Abrir PDF ↗':'Abrir arquivo ↗';
+    if(!book)return;destroyDocument();currentBook=book;pageNumber=Number(requestedPage)||Number(book.bookmark?.page)||1;zoom=1;title.textContent=titleOf(book);
     library.hidden=true;reader.hidden=false;document.body.classList.add('reading-open');setStatus('Abrindo o arquivo…');indicator.textContent='Carregando páginas…';disableControls();stage.focus({preventScroll:true});const sequence=++loadSeq;
     try{
       if(book.type==='pdf'){
