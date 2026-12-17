@@ -3,8 +3,9 @@
 // sol: sólido (0/1, padrão da peça), pe: pegada [x0,y0,x1,y1] relativa à peça sem escala, chao: desenha embaixo de todos}.
 // Grade: '.' anda, 'F' parede/móvel, 'A' assento (bonecos do site sentam; quem joga não passa por cima).
 export const LUGAR_DO_TIPO = {fileira: 'cinema', maquina: 'fliperama', carteira: 'escola', poltrona: 'biblioteca', sofa: 'sala'};
-// Lote de cada conta no mapa: a fachada da casa pessoal começa nesta casa da grade.
-export const CASA_PESSOAL_OFFSET = [52, 0];
+// Posições das duas casas no mapa. A planta de cada casa continua usando coordenadas locais.
+export const CASA_PRINCIPAL_OFFSET = [58, 38];
+export const CASA_PESSOAL_OFFSET = [108, 8];
 const VIZ = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 export function zonaDe(D, x, y) {
