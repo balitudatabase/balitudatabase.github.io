@@ -1,7 +1,7 @@
 // Balitu World's (2026-12-15): desenha a base da casa (grama, paredes, chãos, batentes e tapetinhos das portas) no
 // próprio aparelho, com o chão e a cor da parede que o Alaor escolher para cada cômodo no editor.
 // Mesmo desenho que montar-casa3.py fazia na imagem base.webp, agora com cores trocáveis.
-import {PISOS, PAREDES, limparEstilo, CASA_PRINCIPAL_OFFSET, CASA_PESSOAL_OFFSET} from './casa-regras.js?v=8';
+import {PISOS, PAREDES, limparEstilo, CASA_PRINCIPAL_OFFSET, CASA_PESSOAL_OFFSET} from './casa-regras.js?v=9';
 
 const SALAS_CIMA = [['fliperama', 3, 14], ['cinema', 16, 27], ['biblioteca', 29, 40]];
 const SALAS_BAIXO = [['escola', 3, 14], ['galeria', 16, 27], ['sala', 29, 40]];
