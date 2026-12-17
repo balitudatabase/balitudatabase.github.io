@@ -36,6 +36,36 @@ export function limparMoveis(D, lista) {
 
 export const solido = (D, m) => (m.sol ?? D.PECAS[m.p].sol) === 1;
 export const noChao = (D, m) => (m.chao ?? D.PECAS[m.p].chao ?? 0) === 1;
+const lerCelula = (D, grade, k) => grade && typeof grade === 'object' && grade.base
+  ? (grade.bloqueios.get(k) || grade.base[k]) : grade[k];
+
+// Acrescenta os móveis particulares sem duplicar a grade inteira de 720×500 para cada pessoa.
+export function combinarCasaPessoal(D, casa, moveis) {
+  if (!Array.isArray(moveis) || !moveis.length) return casa;
+  const bloqueios = new Map(), assento = new Map(casa.assento), K = (x, y) => y * D.W + x;
+  for (const m of moveis) {
+    const p = D.PECAS[m.p]; if (!p || noChao(D, m) || !solido(D, m)) continue;
+    const [x0, y0, x1, y1] = pegada(D, m);
+    for (let ty = Math.max(0, Math.floor(y0 / D.T)); ty <= Math.min(D.H - 1, Math.floor(y1 / D.T)); ty++)
+      for (let tx = Math.max(0, Math.floor(x0 / D.T)); tx <= Math.min(D.W - 1, Math.floor(x1 / D.T)); tx++) {
+        const cx = tx * D.T + D.T / 2, cy = ty * D.T + D.T / 2, k = K(tx, ty);
+        if (cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1 && casa.grade[k] === '.') bloqueios.set(k, 'F');
+      }
+  }
+  const grade = {base: casa.grade, bloqueios};
+  for (const m of moveis) {
+    const p = D.PECAS[m.p]; if (!p) continue;
+    for (const a of assentos(D, m)) {
+      const tx = Math.floor(a.px / D.T), ty = Math.floor((a.py - 2) / D.T);
+      if (tx < 0 || ty < 0 || tx >= D.W || ty >= D.H || casa.grade[K(tx, ty)] !== '.') continue;
+      const k = K(tx, ty);
+      if (a.bloq) bloqueios.set(k, 'A');
+      else if (lerCelula(D, grade, k) !== '.') continue;
+      assento.set(tx + ',' + ty, {...a, tx, ty, movel: m.id, lugar: null});
+    }
+  }
+  return {...casa, grade, assento, moveis: [...casa.moveis, ...moveis]};
+}
 // retângulo da peça no mundo (px) e da pegada
 export function caixa(D, m) {
   const p = D.PECAS[m.p], s = m.s || 1;
@@ -129,7 +159,7 @@ export function rota(D, grade, sx, sy, tx, ty, aceitarAssento = false) {
   if (tx < 0 || ty < 0 || tx >= W || ty >= H) return null;
   const fim = K(tx, ty), ini = K(sx, sy);
   if (ini === fim) return [];
-  const ok = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (grade[K(x, y)] === '.' || (aceitarAssento && K(x, y) === fim && grade[fim] === 'A'));
+  const ok = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (lerCelula(D, grade, K(x, y)) === '.' || (aceitarAssento && K(x, y) === fim && lerCelula(D, grade, fim) === 'A'));
   if (!ok(tx, ty)) return null;
   const veio = new Int32Array(W * H).fill(-2); veio[ini] = -1;
   const fila = [ini];
@@ -152,7 +182,7 @@ export const RAIO_X = 0.3, RAIO_Y = 0.16;
 export function livrePos(D, grade, x, y) {
   for (const [ax, ay] of [[x - RAIO_X, y - RAIO_Y], [x + RAIO_X, y - RAIO_Y], [x - RAIO_X, y + RAIO_Y], [x + RAIO_X, y + RAIO_Y]]) {
     const tx = Math.floor(ax), ty = Math.floor(ay);
-    if (tx < 0 || ty < 0 || tx >= D.W || ty >= D.H || grade[ty * D.W + tx] !== '.') return false;
+    if (tx < 0 || ty < 0 || tx >= D.W || ty >= D.H || lerCelula(D, grade, ty * D.W + tx) !== '.') return false;
   }
   return true;
 }
@@ -162,7 +192,7 @@ export function perto(D, casa, x, y) {
   for (let r = 0; r < 50; r++)
     for (let yy = fy - r; yy <= fy + r; yy++) for (let xx = fx - r; xx <= fx + r; xx++) {
       if (Math.max(Math.abs(xx - fx), Math.abs(yy - fy)) !== r || xx < 0 || yy < 0 || xx >= D.W || yy >= D.H) continue;
-      if (casa.visto[yy * D.W + xx]) return [xx + .5, yy + .5];
+      if (casa.visto[yy * D.W + xx] && livrePos(D, casa.grade, xx + .5, yy + .5)) return [xx + .5, yy + .5];
     }
   return [D.INICIO[0] + .5, D.INICIO[1] + .5];
 }
