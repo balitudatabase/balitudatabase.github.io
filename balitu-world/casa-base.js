@@ -11,7 +11,10 @@ export const PORTAS = [
   {x: 12, y: 19, w: 2, h: 3, z: 'escola', lado: 'baixo'}, {x: 26, y: 19, w: 2, h: 3, z: 'galeria', lado: 'baixo'}, {x: 29, y: 19, w: 2, h: 3, z: 'sala', lado: 'baixo'},
 ];
 export const PORTA_SAIDA = {x: 20, y: 30, w: 4, h: 5};
-export const PORTAS_MUNDO = PORTAS.map(p => ({...p, x: p.x + CASA_PRINCIPAL_OFFSET[0], y: p.y + CASA_PRINCIPAL_OFFSET[1]}));
+export const PORTAS_MUNDO = [
+  ...PORTAS.map(p => ({...p, x: p.x + CASA_PRINCIPAL_OFFSET[0], y: p.y + CASA_PRINCIPAL_OFFSET[1]})),
+  {...PORTA_SAIDA, x: PORTA_SAIDA.x + CASA_PRINCIPAL_OFFSET[0], y: PORTA_SAIDA.y + CASA_PRINCIPAL_OFFSET[1], z: null, lado: 'baixo'},
+];
 const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const mais = (h, k) => { const c = rgb(h).map(v => Math.max(0, Math.min(255, Math.round(v + k)))); return `rgb(${c})`; };
 function aleatorio(semente) { let s = semente >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
