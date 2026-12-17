@@ -330,7 +330,7 @@ main {
   border-radius: 18px;
   background: linear-gradient(120deg, #24231f, #171a24);
 }
-.books-head button, .reader-head button, .reader-head a, .reader-tools button {
+.books-head button, .reader-head button, .reader-head a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -346,7 +346,7 @@ main {
   white-space: nowrap;
   transition: background .18s ease, border-color .18s ease;
 }
-.books-head button:hover, .reader-head button:hover, .reader-tools button:hover:not(:disabled) { border-color: #d4a765; background: #ffffff19; }
+.books-head button:hover, .reader-head button:hover { border-color: #d4a765; background: #ffffff19; }
 .reader-head a { border-color: transparent; background: var(--accent); color: var(--accent-dark); }
 .books-head .series-info { flex: 1; min-width: 0; }
 .books-head h2 { margin: 0; font-size: clamp(23px, 4vw, 38px); letter-spacing: -.035em; }
@@ -394,8 +394,6 @@ main {
   border-radius: 15px;
   background: #151821;
 }
-.reader-tools button { min-width: 42px; min-height: 42px; padding: 6px 10px; font-size: 17px; }
-.reader-tools button:disabled { cursor: default; opacity: .38; }
 .reader-tools #pageIndicator { min-width: 112px; color: var(--text); font-size: 13px; text-align: center; }
 #pageStage {
   position: relative;
@@ -430,6 +428,7 @@ body.reading-open .reader-head button, body.reading-open .reader-head a { min-he
 body.reading-open .reader-head strong { font-size: 12px; }
 body.reading-open .reader-tools { min-height: 19px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
 body.reading-open .reader-tools #pageIndicator { min-width: 0; color: var(--muted); font-size: 10px; line-height: 18px; }
+body.reading-open #reader { height: 100%; }
 body.reading-open #pageStage { padding: 0; border: 0; border-radius: 0; }
 body.reading-open #bnav { display: none !important; }
 html.jj-folga body.reading-open.has-bnav { padding-bottom: env(safe-area-inset-bottom) !important; }
