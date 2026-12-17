@@ -1144,12 +1144,12 @@ async function gibisLive() {
   if (gibisCatalog && gibisCatalogId === version) return gibisCatalog;
   const data = await driveJson(catalogId, catalogAt);
   const collections = Array.isArray(data.collections) ? data.collections : [];
-  const allowed = new Map();
+  const allowed = new Map(), covers = new Map();
   for (const group of collections) for (const book of group.books || []) {
     if (book.type === 'images') { for (const id of book.pages || []) if (id) allowed.set(id, 'image/jpeg'); }
-    else if (book.id) allowed.set(book.id, book.type === 'pdf' ? 'application/pdf' : book.type === 'image' ? 'image/jpeg' : 'application/zip');
+    else if (book.id) { allowed.set(book.id, book.type === 'pdf' ? 'application/pdf' : book.type === 'image' ? 'image/jpeg' : 'application/zip'); covers.set(book.id, book); }
   }
-  gibisCatalog = {data, allowed}; gibisCatalogId = version;
+  gibisCatalog = {data, allowed, covers}; gibisCatalogId = version;
   return gibisCatalog;
 }
 // Uma conta Google válida pode ainda não ter sido vinculada ao nome interno do site.
@@ -1179,6 +1179,21 @@ async function gibisApi(s, path, url, request) {
       ...book, bookmark: progress.get(book.id) || null
     }))}));
     return json({collections, total: cat.data.total || 0});
+  }
+  if (path === '/api/gibis/capa' && ['GET', 'HEAD', 'PUT'].includes(request.method)) {
+    const id = url.searchParams.get('id') || '', book = cat.covers.get(id);
+    if (!book || !['pdf', 'archive'].includes(book.type)) return json({error: 'Volume não encontrado.'}, 404);
+    const version = `${Math.trunc(Number(book.added) || 0)}-${Math.trunc(Number(book.size) || 0)}`;
+    const token = await fbToken().catch(() => null);
+    if (!token) return json({error: 'Sua sessão expirou. Entre novamente.'}, 401);
+    const headers = {'X-Balitu-Cloud-Auth': token};
+    if (request.method === 'PUT') headers['Content-Type'] = request.headers.get('Content-Type') || 'application/octet-stream';
+    try {
+      const response = await fetch(PORTEIRO + '/gibi-capas/' + encodeURIComponent(id) + '?v=' + encodeURIComponent(version), {
+        method: request.method, headers, ...(request.method === 'PUT' ? {body: request.body} : {}), cache: 'no-store'
+      });
+      return response;
+    } catch { return offline(); }
   }
   if (path === '/api/gibis/progress' && request.method === 'GET') {
     const all = await gibisProgressLive(s), id = url.searchParams.get('id') || '';
