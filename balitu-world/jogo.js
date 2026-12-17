@@ -4,12 +4,13 @@
 //   (quem está atrás do sofá fica atrás do sofá).
 // • Quem está no site aparece sentado/usando o móvel da atividade (cinema, fliperama, carteira, poltrona, sofá).
 // • A conta principal mobília a casa pelo editor (editor.js).
-import {DADOS as D} from './casa-dados.js?v=6';
-import {montar, rota, livrePos, assentos, caixa, pegada, solido, noChao, zonaDe, perto, limparEstilo, LOOK_RE} from './casa-regras.js?v=5';
-import {base as baseDe, PORTAS, chaoEm} from './casa-base.js?v=5';
+import {DADOS as D} from './casa-dados.js?v=7';
+import {montar, rota, livrePos, assentos, caixa, pegada, solido, noChao, zonaDe, perto, limparEstilo, LOOK_RE, CASA_PESSOAL_OFFSET} from './casa-regras.js?v=7';
+import {base as baseDe, baseCasa, caminhoCasas, PORTAS, chaoEm} from './casa-base.js?v=7';
 
 const $ = s => document.querySelector(s);
 const T = D.T, WPX = D.W * T, HPX = D.H * T, ART = '/balitu-online-arte/';
+const CASA_X = CASA_PESSOAL_OFFSET[0], CASA_Y = CASA_PESSOAL_OFFSET[1], CASA_DX = CASA_X * T, CASA_DY = CASA_Y * T, ID_CASA = 1_000_000;
 const url = new URL(location.href);
 const SERV = (/^wss?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url.searchParams.get('servidor') || '') ? url.searchParams.get('servidor') : 'wss://balitu-porteiro.alaorfrangullysjunior.workers.dev').replace(/\/$/, '');
 const AVATARES = ['Pessoa01', 'Pessoa02', 'Pessoa03', 'Pessoa04', 'Pessoa05', 'Pessoa06', 'Pessoa07', 'Pessoa08'];
@@ -87,17 +88,28 @@ let fundo = null, miniFundo = null, zonaAtual = null;
 const api = {editando: false, desenharEditor: null, aoReceber: null};
 
 // ---------- camadas da casa ----------
+function moverMoveisPessoais(lista) {
+  return (lista || []).map((m, i) => ({...m, id: ID_CASA + i + 1, x: +m.x + CASA_DX, y: +m.y + CASA_DY}));
+}
+function listaDoMapa(centro = moveis, pessoal = minhaCasa.moveis) {
+  return [...centro, ...moverMoveisPessoais(pessoal)];
+}
 function reconstruir(lista = moveis) {
-  casa = montar(D, lista);
-  [fundo, miniFundo] = camadas(lista, estilo);
+  const centro = casaPessoal && estadoCentral ? estadoCentral.moveis : lista;
+  const estiloCentro = casaPessoal && estadoCentral ? estadoCentral.estilo : estilo;
+  casa = montar(D, listaDoMapa(centro, minhaCasa.moveis));
+  [fundo, miniFundo] = camadas(centro, estiloCentro, minhaCasa.moveis, minhaCasa.estilo);
   if (!livrePos(D, casa.grade, eu.x, eu.y) && !eu.sen) { [eu.x, eu.y] = perto(D, casa, eu.x, eu.y); eu.caminho = []; }
 }
-function camadas(lista, est = estilo) {
+function camadas(listaCentro = moveis, estCentro = estilo, listaPessoal = minhaCasa.moveis, estPessoal = minhaCasa.estilo) {
   const fundo = document.createElement('canvas'); fundo.width = WPX; fundo.height = HPX;
   const f = fundo.getContext('2d'); f.imageSmoothingEnabled = false;
-  f.drawImage(baseDe(D, est), 0, 0);
+  f.drawImage(baseDe(D, estCentro), 0, 0);
+  f.drawImage(baseCasa(D, estPessoal), CASA_DX, CASA_DY);
+  caminhoCasas(f, T);
+  const lista = listaDoMapa(listaCentro, listaPessoal);
   for (const m of lista) if (D.PECAS[m.p] && noChao(D, m)) desenharPeca(f, m);
-  placas(f);
+  placas(f); placaCasa(f);
   const miniFundo = document.createElement('canvas'); miniFundo.width = mini.width; miniFundo.height = mini.height;
   const mf = miniFundo.getContext('2d'); mf.imageSmoothingEnabled = true;
   const x0 = 0, y0 = 0, w = WPX, h = HPX;
@@ -130,6 +142,14 @@ function placas(c) {
   }
   c.restore();
 }
+function placaCasa(c) {
+  const x = (CASA_X + 22) * T, y = 1.5 * T, txt = 'CASA PESSOAL';
+  c.save(); c.font = '900 12px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const w = c.measureText(txt).width + 18;
+  c.fillStyle = '#3b2414'; c.fillRect(x - w / 2 - 2, y - 11, w + 4, 22);
+  c.fillStyle = '#6b4226'; c.fillRect(x - w / 2, y - 9, w, 18);
+  c.fillStyle = '#ffe05a'; c.fillText(txt, x, y + 1); c.restore();
+}
 
 // ---------- rede ----------
 async function token() {
@@ -154,8 +174,8 @@ function receber(m) {
       meuId = m.eu; editor = !!m.editor; conectado = true; visitante = !!m.visitante; primeiroS = true;
       Object.assign(eu, {x: m.x, y: m.y, look: m.look, nome: visitante ? 'Você (visitante)' : m.nome, caminho: [], sen: null});
       cam.x = eu.x * T; cam.y = eu.y * T;
-      moveis = m.moveis; estilo = limparEstilo(m.estilo); decs = m.decs || []; decAtual = m.dec || ''; reconstruir();
       minhaCasa = {moveis: Array.isArray(m.minhaCasa?.moveis) ? m.minhaCasa.moveis : [], estilo: limparEstilo(m.minhaCasa?.estilo)};
+      moveis = m.moveis; estilo = limparEstilo(m.estilo); decs = m.decs || []; decAtual = m.dec || ''; reconstruir();
       $('#btnEditar').hidden = !editor;
       $('#btnMinhaCasa').hidden = visitante;
       if (visitante) modoVisitante();
@@ -478,7 +498,7 @@ let avatarPrev = null;
 $('#avatares .fechar').onclick = () => $('#avatares').hidden = true;
 setInterval(() => { if (!$('#avatares').hidden && avatarPrev) avatarPrev(); }, 160);
 $('#btnEditar').onclick = async () => {
-  const m = await import('./editor.js?v=5');
+  const m = await import('./editor.js?v=7');
   m.abrir(api);
 };
 function sairMinhaCasa() {
@@ -494,10 +514,9 @@ async function abrirMinhaCasa() {
   estadoCentral = {moveis, estilo, decs, decAtual, camX: cam.x, camY: cam.y, zoom: cam.zoomUser,
     eu: {x: eu.x, y: eu.y, dir: eu.dir, mov: eu.mov, sen: eu.sen, caminho: [...eu.caminho]}};
   casaPessoal = true; api.minhaCasaMode = true;
-  moveis = minhaCasa.moveis; estilo = limparEstilo(minhaCasa.estilo); decs = []; decAtual = '';
-  cam.x = D.INICIO[0] * T + T / 2; cam.y = D.INICIO[1] * T + T / 2; cam.zoomUser = .8;
+  cam.x = (CASA_X + D.INICIO[0] + .5) * T; cam.y = (CASA_Y + D.INICIO[1] + .5) * T; cam.zoomUser = .8;
   reconstruir();
-  const m = await import('./editor.js?v=5'); m.abrir(api);
+  const m = await import('./editor.js?v=7'); m.abrir(api);
 }
 $('#btnMinhaCasa').onclick = abrirMinhaCasa;
 
@@ -729,7 +748,8 @@ function quadroDoJogo(agora) {
   g.fillStyle = '#4f9d3a'; g.fillRect(0, 0, cv.width, cv.height);
   const ox = Math.round(cv.width / 2 - cam.x * z), oy = Math.round(cv.height / 2 - cam.y * z);
   g.setTransform(z, 0, 0, z, ox, oy);
-  const lista = api.moveisVisiveis || moveis;
+  const centro = casaPessoal && estadoCentral ? estadoCentral.moveis : moveis;
+  const lista = api.moveisVisiveis || listaDoMapa(centro, minhaCasa.moveis);
   if (api.fundoVisivel) g.drawImage(api.fundoVisivel, 0, 0); else if (fundo) g.drawImage(fundo, 0, 0);
   const t = agora / 1000;
   // móveis e pessoas, do fundo para a frente
@@ -884,7 +904,11 @@ function desenharMini(todos) {
 // defineProperties (não Object.assign): assim moveis/estilo/casa são sempre os de agora, não uma cópia da hora que o jogo abriu
 Object.defineProperties(api, Object.getOwnPropertyDescriptors({
   D, img, cam, mandar, toast, desenharPeca, montar, mundoDeTela, escala, reconstruir,
+  CASA_X, CASA_Y, CASA_DX, CASA_DY, mapaComMoveis: listaDoMapa,
+  listaCasaPessoal: lista => listaDoMapa(casaPessoal && estadoCentral ? estadoCentral.moveis : moveis, lista), moverMoveisPessoais,
   get moveis() { return moveis; }, set moveis(v) { moveis = v; },
+  get moveisCentrais() { return casaPessoal && estadoCentral ? estadoCentral.moveis : moveis; },
+  get estiloCentral() { return casaPessoal && estadoCentral ? estadoCentral.estilo : estilo; },
   get casa() { return casa; }, get editor() { return editor; }, get canvas() { return cv; },
   get minhaCasa() { return minhaCasa; }, set minhaCasa(v) { minhaCasa = {moveis: Array.isArray(v?.moveis) ? v.moveis : [], estilo: limparEstilo(v?.estilo)}; },
   get minhaCasaMode() { return casaPessoal; }, set minhaCasaMode(v) { casaPessoal = !!v; }, sairMinhaCasa,
