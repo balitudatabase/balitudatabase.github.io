@@ -57,7 +57,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     for(const book of visible){const season=book.season||'Volumes e edições';if(!buckets.has(season))buckets.set(season,[]);buckets.get(season).push(book);}
     const groupIndex=collections.indexOf(selected);
     booksEl.innerHTML='<div class="books-head"><button id="backCollections" type="button">‹ Todas as séries</button><div class="series-info"><h2>'+escapeHtml(selected.name)+'</h2><p>'+visible.length+(visible.length!==selected.books.length?' de '+selected.books.length:'')+' volumes e edições · seu progresso fica salvo automaticamente</p></div></div>'+
-      ([...buckets].map(([season,books],si)=>row(season,`${books.length} ${books.length===1?'edição':'edições'}`,books.map((book,bi)=>tileBook(book,groupIndex,selected.books.indexOf(book),si+bi)).join())).join('')||'<p class="empty">Nenhum volume corresponde à busca.</p>');
+      ([...buckets].map(([season,books],si)=>row(season,`${books.length} ${books.length===1?'edição':'edições'}`,books.map((book,bi)=>tileBook(book,groupIndex,selected.books.indexOf(book),si+bi)).join(''))).join('')||'<p class="empty">Nenhum volume corresponde à busca.</p>');
     booksEl.querySelector('#backCollections')?.addEventListener('click',()=>{selected=null;drawCollections();collectionsEl.scrollIntoView({behavior:'smooth',block:'start'});});wireTiles(booksEl);
   }
   async function refreshLibrary(){
