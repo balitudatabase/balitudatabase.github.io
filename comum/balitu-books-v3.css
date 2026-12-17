@@ -412,6 +412,7 @@ main {
   outline: none;
   background: #08090d;
   overscroll-behavior: contain;
+  overflow-anchor: none;
   touch-action: pan-x pan-y;
 }
 #pageStage:focus-visible { border-color: var(--accent); }
