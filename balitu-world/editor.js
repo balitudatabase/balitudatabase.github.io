@@ -1,8 +1,8 @@
 // Editor de mobília do Balitu World's (2026-12-15): só a conta principal. Arrasta, aumenta, espelha, apaga e põe
 // peças novas da folha de móveis. Mostra em vermelho onde ninguém passa e em azul os assentos. Salvar manda para o
 // servidor, que confere se todos os cômodos continuam com passagem antes de aceitar.
-import {PISOS, PAREDES, ESTILO_PADRAO, limparEstilo, zonaDe} from './casa-regras.js?v=5';
-import {piso, paredeFace} from './casa-base.js?v=5';
+import {PISOS, PAREDES, ESTILO_PADRAO, limparEstilo, zonaDe} from './casa-regras.js?v=7';
+import {piso, paredeFace} from './casa-base.js?v=7';
 let aberto = false;
 
 export function abrir(api) {
@@ -13,6 +13,7 @@ export function abrir(api) {
   const pessoal = !!api.minhaCasaMode;
   let rascunho = copia(pessoal ? api.minhaCasa.moveis : api.moveis), est = limparEstilo(pessoal ? api.minhaCasa.estilo : api.estilo), sel = null, desfazer = [], mudou = false, verGrade = true, encaixe = true, casaR = null, ultFundo = 0;
   const limites = pessoal ? {x0: 2 * T, y0: 2 * T, x1: 42 * T, y1: 35 * T} : null;
+  const dxCasa = pessoal ? api.CASA_DX : 0, dyCasa = pessoal ? api.CASA_DY : 0;
   function limitar(m) {
     if (!limites) return;
     const [x, y, w, h] = caixa(m);
@@ -39,6 +40,7 @@ export function abrir(api) {
     #edLista canvas{width:64px;height:58px;image-rendering:pixelated}
     #edBarra button,#edSel button{min-height:38px;padding:4px 9px}
     #app.editando #chat,#app.editando #acoes,#app.editando #btnGente,#app.editando #btnAvatar,#app.editando #btnEditar,#app.editando #btnMinhaCasa{display:none!important}
+    #app.editando #comodo{display:none!important}
     @media(max-width:760px){#edBarra{right:126px}}
     .edPainel{position:absolute;z-index:7;left:50%;top:58px;transform:translateX(-50%);width:min(560px,94%);max-height:calc(100% - 230px);overflow:auto;padding:10px 12px;color:#fff}
     .edPainel h3{margin:4px 0 6px;font:900 15px system-ui;color:#ffe05a}.edPainel .fechar{float:right}
@@ -84,10 +86,14 @@ export function abrir(api) {
   // ---- estado ----
   function guardar() { desfazer.push(JSON.stringify({m: rascunho, e: est})); if (desfazer.length > 80) desfazer.shift(); mudou = true; }
   function aplicar(fundoJa = true) {
-    casaR = api.montar(D, rascunho);
-    api.moveisVisiveis = rascunho;
+    const listaMundo = api.mapaComMoveis(pessoal ? api.moveisCentrais : rascunho, pessoal ? rascunho : api.minhaCasa.moveis);
+    casaR = api.montar(D, listaMundo);
+    api.moveisVisiveis = listaMundo;
     const agora = performance.now();
-    if (fundoJa || agora - ultFundo > 90) { const [f, mf] = api.fundoDe(rascunho, est); api.fundoVisivel = f; api.miniVisivel = mf; ultFundo = agora; }
+    if (fundoJa || agora - ultFundo > 90) {
+      const [f, mf] = api.fundoDe(pessoal ? api.moveisCentrais : rascunho, pessoal ? api.estiloCentral : est, pessoal ? rascunho : api.minhaCasa.moveis, pessoal ? est : api.minhaCasa.estilo);
+      api.fundoVisivel = f; api.miniVisivel = mf; ultFundo = agora;
+    }
     mostrarSel();
   }
   const peca = m => D.PECAS[m.p], solido = m => (m.sol ?? peca(m).sol) === 1, chao = m => (m.chao ?? peca(m).chao ?? 0) === 1;
@@ -103,7 +109,7 @@ export function abrir(api) {
   function adicionar(k) {
     guardar();
     const p = D.PECAS[k], id = Math.max(0, ...rascunho.map(m => m.id)) + 1;
-    const m = {id, p: k, x: Math.round(cam.x - p.r[2] / 2), y: Math.round(cam.y - p.r[3] / 2)};
+    const m = {id, p: k, x: Math.round(cam.x - dxCasa - p.r[2] / 2), y: Math.round(cam.y - dyCasa - p.r[3] / 2)};
     limitar(m);
     rascunho.push(m); sel = id; aplicar();
   }
@@ -130,7 +136,7 @@ export function abrir(api) {
     p.querySelector('.fechar').onclick = () => p.hidden = true;
     for (const [z, n] of Object.entries(NOMES)) {
       const b = document.createElement('button'); b.textContent = n; b.classList.toggle('on', z === comodo);
-      b.onclick = () => { comodo = z; painelCores(); const r = D.ZONAS.find(q => q.l === z)?.r; if (r) { cam.x = (r[0] + r[2] + 1) / 2 * T; cam.y = (r[1] + r[3] + 1) / 2 * T; } };
+      b.onclick = () => { comodo = z; painelCores(); const r = D.ZONAS.find(q => q.l === z)?.r; if (r) { cam.x = ((r[0] + r[2] + 1) / 2 + dxCasa / T) * T; cam.y = ((r[1] + r[3] + 1) / 2 + dyCasa / T) * T; } };
       $('#edComodos').append(b);
     }
     for (const [k, v] of Object.entries(PISOS)) {
@@ -175,7 +181,7 @@ export function abrir(api) {
       $('#edSalvar').disabled = false; $('#edSalvar').textContent = '💾 Salvar'; api.toast('✅ Sua casa foi salva na sua conta.'); return true;
     }
     if (m.t === 'casaErro') { $('#edSalvar').disabled = false; $('#edSalvar').textContent = '💾 Salvar'; api.toast('⚠️ Não salvei: ' + m.txt, 6000); return true; }
-    if (m.t === 'casa' && m.dec) { setTimeout(() => { rascunho = copia(api.moveis); est = limparEstilo(api.estilo); desfazer = []; mudou = false; sel = null; aplicar(); api.toast('✅ Agora a casa está com a decoração “' + m.dec + '”.'); }); return false; }
+    if (!pessoal && m.t === 'casa' && m.dec) { setTimeout(() => { rascunho = copia(api.moveis); est = limparEstilo(api.estilo); desfazer = []; mudou = false; sel = null; aplicar(); api.toast('✅ Agora a casa está com a decoração “' + m.dec + '”.'); }); return false; }
     if (m.t === 'decs') { setTimeout(() => { if (m.salva) api.toast('✅ Decoração “' + m.salva + '” guardada.'); if (!$('#edDecsP').hidden) painelDecs(); }); return false; }
     return false;
   };
@@ -201,7 +207,7 @@ export function abrir(api) {
     e.stopImmediatePropagation(); cv.setPointerCapture(e.pointerId);
     dedos.set(e.pointerId, {x: e.clientX, y: e.clientY});
     if (dedos.size === 2) { const [a, b] = [...dedos.values()]; pinca = {d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.zoomUser}; arrasto = null; return; }
-    const [wx, wy] = api.mundoDeTela(e.clientX, e.clientY), m = pecaEm(wx, wy);
+    const [mx, my] = api.mundoDeTela(e.clientX, e.clientY), wx = mx - dxCasa, wy = my - dyCasa, m = pecaEm(wx, wy);
     if (m) { sel = m.id; arrasto = {m, x0: m.x, y0: m.y, cx: e.clientX, cy: e.clientY, guardou: false}; }
     else { sel = null; arrasto = {cam: true, x0: cam.x, y0: cam.y, cx: e.clientX, cy: e.clientY}; }
     mostrarSel();
@@ -256,7 +262,7 @@ export function abrir(api) {
     const t = performance.now() / 1000;
     if (limites) {
       g.save(); g.strokeStyle = '#ffe05a'; g.lineWidth = 3 / z * devicePixelRatio; g.setLineDash([12 / z * devicePixelRatio, 7 / z * devicePixelRatio]);
-      g.strokeRect(limites.x0, limites.y0, limites.x1 - limites.x0, limites.y1 - limites.y0); g.restore();
+      g.strokeRect(limites.x0 + dxCasa, limites.y0 + dyCasa, limites.x1 - limites.x0, limites.y1 - limites.y0); g.restore();
     }
     if (verGrade) {
       for (let y = 0; y < D.H; y++) for (let x = 0; x < D.W; x++) {
@@ -268,7 +274,7 @@ export function abrir(api) {
     }
     const m = rascunho.find(q => q.id === sel);
     if (m) {
-      const [x, y, w, h] = caixa(m);
+      const [x0, y0, w, h] = caixa(m), x = x0 + dxCasa, y = y0 + dyCasa;
       g.save(); g.lineWidth = 2 / z * devicePixelRatio; g.setLineDash([6 / z * devicePixelRatio, 4 / z * devicePixelRatio]); g.lineDashOffset = -t * 20;
       g.strokeStyle = '#ffe05a'; g.strokeRect(x, y, w, h);
       if (solido(m) && !chao(m)) {
