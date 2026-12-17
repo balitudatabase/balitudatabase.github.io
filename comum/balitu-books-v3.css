@@ -397,7 +397,6 @@ main {
 .reader-tools button { min-width: 42px; min-height: 42px; padding: 6px 10px; font-size: 17px; }
 .reader-tools button:disabled { cursor: default; opacity: .38; }
 .reader-tools #pageIndicator { min-width: 112px; color: var(--text); font-size: 13px; text-align: center; }
-.pinch-hint { display: none; color: var(--muted); font-size: 12px; white-space: nowrap; }
 #pageStage {
   position: relative;
   display: flex;
@@ -468,11 +467,10 @@ html.jj-folga body.reading-open.has-bnav { padding-bottom: env(safe-area-inset-b
   .reader-head { gap: 6px; min-height: 48px; margin-bottom: 4px; }
   .reader-head button, .reader-head a { min-height: 40px; padding: 7px 10px; font-size: 12px; }
   .reader-head strong { font-size: 12px; }
-  .reader-tools { justify-content: space-between; flex-wrap: nowrap; gap: 4px; overflow-x: auto; min-height: 48px; margin: 0 -2px 6px; padding: 4px; border-radius: 12px; scrollbar-width: none; }
+  .reader-tools { justify-content: center; flex-wrap: nowrap; gap: 4px; overflow-x: auto; min-height: 48px; margin: 0 -2px 6px; padding: 4px; border-radius: 12px; scrollbar-width: none; }
   .reader-tools::-webkit-scrollbar { display: none; }
   .reader-tools button { flex: 0 0 auto; min-width: 40px; min-height: 42px; padding: 5px 9px; }
   .reader-tools #pageIndicator { min-width: 84px; font-size: 12px; }
-  .reader-tools .pinch-hint { display: block; font-size: 11px; }
   #reader { height: 100%; }
   #pageStage { padding: 5px; border-radius: 11px; touch-action: pan-x pan-y; }
   #pageStage.reader-vertical { padding: 0; border-radius: 0; }
