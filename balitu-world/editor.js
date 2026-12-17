@@ -1,8 +1,8 @@
 // Editor de mobília do Balitu World's (2026-12-15): só a conta principal. Arrasta, aumenta, espelha, apaga e põe
 // peças novas da folha de móveis. Mostra em vermelho onde ninguém passa e em azul os assentos. Salvar manda para o
 // servidor, que confere se todos os cômodos continuam com passagem antes de aceitar.
-import {PISOS, PAREDES, ESTILO_PADRAO, limparEstilo, zonaDe} from './casa-regras.js?v=4';
-import {piso, paredeFace} from './casa-base.js?v=4';
+import {PISOS, PAREDES, ESTILO_PADRAO, limparEstilo, zonaDe} from './casa-regras.js?v=5';
+import {piso, paredeFace} from './casa-base.js?v=5';
 let aberto = false;
 
 export function abrir(api) {
@@ -38,7 +38,7 @@ export function abrir(api) {
     #edLista button{flex:0 0 84px;height:100px;min-height:0;padding:3px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:10px;line-height:1.1}
     #edLista canvas{width:64px;height:58px;image-rendering:pixelated}
     #edBarra button,#edSel button{min-height:38px;padding:4px 9px}
-    #app.editando #chat,#app.editando #acoes,#app.editando #btnGente,#app.editando #btnAvatar,#app.editando #btnEditar{display:none!important}
+    #app.editando #chat,#app.editando #acoes,#app.editando #btnGente,#app.editando #btnAvatar,#app.editando #btnEditar,#app.editando #btnMinhaCasa{display:none!important}
     @media(max-width:760px){#edBarra{right:126px}}
     .edPainel{position:absolute;z-index:7;left:50%;top:58px;transform:translateX(-50%);width:min(560px,94%);max-height:calc(100% - 230px);overflow:auto;padding:10px 12px;color:#fff}
     .edPainel h3{margin:4px 0 6px;font:900 15px system-ui;color:#ffe05a}.edPainel .fechar{float:right}
