@@ -1060,7 +1060,7 @@ async function pcFetch(s, pathAndSearch, request, timeoutMs = 25000, forcar = fa
   const pc = await getPcSession(s, forcar), tok = await cloudAuthToken(s);
   if (!pc || !tok) return null;
   // Versão deste motor: o PC anota no registro do Reader para saber se o celular já pegou o sw.js novo.
-const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261216-1955-books-catalog-fallback'};
+const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261217-download-stream'};
   for (const k of ['Content-Type', 'Range', 'X-Locadora-Token', 'Accept']) {
     const v = request?.headers?.get(k);
     if (v) headers[k] = v;
@@ -1883,6 +1883,7 @@ async function flixApi(s, path, url, request) {
 }
 
 const PC_STREAM_RE = /^\/(?:api\/(?:backups\/file|drive\/(?:file|play)|perfis\/audio|audio|music\/file|original|download|downloads\/[a-f0-9-]+\/file)|Balitu-App\.apk|JucaFotos\.apk|Bloqueador-Chamadas\.apk)$/;
+const DOWNLOAD_STREAM_RE = /^\/api\/downloads\/[a-f0-9-]{36}\/file$/;
 const PC_LIVE_RE = /^\/(?:api\/(?:saude(?:\/|$)|search-all|backups(?:\/|$)|drive(?:\/|$)|music(?:\/|$)|downloads(?:\/|$)|audiobooks(?:\/|$)|usage-log|trash(?:\/|$)|duplicates(?:\/|$)|organization\/|continue-cards(?:\/|$)|favorites|share|upload|people\/shares|photos\/(?:delete|set-date)|me\/(?:tema|pessoa-inicio))|balituflix\/(?:cast\.js|upload\.js|clean-ui\.js|admin\/))/;
 // Só a lista e os rostos de cada pessoa; a foto do rosto (/face) continua vindo da cópia no Drive.
 const LISTA_VIVA_RE = /^\/api\/(people(\/(faces|name|merge|hide|remove|capa|shares))?|perfis(\/(pessoa|familia|agenda|zap|nomear|juntar|rosto|ocultar|nao-e|e|ficha|dados|lido))?)$/;
@@ -2009,6 +2010,15 @@ async function handle(request) {
       if (/html|javascript|css/.test(t)) return new Response(/html/.test(t) ? await rPc.text() : rewrite(await rPc.text(), t), {headers: {'Content-Type': t, 'Cache-Control': 'no-store', 'X-Balitu-De': 'pc'}});   // html já veio ajustado pelo pcFetch
       return rPc;
     }
+  }
+  // Downloads de vídeo passam pelo mesmo domínio para que navegadores móveis respeitem
+  // o botão de salvar e o Content-Disposition. O corpo segue em fluxo, sem bufferizar.
+  if (DOWNLOAD_STREAM_RE.test(path) && request.method === 'GET') {
+    const r = await pcFetch(s, path + url.search, request, 60 * 60 * 1000);
+    if (r) return r;
+    const redir = await pcMediaRedirect(s, path + url.search);
+    if (redir) return redir;
+    return offline();
   }
   // Streams binários diretos do PC (áudio/vídeo/APK/downloads): redireciona com ticket assinado.
   if (PC_STREAM_RE.test(path)) {
