@@ -389,6 +389,23 @@ function avisoJogo(txt,erro){let n=document.querySelector('.gx-aviso-jogo');if(!
 // 2026-12-11 Tela cheia do jogo: no celular também tenta virar a tela deitada; onde o navegador não deixa (iPhone), ocupa a tela toda pelo próprio site.
 function balituTelaCheia(el){const d=document;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}if(el.classList.contains('gx-cheia')){el.classList.remove('gx-cheia');return}const f=el.requestFullscreen||el.webkitRequestFullscreen;const plano=()=>el.classList.add('gx-cheia');if(!f)return plano();try{Promise.resolve(f.call(el,{navigationUI:'hide'})).then(()=>{try{screen.orientation?.lock?.('landscape')?.catch(()=>{})}catch{}}).catch(plano)}catch{plano()}}
 window.balituTelaCheia=balituTelaCheia;
+// O controle virtual é escolhido antes de iniciar o loader, para o emulador não mostrar um layout genérico
+// durante a abertura e trocá-lo depois que o núcleo termina de carregar.
+const ESQUEMAS_CONTROLE={snes:'snes',nes:'nes',n64:'n64',gb:'gb',gba:'gba',segaMD:'segaMD',segaGG:'segaGG',atari2600:'atari2600'};
+const CONTROLE_PS1=[
+ {type:'dpad',id:'ps1-direcional',location:'left',inputValues:[4,5,6,7]},
+ {type:'button',id:'ps1-triangle',text:'△',location:'right',left:50,top:0,bold:true,fontSize:24,input_value:1},
+ {type:'button',id:'ps1-square',text:'□',location:'right',left:0,top:50,bold:true,fontSize:24,input_value:9},
+ {type:'button',id:'ps1-circle',text:'○',location:'right',left:100,top:50,bold:true,fontSize:24,input_value:8},
+ {type:'button',id:'ps1-cross',text:'×',location:'right',left:50,top:100,bold:true,fontSize:24,input_value:0},
+ {type:'button',id:'ps1-select',text:'Select',location:'center',left:-5,fontSize:14,block:true,input_value:2},
+ {type:'button',id:'ps1-start',text:'Start',location:'center',left:60,fontSize:14,block:true,input_value:3}
+];
+function configurarControleVirtual(g){
+ if(g.core==='psx'){delete window.EJS_controlScheme;window.EJS_VirtualGamepadSettings=CONTROLE_PS1;return}
+ delete window.EJS_VirtualGamepadSettings;
+ window.EJS_controlScheme=ESQUEMAS_CONTROLE[g.core]||(/^fbalpha|^fbneo|^arcade|^mame/.test(g.core||'')?'arcade':g.core);
+}
 document.addEventListener('click',e=>{if(e.target.closest?.('#telaCheia'))balituTelaCheia(document.getElementById('player'))});
 document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!document.getElementById('player')?.hidden&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&!document.querySelector('.jj-tv'))balituTelaCheia(document.getElementById('player'))});
 async function play(full){if(!selected)return;const g=selected;currentGame=g;try{const clean=g.name.replace(/^\s*\d{1,5}\s*[-._)]?\s+(?=\S)/,'').replace(/\s*[\[(][^\])]*[\])]/g,'').trim()||g.name;const list=(JSON.parse(localStorage.getItem('balitu-jogos-recentes')||'[]')||[]).filter(x=>x&&x.g&&x.g.id!==g.id);list.unshift({g,title:clean,at:Date.now()});localStorage.setItem('balitu-jogos-recentes',JSON.stringify(list.slice(0,8)))}catch{}if(full){try{($('#player').requestFullscreen||$('#player').webkitRequestFullscreen)?.call($('#player'))?.catch?.(()=>{})}catch{}try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch{}}$('#pTitle').textContent=g.name;const playerFav=$('#playerFav'),isFavorite=favs().includes(g.id);playerFav.textContent=isFavorite?'★':'☆';playerFav.classList.toggle('is-favorite',isFavorite);playerFav.setAttribute('aria-label',isFavorite?'Remover dos favoritos':'Adicionar aos favoritos');playerFav.title=isFavorite?'Remover dos favoritos':'Favoritar jogo';$('#player').style.removeProperty('position');$('#player').hidden=false;$('#game').replaceChildren();let saved={},stateData=null;saveBlocked=false;$('#game').textContent='Abrindo o seu jogo salvo…';
@@ -418,7 +435,7 @@ async function play(full){if(!selected)return;const g=selected;currentGame=g;try
   }
  }
  vigiarJogo(g);
- avisouConta='';$('#game').replaceChildren();window.EJS_player='#game';window.EJS_core=g.core;window.EJS_gameUrl='/api/games/file?id='+encodeURIComponent(g.id)+arcadeNome(g)+(g.core==='psx'?'&n=/jogo.chd':'');window.EJS_gameName=g.name;window.EJS_gameID='balitu-'+g.id;delete window.EJS_loadStateURL;   /* vazio ('') quebrava o Atari ao abrir (2026-12-14) */window.EJS_Buttons={...(window.EJS_Buttons||{}),quickSave:false,quickLoad:false,exitEmulation:false};window.EJS_onSaveState=salvarNoBotao;window.EJS_onLoadState=carregarNoBotao;window.EJS_pathtodata='https://cdn.emulatorjs.org/stable/data/';window.EJS_startOnLoaded=true;window.EJS_language='pt-BR';gameStartedAt=0;lastCloudSave=Date.now();window.EJS_onGameStart=async()=>{
+ avisouConta='';$('#game').replaceChildren();window.EJS_player='#game';window.EJS_core=g.core;configurarControleVirtual(g);window.EJS_gameUrl='/api/games/file?id='+encodeURIComponent(g.id)+arcadeNome(g)+(g.core==='psx'?'&n=/jogo.chd':'');window.EJS_gameName=g.name;window.EJS_gameID='balitu-'+g.id;delete window.EJS_loadStateURL;   /* vazio ('') quebrava o Atari ao abrir (2026-12-14) */window.EJS_Buttons={...(window.EJS_Buttons||{}),quickSave:false,quickLoad:false,exitEmulation:false};window.EJS_onSaveState=salvarNoBotao;window.EJS_onLoadState=carregarNoBotao;window.EJS_pathtodata='https://cdn.emulatorjs.org/stable/data/';window.EJS_startOnLoaded=true;window.EJS_language='pt-BR';gameStartedAt=0;lastCloudSave=Date.now();window.EJS_onGameStart=async()=>{
   if(stateData){try{if(!await colocarPonto(stateData,vale))return;avisoJogo('▶ Continuando de onde você parou (salvo '+quando(saved.updatedAt)+').')}catch{saveBlocked=true}}
   if(saveBlocked)avisoJogo('⚠ Não consegui abrir o seu jogo salvo agora (internet ou login). O jogo começou do início e não vai salvar por cima do seu progresso.',true);
   gameStartedAt=Date.now();lastCloudSave=Date.now()-45000; // o primeiro salvamento na conta sai logo, uns 20 s depois
