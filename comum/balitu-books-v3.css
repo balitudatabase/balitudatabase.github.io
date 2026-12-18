@@ -247,15 +247,31 @@ main {
   background: var(--panel);
   color: var(--accent);
 }
-.search-panel {
-  position: absolute;
-  z-index: 12;
-  top: calc(100% + 8px);
-  right: 0;
-  width: min(370px, calc(100vw - 32px));
-  box-shadow: 0 16px 42px #0008;
+.search-dialog {
+  position: fixed;
+  z-index: 30;
+  top: 72px;
+  right: max(16px, env(safe-area-inset-right));
+  left: auto;
+  width: min(390px, calc(100vw - 32px));
+  max-width: none;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #ffffff20;
+  border-radius: 18px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 16px 42px #0009;
   animation: search-panel-in .16s ease-out;
 }
+.search-dialog::backdrop { background: #05060bd9; backdrop-filter: blur(3px); }
+.search-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.search-dialog-head strong { font-size: 16px; }
+.search-close { min-height: 40px; padding: 0 13px; border: 1px solid #ffffff20; border-radius: 999px; background: #ffffff0d; color: var(--text); font: inherit; font-size: 13px; }
+.search-dialog-field { width: 100%; min-height: 52px; margin-top: 14px; border-radius: 14px; }
+.search-dialog-field input { min-width: 0; font-size: 16px; }
+.search-dialog-field > span { font-size: 22px; line-height: 1; }
+.search-hint { display: block; margin: 10px 4px 0; color: var(--muted); font-size: 12px; }
 @keyframes search-panel-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
 .search input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 14px; }
 .search input::placeholder { color: #8991a1; }
@@ -458,6 +474,7 @@ body.reading-open #bnav { display: none !important; }
 html.jj-folga body.reading-open.has-bnav { padding-bottom: env(safe-area-inset-bottom) !important; }
 
 @media (max-width: 720px) {
+  .search-dialog:modal { top: max(12px, env(safe-area-inset-top)); right: 12px; left: 12px; width: auto; max-width: none; margin: 0 auto; }
   .topbar { height: 58px; gap: 12px; padding-right: max(14px, env(safe-area-inset-right)); padding-left: max(14px, env(safe-area-inset-left)); }
   .home { font-size: 15px; }
   .topbar p { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
