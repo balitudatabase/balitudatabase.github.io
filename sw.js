@@ -608,7 +608,7 @@ async function readerLive(s, path, url, request) {
 
 // ---------- Reader com o PC ligado: enviar livro, escolher vozes, acompanhar a produção e leituras pessoais ----------
 // A cópia da nuvem não serve aqui: ela é de horas atrás e não conhece o livro que acabou de ser enviado.
-const READER_PC = /^\/balito-leitor\/(?:(?:index\.html)?$|api\/(?:import|generate|voices|voice-sample\/|drama\/|prepare\/|delete\/|book\/|progress\/|audio\/))/;
+const READER_PC = /^\/balito-leitor\/(?:(?:index\.html|video-studio(?:\.html)?\/?)?$|api\/(?:import|generate|voices|voice-sample\/|drama\/|video-studio\/|prepare\/|delete\/|book\/|progress\/|audio\/))/;
 const ENVIO_MS = 285000; // ler um PDF grande leva mais de um minuto no PC; o navegador encerra a espera em 5 minutos
 let producaoVistaEm = 0;
 // Mesma regra do PC (balito-leitor/web/access.mjs): só esta conta cria áudios.
