@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101127">
   <title>Balitu Books</title>
-  <link rel="stylesheet" href="/balitu-books-v3.css?v=20261217-search-no-reload-1">
+  <link rel="stylesheet" href="/balitu-books-v3.css?v=mobile-search-dialog-1">
 <link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
 <body>
   <div class="entry-screen" id="entryScreen" role="status" aria-live="polite">
@@ -20,9 +20,14 @@
       <button id="searchToggle" class="search-toggle" type="button" aria-label="Abrir busca" aria-expanded="false" aria-controls="searchPanel" title="Buscar série ou volume">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
       </button>
-      <label id="searchPanel" class="search search-panel" hidden>
-        <input id="search" type="search" aria-label="Buscar série ou volume" placeholder="Buscar série ou volume" autocomplete="off">
-      </label>
+      <dialog id="searchPanel" class="search-dialog" aria-labelledby="searchTitle">
+        <div class="search-dialog-head"><strong id="searchTitle">Buscar no Balitu Books</strong><button id="searchClose" class="search-close" type="button" aria-label="Fechar busca">Fechar</button></div>
+        <label class="search search-dialog-field">
+          <span aria-hidden="true">⌕</span>
+          <input id="search" type="search" aria-label="Buscar série ou volume" placeholder="Digite o nome da série ou do gibi" autocomplete="off">
+        </label>
+        <small class="search-hint">Pressione Enter para ver os resultados</small>
+      </dialog>
     </div>
   </header>
   <main>
@@ -53,7 +58,7 @@
     </section>
   </main>
   <script src="/jszip.min.js"></script>
-  <script type="module" src="/balitu-books-v6.js?v=20261217-search-no-reload-1"></script>
+  <script type="module" src="/balitu-books-v6.js?v=mobile-search-dialog-1"></script>
 <script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
 </html>
 
