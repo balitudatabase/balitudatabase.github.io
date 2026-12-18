@@ -2042,7 +2042,11 @@ async function handle(request) {
     if (isNav) navMotivo = rPc === 'lento' ? 'lento' : !rPc ? 'sem-resposta' : 'status-' + rPc.status + (rPc.redirected ? '-redirecionado' : '');
     if (rPc && rPc !== 'lento' && rPc.ok && !rPc.redirected) {
       const t = rPc.headers.get('Content-Type') || '';
-      if (/html|javascript|css/.test(t)) return new Response(/html/.test(t) ? await rPc.text() : rewrite(await rPc.text(), t), {headers: {'Content-Type': t, 'Cache-Control': 'no-store', 'X-Balitu-De': 'pc'}});   // html já veio ajustado pelo pcFetch
+      if (/html|javascript|css/.test(t)) {
+        let content = await rPc.text();
+        if (/html/.test(t) && (path === '/' || path === '/index.html')) content = inicioComEstudio(content, s);
+        return new Response(/html/.test(t) ? content : rewrite(content, t), {headers: {'Content-Type': t, 'Cache-Control': 'no-store', 'X-Balitu-De': 'pc'}});
+      }
       return rPc;
     }
   }
