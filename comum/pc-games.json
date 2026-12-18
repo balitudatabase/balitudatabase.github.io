@@ -3,11 +3,11 @@
   "games": [
     {
       "id": "age-of-empires-ii",
-      "title": "Age of Empires II: Definitive Edition",
+      "title": "Age of Empires II",
       "platform": "PC",
       "genre": "Estratégia em tempo real",
-      "description": "Comande civilizações e construa seu império em campanhas e batalhas em tempo real.",
-      "playUrl": "https://www.xbox.com/pt-BR/play/games/age-of-empires-ii-definitive-edition/9N2Z748SPMTM"
+      "description": "Emular no navegador requer uma versão compatível dos arquivos do jogo.",
+      "status": "Arquivos necessários"
     }
   ]
 }
