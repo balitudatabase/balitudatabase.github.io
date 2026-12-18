@@ -838,19 +838,24 @@ function luzes(m, t) {
   });
   g.restore();
 }
-// ---------- portas que abrem quando alguém chega perto ----------
-const portas = PORTAS_MUNDO.map(p => ({...p, k: 0}));
+// ---------- portas animadas; a entrada principal espera o personagem passar ----------
+const portas = PORTAS_MUNDO.map(p => ({...p, k: 0, esperaFechar: 0}));
 function atualizarPortas(dt, todos) {
   for (const p of portas) {
     const perto = todos.some(e => e.x > p.x - .7 && e.x < p.x + p.w + .7 && e.y > p.y - 1.3 && e.y < p.y + p.h + 1.4);
+    // A porta grande fica aberta por um instante depois que o personagem sai do vão,
+    // para não fechar enquanto ele ainda está cruzando o batente.
+    if (p.z === null) p.esperaFechar = perto ? .7 : Math.max(0, p.esperaFechar - dt);
+    const aberta = perto || (p.z === null && p.esperaFechar > 0);
     const antes = p.k;
-    p.k = Math.max(0, Math.min(1, p.k + (perto ? 1 : -1) * dt * 4.5));
+    p.k = Math.max(0, Math.min(1, p.k + (aberta ? 1 : -1) * dt * 4.5));
     if ((antes === 0 && p.k > 0) || (antes === 1 && p.k < 1)) som('porta', Math.max(0, 1 - Math.hypot(eu.x - p.x - 1, eu.y - p.y - p.h / 2) / 8));
   }
 }
 function desenharPorta(p) {
   const x0 = p.x * T, w = p.w * T, y1 = (p.y + p.h) * T, h = p.lado === 'cima' ? 30 : 3 * T - 12, y0 = y1 - h;
-  const larg = Math.max(3, Math.round((w / 2) * (1 - .86 * p.k)));
+  const abreTotal = p.z === null ? .96 : .86;
+  const larg = Math.max(p.z === null ? 2 : 3, Math.round((w / 2) * (1 - abreTotal * p.k)));
   for (const dir of [0, 1]) {
     const fx = dir ? x0 + w - larg : x0;
     g.fillStyle = '#2e1c10'; g.fillRect(fx, y0, larg, h);
