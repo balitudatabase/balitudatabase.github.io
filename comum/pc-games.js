@@ -6,10 +6,10 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[c]);
-  const steamUrl = value => {
+  const cloudUrl = value => {
     try {
       const url = new URL(value);
-      return url.protocol === 'https:' && url.hostname === 'store.steampowered.com' ? url.href : '';
+      return url.protocol === 'https:' && url.hostname === 'www.xbox.com' && url.pathname.startsWith('/pt-BR/play/games/') ? url.href : '';
     } catch { return ''; }
   };
 
@@ -25,10 +25,10 @@
         return;
       }
       list.innerHTML = games.map(game => {
-        const link = steamUrl(game.storeUrl);
+        const link = cloudUrl(game.playUrl);
         const tag = link ? 'a' : 'article';
         const attrs = link
-          ? `href="${esc(link)}" target="_blank" rel="noopener noreferrer" aria-label="Ver ${esc(game.title)} no Steam"`
+          ? `href="${esc(link)}" aria-label="Jogar ${esc(game.title)} na nuvem"`
           : `data-game-id="${esc(game.id)}"`;
         return `
         <${tag} class="gx-pc-card" ${attrs}>
@@ -37,7 +37,7 @@
             <strong>${esc(game.title)}</strong>
             <small>${esc(game.genre || 'Jogo para PC')} · ${esc(game.description || '')}</small>
           </span>
-          <span class="gx-pc-open">${link ? 'Ver no Steam ↗' : esc(game.platform || 'PC')}</span>
+          <span class="gx-pc-open">${link ? 'Jogar na nuvem ↗' : esc(game.platform || 'PC')}</span>
         </${tag}>`;
       }).join('');
       section.hidden = false;
