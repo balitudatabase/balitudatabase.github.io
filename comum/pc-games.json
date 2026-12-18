@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "games": [
+    {
+      "id": "age-of-empires-ii",
+      "title": "Age of Empires II",
+      "platform": "PC",
+      "genre": "Estratégia em tempo real",
+      "description": "Comande civilizações e construa seu império em campanhas e batalhas em tempo real."
+    }
+  ]
+}
