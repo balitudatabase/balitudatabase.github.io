@@ -668,6 +668,7 @@ async function paginaReader(s, url) {
   if (!html.includes('<head>') || !html.includes('</body>')) return null;
   const cria = String(conta.user).toLowerCase() === 'jucabalitu';
   html = html.replace('<head>', '<head><script>window.BALITU_READER_CREATE=' + cria + ';window.BALITU_READER_CONTA=' + JSON.stringify((await hex('reader:' + conta.user)).slice(0, 16)) + ';</script>');
+  if (cria) html = html.replace('</header>', '<a class="video-studio-link" href="/balito-leitor/video-studio/">🎬 Criar vídeo com IA</a></header>').replace('</head>', '<style>.video-studio-link{display:inline-flex;align-items:center;margin:8px 12px;padding:9px 14px;border:1px solid #58d8ff;border-radius:12px;color:#dff8ff;text-decoration:none;font-weight:700;background:linear-gradient(120deg,#102344,#25133d)}.video-studio-link:focus-visible{outline:2px solid #fff;outline-offset:3px}</style></head>');
   if (!cria) html = html.replace('</head>', '<style>#start,#voicePicker,#dramaSetup,#productionPanel,#newReading,#retry{display:none!important}</style></head>').replace('<h2>Audiolivros e suas leituras</h2>', '<h2>Biblioteca de audiolivros</h2>');
   const tema = conta.tema === 'neon' ? 'meianoite' : (conta.tema || 'meianoite');
   html = html.replace(/<head([^>]*)>/i, h => h + '<script>document.documentElement.dataset.tema=' + JSON.stringify(tema) + '</script>').replace('</body>', '<script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script><script src="/jogar-junto.js?v=37" defer></script></body>');
@@ -1071,6 +1072,8 @@ const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261217-download-s
     try { init.body = await request.clone().arrayBuffer(); } catch {}
   }
   try {
+    const tempo = /\/balito-leitor\/api\/video-studio\/jobs\/[a-f0-9-]{36}\/video$/.test(pathAndSearch) ? 60 * 60 * 1000 : timeoutMs;
+    init.signal = AbortSignal.timeout(tempo);
     const r = await fetch(pc.base + pathAndSearch, init);
     pcSession.checkedAt = Date.now();
     const ct = r.headers.get('Content-Type') || '';
