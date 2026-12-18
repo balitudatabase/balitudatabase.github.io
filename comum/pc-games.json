@@ -6,8 +6,9 @@
       "title": "Age of Empires II",
       "platform": "PC",
       "genre": "Estratégia em tempo real",
-      "description": "Emular no navegador requer uma versão compatível dos arquivos do jogo.",
-      "status": "Arquivos necessários"
+      "description": "HD 2013 · partidas contra a IA no navegador; selecione a pasta instalada.",
+      "playUrl": "https://shellbear.me/aoe2/",
+      "status": "Jogar no navegador"
     }
   ]
 }
