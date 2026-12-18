@@ -301,6 +301,13 @@ function rewrite(text, type) {
   }
   return text;
 }
+function inicioComEstudio(text, state) {
+  if (String(state?.fb?.email || state?.email || '').trim().toLowerCase() !== PC_CONTROL_EMAIL) return text;
+  if (text.includes('href="/balito-leitor/video-studio/"') || text.includes('href="' + BASE + '/balito-leitor/video-studio/"')) return text;
+  const card = '<h3>IA generator</h3><div class="list"><a class="it" href="/balito-leitor/video-studio/"><span class="ic" style="background:linear-gradient(135deg,#6a4cce,#087eaa)">✦</span><span class="tx"><b>Balitu Video Studio</b><small>Gerar imagens e vídeos com IA</small></span><em>›</em></a></div>';
+  if (text.includes('<h3>Seus acessos</h3>')) return text.replace('<h3>Seus acessos</h3>', card + '<h3>Seus acessos</h3>');
+  return text.replace('</body>', '<section style="margin:20px auto;max-width:680px;padding:14px">' + card + '</section></body>');
+}
 
 // ---------- Respostas prontas ----------
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json; charset=utf-8', ...extra}});
@@ -2089,11 +2096,15 @@ async function handle(request) {
   if (!e && !url.search && !path.endsWith('/')) e = s.entries[path + '/'];
   if (!e) e = coverEntry(s, path);
   if (e) {
-    if (e.x != null) return new Response(rewrite(e.x, e.t), {headers: {'Content-Type': e.t + (/charset/.test(e.t) ? '' : '; charset=utf-8')}});
+    if (e.x != null) return new Response(rewrite((path === '/' || path === '/index.html') && /html/.test(e.t) ? inicioComEstudio(e.x, s) : e.x, e.t), {headers: {'Content-Type': e.t + (/charset/.test(e.t) ? '' : '; charset=utf-8')}});
     const id = blobId(s, e.b);
     if (id) {
       const r = await driveFile(id, request, e.t);
-      if (r && r.status < 300 && /text|javascript|json|svg/.test(e.t)) return new Response(rewrite(await r.text(), e.t), {headers: {'Content-Type': e.t}});
+      if (r && r.status < 300 && /text|javascript|json|svg/.test(e.t)) {
+        let content = await r.text();
+        if ((path === '/' || path === '/index.html') && /html/.test(e.t)) content = inicioComEstudio(content, s);
+        return new Response(rewrite(content, e.t), {headers: {'Content-Type': e.t}});
+      }
       // Rosto que não veio do Drive: tenta o PC logo abaixo (e, se nada der, a página tenta de novo).
       if (r && r.status >= 400 && /^image\//.test(e.t) && path !== '/api/people/face') { aquecer(s); return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}}); }
       if (r && r.status < 400) return r;
@@ -2109,7 +2120,12 @@ async function handle(request) {
     if (redir) return redir;
   } else {
     const rPc = await pcFetch(s, path + url.search, request);
-    if (rPc && rPc.status !== 502) return rPc;
+    if (rPc && rPc.status !== 502) {
+      if ((path === '/' || path === '/index.html') && rPc.ok && /html/.test(rPc.headers.get('Content-Type') || '')) {
+        return new Response(inicioComEstudio(await rPc.text(), s), {status: rPc.status, headers: {'Content-Type': 'text/html; charset=utf-8'}});
+      }
+      return rPc;
+    }
   }
   if (path === '/api/people/face') return new Response(null, {status: 503});   // a página tenta de novo em alguns segundos
   if (/^\/balito-leitor\/api\/cover\//.test(path) || request.destination === 'image' || /\.(png|jpe?g|webp|gif|svg)$/i.test(path)) return new Response(PLACEHOLDER, {headers: {'Content-Type': 'image/svg+xml'}});
