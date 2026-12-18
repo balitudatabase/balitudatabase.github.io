@@ -191,10 +191,11 @@ body.mj-aberto{overflow:hidden}
 .gx-pc-games{margin:34px 0 16px}
 .gx-pc-games h2{margin:0 0 12px;color:#eaf2ff;font:900 23px/1.1 "Segoe UI",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:.3px}
 .gx-pc-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),520px));gap:14px}
-.gx-pc-card{display:flex;align-items:center;gap:15px;min-height:96px;box-sizing:border-box;padding:16px 18px;border:1px solid #38447d;border-radius:5px;background:linear-gradient(120deg,#171d3c,#0b1025);color:#eaf2ff;box-shadow:0 10px 26px #0006}
+.gx-pc-card{display:flex;align-items:center;gap:15px;min-height:96px;box-sizing:border-box;padding:16px 18px;border:1px solid #38447d;border-radius:5px;background:linear-gradient(120deg,#171d3c,#0b1025);color:#eaf2ff;text-decoration:none;box-shadow:0 10px 26px #0006;transition:transform .18s,border-color .18s,box-shadow .18s}
+.gx-pc-card:hover,.gx-pc-card:focus-visible{transform:translateY(-2px);border-color:#8795ff;box-shadow:0 16px 34px #0009,0 0 0 1px #6574c5;outline:none}
 .gx-pc-icon{display:grid;place-items:center;flex:none;width:54px;height:54px;border:1px solid #6574c555;border-radius:8px;background:#6574c522;font-size:28px}
 .gx-pc-copy{display:grid;gap:6px;min-width:0;flex:1}
 .gx-pc-copy strong{font:800 19px/1.15 "Segoe UI",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .gx-pc-copy small{color:#b8c2df;font-size:13px;line-height:1.4}
-.gx-pc-platform{flex:none;padding:5px 10px;border:1px solid #6574c588;border-radius:999px;color:#c8d1ff;font:800 11px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:1px}
-@media(max-width:560px){.gx-pc-games{margin-top:26px}.gx-pc-card{gap:11px;padding:13px}.gx-pc-icon{width:46px;height:46px;font-size:24px}.gx-pc-copy strong{font-size:17px}.gx-pc-platform{padding:5px 8px}}
+.gx-pc-open{flex:none;padding:8px 11px;border:1px solid #6574c588;border-radius:4px;background:#6574c522;color:#d9deff;font:800 11px/1 "Segoe UI",system-ui,sans-serif;white-space:nowrap}
+@media(max-width:560px){.gx-pc-games{margin-top:26px}.gx-pc-card{gap:11px;padding:13px}.gx-pc-icon{width:46px;height:46px;font-size:24px}.gx-pc-copy strong{font-size:17px}.gx-pc-open{padding:7px 8px;font-size:10px}}
