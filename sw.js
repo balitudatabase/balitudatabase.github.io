@@ -1952,6 +1952,11 @@ async function handle(request) {
   const isNav = request.mode === 'navigate';
   if (isNav) navMotivo = 'nao-chegou-na-regra-do-pc';
   if (!s) return isNav ? Response.redirect('/entrar?volta=' + encodeURIComponent(path + url.search), 302) : json({error: 'Entre de novo para continuar.'}, 401, {'X-Balitu-Nuvem': 'entrar'});
+  if (path === '/balito-leitor/video-studio/' || path === '/balito-leitor/video-studio.html' || path.startsWith('/balito-leitor/api/video-studio/')) {
+    if (String(s.fb?.email || s.email || '').trim().toLowerCase() !== PC_CONTROL_EMAIL) return json({error: 'O estúdio de vídeo é exclusivo da sua conta.'}, 403);
+    if (request.method === 'GET' && (path === '/balito-leitor/video-studio/' || path === '/balito-leitor/video-studio.html')) return fetch('/video-studio.html', {cache: 'no-cache'});
+    return (await pcFetch(s, path + url.search, request)) || json({error: 'O PC não respondeu. Ligue o computador e o servidor Balitu para gerar vídeos.'}, 503);
+  }
   // Atualiza o espelho (ex.: novo reader.js com Premium) automaticamente quando houver versão mais nova no Drive.
   if (isNav) {
     if (Number(s.created || 0) < MANIFEST_MIN_CREATED) await refreshManifest(s);
