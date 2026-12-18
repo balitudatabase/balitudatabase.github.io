@@ -37,7 +37,7 @@
             <strong>${esc(game.title)}</strong>
             <small>${esc(game.genre || 'Jogo para PC')} · ${esc(game.description || '')}</small>
           </span>
-          <span class="gx-pc-open">${link ? 'Jogar na nuvem ↗' : esc(game.platform || 'PC')}</span>
+          <span class="gx-pc-open">${link ? 'Jogar na nuvem ↗' : esc(game.status || game.platform || 'PC')}</span>
         </${tag}>`;
       }).join('');
       section.hidden = false;
