@@ -181,16 +181,22 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   },{passive:false});
   const finishPinch=event=>{if(!pinchActive||event.touches?.length>1)return;pinchActive=false;const anchor=pinchAnchor;pinchAnchor=null;if(pinchPreviewTarget){pinchPreviewTarget.style.transform='';pinchPreviewTarget.style.transformOrigin='';}pinchPreviewTarget=null;changeZoom(zoom,pinchStartZoom,anchor);};
   stage.addEventListener('touchend',finishPinch,{passive:true});stage.addEventListener('touchcancel',finishPinch,{passive:true});
+  const searchClose=document.querySelector('#searchClose');
+  const closeSearch=()=>{if(searchPanel.open)searchPanel.close();searchToggle.setAttribute('aria-expanded','false');};
   searchToggle.type='button';
   searchToggle.addEventListener('click',event=>{
     event.preventDefault();
     event.stopPropagation();
-    const open=searchPanel.hidden;
-    searchPanel.hidden=!open;
-    searchToggle.setAttribute('aria-expanded',String(open));
-    if(open)requestAnimationFrame(()=>search.focus({preventScroll:true}));
+    if(searchPanel.open){closeSearch();return;}
+    if(matchMedia('(max-width: 720px)').matches)searchPanel.showModal();
+    else searchPanel.show();
+    searchToggle.setAttribute('aria-expanded','true');
+    requestAnimationFrame(()=>search.focus({preventScroll:true}));
   });
-  search.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();searchPanel.hidden=true;searchToggle.setAttribute('aria-expanded','false');searchToggle.focus({preventScroll:true});}});
+  searchClose.addEventListener('click',()=>{closeSearch();searchToggle.focus({preventScroll:true});});
+  searchPanel.addEventListener('click',event=>{if(event.target===searchPanel&&searchPanel.matches(':modal')){closeSearch();searchToggle.focus({preventScroll:true});}});
+  searchPanel.addEventListener('close',()=>searchToggle.setAttribute('aria-expanded','false'));
+  search.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key==='Escape'){event.preventDefault();closeSearch();searchToggle.focus({preventScroll:true});}});
   search.addEventListener('input',()=>selected?drawBooks():drawCollections());
   document.querySelectorAll('#filters button').forEach(button=>button.addEventListener('click',()=>{filterMode=button.dataset.filter;selected=null;drawCollections();}));
   styleFilters.querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{styleMode=button.dataset.style;selected=null;drawCollections();}));
