@@ -1179,9 +1179,10 @@ async function gibisApi(s, path, url, request) {
   if (!cat) return json({error: 'A biblioteca ainda está sendo publicada.'}, 503);
   if (path === '/api/gibis/list' && request.method === 'GET') {
     const progress = await gibisProgressLive(s);
-    const collections = cat.data.collections.map(group => ({...group, books: (group.books || []).map(book => ({
-      ...book, bookmark: progress.get(book.id) || null
-    }))}));
+    const collections = cat.data.collections.map(group => ({...group, books: (group.books || []).map(book => {
+      const saved = progress.get(book.id) || {};
+      return {...book, bookmark: Number(saved.page) > 0 ? saved : null, favorite: saved.favorite === true};
+    })}));
     return json({collections, total: cat.data.total || 0});
   }
   if (path === '/api/gibis/capa' && ['GET', 'HEAD', 'PUT'].includes(request.method)) {
@@ -1200,17 +1201,32 @@ async function gibisApi(s, path, url, request) {
     } catch { return offline(); }
   }
   if (path === '/api/gibis/progress' && request.method === 'GET') {
-    const all = await gibisProgressLive(s), id = url.searchParams.get('id') || '';
-    return json(id ? {bookmark: all.get(id) || null} : {bookmarks: Object.fromEntries(all)});
+    const all = await gibisProgressLive(s), id = url.searchParams.get('id') || '', saved = all.get(id) || null;
+    return json(id ? {bookmark: saved && Number(saved.page) > 0 ? saved : null, favorite: saved?.favorite === true} : {bookmarks: Object.fromEntries(all)});
   }
   if (path === '/api/gibis/progress' && request.method === 'POST') {
     const input = await request.clone().json().catch(() => ({})), id = String(input.id || ''), page = Number(input.page), totalPages = Number(input.totalPages);
     if (!cat.data.collections.some(group => (group.books || []).some(book => book.id === id)) || !Number.isInteger(page) || page < 1 || !Number.isInteger(totalPages) || totalPages < page || totalPages > 10000)
       return json({error: 'Marcador inválido.'}, 400);
-    const bookmark = {page, totalPages, title: '', updatedAt: Date.now()};
-    const all = await gibisProgressLive(s); all.set(id, bookmark); gibisProgressAt = Date.now();
+    const all = await gibisProgressLive(s), previous = all.get(id) || {};
+    const bookmark = {...previous, page, totalPages, title: '', updatedAt: Date.now()};
+    all.set(id, bookmark); gibisProgressAt = Date.now();
     fsPut(gibisProgressCol(s) + '/' + encodeURIComponent('balitu-books~' + id), bookmark).catch(() => {});
     return json({ok: true, bookmark});
+  }
+  if (path === '/api/gibis/favorite' && request.method === 'POST') {
+    const input = await request.clone().json().catch(() => ({})), id = String(input.id || ''), on = input.on === true;
+    if (!cat.data.collections.some(group => (group.books || []).some(book => book.id === id))) return json({error: 'Gibi não encontrado.'}, 404);
+    const all = await gibisProgressLive(s), previous = all.get(id) || {}, saved = {...previous, favorite: on};
+    if (!Number(saved.page)) saved.favoriteUpdatedAt = Date.now();
+    all.set(id, saved); gibisProgressAt = Date.now();
+    try {
+      await fsPut(gibisProgressCol(s) + '/' + encodeURIComponent('balitu-books~' + id), saved);
+      return json({ok: true, on});
+    } catch {
+      all.set(id, previous); gibisProgressAt = Date.now();
+      return json({error: 'Não foi possível salvar o favorito.'}, 500);
+    }
   }
   if (path === '/api/gibis/file' && ['GET', 'HEAD'].includes(request.method)) {
     const id = url.searchParams.get('id') || '', type = cat.allowed.get(id);
