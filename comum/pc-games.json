@@ -9,6 +9,15 @@
       "description": "Multiplayer online · versão 2000 · abre em nova aba",
       "playUrl": "https://aoe2.aestech.org/index.html",
       "status": "Multiplayer online"
+    },
+    {
+      "id": "worms-armageddon-geforce-now",
+      "title": "Worms Armageddon",
+      "platform": "PC",
+      "genre": "Estratégia",
+      "description": "Nuvem · GeForce NOW · requer a versão Steam",
+      "provider": "geforce-now",
+      "playUrl": "https://play.geforcenow.com/"
     }
   ]
 }
