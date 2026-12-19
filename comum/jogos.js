@@ -389,6 +389,20 @@ function avisoJogo(txt,erro){let n=document.querySelector('.gx-aviso-jogo');if(!
 // 2026-12-11 Tela cheia do jogo: no celular também tenta virar a tela deitada; onde o navegador não deixa (iPhone), ocupa a tela toda pelo próprio site.
 function balituTelaCheia(el){const d=document;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}if(el.classList.contains('gx-cheia')){el.classList.remove('gx-cheia');return}const f=el.requestFullscreen||el.webkitRequestFullscreen;const plano=()=>el.classList.add('gx-cheia');if(!f)return plano();try{Promise.resolve(f.call(el,{navigationUI:'hide'})).then(()=>{try{screen.orientation?.lock?.('landscape')?.catch(()=>{})}catch{}}).catch(plano)}catch{plano()}}
 window.balituTelaCheia=balituTelaCheia;
+const viewportMeta=document.querySelector('meta[name="viewport"]');let viewportAntesGB=null,zoomGBAtivo=false,zoomGBMinimo=1,zoomGBDprMinimo=1,pinchGBInicio=0,pinchGBEscala=1;
+const escalaViewport=()=>{const n=Number(window.visualViewport?.scale);return Number.isFinite(n)&&n>0?n:1};
+function ehJogoGameBoy(g){return ['gb','gbc','gba'].includes(String(g?.core||'').toLowerCase())||/game boy/i.test(g?.console||'')}
+function limitarZoomOutGB(g){if(!ehJogoGameBoy(g)){restaurarZoomOutGB();return}zoomGBAtivo=true;zoomGBMinimo=escalaViewport();zoomGBDprMinimo=Number(window.devicePixelRatio)||1;pinchGBInicio=0;
+ if(viewportMeta){if(viewportAntesGB===null)viewportAntesGB=viewportMeta.content;const itens=viewportAntesGB.split(',').map(x=>x.trim()).filter(x=>x&&!/^(minimum-scale|maximum-scale|user-scalable)=/i.test(x));viewportMeta.content=[...itens,'minimum-scale='+zoomGBMinimo,'maximum-scale='+Math.max(10,zoomGBMinimo*10),'user-scalable=yes'].join(',')}
+}
+function restaurarZoomOutGB(){zoomGBAtivo=false;pinchGBInicio=0;if(viewportMeta&&viewportAntesGB!==null){viewportMeta.content=viewportAntesGB;viewportAntesGB=null}}
+const distanciaGB=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+$('#player').addEventListener('touchstart',e=>{if(!zoomGBAtivo||e.touches.length!==2)return;pinchGBInicio=distanciaGB(e.touches);pinchGBEscala=escalaViewport()},{passive:true});
+$('#player').addEventListener('touchmove',e=>{if(!zoomGBAtivo)return;if(e.touches.length!==2){pinchGBInicio=0;return}const distancia=distanciaGB(e.touches);if(!pinchGBInicio){pinchGBInicio=distancia;pinchGBEscala=escalaViewport();return}const escalaPrevista=pinchGBEscala*distancia/pinchGBInicio;if(distancia<pinchGBInicio&&escalaPrevista<=zoomGBMinimo+.01&&e.cancelable)e.preventDefault()},{passive:false});
+for(const tipo of ['touchend','touchcancel'])$('#player').addEventListener(tipo,e=>{if(e.touches.length<2)pinchGBInicio=0},{passive:true});
+$('#player').addEventListener('wheel',e=>{if(!zoomGBAtivo||!e.ctrlKey||e.deltaY<=0)return;const dpr=Number(window.devicePixelRatio)||zoomGBDprMinimo;if((escalaViewport()<=zoomGBMinimo+.01||dpr<=zoomGBDprMinimo+.02)&&e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('keydown',e=>{if(!zoomGBAtivo||!(e.ctrlKey||e.metaKey)||!['-','_'].includes(e.key))return;const dpr=Number(window.devicePixelRatio)||zoomGBDprMinimo;if(escalaViewport()<=zoomGBMinimo+.01&&dpr<=zoomGBDprMinimo+.02){e.preventDefault();e.stopPropagation()}},true);
+addEventListener('pagehide',restaurarZoomOutGB);
 // O controle virtual é escolhido antes de iniciar o loader, para o emulador não mostrar um layout genérico
 // durante a abertura e trocá-lo depois que o núcleo termina de carregar.
 const ESQUEMAS_CONTROLE={snes:'snes',nes:'nes',n64:'n64',gb:'gb',gba:'gba',segaMD:'segaMD',segaGG:'segaGG',atari2600:'atari2600'};
@@ -434,7 +448,7 @@ async function play(full){if(!selected)return;const g=selected;currentGame=g;try
    else{stateData=outro;saved={...saved,updatedAt:antes.updatedAt};if(!guardou)saveBlocked=true}
   }
  }
- vigiarJogo(g);
+ vigiarJogo(g);limitarZoomOutGB(g);
  avisouConta='';$('#game').replaceChildren();window.EJS_player='#game';window.EJS_core=g.core;configurarControleVirtual(g);window.EJS_gameUrl='/api/games/file?id='+encodeURIComponent(g.id)+arcadeNome(g)+(g.core==='psx'?'&n=/jogo.chd':'');window.EJS_gameName=g.name;window.EJS_gameID='balitu-'+g.id;delete window.EJS_loadStateURL;   /* vazio ('') quebrava o Atari ao abrir (2026-12-14) */window.EJS_Buttons={...(window.EJS_Buttons||{}),quickSave:false,quickLoad:false,exitEmulation:false};window.EJS_onSaveState=salvarNoBotao;window.EJS_onLoadState=carregarNoBotao;window.EJS_pathtodata='https://cdn.emulatorjs.org/stable/data/';window.EJS_startOnLoaded=true;window.EJS_language='pt-BR';gameStartedAt=0;lastCloudSave=Date.now();window.EJS_onGameStart=async()=>{
   if(stateData){try{if(!await colocarPonto(stateData,vale))return;avisoJogo('▶ Continuando de onde você parou (salvo '+quando(saved.updatedAt)+').')}catch{saveBlocked=true}}
   if(saveBlocked)avisoJogo('⚠ Não consegui abrir o seu jogo salvo agora (internet ou login). O jogo começou do início e não vai salvar por cima do seu progresso.',true);
@@ -448,7 +462,7 @@ async function play(full){if(!selected)return;const g=selected;currentGame=g;try
   clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),10000);fotosRetro=[];clearInterval(fotosT);fotosT=setInterval(tirarFotoRetro,1000);vigiarRetroNoPad();setTimeout(mbDesenhar,1500);
  };const s=document.createElement('script');s.src='https://cdn.emulatorjs.org/stable/data/loader.js';s.onerror=()=>$('#game').textContent='Não foi possível carregar o emulador. Verifique a conexão e tente de novo.';document.body.append(s)}
 $('#play').onclick=()=>play(false);$('#playFull').onclick=()=>play(true);
-$('#exitGame').onclick=async()=>{const b=$('#exitGame');b.disabled=true;b.title='Salvando o jogo…';for(let i=0;i<40&&saving;i++)await new Promise(r=>setTimeout(r,250));await saveGame(true);clearInterval(saveTimer);gameStartedAt=0;try{if(document.fullscreenElement)document.exitFullscreen()}catch{}location.reload()};document.addEventListener('visibilitychange',()=>{if(document.hidden)salvarAoSair();else voltouParaPagina()});addEventListener('pagehide',salvarAoSair);addEventListener('blur',()=>{if(document.hidden)salvarAoSair()});
+$('#exitGame').onclick=async()=>{const b=$('#exitGame');b.disabled=true;b.title='Salvando o jogo…';for(let i=0;i<40&&saving;i++)await new Promise(r=>setTimeout(r,250));await saveGame(true);clearInterval(saveTimer);gameStartedAt=0;restaurarZoomOutGB();try{if(document.fullscreenElement)document.exitFullscreen()}catch{}location.reload()};document.addEventListener('visibilitychange',()=>{if(document.hidden)salvarAoSair();else voltouParaPagina()});addEventListener('pagehide',salvarAoSair);addEventListener('blur',()=>{if(document.hidden)salvarAoSair()});
 document.addEventListener('keydown',e=>{if(!$('#player').hidden||e.target.matches('input'))return;if(e.key==='Enter'&&selected){play(false);return}const tiles=[...document.querySelectorAll('.gx-tile')];if(!tiles.length||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();let i=Math.max(0,tiles.findIndex(t=>t.dataset.id===selected?.id));const cols=Math.max(1,Math.round($('#grid').clientWidth/(tiles[0].offsetWidth+14)));i+= {ArrowLeft:-1,ArrowRight:1,ArrowUp:-cols,ArrowDown:cols}[e.key];i=Math.min(tiles.length-1,Math.max(0,i));select(tiles[i].dataset.id);tiles[i].scrollIntoView({block:'nearest'})});
 let collageObserver=null,collageActive=0,collageQueue=[];
 function scheduleCollages(){
