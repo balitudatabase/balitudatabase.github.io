@@ -89,9 +89,11 @@ body.has-bnav button,body.has-bnav [role=button],body.has-bnav select,body.has-b
 body.has-bnav a:focus-visible,body.has-bnav button:focus-visible,body.has-bnav select:focus-visible,body.has-bnav input:focus-visible,body.has-bnav textarea:focus-visible,body.has-bnav summary:focus-visible{outline:2px solid #3de8ff;outline-offset:2px}
 }`;
 
-function navHtml(grants = [], pathname = '/') {
-  return '<nav id="bnav" aria-label="Navegação principal">' + navTabs(grants).map(t =>
-    '<a href="' + t.href + '"' + (t.external ? ' target="_blank" rel="noopener"' : '') + (t.on(pathname) ? ' class="on" aria-current="page"' : '') + '>' + icons[t.icon] + '<span>' + t.label + '</span></a>').join('') + '</nav>';
+function navHtml(grants = [], pathname = '/', role = '') {
+  const link = t => '<a href="' + t.href + '"' + (t.external ? ' target="_blank" rel="noopener"' : '') + (t.on(pathname) ? ' class="on" aria-current="page"' : '') + '>' + icons[t.icon] + '<span>' + t.label + '</span></a>';
+  const extras = moreTabs(grants, role), activeMore = extras.some(t => t.on(pathname));
+  const more = extras.length ? '<details class="bnav-more"><summary' + (activeMore ? ' class="on"' : '') + ' aria-label="Mais áreas do Balitu Database" title="Mais áreas">' + icons.more + '<span>Mais</span></summary><div class="bnav-menu" aria-label="Mais áreas do Balitu Database">' + extras.map(link).join('') + '</div></details>' : '';
+  return '<nav id="bnav" aria-label="Navegação principal">' + navTabs(grants).map(link).join('') + more + '</nav>';
 }
 
 // Nome curto da página, para o visual poder acertar detalhes de cada uma: <html data-pg="fotos">.
@@ -121,7 +123,7 @@ L.setItem('balitu-ls-dono',U)}catch(x){}})();`;
 
 function withNavigation(html, account, grants = [], pathname = '/') {
   if (!account || typeof html !== 'string' || !html.includes('<html') || html.includes('id="bnav"')) return html;
-  const nav = '<style>' + navCss + '</style>' + navHtml(grants, pathname);
+  const nav = '<style>' + navCss + '</style>' + navHtml(grants, pathname, account?.role);
   const activityScript = '<script src="/database-activity.js?v=1" defer></script><script src="/novidades-ajuda.js?v=4" defer></script><script src="/cursor-neon.js?v=1" defer></script><script src="/balitu-presenca.js?v=14" defer></script>';
   const bootstrap = '<script>window.BALITU_ME=' + JSON.stringify({user: account.user, role: account.role, permissions: grants}).replaceAll('<', '\\u003c') + ';</script>';
   // Saguão dos jogos (quem está online, convites, bolinha azul em "Jogos") em todas as páginas do PC. Na nuvem quem carrega é o offline.js.
