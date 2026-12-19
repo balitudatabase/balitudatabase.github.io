@@ -210,5 +210,8 @@ body.mj-aberto{overflow:hidden}
 .gx-pc-player-top #pcGameFullscreen{background:#3de8ff;color:#04121a}
 .gx-pc-player-top #pcGameClose{background:#ff5b6e;color:#fff}
 .gx-pc-player-note{margin:0;padding:8px 14px;background:#101733;color:#c7d2f1;font-size:13px;line-height:1.4}
+.gx-pc-help{margin-top:5px}
+.gx-pc-help summary{cursor:pointer;color:#72eaff;font-weight:700;width:fit-content}
+.gx-pc-help p{margin:6px 0;max-width:850px}
 .gx-pc-player iframe{display:block;width:100%;height:100%;min-height:0;border:0;background:#000}
 @media(max-width:560px){.gx-pc-player-top{gap:7px;padding:7px 9px}.gx-pc-player-top button{padding:9px 10px;font-size:12px}.gx-pc-player-note{font-size:12px}}
