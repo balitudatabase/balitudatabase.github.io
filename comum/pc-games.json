@@ -2,13 +2,13 @@
   "version": 1,
   "games": [
     {
-      "id": "age-of-empires-ii",
-      "title": "Age of Empires II",
+      "id": "age-of-empires-ii-conquerors-online",
+      "title": "Age of Empires II: The Conquerors",
       "platform": "PC",
       "genre": "Estratégia em tempo real",
-      "description": "Demonstração grátis no navegador; a versão HD 2013 completa requer os arquivos do jogo.",
-      "playUrl": "https://shellbear.me/aoe2/",
-      "status": "Jogar no navegador"
+      "description": "Multiplayer online · versão 2000 · abre em nova aba",
+      "playUrl": "https://aoe2.aestech.org/index.html",
+      "status": "Multiplayer online"
     }
   ]
 }
