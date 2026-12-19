@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Worms Armageddon · Balitu Database</title>
+  <link rel="stylesheet" href="/worms-pc/pc.css">
+<link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
+<body>
+  <main class="pc-pagina">
+    <a class="pc-voltar" href="/jogos.html">← Jogos para PC</a>
+    <h1>Worms Armageddon</h1>
+    <p>PC virtual no navegador do Balitu.</p>
+    <section class="pc-console" id="pc-console" aria-label="PC virtual">
+      <div class="pc-tela">
+        <div class="pc-espera" id="pc-espera">Selecione uma imagem js-dos compatível para iniciar.</div>
+        <div id="pc-emulador" hidden></div>
+      </div>
+      <div class="pc-barra">
+        <button id="pc-full" type="button">⛶ Tela cheia</button>
+        <button id="pc-parar" type="button" disabled>Parar</button>
+      </div>
+    </section>
+    <p id="pc-aviso" role="status" aria-live="polite"></p>
+    <details class="pc-config" id="pc-config" open>
+      <summary>Arquivos do jogo</summary>
+      <p>Selecione um arquivo .jsdos autorizado que contenha o jogo e o ambiente Windows compatível. O arquivo permanece neste aparelho.</p>
+      <input id="pc-arquivo" type="file" accept=".jsdos,application/zip">
+      <label><input id="pc-lembrar" type="checkbox"> Guardar neste aparelho para abrir novamente</label>
+      <div class="pc-barra">
+        <button id="pc-iniciar" class="pc-principal" type="button">Iniciar PC</button>
+        <button id="pc-esquecer" type="button">Esquecer arquivo salvo</button>
+      </div>
+    </details>
+    <p>O multiplayer pela internet ainda precisa ser configurado para esta versão.</p>
+    <p><a href="/worms-pc/ORIGENS.txt" target="_blank" rel="noopener">Licenças do emulador</a></p>
+  </main>
+  <script src="/worms-pc/js-dos.js"></script>
+  <script src="/worms-pc/pc.js" defer></script>
+<script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
+</html>
