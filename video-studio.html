@@ -34,7 +34,7 @@ select{font:inherit;padding:10px;border:1px solid #455471;border-radius:12px;bac
   <div class="field"><label for="prompt">O que deve acontecer no vídeo?</label><textarea id="prompt" maxlength="1200" required placeholder="Ex.: A câmera se aproxima devagar enquanto as folhas se movem com o vento."></textarea></div>
   <small class="hint">Descreva um movimento claro e compatível com a imagem. A geração de alta qualidade pode demorar bastante.</small>
   <label class="hint"><input id="videoTranslate" type="checkbox" checked> Traduzir descrição do português para inglês</label>
-  <div class="field"><label for="quality">Qualidade</label><select id="quality"><option value="high">Alta · processamento completo</option><option value="fast">Rápida · prévia</option></select></div>
+  <div class="field"><label for="quality">Qualidade</label><select id="quality"><option value="high">Alta · processamento completo e ampliação</option><option value="fast">Rápida · prévia na resolução original</option></select><small class="hint">A opção Alta amplia a saída por interpolação até 1080 pixels no lado menor.</small></div>
   <div class="row"><div class="field"><label for="seconds">Duração aproximada (segundos)</label><input id="seconds" type="number" min="1" max="15" step="1" value="5"></div><div class="field"><label for="seed">Semente (opcional)</label><input id="seed" type="number" min="0" max="2147483647" step="1" placeholder="Aleatória"></div></div>
   <button id="submit" class="primary" type="submit">Enviar ao PC para gerar</button>
 </form>
