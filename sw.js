@@ -708,7 +708,7 @@ async function paginaComum(s, path, url) {
   const conta = contaDaPagina(s); if (!conta) return null;
   const liberadas = Array.isArray(conta.paginas) ? conta.paginas : Object.keys(s.entries || {}).filter(k => /html/.test(s.entries[k]?.t || '')).map(k => k.split('?')[0]);
   if (path !== '/balitu-books.html' &&
-      !(path === '/balitu-minhocas.html' && conta.grants.includes('games')) &&
+      !(['/balitu-minhocas.html', '/worms-pc.html'].includes(path) && conta.grants.includes('games')) &&
       !liberadas.includes(path)) return null;
   const [mol, r] = await Promise.all([molduraFn(), comumFetch(modelo)]);
   if (!mol?.withNavigation || !r) return null;
@@ -1950,7 +1950,7 @@ async function handle(request) {
   // A autorização de voz fica só no Painel de gestão: os endereços antigos levam para lá.
   if (path === '/autorizar' || path === '/consoles/autorizar.html' || (path === '/balito-leitor/' && url.searchParams.get('autorizar') === '1')) return Response.redirect(location.origin + '/admin.html#autorizar-voz', 302);
   // Balitu Online e suas faixas leves são arquivos estáticos do próprio site: funcionam sem o PC.
-  if (PROPRIOS.has(path) || path.startsWith('/consoles/') || path.startsWith('/balitu-musicas/') || path.startsWith('/balitu-online-arte/') || path.startsWith('/balitu-world/')) return fetch(request);
+  if (PROPRIOS.has(path) || path.startsWith('/consoles/') || path.startsWith('/balitu-musicas/') || path.startsWith('/balitu-online-arte/') || path.startsWith('/balitu-world/') || path.startsWith('/worms-pc/')) return fetch(request);
   // Código comum (etapa 1): igual para todos, vem daqui do GitHub, com ou sem o PC.
   if (request.method === 'GET' && !path.endsWith('.html') && !path.startsWith('/api/')) { const c = await comumFetch(path).catch(() => null); if (c) return c; }
   // Salvar na conta e "Continuar de onde parou?" (2026-12-12): enquanto a cópia das páginas ainda pede a versão velha
