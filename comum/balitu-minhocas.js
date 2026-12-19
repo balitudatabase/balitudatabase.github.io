@@ -23,7 +23,7 @@
   };
   let estado=null, visual=preview, sessao=null, ws=null, reconectar=0, offset=0;
   let direcao=1, ultimoAtivo='', anim=null, chaveFundo='', som=false, audio=null;
-  let moverTimer=0, moverDir=0, gesto=null, miraToque=false, saiu=false, busy=false;
+  let moverTimer=0, moverDir=0, gesto=null, saiu=false, busy=false, falhas=0;
   const aviso = t => { $('aviso').textContent=t||''; };
   const guardar = (k,v) => { try { localStorage.setItem(k,JSON.stringify(v)); } catch {} };
   const ler = k => { try { return JSON.parse(localStorage.getItem(k)||'null'); } catch { return null; } };
@@ -288,7 +288,7 @@
     if(Math.abs(dx)>12)direcao=dx<0?-1:1;
     $('angulo').value=clamp(gesto.a-dy*.45,5,85);
     $('potencia').value=clamp(gesto.p+Math.abs(dx)*.25,15,100);
-    miraToque=true;atualizarMira();
+      atualizarMira();
   });
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(ev,()=>{gesto=null;});
 
@@ -307,7 +307,7 @@
       let m;try{m=JSON.parse(e.data);}catch{return;}
       if(m.tipo==='erro'){aviso(m.texto);return;}
       if(m.tipo!=='estado')return;
-      aviso('');offset=m.estado.agora-Date.now();
+      falhas=0;aviso('');offset=m.estado.agora-Date.now();
       const anterior=visual;estado=m.estado;
       if(m.evento?.tipo==='disparo'&&anterior.fase==='jogo'){
         anim={base:anterior,evento:m.evento,inicio:performance.now()};somCurto(180,.2);
@@ -317,6 +317,7 @@
     ws.onclose=e=>{
       pararMover();if(saiu)return;
       if(e.code===1008||e.reason==='Sala expirada'){voltarInicio();aviso('A sala expirou. Crie ou entre em outra.');return;}
+      if(++falhas>6){voltarInicio();aviso('Não foi possível reconectar. Entre novamente pelo convite.');return;}
       aviso('Conexão interrompida. Reconectando…');
       reconectar=setTimeout(()=>conectar(s),2500);
     };
