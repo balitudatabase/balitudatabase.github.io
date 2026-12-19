@@ -31,7 +31,7 @@ details{background:#0e1330;border-radius:4px;padding:10px 14px;margin:8px 0;colo
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#151b42;padding:10px 16px;border-radius:4px;opacity:0;transition:.3s;pointer-events:none;z-index:9;color:#eaf2ff}.toast.show{opacity:1}
 .empty{color:#9fb0d9;padding:20px 0}
 .corrige{display:grid;gap:8px;margin:10px 0 0}#corrigeBox{display:grid;gap:8px}#corrigeBox[hidden]{display:none}.corrige textarea{width:100%;padding:10px;border:1px solid #2b3573;background:#070a1a;border-radius:4px;color:#eaf2ff;font:inherit;resize:vertical}
-.card .ph{position:relative}.ponto-novo{position:absolute;top:3px;right:3px;width:15px;height:15px;border-radius:50%;background:#e53935;box-shadow:0 0 0 2px #fff,0 1px 4px #0006;display:block}.novidades{font-size:13px;font-weight:600;color:#e53935;margin-left:8px;white-space:nowrap}.novidades .ponto-novo{position:static;display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:0;box-shadow:none}
+.card .ph{position:relative}.ponto-novo{position:absolute;top:3px;right:3px;width:15px;height:15px;border-radius:50%;background:#e53935;box-shadow:0 0 0 2px #fff,0 1px 4px #0006;display:block}.novidades{font-size:13px;font-weight:600;color:#e53935;margin-left:8px;white-space:nowrap}.novidades .ponto-novo{position:static;display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:0;box-shadow:none}.acoes-pessoas{display:grid;gap:8px;justify-items:stretch;flex:none}.acoes-pessoas>*{justify-content:center;white-space:nowrap}
 </style><style id="neon">
 :root{--c1:#3de8ff;--c2:#3de8ff;--c3:#3de8ff;--txt:#eaf2ff;--mut:#9fb0d9;--glass:#0e13308c}
 body{background:#070a1a;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
@@ -140,7 +140,7 @@ input:focus,select:focus{outline:none;border-color:var(--c1);box-shadow:0 0 12px
 <header class="top"><a class="back" id="back" href="/" aria-label="Voltar">←</a><div class="brand" id="brand">Balitu Database<small>PESSOAS</small></div></header>
 
 <section id="lista">
-  <div class="row" style="justify-content:space-between"><h1>Pessoas</h1><a class="btn" href="familia.html">🌳 Árvore da família</a></div>
+  <div class="row" style="justify-content:space-between"><h1>Pessoas</h1><div id="acoes-pessoas" class="acoes-pessoas"><a class="btn" href="familia.html">🌳 Árvore da família</a></div></div>
   <p class="muted">Cada áudio que chega é reconhecido pela voz e vai sozinho para a pessoa certa. O perfil de cada um é montado com o que a pessoa fala nos áudios e escreve no WhatsApp.</p>
   <div id="status" class="status">Carregando…</div>
   <div id="zapBox"></div>
@@ -195,31 +195,71 @@ function tocar(btn,id,start,end){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b)return;const [id,s,f]=b.dataset.play.split('|');tocar(b,id,s,f)});
 
-let botaoVozNovidade=null;
+let botaoVozNovidade=null,botaoPreparandoNovidades=null,pedidoNovidades=0;
+const vozDisponivel=()=>!!window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined';
+const rotuloVoz=btn=>btn?.dataset.vozParado||'🔊 Ouvir atualização';
 function pararLeituraAtualizacao(){
+  pedidoNovidades++;
+  const preparando=botaoPreparandoNovidades;botaoPreparandoNovidades=null;
+  if(preparando){preparando.disabled=false;preparando.textContent=rotuloVoz(preparando)}
   const btn=botaoVozNovidade;botaoVozNovidade=null;
   if(window.speechSynthesis)window.speechSynthesis.cancel();
-  if(btn){btn.textContent='🔊 Ouvir atualização';btn.setAttribute('aria-pressed','false')}
+  if(btn){btn.textContent=rotuloVoz(btn);btn.setAttribute('aria-pressed','false')}
+}
+function iniciarLeituraAtualizacao(btn,texto,aoTerminar){
+  if(!vozDisponivel()){toast('Leitura por voz não está disponível neste navegador');return false}
+  pararLeituraAtualizacao();if(fila)pararFila();else if(!player.paused)player.pause();
+  const fala=new SpeechSynthesisUtterance(texto);fala.lang='pt-BR';fala.rate=.95;
+  if(typeof speechSynthesis.getVoices==='function'){const vozes=speechSynthesis.getVoices(),voz=vozes.find(v=>/^pt-BR$/i.test(v.lang))||vozes.find(v=>/^pt/i.test(v.lang));if(voz)fala.voice=voz}
+  botaoVozNovidade=btn;btn.textContent='⏹ Parar leitura';btn.setAttribute('aria-pressed','true');
+  const encerrar=terminou=>{if(botaoVozNovidade!==btn)return;botaoVozNovidade=null;btn.textContent=rotuloVoz(btn);btn.setAttribute('aria-pressed','false');if(terminou&&aoTerminar)aoTerminar()};
+  fala.onend=()=>encerrar(true);fala.onerror=e=>{encerrar(false);if(e.error!=='canceled'&&e.error!=='interrupted')toast('Não consegui ler esta atualização')};
+  try{speechSynthesis.speak(fala);return true}catch{encerrar(false);toast('Não consegui ler esta atualização');return false}
 }
 function ouvirAtualizacao(btn){
-  if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined'){toast('Leitura por voz não está disponível neste navegador');return}
+  if(!vozDisponivel()){toast('Leitura por voz não está disponível neste navegador');return}
   if(botaoVozNovidade===btn){pararLeituraAtualizacao();return}
-  pararLeituraAtualizacao();if(fila)pararFila();else if(!player.paused)player.pause();
   const partes=[...new Set([...document.querySelectorAll('#perfil-view .nv-trecho,#perfil-view .nv-novo')]
     .filter(el=>!(el.classList.contains('nv-novo')&&el.querySelector('.nv-trecho')))
     .map(el=>el.textContent.replace(/★/g,'').replace(/\s+/g,' ').trim()).filter(Boolean))];
   if(!partes.length){toast('Não encontrei mudanças recentes para ler');return}
   const p=atual?.pessoa,nome=p?.nome||'esta pessoa',at=atual?.psico?.at;
   const data=at?new Date(at*1000).toLocaleDateString('pt-BR'):'';
-  const fala=new SpeechSynthesisUtterance(`Atualização do perfil de ${nome}${data?', em '+data:''}. ${partes.join('. ')}`);
-  fala.lang='pt-BR';fala.rate=.95;
-  if(typeof speechSynthesis.getVoices==='function'){const vozes=speechSynthesis.getVoices(),voz=vozes.find(v=>/^pt-BR$/i.test(v.lang))||vozes.find(v=>/^pt/i.test(v.lang));if(voz)fala.voice=voz}
-  botaoVozNovidade=btn;btn.textContent='⏹ Parar leitura';btn.setAttribute('aria-pressed','true');
-  const encerrar=()=>{if(botaoVozNovidade!==btn)return;botaoVozNovidade=null;btn.textContent='🔊 Ouvir atualização';btn.setAttribute('aria-pressed','false')};
-  fala.onend=encerrar;fala.onerror=e=>{encerrar();if(e.error!=='canceled'&&e.error!=='interrupted')toast('Não consegui ler esta atualização')};
-  try{speechSynthesis.speak(fala)}catch{pararLeituraAtualizacao();toast('Não consegui ler esta atualização')}
+  iniciarLeituraAtualizacao(btn,`Atualização do perfil de ${nome}${data?', em '+data:''}. ${partes.join('. ')}`);
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-ouvir-atualizacao]');if(b)ouvirAtualizacao(b)});
+async function ouvirNovidades(btn){
+  if(botaoVozNovidade===btn){pararLeituraAtualizacao();return}
+  if(botaoPreparandoNovidades===btn){pararLeituraAtualizacao();return}
+  if(!vozDisponivel()){toast('Leitura por voz não está disponível neste navegador');return}
+  pararLeituraAtualizacao();const pedido=++pedidoNovidades;botaoPreparandoNovidades=btn;
+  if(fila)pararFila();else if(!player.paused)player.pause();
+  btn.disabled=true;btn.textContent='⏳ Preparando leitura…';
+  try{
+    const pendentes=(dados?.pessoas||[]).filter(temNovidade),falas=[],lidas=[];
+    for(const p of pendentes){
+      estrelaDesde[p.id]=Number(lidosAgora[p.id]||0);
+      const r=await fetch('/api/perfis/pessoa?id='+encodeURIComponent(p.id),{cache:'no-store'}),d=await r.json();
+      if(pedido!==pedidoNovidades)return;
+      if(!r.ok||d.error)throw Error(d.error||'Não consegui carregar uma atualização');
+      const caixa=document.createElement('div');caixa.innerHTML=fichaPsico(d);
+      const partes=[...new Set([...caixa.querySelectorAll('.nv-trecho,.nv-novo')]
+        .filter(el=>!(el.classList.contains('nv-novo')&&el.querySelector('.nv-trecho')))
+        .map(el=>el.textContent.replace(/★/g,'').replace(/\s+/g,' ').trim()).filter(Boolean))];
+      if(!partes.length){lidas.push(p.id);continue}
+      const nome=d.ficha?.nome_completo||d.pessoa?.nome||p.nome||'Pessoa',at=d.psico?.at;
+      const data=at?new Date(at*1000).toLocaleDateString('pt-BR'):'';
+      falas.push(`Atualização do perfil de ${nome}${data?', em '+data:''}. ${partes.join('. ')}`);lidas.push(p.id);
+    }
+    if(pedido!==pedidoNovidades)return;
+    botaoPreparandoNovidades=null;btn.disabled=false;
+    if(!falas.length){lidas.forEach(marcarLido);toast('Não encontrei mudanças recentes para ler');await carregarLista();return}
+    iniciarLeituraAtualizacao(btn,falas.join(' '),()=>{lidas.forEach(marcarLido);carregarLista()});
+  }catch(err){
+    if(pedido!==pedidoNovidades)return;
+    botaoPreparandoNovidades=null;btn.disabled=false;btn.textContent=rotuloVoz(btn);toast(err.message||'Não consegui carregar as atualizações');
+  }
+}
+document.addEventListener('click',e=>{const todas=e.target.closest('[data-ouvir-novidades]');if(todas){ouvirNovidades(todas);return}const b=e.target.closest('[data-ouvir-atualizacao]');if(b)ouvirAtualizacao(b)});
 window.addEventListener('pagehide',pararLeituraAtualizacao);
 
 // ---- Ouvir todos: toca os áudios da pessoa em sequência, do mais novo para o mais antigo ----
@@ -314,6 +354,8 @@ async function carregarLista(){
   const [d,ag]=await Promise.all([fetch('/api/perfis',{cache:'no-store'}).then(r=>r.json()),fetch('/api/perfis/agenda',{cache:'no-store'}).then(r=>r.json()).catch(()=>({itens:[]}))]);
   if(d.error){$('#status').textContent=d.error;return}
   dados=d;juntarLidos(d);
+  const atualizadas=d.pessoas.filter(temNovidade);
+  $('#acoes-pessoas').innerHTML=`${atualizadas.length?'<button class="btn" type="button" data-ouvir-novidades data-voz-parado="🔊 Ouvir novidades" aria-pressed="false" aria-label="Ouvir as atualizações dos perfis">🔊 Ouvir novidades</button>':''}<a class="btn" href="familia.html">🌳 Árvore da família</a>`;
   const pct=d.total?Math.min(100,Math.floor(d.varridos*100/d.total)):0;
   $('#status').innerHTML=d.estado==='ligando'?'⏳ O reconhecimento de vozes está ligando no PC…':
     (pct<100?`🔎 Reconhecendo vozes no acervo: ${fmt(d.varridos)} de ${fmt(d.total)} áudios (${pct}%). Os áudios novos entram sozinhos.`:`✅ Todos os ${fmt(d.total)} áudios analisados. Os novos entram sozinhos.`)+`<div class="bar"><i style="width:${pct}%"></i></div>`;
@@ -511,5 +553,5 @@ function rota(){const id=new URLSearchParams(location.search).get('id');if(!fila
 addEventListener('popstate',rota);
 $('#back').onclick=e=>{if(new URLSearchParams(location.search).get('id')){e.preventDefault();history.pushState({},'','perfis.html');rota()}};
 $('#miniPrev').onclick=anterior;$('#miniNext').onclick=proxima;$('#miniX').onclick=pararFila;$('#miniPP').onclick=()=>{player.paused?player.play():player.pause()};
-rota();setInterval(()=>{if(!$('#lista').hidden&&player.paused)carregarLista()},60000);
+rota();setInterval(()=>{if(!$('#lista').hidden&&player.paused&&!botaoVozNovidade&&!botaoPreparandoNovidades)carregarLista()},60000);
 </script><script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body></html>
