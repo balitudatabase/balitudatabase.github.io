@@ -1,0 +1,14 @@
+Balitu PC utiliza componentes de código aberto sob GPL-2.0.
+Consulte LICENSE.txt para os termos da licença.
+
+js-dos 8.5.4
+https://github.com/caiiiycuk/js-dos/tree/2ea409b41189c380df5a91640bdbec8cf1e100e3
+
+emulators 8.5.3
+https://github.com/js-dos/emulators/tree/e6f4e5449a5b17ae3ea0fdccfd453c8d299e9ea5
+
+DOSBox e DOSBox-X
+https://www.dosbox.com/
+https://github.com/joncampbell123/dosbox-x
+
+Os arquivos do jogo e do Windows não fazem parte desta distribuição.
