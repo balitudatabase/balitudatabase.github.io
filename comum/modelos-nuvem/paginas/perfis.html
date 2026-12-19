@@ -195,30 +195,37 @@ function tocar(btn,id,start,end){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b)return;const [id,s,f]=b.dataset.play.split('|');tocar(b,id,s,f)});
 
-let botaoVozNovidade=null,botaoPreparandoNovidades=null,pedidoNovidades=0;
-const vozDisponivel=()=>!!window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined';
+let botaoVozNovidade=null,botaoPreparandoNovidades=null,pedidoNovidades=0,narradorContexto=null,narradorFonte=null,narradorController=null;
+function contextoNarrador(){const AudioContext=window.AudioContext||window.webkitAudioContext;if(!AudioContext)return null;try{if(!narradorContexto||narradorContexto.state==='closed')narradorContexto=new AudioContext();if(narradorContexto.state==='suspended')narradorContexto.resume().catch(()=>{});return narradorContexto}catch{return null}}
 const rotuloVoz=btn=>btn?.dataset.vozParado||'🔊 Ouvir atualização';
 function pararLeituraAtualizacao(){
   pedidoNovidades++;
+  if(narradorController){narradorController.abort();narradorController=null}
+  const fonte=narradorFonte;narradorFonte=null;if(fonte){fonte.onended=null;try{fonte.stop()}catch{}}
   const preparando=botaoPreparandoNovidades;botaoPreparandoNovidades=null;
-  if(preparando){preparando.disabled=false;preparando.textContent=rotuloVoz(preparando)}
+  if(preparando){preparando.disabled=false;preparando.textContent=rotuloVoz(preparando);preparando.setAttribute('aria-pressed','false')}
   const btn=botaoVozNovidade;botaoVozNovidade=null;
-  if(window.speechSynthesis)window.speechSynthesis.cancel();
   if(btn){btn.textContent=rotuloVoz(btn);btn.setAttribute('aria-pressed','false')}
 }
-function iniciarLeituraAtualizacao(btn,texto,aoTerminar){
-  if(!vozDisponivel()){toast('Leitura por voz não está disponível neste navegador');return false}
+async function iniciarLeituraAtualizacao(btn,texto,aoTerminar){
+  const contexto=contextoNarrador();if(!contexto){toast('O áudio do narrador não está disponível neste navegador');return false}
+  if(botaoVozNovidade===btn||botaoPreparandoNovidades===btn){pararLeituraAtualizacao();return false}
   pararLeituraAtualizacao();if(fila)pararFila();else if(!player.paused)player.pause();
-  const fala=new SpeechSynthesisUtterance(texto);fala.lang='pt-BR';fala.rate=.95;
-  if(typeof speechSynthesis.getVoices==='function'){const vozes=speechSynthesis.getVoices(),voz=vozes.find(v=>/^pt-BR$/i.test(v.lang))||vozes.find(v=>/^pt/i.test(v.lang));if(voz)fala.voice=voz}
-  botaoVozNovidade=btn;btn.textContent='⏹ Parar leitura';btn.setAttribute('aria-pressed','true');
-  const encerrar=terminou=>{if(botaoVozNovidade!==btn)return;botaoVozNovidade=null;btn.textContent=rotuloVoz(btn);btn.setAttribute('aria-pressed','false');if(terminou&&aoTerminar)aoTerminar()};
-  fala.onend=()=>encerrar(true);fala.onerror=e=>{encerrar(false);if(e.error!=='canceled'&&e.error!=='interrupted')toast('Não consegui ler esta atualização')};
-  try{speechSynthesis.speak(fala);return true}catch{encerrar(false);toast('Não consegui ler esta atualização');return false}
+  const pedido=++pedidoNovidades,controle=new AbortController();narradorController=controle;botaoPreparandoNovidades=btn;btn.textContent='⏳ Preparando o narrador…';btn.setAttribute('aria-pressed','false');
+  try{
+    const r=await fetch('/balito-leitor/api/voices/narrar-rangers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:texto}),cache:'no-store',credentials:'same-origin',signal:controle.signal});
+    if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||'Não consegui gerar a voz do narrador dos Rangers')}
+    const audio=await contexto.decodeAudioData(await r.arrayBuffer());if(pedido!==pedidoNovidades)return false;
+    if(contexto.state==='suspended')await contexto.resume();if(pedido!==pedidoNovidades)return false;
+    botaoPreparandoNovidades=null;narradorController=null;const fonte=contexto.createBufferSource();fonte.buffer=audio;fonte.connect(contexto.destination);narradorFonte=fonte;botaoVozNovidade=btn;btn.textContent='⏹ Parar leitura';btn.setAttribute('aria-pressed','true');
+    fonte.onended=()=>{if(narradorFonte!==fonte||botaoVozNovidade!==btn)return;narradorFonte=null;botaoVozNovidade=null;btn.textContent=rotuloVoz(btn);btn.setAttribute('aria-pressed','false');if(aoTerminar)aoTerminar()};fonte.start();return true;
+  }catch(e){
+    if(pedido!==pedidoNovidades)return false;
+    narradorController=null;botaoPreparandoNovidades=null;btn.disabled=false;btn.textContent=rotuloVoz(btn);btn.setAttribute('aria-pressed','false');if(e.name!=='AbortError')toast(e.message||'Não consegui gerar a voz do narrador');return false;
+  }
 }
 function ouvirAtualizacao(btn){
-  if(!vozDisponivel()){toast('Leitura por voz não está disponível neste navegador');return}
-  if(botaoVozNovidade===btn){pararLeituraAtualizacao();return}
+  if(botaoVozNovidade===btn||botaoPreparandoNovidades===btn){pararLeituraAtualizacao();return}
   const partes=[...new Set([...document.querySelectorAll('#perfil-view .nv-trecho,#perfil-view .nv-novo')]
     .filter(el=>!(el.classList.contains('nv-novo')&&el.querySelector('.nv-trecho')))
     .map(el=>el.textContent.replace(/★/g,'').replace(/\s+/g,' ').trim()).filter(Boolean))];
@@ -228,9 +235,8 @@ function ouvirAtualizacao(btn){
   iniciarLeituraAtualizacao(btn,`Atualização do perfil de ${nome}${data?', em '+data:''}. ${partes.join('. ')}`);
 }
 async function ouvirNovidades(btn){
-  if(botaoVozNovidade===btn){pararLeituraAtualizacao();return}
-  if(botaoPreparandoNovidades===btn){pararLeituraAtualizacao();return}
-  if(!vozDisponivel()){toast('Leitura por voz não está disponível neste navegador');return}
+  if(botaoVozNovidade===btn||botaoPreparandoNovidades===btn){pararLeituraAtualizacao();return}
+  const contexto=contextoNarrador();if(!contexto){toast('O áudio do narrador não está disponível neste navegador');return}
   pararLeituraAtualizacao();const pedido=++pedidoNovidades;botaoPreparandoNovidades=btn;
   if(fila)pararFila();else if(!player.paused)player.pause();
   btn.disabled=true;btn.textContent='⏳ Preparando leitura…';
