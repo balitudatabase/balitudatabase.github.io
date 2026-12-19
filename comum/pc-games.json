@@ -9,16 +9,6 @@
       "description": "Demonstração grátis no navegador; a versão HD 2013 completa requer os arquivos do jogo.",
       "playUrl": "https://shellbear.me/aoe2/",
       "status": "Jogar no navegador"
-    },
-    {
-      "id": "age-of-empires-ii-conquerors-online",
-      "title": "Age of Empires II: The Conquerors (2000)",
-      "platform": "PC",
-      "genre": "Estratégia em tempo real",
-      "description": "Lobby multiplayer online de terceiros. Abre em nova aba e carrega cerca de 542 MB no navegador.",
-      "playUrl": "https://aoe2.aestech.org/index.html",
-      "launchMode": "external",
-      "status": "Multiplayer online"
     }
   ]
 }
