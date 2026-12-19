@@ -14,13 +14,6 @@
       return url.protocol === 'https:' && url.hostname === 'shellbear.me' && url.pathname === '/aoe2/' ? url.href : '';
     } catch { return ''; }
   };
-  const multiplayerUrl = value => {
-    try {
-      const url = new URL(value);
-      return url.origin === 'https://aoe2.aestech.org' && url.pathname === '/index.html' &&
-        !url.username && !url.password && !url.search && !url.hash ? url.href : '';
-    } catch { return ''; }
-  };
 
   const startGame = game => {
     const url = browserUrl(game?.playUrl);
@@ -67,14 +60,7 @@
         section.hidden = true;
         return;
       }
-      const visibleGames = games.filter(game => game.launchMode !== 'external' || multiplayerUrl(game.playUrl));
-      list.innerHTML = visibleGames.map(game => {
-        if (game.launchMode === 'external') {
-          return `<a class="gx-pc-card" href="${esc(multiplayerUrl(game.playUrl))}" target="_blank" rel="noopener noreferrer" aria-label="Abrir ${esc(game.title)} multiplayer em nova aba">
-            <span class="gx-pc-icon" aria-hidden="true">🌐</span>
-            <span class="gx-pc-copy"><strong>${esc(game.title)}</strong><small>${esc(game.description)}</small></span>
-            <span class="gx-pc-open">Multiplayer online ↗</span></a>`;
-        }
+      list.innerHTML = games.map(game => {
         return `
         <button type="button" class="gx-pc-card" data-game-id="${esc(game.id)}" aria-label="Jogar ${esc(game.title)} no navegador">
           <span class="gx-pc-icon" aria-hidden="true">💻</span>
@@ -85,8 +71,8 @@
           <span class="gx-pc-open">Jogar no navegador</span>
         </button>`;
       }).join('');
-      visibleGames.forEach((game, index) => { list.children[index]._pcGame = game; });
-      section.hidden = !visibleGames.length;
+      games.forEach((game, index) => { list.children[index]._pcGame = game; });
+      section.hidden = false;
     })
     .catch(() => { section.hidden = true; });
 })();
