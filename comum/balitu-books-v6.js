@@ -10,6 +10,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   const fileUrl=id=>'/api/gibis/file?id='+encodeURIComponent(id);
   let collections=[],selected=null,currentBook=null,currentPages=[],pdfDoc=null,loadingTask=null,loadSeq=0,pageNumber=1,zoom=1,zoomRevision=0,saveQueue=Promise.resolve(),pageObjectUrl='',refreshing=false,filterMode='all',styleMode='all',featuredBook=null,verticalObserver=null,verticalGeneration=0,verticalRenderQueue=[],verticalActive=0,verticalRendering=new Set(),verticalRendered=new Set(),restorePage=0,restoreGeneration=0,verticalPageFrame=0,pinchStartDistance=0,pinchStartZoom=1,pinchActive=false,pinchPreviewTarget=null,pinchAnchor=null;
   let horizontalShiftX=0;
+  let minimumZoom=1;
   let favoriteQueue=Promise.resolve(),favoriteToastTimer=0;
   const posterCache=new Map(),posterLoads=new Map(),posterObserved=new WeakSet(),pageCountTasks=new Map(),sharedPosterTasks=new Map(),sharedPosterMisses=new Set();let posterObserver=null,pageCountObserver=null,heroRequest=0,posterQueue=Promise.resolve();
   const totalBooks=()=>collections.flatMap(group=>group.books);
@@ -94,7 +95,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   }
   function setStatus(message,retry=false){status.replaceChildren();status.hidden=!message;if(!message)return;const copy=document.createElement('span');copy.textContent=message;status.append(copy);if(retry&&currentBook){const button=document.createElement('button');button.type='button';button.className='reader-retry';button.textContent='Tentar novamente';button.addEventListener('click',()=>void openBook(currentBook,pageNumber));status.append(button);}}
   function totalPages(){return pdfDoc?.numPages||currentPages.length;}
-  function clampedZoom(value){return Math.max(.5,Math.min(4,Math.round(value*100)/100));}
+  function clampedZoom(value){return Math.max(minimumZoom,Math.min(4,Math.round(value*100)/100));}
   function saveBookmark(){
     const count=totalPages();if(!currentBook||!count)return;
     const body=JSON.stringify({id:currentBook.id,page:pageNumber,totalPages:count});
@@ -138,7 +139,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     clearVerticalStack();const task=loadingTask;loadingTask=null;pdfDoc=null;if(task)void task.destroy().catch(()=>{});currentPages=[];clearPageUrl();
   }
   async function openBook(book,requestedPage){
-    if(!book)return;destroyDocument();currentBook=book;pageNumber=Number(requestedPage)||Number(book.bookmark?.page)||1;zoom=1;title.textContent=titleOf(book);
+    if(!book)return;destroyDocument();currentBook=book;pageNumber=Number(requestedPage)||Number(book.bookmark?.page)||1;zoom=1;minimumZoom=zoom;title.textContent=titleOf(book);
     library.hidden=true;reader.hidden=false;document.body.classList.add('reading-open');setStatus('Abrindo o gibi…');indicator.textContent='Carregando páginas…';stage.focus({preventScroll:true});const sequence=++loadSeq;
     try{
       if(book.type==='pdf'){
