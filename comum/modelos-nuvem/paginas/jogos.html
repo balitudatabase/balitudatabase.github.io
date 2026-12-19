@@ -14,7 +14,14 @@
     <h2 id="pcGamesTitle">Jogos para PC</h2>
     <div id="pcGamesList" class="gx-pc-row">
       <a class="gx-pc-card" href="https://aoe2.aestech.org/index.html" target="_blank" rel="noopener noreferrer"><span class="gx-pc-icon" aria-hidden="true">🏰</span><span class="gx-pc-copy"><strong>Age of Empires II: The Conquerors</strong><small>Multiplayer online · versão 2000 · abre em nova aba</small></span><span class="gx-pc-open">Jogar online ↗</span></a>
+          <a class="gx-pc-card" href="#worms-dos" onclick="document.getElementById('worms-dos').open=true"><span class="gx-pc-icon" aria-hidden="true">🪱</span><span class="gx-pc-copy"><strong>Worms Armageddon</strong><small>Versão original no player do DOS.Zone</small></span><span class="gx-pc-open">Abrir player ↓</span></a>
     </div>
+    <details id="worms-dos" class="gx-pc-help"><summary>Worms Armageddon · player DOS.Zone</summary>
+      <p>O player é fornecido pelo DOS.Zone. Use os controles da tela ou um teclado. O modo local depende do jogo. O multiplayer pela internet ainda não foi confirmado nesta integração.</p>
+      <iframe title="Worms Armageddon no DOS.Zone" allow="fullscreen; autoplay; gamepad" allowfullscreen referrerpolicy="origin" style="display:block;width:100%;aspect-ratio:4/3;min-height:280px;border:0;background:#10131c" data-src="https://dos.zone/player/?bundleUrl=https%3A%2F%2Fbr.cdn.dos.zone%2Fpublished%2Fbr.oxqdiy.WormsArma.jsdos&amp;anonymous=1"></iframe>
+      <script>document.getElementById("worms-dos").addEventListener("toggle",function(){const f=this.querySelector("iframe");if(this.open&&!f.hasAttribute("src"))f.src=f.dataset.src;});</script>
+      <p><a href="https://dos.zone/worms-armageddon/" target="_blank" rel="noopener noreferrer">Abrir diretamente no DOS.Zone ↗</a></p>
+    </details>
     <details class="gx-pc-help">
       <summary>Gráficos e ajuda em português</summary>
       <p>No jogo, abra <strong>Online</strong>. Para uma interface maior, selecione <strong>1280×720</strong> em <strong>In-Game Resolution</strong> e <strong>Sharp</strong> em <strong>Scaling Filter</strong>. Clique em <strong>Apply &amp; Restart</strong>. Em telas grandes, 1920×1080 mostra uma área maior do mapa. Use <strong>F11</strong> ou o botão ⛶ para tela cheia.</p>
