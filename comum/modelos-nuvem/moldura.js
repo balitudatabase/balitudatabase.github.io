@@ -73,9 +73,21 @@ const navCss = `
 #bnav a,#bnav button{flex:1;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:2px 0;color:inherit;text-decoration:none;background:none;border:0;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #bnav svg{width:21px;height:21px;display:block}
 #bnav .on{color:#3de8ff;font-weight:600}
-#bnav a:focus-visible{outline:2px solid #3de8ff;outline-offset:-2px;border-radius:4px}
+#bnav a:focus-visible,#bnav summary:focus-visible{outline:2px solid #3de8ff;outline-offset:-2px;border-radius:4px}
+#bnav .bnav-more{position:relative;flex:1;min-width:0}
+#bnav .bnav-more>summary{list-style:none;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:2px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#bnav .bnav-more>summary::-webkit-details-marker{display:none}
+#bnav .bnav-menu{position:absolute;right:0;bottom:calc(100% + 8px);width:min(280px,84vw);max-height:min(62vh,460px);overflow:auto;overscroll-behavior:contain;padding:8px;background:#090d22f5;border:1px solid #3de8ff;border-radius:14px;box-shadow:0 10px 32px #000b;text-align:left}
+#bnav .bnav-menu a{flex:none;width:100%;min-height:48px;display:flex;flex-direction:row;justify-content:flex-start;gap:12px;padding:8px 12px;border-radius:10px;text-align:left;font-size:14px}
+#bnav .bnav-menu a svg{flex:none;width:21px;height:21px}
+#bnav .bnav-menu a:hover,#bnav .bnav-menu a:focus-visible{background:#17233b;color:#3de8ff}
+#bnav .bnav-more[open]>summary{color:#3de8ff}
 body.has-bnav{padding-bottom:calc(66px + env(safe-area-inset-bottom)) !important}
-body.has-bnav #toast,body.has-bnav .toast,body.has-bnav [id*=toast i],body.has-bnav [class*=toast i],body.has-bnav .snackbar,body.has-bnav .notification{bottom:calc(84px + env(safe-area-inset-bottom)) !important;z-index:2147483002 !important}`;
+body.has-bnav #toast,body.has-bnav .toast,body.has-bnav [id*=toast i],body.has-bnav [class*=toast i],body.has-bnav .snackbar,body.has-bnav .notification{bottom:calc(84px + env(safe-area-inset-bottom)) !important;z-index:2147483002 !important}
+@media(max-width:680px){
+body.has-bnav button,body.has-bnav [role=button],body.has-bnav select,body.has-bnav input:not([type=checkbox]):not([type=radio]):not([type=hidden]),body.has-bnav textarea,body.has-bnav summary,body.has-bnav .btn,body.has-bnav .botao,body.has-bnav .back,body.has-bnav .hero-button{min-height:44px}
+body.has-bnav a:focus-visible,body.has-bnav button:focus-visible,body.has-bnav select:focus-visible,body.has-bnav input:focus-visible,body.has-bnav textarea:focus-visible,body.has-bnav summary:focus-visible{outline:2px solid #3de8ff;outline-offset:2px}
+}`;
 
 function navHtml(grants = [], pathname = '/') {
   return '<nav id="bnav" aria-label="Navegação principal">' + navTabs(grants).map(t =>
