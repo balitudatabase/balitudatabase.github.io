@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07090f"><title>Balitu Games</title><link rel="stylesheet" href="jogos.css?v=25"><link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07090f"><title>Balitu Games</title><link rel="stylesheet" href="jogos.css?v=26"><link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
 <body class="bg">
 <header class="gx-top">
   <a class="brand" href="/"><img src="/logo.svg" class="balitu-logo" alt="">Balitu <span class="gx-games">Games</span></a>
@@ -46,7 +46,15 @@
 </section>
 <section id="pcPlayer" class="gx-pc-player" aria-label="Jogo de PC" aria-hidden="true" hidden>
   <div class="gx-pc-player-top"><strong id="pcPlayerTitle">Age of Empires II</strong><button id="pcGameFullscreen" type="button">⛶ Tela cheia</button><button id="pcGameClose" type="button" aria-label="Fechar jogo">✕ Fechar</button></div>
-  <p class="gx-pc-player-note">Clique em “Play the free trial” dentro do quadro para baixar a demonstração (38 MB) e jogar no navegador, sem instalar no Windows. Ela inclui 2 civilizações e 1 mapa; a versão HD completa precisa dos arquivos do jogo.</p>
+  <div class="gx-pc-player-note">
+    <span>Para começar, clique em “Play the free trial”. A demonstração inclui 2 civilizações e 1 mapa.</span>
+    <details class="gx-pc-help">
+      <summary>Ajuda em português e problema nas cores</summary>
+      <p>O jogo abre em inglês. “Single Player” significa um jogador, “Standard Game” abre a partida padrão e “Start Game” inicia a partida.</p>
+      <p>Se as unidades aparecerem pretas, abra “Show log” dentro do jogo após iniciar uma partida. Copie as linhas que começam com “graphics check:” e envie ao suporte do Balitu.</p>
+      <p>Este emulador ainda não oferece partidas online entre jogadores. O modo disponível é contra a IA.</p>
+    </details>
+  </div>
   <iframe id="pcGameFrame" title="Age of Empires II HD no navegador" allow="fullscreen; gamepad; pointer-lock; autoplay" allowfullscreen></iframe>
 </section>
 <script src="jogos.js?v=56"></script>
