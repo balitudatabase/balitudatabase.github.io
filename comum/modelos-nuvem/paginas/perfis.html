@@ -213,11 +213,11 @@ function ouvirAtualizacao(btn){
   const data=at?new Date(at*1000).toLocaleDateString('pt-BR'):'';
   const fala=new SpeechSynthesisUtterance(`Atualização do perfil de ${nome}${data?', em '+data:''}. ${partes.join('. ')}`);
   fala.lang='pt-BR';fala.rate=.95;
-  if(typeof speechSynthesis.getVoices==='function')fala.voice=speechSynthesis.getVoices().find(v=>/^pt-BR$/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^pt/i.test(v.lang))||null;
+  if(typeof speechSynthesis.getVoices==='function'){const vozes=speechSynthesis.getVoices(),voz=vozes.find(v=>/^pt-BR$/i.test(v.lang))||vozes.find(v=>/^pt/i.test(v.lang));if(voz)fala.voice=voz}
   botaoVozNovidade=btn;btn.textContent='⏹ Parar leitura';btn.setAttribute('aria-pressed','true');
   const encerrar=()=>{if(botaoVozNovidade!==btn)return;botaoVozNovidade=null;btn.textContent='🔊 Ouvir atualização';btn.setAttribute('aria-pressed','false')};
   fala.onend=encerrar;fala.onerror=e=>{encerrar();if(e.error!=='canceled'&&e.error!=='interrupted')toast('Não consegui ler esta atualização')};
-  speechSynthesis.speak(fala);
+  try{speechSynthesis.speak(fala)}catch{pararLeituraAtualizacao();toast('Não consegui ler esta atualização')}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ouvir-atualizacao]');if(b)ouvirAtualizacao(b)});
 window.addEventListener('pagehide',pararLeituraAtualizacao);
