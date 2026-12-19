@@ -239,7 +239,7 @@ async function ouvirNovidades(btn){
   const contexto=contextoNarrador();if(!contexto){toast('O áudio do narrador não está disponível neste navegador');return}
   pararLeituraAtualizacao();const pedido=++pedidoNovidades;botaoPreparandoNovidades=btn;
   if(fila)pararFila();else if(!player.paused)player.pause();
-  btn.disabled=true;btn.textContent='⏳ Preparando leitura…';
+  btn.disabled=false;btn.textContent='⏳ Preparando leitura…';
   try{
     const pendentes=(dados?.pessoas||[]).filter(temNovidade),falas=[],lidas=[];
     for(const p of pendentes){
