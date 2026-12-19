@@ -8,12 +8,13 @@
 <section id="home" class="gx-home">
   <div class="gx-home-head"><h1>Escolha o videogame</h1><p id="homeSub">Toque em um console para ver todos os jogos dele.</p></div>
   <a class="gx-mini-game" href="/balitu-online.html" aria-label="Jogar Balitu World's"><span class="gx-mini-game-icon" aria-hidden="true">⚔️</span><span><strong>Balitu World's</strong><small>Viver no mapa com os amigos</small></span><span class="gx-mini-game-arrow" aria-hidden="true">›</span></a>
-  <a class="gx-mini-game" href="https://aoe2.aestech.org/index.html" target="_blank" rel="noopener noreferrer" aria-label="Abrir Age of Empires II multiplayer em nova aba"><span class="gx-mini-game-icon" aria-hidden="true">🏰</span><span><strong>Age of Empires II · Multiplayer online</strong><small>The Conquerors (2000) · abre em nova aba</small></span><span class="gx-mini-game-arrow" aria-hidden="true">↗</span></a>
   <button id="ptBrGamesBtn" class="gx-mini-game gx-ptbr-game" type="button" aria-label="Filtrar jogos em português do Brasil"><span class="gx-mini-game-icon" aria-hidden="true">🇧🇷</span><span><strong>Jogos em Português</strong><small>Filtrar jogos PT-BR</small></span><span class="gx-mini-game-arrow" aria-hidden="true">›</span></button>
   <div id="homeGrid" class="gx-home-grid" aria-live="polite"><p class="gx-loading">Carregando consoles…</p></div>
-  <section id="pcGames" class="gx-pc-games" aria-labelledby="pcGamesTitle" hidden>
+  <section id="pcGames" class="gx-pc-games" aria-labelledby="pcGamesTitle">
     <h2 id="pcGamesTitle">Jogos para PC</h2>
-    <div id="pcGamesList" class="gx-pc-row"></div>
+    <div id="pcGamesList" class="gx-pc-row">
+      <a class="gx-pc-card" href="https://aoe2.aestech.org/index.html" target="_blank" rel="noopener noreferrer"><span class="gx-pc-icon" aria-hidden="true">🏰</span><span class="gx-pc-copy"><strong>Age of Empires II: The Conquerors</strong><small>Multiplayer online · versão 2000 · abre em nova aba</small></span><span class="gx-pc-open">Jogar online ↗</span></a>
+    </div>
   </section>
   <p class="gx-credit">Fotos dos aparelhos: Evan-Amos e Robivy64 (Wikimedia Commons, domínio público).</p>
 </section>
@@ -45,19 +46,6 @@
   <div class="gx-player-top"><strong id="pTitle"></strong><button id="telaCheia" type="button" class="gx-cheia-btn" title="Tela cheia (F)">⛶ <span>Tela cheia</span></button><button id="playerFav" type="button" aria-label="Adicionar aos favoritos" title="Favoritar jogo">☆</button><button id="exitGame" type="button" aria-label="Sair do jogo" title="Sair do jogo">✕</button></div>
   <div id="game" class="gx-game" aria-label="Tela do jogo"></div>
 </section>
-<section id="pcPlayer" class="gx-pc-player" aria-label="Jogo de PC" aria-hidden="true" hidden>
-  <div class="gx-pc-player-top"><strong id="pcPlayerTitle">Age of Empires II</strong><button id="pcGameFullscreen" type="button">⛶ Tela cheia</button><button id="pcGameClose" type="button" aria-label="Fechar jogo">✕ Fechar</button></div>
-  <div class="gx-pc-player-note">
-    <span>Para começar, clique em “Play the free trial”. A demonstração inclui 2 civilizações e 1 mapa.</span>
-    <details class="gx-pc-help">
-      <summary>Ajuda em português e problema nas cores</summary>
-      <p>O jogo abre em inglês. “Single Player” significa um jogador, “Standard Game” abre a partida padrão e “Start Game” inicia a partida.</p>
-      <p>Se as unidades aparecerem pretas, abra “Show log” dentro do jogo após iniciar uma partida. Copie as linhas que começam com “graphics check:” e envie ao suporte do Balitu.</p>
-      <p>Este emulador ainda não oferece partidas online entre jogadores. O modo disponível é contra a IA.</p>
-    </details>
-  </div>
-  <iframe id="pcGameFrame" title="Age of Empires II HD no navegador" allow="fullscreen; gamepad; pointer-lock; autoplay" allowfullscreen></iframe>
-</section>
 <script src="jogos.js?v=56"></script>
-<script src="pc-games.js?v=5"></script>
+<script src="pc-games.js?v=6"></script>
 <script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body></html>
