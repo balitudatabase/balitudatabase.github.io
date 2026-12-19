@@ -22,6 +22,7 @@ const icons = {
   pc: svg('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'),
   status: svg('<path d="M3 12h4l3-8 4 16 3-8h4"/>'),
   admin: svg('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),
+  more: svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
   app: svg('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 7v7m-2.5-2.5L12 14l2.5-2.5"/>'),
   download: svg('<path d="M12 4v11m-4-4l4 4 4-4M5 20h14"/>'),
   words: svg('<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12.5h5"/>'),
@@ -36,6 +37,34 @@ function navTabs(grants = []) {
   if (grants.includes('games')) tabs.push({href: '/jogos.html', icon: 'games', label: 'Jogos', on: p => p === '/jogos.html' || p.startsWith('/balitu-trap') || p.startsWith('/balitu-online') || p === '/balitubtrap' || p === '/balitutrap'});
   if (grants.includes('photos')) tabs.push({href: '/fotos.html', icon: 'photos', label: 'Fotos', on: p => p === '/fotos.html'});
   tabs.push({href: '/balitu-books.html', icon: 'books', label: 'Balitu Books', on: p => p === '/balitu-books.html'});
+  return tabs;
+}
+
+function moreTabs(grants = [], role = '') {
+  const tabs = [];
+  if (grants.includes('photos')) {
+    tabs.push({href:'/pessoas.html',icon:'people',label:'Rostos',on:p=>p==='/pessoas.html'});
+    tabs.push({href:'/novidades.html',icon:'status',label:'Novidades',on:p=>p==='/novidades.html'});
+    tabs.push({href:'/organizacao.html',icon:'photos',label:'Organização da galeria',on:p=>p==='/organizacao.html'});
+  }
+  if (grants.includes('streaming')) {
+    tabs.push({href:'/perfis.html',icon:'people',label:'Pessoas',on:p=>p==='/perfis.html'});
+    tabs.push({href:'/familia.html',icon:'people',label:'Árvore da família',on:p=>p==='/familia.html'});
+    tabs.push({href:'/conversa-familia.html',icon:'words',label:'Conversas',on:p=>p==='/conversa-familia.html'});
+    tabs.push({href:'/voice.html',icon:'voice',label:'Áudios',on:p=>p==='/voice.html'});
+    tabs.push({href:'/backups-celulares.html',icon:'backup',label:'Backups dos celulares',on:p=>p==='/backups-celulares.html'});
+  }
+  if (grants.includes('files')) {
+    tabs.push({href:'/drive.html',icon:'drive',label:'Arquivos',on:p=>p==='/drive.html'});
+    tabs.push({href:'/backups.html',icon:'backup',label:'Backups',on:p=>p==='/backups.html'});
+    tabs.push({href:'/musicas.html',icon:'music',label:'Músicas',on:p=>p==='/musicas.html'});
+    tabs.push({href:'/paginas.html',icon:'words',label:'Páginas',on:p=>p==='/paginas.html'});
+  }
+  if (role === 'master') {
+    tabs.push({href:'/status.html',icon:'status',label:'Status',on:p=>p==='/status.html'});
+    tabs.push({href:'/admin.html',icon:'admin',label:'Usuários e acessos',on:p=>p==='/admin.html'});
+    tabs.push({href:'/conferir-duplicidades.html',icon:'photos',label:'Revisar duplicidades',on:p=>p==='/conferir-duplicidades.html'});
+  }
   return tabs;
 }
 
