@@ -44,6 +44,22 @@
     som=!som; $('som').classList.toggle('on',som); $('som').setAttribute('aria-label',som?'Desativar som':'Ativar som');
     $('som').title=som?'Desativar som':'Ativar som'; if(som) somCurto();
   };
+  const layout=document.querySelector('.layout');
+  function sairImersivo(){
+    layout.classList.remove('imersivo');$('expandir').textContent='⛶';
+    $('expandir').setAttribute('aria-label','Ampliar arena');
+    try{screen.orientation?.unlock?.();}catch{}
+  }
+  $('expandir').onclick=async()=>{
+    if(layout.classList.contains('imersivo')||document.fullscreenElement===layout){
+      if(document.fullscreenElement)try{await document.exitFullscreen();}catch{}
+      sairImersivo();return;
+    }
+    layout.classList.add('imersivo');$('expandir').textContent='✕';$('expandir').setAttribute('aria-label','Sair da tela ampliada');
+    try{if(layout.requestFullscreen)await layout.requestFullscreen();}catch{}
+    if(matchMedia('(pointer:coarse)').matches)try{await screen.orientation?.lock?.('landscape');}catch{}
+  };
+  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)sairImersivo();});
   function forma(ctx,pts,cor) {
     ctx.beginPath();ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);
     ctx.closePath();ctx.fillStyle=cor;ctx.fill();
