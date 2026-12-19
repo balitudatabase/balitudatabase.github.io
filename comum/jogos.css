@@ -214,4 +214,5 @@ body.mj-aberto{overflow:hidden}
 .gx-pc-help summary{cursor:pointer;color:#72eaff;font-weight:700;width:fit-content}
 .gx-pc-help p{margin:6px 0;max-width:850px}
 .gx-pc-player iframe{display:block;width:100%;height:100%;min-height:0;border:0;background:#000}
+.gx-pc-card:is(a){color:inherit;text-decoration:none;box-sizing:border-box}
 @media(max-width:560px){.gx-pc-player-top{gap:7px;padding:7px 9px}.gx-pc-player-top button{padding:9px 10px;font-size:12px}.gx-pc-player-note{font-size:12px}}
