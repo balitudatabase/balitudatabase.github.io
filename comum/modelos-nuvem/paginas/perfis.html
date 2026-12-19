@@ -119,6 +119,7 @@ input:focus,select:focus{outline:none;border-color:var(--c1);box-shadow:0 0 12px
 </style><style id="numeros">
 .cv-atual{display:block;margin-top:8px;color:#9fb0d9;font-size:12px;line-height:1.4}
 .cv-notas{margin-top:14px}.nv-estrela{color:#ff2d55;font-style:normal;font-weight:900;margin-right:4px;text-shadow:0 0 8px #ff2d5599}.nv-trecho{background:#ff2d551f;border-bottom:1px dashed #ff2d55aa;border-radius:3px;padding:0 2px}.nv-aviso{display:flex;gap:8px;align-items:center;margin:0 0 12px;padding:9px 13px;border:1px solid #ff2d5566;background:#ff2d5512;border-radius:10px;font-size:13.5px;color:#ffd5de}.chips span.nv-novo{border-color:#ff2d55;box-shadow:0 0 10px #ff2d5566}.cv-vulgo .nv-estrela{color:#ff2d55}.cv-notas summary{font-size:13px}.cv-notas ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;line-height:1.5}
+.nv-aviso{flex-wrap:wrap}.nv-aviso>span{flex:1 1 220px}.nv-aviso .nv-ouvir{flex:0 0 auto;white-space:nowrap}
 /* "Em números": as listas do perfil em tabelas com ranking */
 .np-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 12px}
 .np-tile{background:#0e1330;border:1px solid #3de8ff47;border-radius:4px;padding:12px 14px;display:grid;gap:2px;align-content:start;box-shadow:0 0 18px rgba(0,240,255,.1) inset}
@@ -181,6 +182,7 @@ player.onerror=()=>{if(fila)setTimeout(proxima,400)};
 player.onpause=()=>{if(botaoAtual){botaoAtual.textContent='▶ Ouvir';botaoAtual=null}if(fila)atualizarMini()};
 player.onplay=()=>{if(fila)atualizarMini()};
 function tocar(btn,id,start,end){
+  pararLeituraAtualizacao();
   pararFila();
   if(botaoAtual===btn){player.pause();return}
   if(botaoAtual)botaoAtual.textContent='▶ Ouvir';
@@ -192,6 +194,33 @@ function tocar(btn,id,start,end){
   if(player.readyState>=1)go();else player.addEventListener('loadedmetadata',go,{once:true});player.load&&player.readyState<1&&player.load();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b)return;const [id,s,f]=b.dataset.play.split('|');tocar(b,id,s,f)});
+
+let botaoVozNovidade=null;
+function pararLeituraAtualizacao(){
+  const btn=botaoVozNovidade;botaoVozNovidade=null;
+  if(window.speechSynthesis)window.speechSynthesis.cancel();
+  if(btn){btn.textContent='🔊 Ouvir atualização';btn.setAttribute('aria-pressed','false')}
+}
+function ouvirAtualizacao(btn){
+  if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined'){toast('Leitura por voz não está disponível neste navegador');return}
+  if(botaoVozNovidade===btn){pararLeituraAtualizacao();return}
+  pararLeituraAtualizacao();if(fila)pararFila();else if(!player.paused)player.pause();
+  const partes=[...new Set([...document.querySelectorAll('#perfil-view .nv-trecho,#perfil-view .nv-novo')]
+    .filter(el=>!(el.classList.contains('nv-novo')&&el.querySelector('.nv-trecho')))
+    .map(el=>el.textContent.replace(/★/g,'').replace(/\s+/g,' ').trim()).filter(Boolean))];
+  if(!partes.length){toast('Não encontrei mudanças recentes para ler');return}
+  const p=atual?.pessoa,nome=p?.nome||'esta pessoa',at=atual?.psico?.at;
+  const data=at?new Date(at*1000).toLocaleDateString('pt-BR'):'';
+  const fala=new SpeechSynthesisUtterance(`Atualização do perfil de ${nome}${data?', em '+data:''}. ${partes.join('. ')}`);
+  fala.lang='pt-BR';fala.rate=.95;
+  if(typeof speechSynthesis.getVoices==='function')fala.voice=speechSynthesis.getVoices().find(v=>/^pt-BR$/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^pt/i.test(v.lang))||null;
+  botaoVozNovidade=btn;btn.textContent='⏹ Parar leitura';btn.setAttribute('aria-pressed','true');
+  const encerrar=()=>{if(botaoVozNovidade!==btn)return;botaoVozNovidade=null;btn.textContent='🔊 Ouvir atualização';btn.setAttribute('aria-pressed','false')};
+  fala.onend=encerrar;fala.onerror=e=>{encerrar();if(e.error!=='canceled'&&e.error!=='interrupted')toast('Não consegui ler esta atualização')};
+  speechSynthesis.speak(fala);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ouvir-atualizacao]');if(b)ouvirAtualizacao(b)});
+window.addEventListener('pagehide',pararLeituraAtualizacao);
 
 // ---- Ouvir todos: toca os áudios da pessoa em sequência, do mais novo para o mais antigo ----
 let fila=null; // {pessoa, nome, itens:[], pos, next, total, carregando}
@@ -217,6 +246,7 @@ async function irPara2(pos){
 function proxima(){if(fila)irPara(fila.pos+1)}
 function anterior(){if(fila)irPara(Math.max(0,fila.pos-1))}
 function tocarTodos(inicio=0){
+  pararLeituraAtualizacao();
   if(!atual)return;if(botaoAtual){botaoAtual.textContent='▶ Ouvir';botaoAtual=null}
   if(!fila||fila.pessoa!==atual.pessoa.id)fila={pessoa:atual.pessoa.id,nome:atual.pessoa.nome||'Voz sem nome',itens:[...atual.todos],next:atual.proximo,total:atual.total,pos:0,carregando:false};
   irPara(inicio);
@@ -365,9 +395,9 @@ function fichaPsico(d){
   const fortesH=lista('Pontos fortes',ps.fortes,'cv-ok','fortes'),atencaoH=lista('Pontos de atenção',ps.atencao,'cv-warn','atencao'),sinaisH=lista('Sinais particulares',ps.sinais,'','sinais');
   const notaNova=(ps.notas||[]).slice(0,12).map(x=>ehNovo(x,'notas')),notasNovas=notaNova.filter(Boolean).length;
   const notasHtml=ps.notas?.length?`<details class="cv-notas"${notasNovas?' open':''}><summary>📓 O que a IA foi notando nas mensagens e áudios (${ps.notas.length})${notasNovas?` · <i class="nv-estrela">★</i>${notasNovas} ${notasNovas>1?'novas':'nova'}`:''}</summary><ul>${ps.notas.slice(0,12).map((x,i)=>`<li>${notaNova[i]?`${ESTRELA}<span class="nv-trecho">${esc(x)}</span>`:esc(x)}</li>`).join('')}</ul></details>`:'';
-  const avisoNovo=B&&(nNovos+notasNovas)?`<div class="nv-aviso"><i class="nv-estrela">★</i><span>A IA atualizou esta ficha em ${new Date(ps.at*1000).toLocaleDateString('pt-BR')}. A estrelinha vermelha marca só o que mudou desde a última vez que você abriu.</span></div>`:'';
+   const avisoNovo=B&&(nNovos+notasNovas)?`<div class="nv-aviso"><i class="nv-estrela">★</i><span>A IA atualizou esta ficha em ${new Date(ps.at*1000).toLocaleDateString('pt-BR')}. A estrelinha vermelha marca só o que mudou desde a última vez que você abriu.</span><button type="button" class="nv-ouvir" data-ouvir-atualizacao aria-pressed="false" aria-label="Ouvir atualização do perfil de ${esc(nomeC)}">🔊 Ouvir atualização</button></div>`:'';
   const linhas=CAMPOS_DADOS.filter(([k])=>dd[k]?.valor).map(([k,l])=>`<div class="cv-l"><span>${l}</span><b>${esc(dd[k].valor)}${dd[k].fonte==='ia'&&dd[k].evidencia?`<small title="${esc(dd[k].evidencia)}">“${esc(dd[k].evidencia)}”</small>`:''}</b></div>`).join('');
-  return `<section class="cv"><div class="cv-head"><div class="cv-fotobox"><div class="cv-foto">${foto(p)}</div>${ps.tipo?`<div class="cv-vulgo">${tipoNovo?ESTRELA:''}${esc(ps.tipo)}</div>`:''}</div>
+   return `<section class="cv"><div class="cv-head"><div class="cv-fotobox"><div class="cv-foto">${foto(p)}</div>${ps.tipo?`<div class="cv-vulgo${tipoNovo?' nv-novo':''}">${tipoNovo?ESTRELA:''}${esc(ps.tipo)}</div>`:''}</div>
    <div class="cv-id"><div class="cv-lbl">Ficha psicológica</div><h1>${esc(nomeC)}</h1>${sub?`<div class="cv-sub">${sub}</div>`:''}${idade?`<div class="cv-dados">${idade}</div>`:''}
     <div class="sis"><span class="sis-t">SISTEMA</span><span class="seg"><em>ÁUDIOS</em><b>${digital(d.total)}</b></span>${d.zap?.mensagens?`<span class="seg"><em>MENSAGENS</em><b>${digital(d.zap.mensagens)}</b></span>`:''}<span class="seg"><em>FOTOS</em><b>${digital(p.fotos)}</b></span></div></div></div>
    ${avisoNovo}${linhas?`<div class="cv-sec"><h3>Dados</h3><div class="cv-tab">${linhas}</div></div>`:''}
@@ -422,7 +452,7 @@ const nvNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u
 function nvParecido(a,b){const A=new Set(nvNorm(a)),B=new Set(nvNorm(b));if(!A.size||!B.size)return String(a).trim().toLowerCase()===String(b).trim().toLowerCase();let c=0;for(const w of A)if(B.has(w))c++;return c/Math.max(A.size,B.size)>=.7}
 const nvFrases=t=>String(t||'').match(/[^.!?…]+[.!?…]*\s*/g)||[];
 function nvBase(d){const desde=estrelaDesde[d.pessoa?.id];const ps=d.psico||{};if(desde==null||!ps.at||ps.at<=desde)return null;const h=(d.psicoHist||[]).filter(v=>v.at<ps.at);if(!h.length)return null;return h.find(v=>v.at<=desde)||h[h.length-1]}
-async function abrirPessoa(id){{const p=(dados?.pessoas||[]).find(x=>String(x.id)===String(id));if(p&&temNovidade(p))estrelaDesde[p.id]=Number(lidosAgora[p.id]||0)}marcarLido(id);
+async function abrirPessoa(id){pararLeituraAtualizacao();{const p=(dados?.pessoas||[]).find(x=>String(x.id)===String(id));if(p&&temNovidade(p))estrelaDesde[p.id]=Number(lidosAgora[p.id]||0)}marcarLido(id);
   $('#lista').hidden=true;const v=$('#perfil-view');v.hidden=false;v.innerHTML='<p class="muted">Carregando…</p>';$('#back').href='perfis.html';scrollTo(0,0);
   const d=await fetch('/api/perfis/pessoa?id='+id,{cache:'no-store'}).then(r=>r.json());
   if(d.error){v.innerHTML=`<p>${esc(d.error)}</p>`;return}
