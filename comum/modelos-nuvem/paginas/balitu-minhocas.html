@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111426">
+  <title>Balitu Minhocas · Balitu Database</title>
+  <link rel="stylesheet" href="/balitu-minhocas.css?v=1">
+<link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
+<body>
+  <header class="topo">
+    <a href="/jogos.html" class="voltar">← <span>Jogos</span></a>
+    <div class="marca"><span class="selo">B</span><span>Balitu <b>Database</b></span></div>
+    <button id="som" class="icone" type="button" aria-label="Ativar som" title="Ativar som">♪</button>
+  </header>
+  <main>
+    <section class="titulo">
+      <div><p class="eyebrow">ARCADE BALITU · ESTRATÉGIA</p><h1>Balitu <span>Minhocas</span></h1></div>
+      <span class="tag"><i></i> Multiplayer online</span>
+    </section>
+    <div class="layout">
+      <section class="arena" aria-label="Arena do jogo">
+        <div class="arena-topo"><b id="mapaNome">Vale das Nuvens</b><span id="estadoArena">Arena de treino</span></div>
+        <div class="tela"><canvas id="arena" width="1200" height="600" aria-label="Mapa da partida"></canvas></div>
+        <div class="arena-rodape"><span id="vento">〰 Vento suave</span><span id="relogio">Preparado</span></div>
+      </section>
+      <aside class="painel">
+        <section id="inicio">
+          <p class="eyebrow">ENTRAR NA ARENA</p>
+          <h2>Prepare sua equipe</h2>
+          <p class="sub">Jogue por turnos com seus amigos. Cada equipe tem duas minhocas.</p>
+          <label for="nome">Seu nome</label>
+          <input id="nome" maxlength="24" autocomplete="nickname" placeholder="Seu nome de jogador">
+          <label for="limite">Jogadores na sala</label>
+          <select id="limite"><option value="2">2 jogadores</option><option value="3">3 jogadores</option><option value="4">4 jogadores</option></select>
+          <button id="criar" class="primario">Criar sala</button>
+          <div class="divisor"><span>ou entre com convite</span></div>
+          <label for="codigo">Código da sala</label>
+          <input id="codigo" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="Código do amigo">
+          <button id="entrar">Entrar na sala</button>
+          <button id="treino" class="discreto">Treinar contra o robô</button>
+        </section>
+        <section id="sala" hidden>
+          <p class="eyebrow">SALA MULTIPLAYER</p>
+          <h2>Esperando jogadores</h2>
+          <p class="sub">Compartilhe o convite para seus amigos entrarem.</p>
+          <div class="codigo" id="codigoSala"></div>
+          <button id="convidar" class="primario">Copiar convite</button>
+          <div id="jogadoresLobby" class="lista"></div>
+          <button id="iniciar" class="primario">Iniciar partida</button>
+          <button class="discreto sair">Sair da sala</button>
+        </section>
+        <section id="jogo" hidden>
+          <p class="eyebrow">PARTIDA</p>
+          <h2 id="turno">Sua vez</h2>
+          <p id="instrucao" class="sub"></p>
+          <div id="equipes" class="lista"></div>
+          <div id="controles">
+            <label>Movimento <small id="passos"></small></label>
+            <div class="linha">
+              <button id="esquerda" aria-label="Mover para a esquerda">←</button>
+              <button id="pular">Pular</button>
+              <button id="direita" aria-label="Mover para a direita">→</button>
+            </div>
+            <label>Direção</label>
+            <div class="linha"><button id="dirEsq">Esquerda</button><button id="dirDir">Direita</button></div>
+            <label for="angulo">Ângulo <small id="anguloValor"></small></label>
+            <input id="angulo" type="range" min="5" max="85" value="45">
+            <label for="potencia">Potência <small id="potenciaValor"></small></label>
+            <input id="potencia" type="range" min="15" max="100" value="65">
+            <button id="lancar" class="primario">Lançar</button>
+            <button id="passar" class="discreto">Passar vez</button>
+          </div>
+          <button id="reiniciar" class="primario" hidden>Jogar novamente</button>
+          <button class="discreto sair">Sair da sala</button>
+        </section>
+        <p id="aviso" role="status" aria-live="polite"></p>
+      </aside>
+    </div>
+    <details class="ajuda">
+      <summary>Como jogar</summary>
+      <p>Na sua vez, mova a minhoca com as setas ou A e D. Use W e S para ajustar o ângulo e espaço para lançar. No celular, use os botões e controles da partida.</p>
+      <p>O terreno muda a cada impacto. O vento afeta a trajetória. A equipe que permanecer na arena vence. Cada turno dura 45 segundos.</p>
+      <p>Balitu Minhocas é um jogo original inspirado na estratégia clássica por turnos. As partidas acontecem nos servidores do Balitu.</p>
+    </details>
+  </main>
+  <script src="/balitu-minhocas.js?v=1" defer></script>
+<script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
+</html>
