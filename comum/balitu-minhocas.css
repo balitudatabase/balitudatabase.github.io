@@ -19,6 +19,7 @@ h2{font-size:23px;line-height:1.15;margin:0 0 9px;letter-spacing:-.6px}
 .arena,.painel,.ajuda{border:1px solid var(--borda);border-radius:18px;overflow:hidden;background:var(--painel);box-shadow:0 14px 35px #0003}
 .arena-topo,.arena-rodape{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 15px;background:#1b213b}
 .arena-topo span,.arena-rodape{font-size:12px;color:var(--suave)}.arena-rodape{border-top:1px solid var(--borda)}
+.arena-topo b{flex:1}.expandir{min-height:32px;padding:3px 9px;font-size:19px;line-height:1}
 .tela{background:#18254b;aspect-ratio:2/1;position:relative}canvas{display:block;width:100%;height:100%}
 .painel{padding:20px}.sub{font-size:14px;color:var(--suave);margin:0 0 17px}
 label{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:750;margin:12px 0 5px}
@@ -36,3 +37,34 @@ input[type=range]{width:100%;accent-color:var(--ouro);margin:4px 0 7px}
 .ajuda{margin-top:16px;padding:13px 17px;color:var(--suave);font-size:14px}.ajuda summary{color:var(--texto);cursor:pointer;font-weight:750}.ajuda p{margin:10px 0 0}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.painel{padding:16px}main{padding:18px 12px 30px}.topo{padding:0 14px}.titulo{align-items:start}.tag{font-size:10px;padding:6px 8px}}
 @media(max-width:480px){.titulo{flex-wrap:wrap;gap:8px}h1{letter-spacing:-1.7px}.arena-topo,.arena-rodape{padding:7px 10px}.marca{font-size:14px}.topo{height:52px;gap:10px}.arena,.painel{border-radius:13px}}
+@media(pointer:coarse){
+  .em-jogo canvas{touch-action:none}
+  .linha button{min-height:50px;font-size:15px}
+  .expandir{min-width:44px;min-height:42px}
+  .em-jogo input[type=range]{min-height:34px}
+}
+.layout.imersivo,.layout:fullscreen{
+  position:fixed;inset:0;z-index:2147483000;width:100%;height:100%;max-width:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:#101324;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:8px;align-items:stretch;overflow:hidden
+}
+.layout.imersivo .arena,.layout:fullscreen .arena{display:flex;flex-direction:column;min-height:0;border-radius:10px}
+.layout.imersivo .tela,.layout:fullscreen .tela{flex:1;min-height:0;aspect-ratio:auto;display:grid;place-items:center;background:#101324}
+.layout.imersivo canvas,.layout:fullscreen canvas{width:100%;height:100%;object-fit:contain}
+.layout.imersivo .painel,.layout:fullscreen .painel{overflow:auto;min-height:0;border-radius:10px}
+@media(max-width:700px) and (orientation:portrait){
+  .layout.imersivo,.layout:fullscreen{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,43%);gap:4px}
+  .layout.imersivo .painel,.layout:fullscreen .painel{padding:8px 12px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .layout.imersivo,.layout:fullscreen{grid-template-columns:minmax(0,1fr) 225px;gap:4px}
+  .layout.imersivo .painel,.layout:fullscreen .painel{padding:8px}
+  .layout.imersivo .painel .sub,.layout:fullscreen .painel .sub,
+  .layout.imersivo #equipes,.layout:fullscreen #equipes{display:none}
+  .layout.imersivo .arena-topo,.layout:fullscreen .arena-topo,
+  .layout.imersivo .arena-rodape,.layout:fullscreen .arena-rodape{padding:3px 8px}
+  .layout.imersivo .linha button,.layout:fullscreen .linha button{min-height:36px}
+  .layout.imersivo label,.layout:fullscreen label{margin:4px 0 1px}
+  .layout.imersivo .painel button,.layout:fullscreen .painel button{margin-top:3px;min-height:34px}
+  .layout.imersivo input[type=range],.layout:fullscreen input[type=range]{min-height:22px;margin:0}
+}
