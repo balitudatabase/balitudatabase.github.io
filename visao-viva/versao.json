@@ -1,7 +1,7 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3",
-  "apkUrl": "https://github.com/balitudatabase/balitudatabase.github.io/releases/download/visao-viva-v1.3/Visao-Viva.apk",
-  "sha256": "758133714de3559572afc1458cec83099b59777529c1e3e2d9db3785a7b6c5b8",
-  "notes": "Verificação de versões e atualização pelo aplicativo."
+  "versionCode": 5,
+  "versionName": "1.4",
+  "apkUrl": "https://github.com/balitudatabase/balitudatabase.github.io/releases/download/visao-viva-v1.4/Visao-Viva.apk",
+  "sha256": "1282b463c0c736333878f90db28fb48ba38505f433e96feae6e0869a39f4cd82",
+  "notes": "Corrigido o botão Corrigir: análise visual local do objeto, sugestões de nomes e busca opcional no Google Cloud Vision. Melhor distinção entre ventiladores e aviões."
 }
