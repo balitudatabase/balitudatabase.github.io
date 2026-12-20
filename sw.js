@@ -302,6 +302,11 @@ function rewrite(text, type) {
   return text;
 }
 function inicioComEstudio(text, state) {
+  if (!text.includes('id="movi-footer-link"')) {
+    const link = '<div id="movi-footer-link" style="text-align:center;margin:20px 0 4px;font-size:13px"><a href="/movi/" style="color:var(--muted,#9fb0d9)">Movi · Contador de exercícios</a></div>';
+    const footer = '<div style="text-align:center;margin:6px 0 0;font-size:10.5px';
+    text = text.includes(footer) ? text.replace(footer, link + footer) : text.replace('</body>', link + '</body>');
+  }
   if (String(state?.fb?.email || state?.email || '').trim().toLowerCase() !== PC_CONTROL_EMAIL) return text;
   if (text.includes('href="/balito-leitor/video-studio/"') || text.includes('href="' + BASE + '/balito-leitor/video-studio/"')) return text;
   const card = '<h3>IA generator</h3><div class="list"><a class="it" href="/balito-leitor/video-studio/"><span class="ic" style="background:linear-gradient(135deg,#6a4cce,#087eaa)">✦</span><span class="tx"><b>Balitu Video Studio</b><small>Gerar imagens e vídeos com IA</small></span><em>›</em></a></div>';
@@ -1950,7 +1955,7 @@ async function handle(request) {
   // A autorização de voz fica só no Painel de gestão: os endereços antigos levam para lá.
   if (path === '/autorizar' || path === '/consoles/autorizar.html' || (path === '/balito-leitor/' && url.searchParams.get('autorizar') === '1')) return Response.redirect(location.origin + '/admin.html#autorizar-voz', 302);
   // Balitu Online e suas faixas leves são arquivos estáticos do próprio site: funcionam sem o PC.
-  if (PROPRIOS.has(path) || path.startsWith('/consoles/') || path.startsWith('/balitu-musicas/') || path.startsWith('/balitu-online-arte/') || path.startsWith('/balitu-world/') || path.startsWith('/worms-pc/')) return fetch(request);
+  if (path === '/movi' || path.startsWith('/movi/') || PROPRIOS.has(path) || path.startsWith('/consoles/') || path.startsWith('/balitu-musicas/') || path.startsWith('/balitu-online-arte/') || path.startsWith('/balitu-world/') || path.startsWith('/worms-pc/')) return fetch(request);
   // Código comum (etapa 1): igual para todos, vem daqui do GitHub, com ou sem o PC.
   if (request.method === 'GET' && !path.endsWith('.html') && !path.startsWith('/api/')) { const c = await comumFetch(path).catch(() => null); if (c) return c; }
   // Salvar na conta e "Continuar de onde parou?" (2026-12-12): enquanto a cópia das páginas ainda pede a versão velha
