@@ -53,7 +53,7 @@ export function abrir(api) {
     .edDec input{flex:1;background:#101b42;color:#fff;border:1px solid #e7c781;border-radius:7px;padding:6px 8px;font-size:14px}
   
     #edFerramentas{display:contents}#edFerramentasToggle{display:none}
-    #edDock{display:contents}#edDockTabs,#edDockPecas,#edDockObjeto{display:contents}
+    #edDock{display:contents}#edDockTabs{display:none}#edDockPecas,#edDockObjeto{display:contents}
     #edSemSelecao,#edAjudaSel{display:none}
     #edMoveTip{position:absolute;z-index:9;top:58px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 16px);padding:6px 8px;background:#172441f5;border:1px solid #e7c781;border-radius:10px;box-shadow:0 3px 12px #0008;color:#fff;font:700 12px system-ui}
     #edMoveTip[hidden]{display:none}#edMoveTip button{min-height:32px;padding:3px 9px;white-space:nowrap}
