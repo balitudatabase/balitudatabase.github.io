@@ -582,7 +582,7 @@ let avatarPrev = null;
 $('#avatares .fechar').onclick = () => $('#avatares').hidden = true;
 setInterval(() => { if (!$('#avatares').hidden && avatarPrev) avatarPrev(); }, 160);
 $('#btnEditar').onclick = async () => {
-  const m = await import('./editor.js?v=11');
+  const m = await import('./editor.js?v=12');
   m.abrir(api);
 };
 function sairMinhaCasa() {
@@ -601,7 +601,7 @@ async function abrirMinhaCasa() {
   cam.x = (CASA_X + 21.5) * T;
   cam.y = (CASA_Y + 16.5) * T; cam.zoomUser = .8;
   reconstruir();
-  const m = await import('./editor.js?v=11'); m.abrir(api);
+  const m = await import('./editor.js?v=12'); m.abrir(api);
 }
 $('#btnMinhaCasa').onclick = abrirMinhaCasa;
 
