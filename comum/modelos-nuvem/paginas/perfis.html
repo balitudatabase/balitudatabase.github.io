@@ -235,11 +235,17 @@ async function reproduzirNarracaoPronta(btn){
     await audio.play();
     if(narradorAudio!==audio)return false;
     btn.textContent='\u23F9 Parar leitura';btn.setAttribute('aria-pressed','true');return true;
-  }catch{
+  }catch(error){
     if(narradorAudio!==audio)return false;
-    botaoVozNovidade=null;liberarNarradorAudio();
-    btn.textContent='\u{1F50A} Toque para ouvir';btn.setAttribute('aria-pressed','false');
-    toast('A narra\u00e7\u00e3o est\u00e1 pronta. Toque no bot\u00e3o novamente para ouvir.');return false;
+    botaoVozNovidade=null;liberarNarradorAudio();btn.setAttribute('aria-pressed','false');
+    if(error?.name==='NotAllowedError'||error?.name==='AbortError'){
+      btn.textContent='\u{1F50A} Toque para ouvir';
+      toast('A narra\u00e7\u00e3o est\u00e1 pronta. Toque no bot\u00e3o novamente para ouvir.');
+    }else{
+      narracaoPronta=null;btn.textContent=rotuloVoz(btn);
+      toast('O navegador n\u00e3o conseguiu reproduzir o \u00e1udio do narrador.');
+    }
+    return false;
   }
 }
 async function iniciarLeituraAtualizacao(btn,texto,aoTerminar){
