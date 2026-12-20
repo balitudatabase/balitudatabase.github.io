@@ -216,3 +216,20 @@ body.mj-aberto{overflow:hidden}
 .gx-pc-player iframe{display:block;width:100%;height:100%;min-height:0;border:0;background:#000}
 .gx-pc-card:is(a){color:inherit;text-decoration:none;box-sizing:border-box}
 @media(max-width:560px){.gx-pc-player-top{gap:7px;padding:7px 9px}.gx-pc-player-top button{padding:9px 10px;font-size:12px}.gx-pc-player-note{font-size:12px}}
+
+/* O botão de saída fica reservado no canto superior direito do cabeçalho. */
+#player>.gx-player-top,.gx-pc-player-top,.jj-tv-top{position:relative!important;z-index:10;box-sizing:border-box;padding-right:calc(50px + env(safe-area-inset-right,0px))!important}
+#player>.gx-player-top>#exitGame,.gx-pc-player-top>#pcGameClose,.jj-tv-top>.jj-tv-sair:not(.jj-pedir-tv){
+  position:absolute!important;top:8px!important;right:calc(10px + env(safe-area-inset-right,0px))!important;
+  width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;max-width:30px!important;max-height:30px!important;
+  padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;box-sizing:border-box!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none!important;
+  background:#ff5b6e!important;color:#fff!important;font:600 18px/1 system-ui,sans-serif!important;z-index:11!important;
+}
+#player>.gx-player-top>#exitGame::after,.gx-pc-player-top>#pcGameClose::after,.jj-tv-top>.jj-tv-sair:not(.jj-pedir-tv)::after{content:"";position:absolute;inset:-6px}
+.jj-tv-top>.jj-tv-sair:not(.jj-pedir-tv){font-size:0!important}
+.jj-tv-top>.jj-tv-sair:not(.jj-pedir-tv)::before{content:"×";font:600 20px/1 system-ui,sans-serif}
+@media(max-width:700px){
+  #player>.gx-player-top>#exitGame{top:9px!important}
+  #player>.gx-player-top>strong{flex:1 1 100%!important}
+}
