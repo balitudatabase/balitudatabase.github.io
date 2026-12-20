@@ -141,8 +141,7 @@ input:focus,select:focus{outline:none;border-color:var(--c1);box-shadow:0 0 12px
 
 <section id="lista">
   <div class="row" style="justify-content:space-between"><h1>Pessoas</h1><div id="acoes-pessoas" class="acoes-pessoas"><a class="btn" href="familia.html">🌳 Árvore da família</a></div></div>
-  <p class="muted">Cada áudio que chega é reconhecido pela voz e vai sozinho para a pessoa certa. O perfil de cada um é montado com o que a pessoa fala nos áudios e escreve no WhatsApp ou no Telegram.</p>
-  <div class="status" id="telegramImportBox"><div class="row"><button class="btn" type="button" id="telegramImportButton">✈ Importar conversa do Telegram</button><input id="telegramJson" type="file" accept=".json,application/json,text/plain" hidden></div><small class="muted">Exporte uma conversa ou grupo em JSON pelo Telegram Desktop e selecione o result.json (uma conversa por vez).</small><div id="telegramImportStatus" class="muted" aria-live="polite"></div></div>
+  <p class="muted">Cada áudio que chega é reconhecido pela voz e vai sozinho para a pessoa certa. O perfil de cada um é montado com o que a pessoa fala nos áudios e escreve no WhatsApp.</p>
   <div id="status" class="status">Carregando…</div>
   <div id="zapBox"></div>
   <div id="agendaBox"></div>
@@ -331,43 +330,20 @@ document.addEventListener('click',async e=>{
   if(i){try{await post('/api/perfis/agenda',{id:Number(i.dataset.ign),acao:'ignorar'});i.closest('.ev').remove();toast('Compromisso ignorado')}catch(err){toast(err.message)}}
 });
 
-// Contatos das conversas: no WhatsApp mostra o final do número; no Telegram, o nome exportado.
+// Contatos das conversas: no WhatsApp mostra o final do número.
 const zapNome=c=>c.nome?(c.proprio?c.nome:`${c.nome}${c.final?` (final ${c.final})`:''}`):`Número de final ${c.final}`;
 const nMsg=n=>plural(Number(n||0),'mensagem','mensagens');
-function telegramSalt(){let salt;try{salt=localStorage.getItem('balitu-telegram-salt');if(!salt){salt=crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random()}-${Math.random()}`;localStorage.setItem('balitu-telegram-salt',salt)}}catch{throw Error('Não consegui guardar a chave local de identificação do Telegram.')}return salt}
-async function telegramHash(value,salt){if(!globalThis.crypto?.subtle)throw Error('Abra o Balitu Database em uma conexão segura para importar o Telegram.');const bytes=new TextEncoder().encode(salt+'|'+value),digest=await crypto.subtle.digest('SHA-256',bytes);return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-const telegramText=v=>typeof v==='string'?v:Array.isArray(v)?v.map(x=>typeof x==='string'?x:(x&&typeof x.text==='string'?x.text:'')).filter(Boolean).join(' '):'';
-const telegramName=v=>String(v||'').replace(/[\x00-\x1f\x7f\u200b-\u200f\ufeff]/g,' ').replace(/\s+/g,' ').trim().slice(0,180);
-function telegramClean(v){let s=String(v||'').trim();if(!s||s.length>1500||/\b(senhas?|password|cvv|tokens?|pin|c[oó]digo (de )?(verifica|seguran|acesso|confirma)\w*|c[oó]digo é)\b/i.test(s))return'';return s.replace(/(?:https?:|www\.)\S*|\b\S+@\S+\.\S+\b/gi,' ').replace(/\+?\(?\d[\d .()/-]{5,}\d|\b\d{6,}\b/g,' (número) ').replace(/[\u0000-\u001f\u007f\u200b-\u200f\ufeff]/g,' ').replace(/\s+/g,' ').trim()}
-function telegramWhen(m){const s=String(m.date||'');const hit=s.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})/);if(hit)return {date:hit[1],time:hit[2]};const epoch=Number(m.date_unixtime);if(Number.isFinite(epoch)&&epoch>0){const d=new Date(epoch*1000),z=n=>String(n).padStart(2,'0');return {date:`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`,time:`${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`}}return null}
-async function importarTelegram(file){
-  const st=$('#telegramImportStatus');st.textContent='Preparando a conversa…';
-  try{
-    if(file.size>200*1024*1024)throw Error('O JSON excede 200 MB. Exporte uma conversa menor.');
-    const exportado=JSON.parse(await file.text()),tipos=new Set(['personal_chat','saved_messages','private_group','public_group','private_supergroup','public_supergroup','group']);
-    if(!exportado||!Array.isArray(exportado.messages)||!tipos.has(exportado.type))throw Error('Escolha o result.json de uma conversa ou grupo exportado pelo Telegram Desktop.');
-    const chatName=telegramName(exportado.name)||'Conversa do Telegram',salt=telegramSalt(),chatId=String(exportado.id??(exportado.type+':'+chatName)),chatHash=await telegramHash('telegram-chat:'+chatId,salt);
-    const senderCache=new Map(),lines=[];
-    for(const m of exportado.messages){if(!m||m.id==null)continue;const sender=telegramName(m.from);if(!sender)continue;const text=telegramClean(telegramText(m.text)),when=telegramWhen(m),id=String(m.from_id||sender);if(!text||!when)continue;let senderHash=senderCache.get(id);if(!senderHash){senderHash=await telegramHash('telegram-sender:'+id,salt);senderCache.set(id,senderHash)}lines.push(JSON.stringify({message_id:String(m.id),date:when.date,time:when.time,sender,sender_key:senderHash,text,chat_key:chatHash,chat_title:chatName,chat_type:exportado.type}))}
-    if(!lines.length)throw Error('Não encontrei mensagens de texto com remetente e data nesta conversa.');
-    const body=new Blob([lines.join('\n')+'\n'],{type:'application/x-ndjson;charset=UTF-8'});if(body.size>48*1024*1024)throw Error('A conversa preparada excede 48 MB. Exporte uma conversa menor.');
-    const q=new URLSearchParams({app:'Telegram',chat:'telegram-'+chatHash,format:'jsonl'}),r=await fetch('/api/mobile/chat?'+q,{method:'POST',body,credentials:'same-origin',cache:'no-store'}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Não consegui importar a conversa.');
-    st.textContent=`${lines.length} mensagens de “${chatName}” importadas. Depois que os perfis forem atualizados, a leitura das novidades usará a voz dos Rangers.`;
-  }catch(e){st.textContent=e.message||'Não consegui importar a conversa.'}
-}
-$('#telegramImportButton').addEventListener('click',()=>$('#telegramJson').click());
-$('#telegramJson').addEventListener('change',e=>{const file=e.target.files?.[0];if(file)importarTelegram(file);e.target.value=''});
 function zapLista(z,pessoas){
   const box=$('#zapBox');if(box.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;   // você está escolhendo: não mexe
   if(!z){box.innerHTML='';return}
   const pq=z.perguntas||[];
-  box.innerHTML=(z.mensagens?`<p class="status">💬 ${nMsg(z.mensagens)} de WhatsApp e Telegram nos perfis, até ${dia(z.ate)}.</p>`:'')+
+  box.innerHTML=(z.mensagens?`<p class="status">💬 ${nMsg(z.mensagens)} de WhatsApp nos perfis, até ${dia(z.ate)}.</p>`:'')+
     (pq.length?`<h2>Contatos de mensagens · quem é?</h2><p class="muted">As mensagens destes contatos só entram em um perfil depois da sua resposta.</p>
-    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(270px,1fr))">${pq.map(c=>`<div class="nova" data-zc="${c.id}"><b>${c.semPessoa?`${esc(c.canal)}: ${esc(zapNome(c))}`:`${esc(zapNome(c))} é ${esc(c.de)}?`}</b>
-    <small class="muted">${nMsg(c.mensagens)}${c.semPessoa?' · escolha a pessoa para ligar':c.ouvidos?` · a voz de ${esc(c.de)} está em ${fmt(c.votos)} de ${plural(c.ouvidos,'áudio','áudios')} deste contato`:' · sem áudio para comparar a voz'}</small>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(270px,1fr))">${pq.map(c=>`<div class="nova" data-zc="${c.id}"><b>${esc(zapNome(c))} é ${esc(c.de)}?</b>
+    <small class="muted">${nMsg(c.mensagens)}${c.ouvidos?` · a voz de ${esc(c.de)} está em ${fmt(c.votos)} de ${plural(c.ouvidos,'áudio','áudios')} deste contato`:' · sem áudio para comparar a voz'}</small>
     ${c.exemplos.length?`<div class="clips">${c.exemplos.map(x=>`<button data-play="${x.id}|${x.start}|${x.end}">▶ Ouvir</button>`).join('')}</div>`:''}
-    ${c.semPessoa?`<div class="row"><select aria-label="Pessoa deste contato do Telegram" data-zquem="${c.id}" style="flex:1"><option value="">Escolha a pessoa…</option>${pessoas.map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join('')}</select><button data-znao="${c.id}">Ignorar</button></div>`:`<div class="row"><button class="pri" data-zsim="${c.id}">Sim, é ${esc(c.de)}</button><button data-znao="${c.id}">Não é</button></div>
-    <div class="row"><select aria-label="É outra pessoa" data-zquem="${c.id}" style="flex:1"><option value="">É outra pessoa…</option>${pessoas.filter(p=>p.id!==c.pessoa).map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join('')}</select></div>`}</div>`).join('')}</div>`:'');
+    <div class="row"><button class="pri" data-zsim="${c.id}">Sim, é ${esc(c.de)}</button><button data-znao="${c.id}">Não é</button></div>
+    <div class="row"><select aria-label="É outra pessoa" data-zquem="${c.id}" style="flex:1"><option value="">É outra pessoa…</option>${pessoas.filter(p=>p.id!==c.pessoa).map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join('')}</select></div></div>`).join('')}</div>`:'');
 }
 async function zapResponder(id,resposta,pessoa,aviso){try{await post('/api/perfis/zap',{id,resposta,...(pessoa?{pessoa}:{})});toast(aviso);dados=null;if(document.activeElement)document.activeElement.blur();const q=new URLSearchParams(location.search).get('id');if(q)abrirPessoa(Number(q));else carregarLista()}catch(e){toast(e.message)}}
 document.addEventListener('click',e=>{const s=e.target.closest('[data-zsim]'),n=e.target.closest('[data-znao]');
@@ -377,7 +353,7 @@ document.addEventListener('change',e=>{const s=e.target.closest('[data-zquem]');
 function zapPessoa(z,nome){
   if(!z)return'';
   return `<h2>Mensagens escritas</h2>${z.mensagens?`<p class="muted" style="margin-top:-4px">${nMsg(z.mensagens)} que ${esc(nome)} escreveu, de ${dia(z.de)} a ${dia(z.ate)}, entram neste perfil. As mensagens em si não aparecem aqui.</p>`:''}
-  ${z.contatos.map(c=>`<div class="audio"><div class="row" style="justify-content:space-between"><span>${esc(zapNome(c))}<small class="muted" style="display:block">${c.canal} · ${c.ligado?`${nMsg(c.mensagens)} · ${c.confirmado?'você confirmou':c.canal==='Telegram'?'você confirmou':'reconhecido pela voz dos áudios'}`:`você disse que não é ${esc(nome)}`}</small></span>
+  ${z.contatos.map(c=>`<div class="audio"><div class="row" style="justify-content:space-between"><span>${esc(zapNome(c))}<small class="muted" style="display:block">${c.ligado?`${nMsg(c.mensagens)} · ${c.confirmado?'você confirmou':'reconhecido pela voz dos áudios'}`:`você disse que não é ${esc(nome)}`}</small></span>
   ${c.ligado?`<button data-znao="${c.id}">Não é ${esc(nome)}</button>`:`<button data-zsim="${c.id}">É ${esc(nome)}, ligar</button>`}</div></div>`).join('')}`;
 }
 async function carregarLista(){
@@ -487,7 +463,7 @@ function npPartir(s){const out=[];let n=0,cur='';for(let i=0;i<s.length;i++){con
 function npItem(s){const m=s.match(/^(.*\S)\s+\((\d[\d.]*)\s+(vezes|áudios|fotos)(?:,\s*(.+))?\)$/);if(!m)return null;let nome=m[1],id=null;const l=nome.match(/^\[(.+)\]\(perfis\.html\?id=(\d+)\)$/);if(l){nome=l[1];id=Number(l[2])}return {nome:nome.replace(/^"(.*)"$/,'“$1”'),id,n:npNum(m[2]),un:m[3],quando:m[4]||''}}
 function npTile(s){let m;
   if((m=s.match(/^(\d[\d.]*) áudios com a voz reconhecida, de (\S+) a (\S+)$/)))return [['🎙',fmt(npNum(m[1])),'áudios com a voz',m[2]===m[3]?'em '+m[2]:m[2]+' a '+m[3]]];
-  if((m=s.match(/^(\d[\d.]*) mensagens escritas(?: no WhatsApp| no Telegram)?, de (\S+) a (\S+)$/)))return [['✍',fmt(npNum(m[1])),'mensagens escritas',m[2]===m[3]?'em '+m[2]:m[2]+' a '+m[3]]];
+  if((m=s.match(/^(\d[\d.]*) mensagens escritas no WhatsApp, de (\S+) a (\S+)$/)))return [['✍',fmt(npNum(m[1])),'mensagens escritas',m[2]===m[3]?'em '+m[2]:m[2]+' a '+m[3]]];
   if((m=s.match(/^Costuma mandar áudios (\S+) \(em média (\d+) segundos\)$/)))return [['⏱',m[2]+' s','tempo médio de um áudio','áudios '+m[1]]];
   if((m=s.match(/^Escreve mensagens (.+?) \(em média (\d+) palavras\)(?:, mais (.+))?$/)))return [['💬',m[2],'palavras por mensagem','mensagens '+m[1]+(m[3]?' · mais '+m[3]:'')]];
   if((m=s.match(/^Aparece em (\d[\d.]*) fotos do arquivo(?:, de (\d+) a (\d+); o ano com mais fotos é (\d+) \((\d[\d.]*)\))?$/))){const t=[['🖼',fmt(npNum(m[1])),'fotos em que aparece',m[2]?m[2]+' a '+m[3]:'']];if(m[4])t.push(['🏆',m[4],'ano com mais fotos',fmt(npNum(m[5]))+' fotos']);return t}
