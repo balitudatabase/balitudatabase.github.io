@@ -64,6 +64,7 @@ export function abrir(api) {
       <button id="edSolido"></button><button id="edCamada"></button><button id="edDuplicar">⧉ Duplicar</button><button id="edApagar">🗑 Apagar</button></div>
     <div id="edPecas" class="janela"><input id="edBusca" placeholder="Procurar peça (ex.: poltrona, planta, quadro)…"><div id="edLista"></div></div>`);
   document.querySelector('#app').classList.add('editando');
+  api.iniciarAvisosEd?.();
   const $ = s => document.querySelector(s);
   if (pessoal) {
     $('#edBarra').title = 'Você pode construir e decorar apenas dentro do limite da sua casa.';
@@ -235,7 +236,7 @@ export function abrir(api) {
   };
   const roda = e => { if (!aberto) return; e.preventDefault(); e.stopImmediatePropagation(); cam.zoomUser = Math.max(.3, Math.min(3, cam.zoomUser * (e.deltaY < 0 ? 1.1 : 1 / 1.1))); };
   const tecla = e => {
-    if (!aberto || e.target.closest?.('input')) return;
+    if (!aberto || e.target.closest?.('input, #avisosEd')) return;
     const m = rascunho.find(q => q.id === sel);
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); $('#edDesfazer').click(); return; }
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyD' && m) { e.preventDefault(); $('#edDuplicar').click(); return; }
