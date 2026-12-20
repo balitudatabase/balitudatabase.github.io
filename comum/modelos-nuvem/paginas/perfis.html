@@ -196,7 +196,7 @@ function tocar(btn,id,start,end){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b)return;const [id,s,f]=b.dataset.play.split('|');tocar(b,id,s,f)});
 
 let botaoVozNovidade=null,botaoPreparandoNovidades=null,pedidoNovidades=0,narradorController=null,narracaoPronta=null,narradorAudio=null,narradorUrl='';
-const rotuloVoz=btn=>btn?.dataset.vozParado||'?? Ouvir atualiza??o';
+const rotuloVoz=btn=>btn?.dataset.vozParado||'\u{1F50A} Ouvir atualiza\u00e7\u00e3o';
 function liberarNarradorAudio(){
   const audio=narradorAudio;narradorAudio=null;
   if(audio){audio.onended=null;audio.onerror=null;audio.pause();audio.removeAttribute('src');audio.load()}
@@ -219,7 +219,7 @@ async function reproduzirNarracaoPronta(btn){
   liberarNarradorAudio();
   narradorUrl=URL.createObjectURL(pronta.blob);
   const audio=new Audio(narradorUrl);audio.preload='auto';audio.playsInline=true;narradorAudio=audio;botaoVozNovidade=btn;
-  btn.disabled=false;btn.textContent='? Iniciando ?udio?';btn.setAttribute('aria-pressed','false');
+  btn.disabled=false;btn.textContent='\u23F3 Iniciando \u00e1udio\u2026';btn.setAttribute('aria-pressed','false');
   audio.onended=()=>{
     if(narradorAudio!==audio)return;
     const aoTerminar=pronta.aoTerminar;
@@ -229,34 +229,34 @@ async function reproduzirNarracaoPronta(btn){
   audio.onerror=()=>{
     if(narradorAudio!==audio)return;
     narracaoPronta=null;botaoVozNovidade=null;btn.textContent=rotuloVoz(btn);btn.setAttribute('aria-pressed','false');
-    liberarNarradorAudio();toast('O navegador n?o conseguiu reproduzir o ?udio do narrador.');
+    liberarNarradorAudio();toast('O navegador n\u00e3o conseguiu reproduzir o \u00e1udio do narrador.');
   };
   try{
     await audio.play();
     if(narradorAudio!==audio)return false;
-    btn.textContent='? Parar leitura';btn.setAttribute('aria-pressed','true');return true;
+    btn.textContent='\u23F9 Parar leitura';btn.setAttribute('aria-pressed','true');return true;
   }catch{
     if(narradorAudio!==audio)return false;
     botaoVozNovidade=null;liberarNarradorAudio();
-    btn.textContent='?? Toque para ouvir';btn.setAttribute('aria-pressed','false');
-    toast('A narra??o est? pronta. Toque no bot?o novamente para ouvir.');return false;
+    btn.textContent='\u{1F50A} Toque para ouvir';btn.setAttribute('aria-pressed','false');
+    toast('A narra\u00e7\u00e3o est\u00e1 pronta. Toque no bot\u00e3o novamente para ouvir.');return false;
   }
 }
 async function iniciarLeituraAtualizacao(btn,texto,aoTerminar){
   if(botaoVozNovidade===btn||botaoPreparandoNovidades===btn){pararLeituraAtualizacao();return false}
   pararLeituraAtualizacao();if(fila)pararFila();else if(!player.paused)player.pause();
-  const pedido=++pedidoNovidades,controle=new AbortController();narradorController=controle;botaoPreparandoNovidades=btn;btn.textContent='? Preparando o narrador?';btn.setAttribute('aria-pressed','false');
+  const pedido=++pedidoNovidades,controle=new AbortController();narradorController=controle;botaoPreparandoNovidades=btn;btn.textContent='\u23F3 Preparando o narrador\u2026';btn.setAttribute('aria-pressed','false');
   try{
     const r=await fetch('/balito-leitor/api/voices/narrar-rangers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:texto}),cache:'no-store',credentials:'same-origin',signal:controle.signal});
-    if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||'N?o consegui gerar a voz do narrador dos Rangers')}
-    const blob=await r.blob();if(!blob.size)throw Error('O narrador n?o devolveu um ?udio.');
+    if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||'N\u00e3o consegui gerar a voz do narrador dos Rangers')}
+    const blob=await r.blob();if(!blob.size)throw Error('O narrador n\u00e3o devolveu um \u00e1udio.');
     if(pedido!==pedidoNovidades)return false;
     narradorController=null;botaoPreparandoNovidades=null;narracaoPronta={btn,blob,aoTerminar};btn.disabled=false;
     return await reproduzirNarracaoPronta(btn);
   }catch(e){
     if(pedido!==pedidoNovidades)return false;
     narradorController=null;botaoPreparandoNovidades=null;btn.disabled=false;btn.textContent=rotuloVoz(btn);btn.setAttribute('aria-pressed','false');
-    if(e.name!=='AbortError')toast(e.message||'N?o consegui gerar a voz do narrador');return false;
+    if(e.name!=='AbortError')toast(e.message||'N\u00e3o consegui gerar a voz do narrador');return false;
   }
 }
 function ouvirAtualizacao(btn){
@@ -264,41 +264,41 @@ function ouvirAtualizacao(btn){
   if(narracaoPronta?.btn===btn){reproduzirNarracaoPronta(btn);return}
   const partes=[...new Set([...document.querySelectorAll('#perfil-view .nv-trecho,#perfil-view .nv-novo')]
     .filter(el=>!(el.classList.contains('nv-novo')&&el.querySelector('.nv-trecho')))
-    .map(el=>el.textContent.replace(/?/g,'').replace(/\s+/g,' ').trim()).filter(Boolean))];
-  if(!partes.length){toast('N?o encontrei mudan?as recentes para ler');return}
+    .map(el=>el.textContent.replace(/\u2605/g,'').replace(/\s+/g,' ').trim()).filter(Boolean))];
+  if(!partes.length){toast('N\u00e3o encontrei mudan\u00e7as recentes para ler');return}
   const p=atual?.pessoa,nome=p?.nome||'esta pessoa',at=atual?.psico?.at;
   const data=at?new Date(at*1000).toLocaleDateString('pt-BR'):'';
-  iniciarLeituraAtualizacao(btn,'Atualiza??o do perfil de '+nome+(data?', em '+data:'')+'. '+partes.join('. '));
+  iniciarLeituraAtualizacao(btn,'Atualiza\u00e7\u00e3o do perfil de '+nome+(data?', em '+data:'')+'. '+partes.join('. '));
 }
 async function ouvirNovidades(btn){
   if(botaoVozNovidade===btn||botaoPreparandoNovidades===btn){pararLeituraAtualizacao();return}
   if(narracaoPronta?.btn===btn){reproduzirNarracaoPronta(btn);return}
   pararLeituraAtualizacao();const pedido=++pedidoNovidades;botaoPreparandoNovidades=btn;
   if(fila)pararFila();else if(!player.paused)player.pause();
-  btn.disabled=false;btn.textContent='? Preparando leitura?';
+  btn.disabled=false;btn.textContent='\u23F3 Preparando leitura\u2026';
   try{
     const pendentes=(dados?.pessoas||[]).filter(temNovidade),falas=[],lidas=[];
     for(const p of pendentes){
       estrelaDesde[p.id]=Number(lidosAgora[p.id]||0);
       const r=await fetch('/api/perfis/pessoa?id='+encodeURIComponent(p.id),{cache:'no-store'}),d=await r.json();
       if(pedido!==pedidoNovidades)return;
-      if(!r.ok||d.error)throw Error(d.error||'N?o consegui carregar uma atualiza??o');
+      if(!r.ok||d.error)throw Error(d.error||'N\u00e3o consegui carregar uma atualiza\u00e7\u00e3o');
       const caixa=document.createElement('div');caixa.innerHTML=fichaPsico(d);
       const partes=[...new Set([...caixa.querySelectorAll('.nv-trecho,.nv-novo')]
         .filter(el=>!(el.classList.contains('nv-novo')&&el.querySelector('.nv-trecho')))
-        .map(el=>el.textContent.replace(/?/g,'').replace(/\s+/g,' ').trim()).filter(Boolean))];
+        .map(el=>el.textContent.replace(/\u2605/g,'').replace(/\s+/g,' ').trim()).filter(Boolean))];
       if(!partes.length){lidas.push(p.id);continue}
       const nome=d.ficha?.nome_completo||d.pessoa?.nome||p.nome||'Pessoa',at=d.psico?.at;
       const data=at?new Date(at*1000).toLocaleDateString('pt-BR'):'';
-      falas.push('Atualiza??o do perfil de '+nome+(data?', em '+data:'')+'. '+partes.join('. '));lidas.push(p.id);
+      falas.push('Atualiza\u00e7\u00e3o do perfil de '+nome+(data?', em '+data:'')+'. '+partes.join('. '));lidas.push(p.id);
     }
     if(pedido!==pedidoNovidades)return;
     botaoPreparandoNovidades=null;btn.disabled=false;
-    if(!falas.length){lidas.forEach(marcarLido);toast('N?o encontrei mudan?as recentes para ler');await carregarLista();return}
+    if(!falas.length){lidas.forEach(marcarLido);toast('N\u00e3o encontrei mudan\u00e7as recentes para ler');await carregarLista();return}
     iniciarLeituraAtualizacao(btn,falas.join(' '),()=>{lidas.forEach(marcarLido);carregarLista()});
   }catch(err){
     if(pedido!==pedidoNovidades)return;
-    botaoPreparandoNovidades=null;btn.disabled=false;btn.textContent=rotuloVoz(btn);toast(err.message||'N?o consegui carregar as atualiza??es');
+    botaoPreparandoNovidades=null;btn.disabled=false;btn.textContent=rotuloVoz(btn);toast(err.message||'N\u00e3o consegui carregar as atualiza\u00e7\u00f5es');
   }
 }
 document.addEventListener('click',e=>{const todas=e.target.closest('[data-ouvir-novidades]');if(todas){ouvirNovidades(todas);return}const b=e.target.closest('[data-ouvir-atualizacao]');if(b)ouvirAtualizacao(b)});
