@@ -18,10 +18,10 @@ body{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #btnMinhaCasa{white-space:nowrap}
 button{font:700 13px system-ui;cursor:pointer;color:#fff9df;text-shadow:0 1px #382114;background:var(--madeira) url('/balitu-online-arte/UI/Theme/Theme%20Wood/button_normal.png') center/100% 100%;border:2px solid #ffd991;border-radius:8px;padding:6px 10px;min-height:42px;touch-action:manipulation}
 button:active{transform:translateY(1px)}button.on{background:#ffe05a;color:#362000;text-shadow:none}
-#palco{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}
-#tela{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+#palco{position:relative;flex:1;min-height:0;overflow:hidden}
+#tela{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:none}
 .janela{background:#1b2b50ee;border:3px solid #f3d389;border-radius:10px;box-shadow:0 3px 0 #382114,0 10px 28px #000a}
-#mini{position:absolute;right:8px;top:8px;width:176px;height:152px;border:2px solid #f3d389;border-radius:6px;image-rendering:pixelated;background:#000;cursor:pointer;z-index:2}
+#mini{position:absolute;right:8px;top:8px;width:176px;height:152px;border:2px solid #f3d389;border-radius:6px;image-rendering:pixelated;background:#000;cursor:pointer;z-index:2;touch-action:none}
 #comodo{position:absolute;left:50%;top:14px;transform:translateX(-50%);font:900 22px system-ui;letter-spacing:.06em;color:#fff;text-shadow:0 2px 0 #000,0 0 14px #000;opacity:0;transition:opacity .4s;pointer-events:none;z-index:2}
 #comodo.on{opacity:1}
 #stick{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:3px solid #fff8;background:#0003;pointer-events:none;z-index:3}
@@ -32,6 +32,17 @@ button:active{transform:translateY(1px)}button.on{background:#ffe05a;color:#3620
 #chatForm{display:flex;gap:4px;margin-top:4px}#chatForm input{flex:1;min-width:0;background:#101b42e6;color:#fff;border:1px solid #e7c781;border-radius:8px;padding:8px;font-size:15px}
 #acoes{position:absolute;right:8px;bottom:8px;display:none;z-index:3}#acoes button{width:58px;height:56px;display:flex;flex-direction:column;align-items:center;font-size:11px}#acoes span{font-size:19px}
 #toast{position:absolute;z-index:9;display:none;top:64px;left:50%;transform:translateX(-50%);padding:10px 14px;text-align:center;max-width:90%}
+#avisosEd{display:none;position:absolute;z-index:10;top:8px;right:8px;width:max-content;max-width:calc(100% - 16px);border:1px solid #e7c781;border-radius:12px;background:#172441f5;box-shadow:0 3px 12px #0008;color:#fff}
+#app.editando #avisosEd{display:block}
+#avisosEd.aberto{width:min(310px,calc(100% - 16px))}
+#avisosEd .cabAvisos{display:flex;align-items:center;gap:3px;padding:3px}
+#avisosEd .arrastarAvisos{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 7px;cursor:grab;touch-action:none;font-weight:700;white-space:nowrap}
+#avisosEd .arrastarAvisos:focus-visible,#avisosEd button:focus-visible{outline:2px solid #ffe05a;outline-offset:1px}
+#avisosEd button{min-height:34px;min-width:34px;padding:2px;background:#26395b;border:1px solid #e7c781;border-radius:8px;text-shadow:none}
+#avisosEdLista{display:none;max-height:min(180px,30vh);overflow:auto;touch-action:pan-y;user-select:text;padding:0 9px 8px;overflow-wrap:anywhere}
+#avisosEd.aberto #avisosEdLista{display:block}
+#avisosEdLista p{margin:5px 0;padding:5px 0;border-top:1px solid #fff3;font-size:13px}
+#avisosEdCont{color:#ffe05a;font-size:12px}
 #gentePainel,#avatares{position:absolute;z-index:8;right:8px;top:8px;width:min(380px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;padding:12px}
 #gentePainel h2,#avatares h2{margin:0 0 8px;font-size:17px;color:var(--ouro)}
 .fechar{position:absolute;right:6px;top:4px;min-height:36px;width:36px;padding:0;background:transparent;border:0;font-size:22px}
@@ -110,6 +121,6 @@ window.__balituAbertura={pronta(){pronta=true;talvez()}};})();</script>
 </main>
 </div>
 <script src="/balitu-online-musica.js?v=9"></script>
-<script type="module" src="/balitu-world/jogo.js?v=14"></script>
+<script type="module" src="/balitu-world/jogo.js?v=15"></script>
 </body>
 </html>
