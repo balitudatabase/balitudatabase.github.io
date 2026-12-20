@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 350" fill="none">
+  <defs>
+    <linearGradient id="body" x1="90" y1="30" x2="280" y2="300" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d5ff86" stop-opacity=".24"/><stop offset="1" stop-color="#82be4b" stop-opacity=".04"/>
+    </linearGradient>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <g stroke="#9ac873" stroke-opacity=".25" stroke-width="1">
+    <ellipse cx="190" cy="306" rx="133" ry="19"/><ellipse cx="190" cy="306" rx="96" ry="12"/>
+    <path d="M48 306h285M190 283v43M72 288l235 36M74 324l231-36"/>
+  </g>
+  <g fill="url(#body)" stroke="#b6ed72" stroke-width="1.8" stroke-linejoin="round">
+    <!-- Far leg -->
+    <path d="M153 171l-25 24-29 26 12 16 37-22 28-31z"/>
+    <path d="M99 221l-3 17 15 47 12 6 7-8-13-49-6-9z"/>
+    <path d="M111 283l-3 13 13 5 32-2 3-5-30-9z"/>
+    <!-- Torso and neck -->
+    <path d="M199 75l-8 18-18 8-16 27-12 39 15 19 25-4 13-34 15-39 4-17z"/>
+    <path d="M199 75l4-12 19 7-4 22-13 5-14-4z"/>
+    <!-- Head -->
+    <path d="M202 64l-5-16 6-17 15-9 19 5 11 14 1 14 6 10-8 4-3 14-15 5-13-10z"/>
+    <!-- Near leg -->
+    <path d="M151 171l17-4 30 12 47 20 7 13-12 12-30-7-42-19-19-13z"/>
+    <path d="M241 204l12 8-9 29-22 46-13 4-9-9 18-49 8-23z"/>
+    <path d="M208 279l-5 12 7 9 33 2 12-5-4-6-28-7z"/>
+    <!-- Arm reaching forward -->
+    <path d="M190 94l16-4 16 14 23 25-9 13-20-15-26-14-7-11z"/>
+    <path d="M239 127l8 1 32-16 9-2 7-7-2-5-12 3-10 8-32 13z"/>
+  </g>
+  <g stroke="#b6ed72" stroke-opacity=".65" stroke-width="1" stroke-linejoin="round">
+    <path d="M202 64l19-12 27-11m-45-10 18 21 23 31m-47-35 24 4 16-25m-16 25 9 20 17-3"/>
+    <path d="M191 93l14 4-24 29-21 60m13-85 8 25 17 22-38 38m-3-58 24-2-36 41 40 15"/>
+    <path d="M153 171l17 25 40 21 31-13-43-25-28 17m-19-25 47 8 12 38m31-13-15 6 18 31-35 50 9-58 26 8"/>
+    <path d="M128 195l20 20-37 22-12-16 29-26m-29 26 18 13-6 51 19-2-13-49"/>
+    <path d="M190 94l26 33 6-23m-32 9 49 14-3 15-20-15m23 0 32-18 8 3"/>
+  </g>
+  <g stroke="#d1ff84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".95">
+    <path d="M207 82l-10 22-19 32-19 43 14 10 68 22-30 72 25 12M159 179l-47 49 5 58 25 10M197 104l44 29 40-22"/>
+  </g>
+  <g fill="#caff79" opacity=".65" filter="url(#glow)">
+    <circle cx="197" cy="104" r="6"/><circle cx="159" cy="179" r="7"/><circle cx="241" cy="211" r="7"/><circle cx="211" cy="283" r="6"/><circle cx="241" cy="133" r="6"/>
+  </g>
+  <g fill="#d7ff93" stroke="#27382c" stroke-width="1.5">
+    <circle cx="207" cy="82" r="4"/><circle cx="197" cy="104" r="5"/><circle cx="178" cy="136" r="3"/>
+    <circle cx="159" cy="179" r="6"/><circle cx="173" cy="189" r="4"/><circle cx="241" cy="211" r="6"/>
+    <circle cx="211" cy="283" r="5"/><circle cx="236" cy="295" r="3"/><circle cx="112" cy="228" r="5"/>
+    <circle cx="117" cy="286" r="4"/><circle cx="241" cy="133" r="5"/><circle cx="281" cy="111" r="4"/>
+  </g>
+</svg>
