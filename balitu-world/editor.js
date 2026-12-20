@@ -58,15 +58,15 @@ export function abrir(api) {
     #edMoveTip{position:absolute;z-index:9;top:58px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 16px);padding:6px 8px;background:#172441f5;border:1px solid #e7c781;border-radius:10px;box-shadow:0 3px 12px #0008;color:#fff;font:700 12px system-ui}
     #edMoveTip[hidden]{display:none}#edMoveTip button{min-height:32px;padding:3px 9px;white-space:nowrap}
     @media(max-width:760px){
-      #edBarra{right:126px;flex-wrap:nowrap;gap:4px;overflow:visible}
+      #edBarra{right:176px;flex-wrap:nowrap;gap:4px;overflow:visible}
       #edBarra .titulo{display:none}
       #edBarra button{min-height:38px;padding:4px 7px;font-size:12px;white-space:nowrap}
       #edFerramentasToggle{display:inline-flex;align-items:center}
       #edFerramentas{display:none;position:absolute;top:calc(100% + 6px);left:0;width:min(350px,calc(100vw - 16px));padding:7px;background:#1b2b50f5;border:2px solid #f3d389;border-radius:10px;box-shadow:0 5px 18px #0009;flex-wrap:wrap;gap:5px}
       #edBarra.ferramentas-abertas #edFerramentas{display:flex}
       #edFerramentas button{flex:1 1 42%;justify-content:center}
-      #edDock{position:absolute;z-index:7;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));display:flex;flex-direction:column;height:48px;max-height:min(42dvh,320px);overflow:hidden;padding:4px;background:#1b2b50f5}
-      #edDock:not(.recolhido){height:min(42dvh,320px)}
+      #edDock{position:absolute;z-index:7;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));display:flex;flex-direction:column;height:52px;max-height:min(42dvh,320px);overflow:hidden;padding:4px;background:#1b2b50f5}
+      #edDock.recolhido{height:52px}#edDock:not(.recolhido){height:min(42dvh,320px)}
       #edDockTabs{display:flex;flex:0 0 38px;align-items:center;gap:5px}
       #edDockTabs button{min-height:34px;padding:3px 9px;white-space:nowrap}
       #edDockTabs button.on{background:#ffe05a;color:#362000;text-shadow:none}
@@ -113,7 +113,7 @@ export function abrir(api) {
   const ferramentas = document.createElement('div');
   ferramentas.id = 'edFerramentas';
   ferramentas.className = 'janela';
-  for (const id of ['edGrade', 'edEncaixe', 'edCores', 'edDecs', 'edOriginal', 'edSair']) {
+  for (const id of ['edDesfazer', 'edGrade', 'edEncaixe', 'edCores', 'edDecs', 'edOriginal', 'edSair']) {
     const b = document.getElementById(id);
     if (b) ferramentas.append(b);
   }
@@ -132,7 +132,7 @@ export function abrir(api) {
   });
 
   document.querySelector('#edMenor').insertAdjacentHTML('beforebegin',
-    '<button id="edMover" type="button" aria-pressed="false" title="Toque no mapa para escolher onde colocar esta peca">&#x2316; Mover</button>');
+    '<button id="edMover" type="button" aria-pressed="false" title="Toque no mapa para escolher onde colocar esta pe\u00e7a">&#x2316; Mover</button>');
   const dock = document.createElement('div');
   dock.id = 'edDock';
   dock.className = 'janela recolhido';
@@ -466,5 +466,5 @@ export function abrir(api) {
   api.fecharEditor = fechar;
   cam.zoomUser = Math.min(cam.zoomUser, .8);
   aplicar();
-  api.toast(pessoal ? 'Arraste as peças para mobiliar sua casa. Tudo fica dentro do contorno amarelo e só na sua conta.' : 'Toque num móvel para escolher e arraste para mudar de lugar. Peças novas: lista embaixo.', 5000);
+  api.toast(pessoal ? 'Toque numa pe\u00e7a para editar. Abra Pe\u00e7as na bandeja inferior para adicionar e use Mover para escolher o destino.' : 'Toque numa pe\u00e7a para editar e use Mover para escolher o destino. Abra Pe\u00e7as na bandeja inferior para adicionar.', 6000);
 }
