@@ -18,7 +18,77 @@ const AVATARES = ['Pessoa01', 'Pessoa02', 'Pessoa03', 'Pessoa04', 'Pessoa05', 'P
 const ANDA = 4.3, CORRE = 6.6, ATRASO = 130;
 const cv = $('#tela'), g = cv.getContext('2d'), mini = $('#mini'), mg = mini.getContext('2d');
 const hash = s => { let n = 2166136261; for (const c of String(s)) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return n >>> 0; };
-const toast = (txt, ms = 2600) => { const t = $('#toast'); t.textContent = txt; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', ms); };
+// Avisos da construção ficam em uma janela pequena que pode ser movida.
+const avisosEd = document.createElement('aside');
+avisosEd.id = 'avisosEd';
+avisosEd.setAttribute('aria-label', 'Mensagens da construção');
+avisosEd.innerHTML = '<div class="cabAvisos"><div class="arrastarAvisos" tabindex="0" title="Arraste para mover. Use as setas pelo teclado."><span aria-hidden="true">⠿</span> Mensagens <span id="avisosEdCont"></span></div><button type="button" aria-label="Expandir mensagens" aria-expanded="false" aria-controls="avisosEdLista">+</button></div><div id="avisosEdLista" role="log" aria-live="polite"></div>';
+$('#palco').append(avisosEd);
+const alcaAvisos = avisosEd.querySelector('.arrastarAvisos');
+const botaoAvisos = avisosEd.querySelector('button');
+const listaAvisos = $('#avisosEdLista');
+let avisosNovos = 0, arrastoAvisos = null;
+function posicionarAvisos(x, y) {
+  const palco = $('#palco');
+  const margem = 4;
+  x = Math.max(margem, Math.min(x, palco.clientWidth - avisosEd.offsetWidth - margem));
+  y = Math.max(margem, Math.min(y, palco.clientHeight - avisosEd.offsetHeight - margem));
+  Object.assign(avisosEd.style, {left: x + 'px', top: y + 'px', right: 'auto'});
+}
+function ajustarAvisos() {
+  if (avisosEd.offsetWidth) posicionarAvisos(avisosEd.offsetLeft, avisosEd.offsetTop);
+}
+function atualizarContagemAvisos() {
+  $('#avisosEdCont').textContent = avisosNovos ? '(' + avisosNovos + ')' : '';
+}
+function abrirAvisos(aberto) {
+  avisosEd.classList.toggle('aberto', aberto);
+  botaoAvisos.textContent = aberto ? '−' : '+';
+  botaoAvisos.setAttribute('aria-expanded', String(aberto));
+  botaoAvisos.setAttribute('aria-label', aberto ? 'Minimizar mensagens' : 'Expandir mensagens');
+  if (aberto) { avisosNovos = 0; listaAvisos.scrollTop = listaAvisos.scrollHeight; }
+  atualizarContagemAvisos();
+  ajustarAvisos();
+}
+function adicionarAvisoEd(txt) {
+  const p = document.createElement('p'); p.textContent = txt; listaAvisos.append(p);
+  while (listaAvisos.children.length > 40) listaAvisos.firstChild.remove();
+  if (!avisosEd.classList.contains('aberto')) avisosNovos++;
+  else listaAvisos.scrollTop = listaAvisos.scrollHeight;
+  atualizarContagemAvisos();
+  ajustarAvisos();
+}
+botaoAvisos.addEventListener('click', () => abrirAvisos(!avisosEd.classList.contains('aberto')));
+alcaAvisos.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || arrastoAvisos) return;
+  e.preventDefault();
+  arrastoAvisos = {id: e.pointerId, x: e.clientX, y: e.clientY, left: avisosEd.offsetLeft, top: avisosEd.offsetTop};
+  alcaAvisos.setPointerCapture(e.pointerId);
+});
+alcaAvisos.addEventListener('pointermove', e => {
+  if (!arrastoAvisos || arrastoAvisos.id !== e.pointerId) return;
+  posicionarAvisos(arrastoAvisos.left + e.clientX - arrastoAvisos.x, arrastoAvisos.top + e.clientY - arrastoAvisos.y);
+});
+for (const evento of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  alcaAvisos.addEventListener(evento, e => { if (arrastoAvisos?.id === e.pointerId) arrastoAvisos = null; });
+}
+avisosEd.addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.target !== alcaAvisos) return;
+  const direcao = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+  if (!direcao) return;
+  e.preventDefault();
+  posicionarAvisos(avisosEd.offsetLeft + direcao[0] * 12, avisosEd.offsetTop + direcao[1] * 12);
+});
+addEventListener('resize', ajustarAvisos);
+function iniciarAvisosEd() {
+  listaAvisos.replaceChildren(); avisosNovos = 0; abrirAvisos(false);
+}
+const toast = (txt, ms = 2600) => {
+  const t = $('#toast');
+  if (api.editando) { clearTimeout(toast.t); t.style.display = 'none'; adicionarAvisoEd(txt); return; }
+  t.textContent = txt; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', ms);
+};
 
 // ---------- sons (feitos na hora, sem arquivos) ----------
 const som = (() => {
@@ -86,7 +156,7 @@ const ents = new Map(), falas = new Map(), natureza = itensNatureza(D);
 const eu = {x: D.INICIO[0] + .5, y: D.INICIO[1] + .5, dir: 2, mov: 0, passo: 0, look: 'Pessoa01', nome: '', sen: null, caminho: [], alvoSentar: null, enviado: 0, ultEnvio: {x: 0, y: 0, dir: 2, mov: 0, sen: null}};
 const cam = {x: eu.x * T, y: eu.y * T, zoomUser: 1};
 let fundo = null, miniFundo = null, zonaAtual = null, estiloMapaCentro = null, estiloMapaPessoal = null;
-const api = {editando: false, desenharEditor: null, aoReceber: null};
+const api = {editando: false, desenharEditor: null, aoReceber: null, iniciarAvisosEd};
 
 // ---------- camadas da casa ----------
 function moverMoveisPessoais(lista) {
@@ -422,6 +492,7 @@ mini.addEventListener('click', e => {
 
 // ---------- chat ----------
 function linhaChat(de, txt) {
+  if (api.editando) adicionarAvisoEd(de + ': ' + txt);
   const p = document.createElement('p'), b = document.createElement('b');
   b.textContent = de + ': '; p.append(b, document.createTextNode(txt));
   const log = $('#log'); log.append(p); while (log.children.length > 40) log.firstChild.remove(); log.scrollTop = 1e9;
@@ -511,7 +582,7 @@ let avatarPrev = null;
 $('#avatares .fechar').onclick = () => $('#avatares').hidden = true;
 setInterval(() => { if (!$('#avatares').hidden && avatarPrev) avatarPrev(); }, 160);
 $('#btnEditar').onclick = async () => {
-  const m = await import('./editor.js?v=10');
+  const m = await import('./editor.js?v=11');
   m.abrir(api);
 };
 function sairMinhaCasa() {
@@ -530,7 +601,7 @@ async function abrirMinhaCasa() {
   cam.x = (CASA_X + 21.5) * T;
   cam.y = (CASA_Y + 16.5) * T; cam.zoomUser = .8;
   reconstruir();
-  const m = await import('./editor.js?v=10'); m.abrir(api);
+  const m = await import('./editor.js?v=11'); m.abrir(api);
 }
 $('#btnMinhaCasa').onclick = abrirMinhaCasa;
 
