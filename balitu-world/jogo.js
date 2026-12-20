@@ -83,6 +83,10 @@ avisosEd.addEventListener('keydown', e => {
 addEventListener('resize', ajustarAvisos);
 function iniciarAvisosEd() {
   listaAvisos.replaceChildren(); avisosNovos = 0; abrirAvisos(false);
+  if (matchMedia('(max-width: 760px)').matches) {
+    const palco = $('#palco');
+    posicionarAvisos(palco.clientWidth - avisosEd.offsetWidth - 8, 112);
+  }
 }
 const toast = (txt, ms = 2600) => {
   const t = $('#toast');
