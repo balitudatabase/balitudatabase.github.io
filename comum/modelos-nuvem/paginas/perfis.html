@@ -463,7 +463,7 @@ function npPartir(s){const out=[];let n=0,cur='';for(let i=0;i<s.length;i++){con
 function npItem(s){const m=s.match(/^(.*\S)\s+\((\d[\d.]*)\s+(vezes|áudios|fotos)(?:,\s*(.+))?\)$/);if(!m)return null;let nome=m[1],id=null;const l=nome.match(/^\[(.+)\]\(perfis\.html\?id=(\d+)\)$/);if(l){nome=l[1];id=Number(l[2])}return {nome:nome.replace(/^"(.*)"$/,'“$1”'),id,n:npNum(m[2]),un:m[3],quando:m[4]||''}}
 function npTile(s){let m;
   if((m=s.match(/^(\d[\d.]*) áudios com a voz reconhecida, de (\S+) a (\S+)$/)))return [['🎙',fmt(npNum(m[1])),'áudios com a voz',m[2]===m[3]?'em '+m[2]:m[2]+' a '+m[3]]];
-  if((m=s.match(/^(\d[\d.]*) mensagens escritas no WhatsApp, de (\S+) a (\S+)$/)))return [['✍',fmt(npNum(m[1])),'mensagens no WhatsApp',m[2]===m[3]?'em '+m[2]:m[2]+' a '+m[3]]];
+  if((m=s.match(/^(\d[\d.]*) mensagens escritas(?: no WhatsApp| no Telegram)?, de (\S+) a (\S+)$/)))return [['✍',fmt(npNum(m[1])),'mensagens escritas',m[2]===m[3]?'em '+m[2]:m[2]+' a '+m[3]]];
   if((m=s.match(/^Costuma mandar áudios (\S+) \(em média (\d+) segundos\)$/)))return [['⏱',m[2]+' s','tempo médio de um áudio','áudios '+m[1]]];
   if((m=s.match(/^Escreve mensagens (.+?) \(em média (\d+) palavras\)(?:, mais (.+))?$/)))return [['💬',m[2],'palavras por mensagem','mensagens '+m[1]+(m[3]?' · mais '+m[3]:'')]];
   if((m=s.match(/^Aparece em (\d[\d.]*) fotos do arquivo(?:, de (\d+) a (\d+); o ano com mais fotos é (\d+) \((\d[\d.]*)\))?$/))){const t=[['🖼',fmt(npNum(m[1])),'fotos em que aparece',m[2]?m[2]+' a '+m[3]:'']];if(m[4])t.push(['🏆',m[4],'ano com mais fotos',fmt(npNum(m[5]))+' fotos']);return t}
