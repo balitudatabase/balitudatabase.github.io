@@ -141,7 +141,7 @@ input:focus,select:focus{outline:none;border-color:var(--c1);box-shadow:0 0 12px
 
 <section id="lista">
   <div class="row" style="justify-content:space-between"><h1>Pessoas</h1><div id="acoes-pessoas" class="acoes-pessoas"><a class="btn" href="familia.html">🌳 Árvore da família</a></div></div>
-  <p class="muted">Cada áudio que chega é reconhecido pela voz e vai sozinho para a pessoa certa. O perfil de cada um é montado com o que a pessoa fala nos áudios e escreve no WhatsApp.</p>
+  <p class="muted">Cada áudio que chega é reconhecido pela voz e vai sozinho para a pessoa certa. O perfil de cada um é montado com o que a pessoa fala nos áudios e escreve no WhatsApp ou no Telegram.</p>
   <div class="status" id="telegramImportBox"><div class="row"><button class="btn" type="button" id="telegramImportButton">✈ Importar conversa do Telegram</button><input id="telegramJson" type="file" accept=".json,application/json,text/plain" hidden></div><small class="muted">Exporte uma conversa ou grupo em JSON pelo Telegram Desktop e selecione o result.json (uma conversa por vez).</small><div id="telegramImportStatus" class="muted" aria-live="polite"></div></div>
   <div id="status" class="status">Carregando…</div>
   <div id="zapBox"></div>
@@ -331,7 +331,7 @@ document.addEventListener('click',async e=>{
   if(i){try{await post('/api/perfis/agenda',{id:Number(i.dataset.ign),acao:'ignorar'});i.closest('.ev').remove();toast('Compromisso ignorado')}catch(err){toast(err.message)}}
 });
 
-// Contatos do WhatsApp: quem é quem. Nome para mostrar, com o final do número.
+// Contatos das conversas: no WhatsApp mostra o final do número; no Telegram, o nome exportado.
 const zapNome=c=>c.nome?(c.proprio?c.nome:`${c.nome}${c.final?` (final ${c.final})`:''}`):`Número de final ${c.final}`;
 const nMsg=n=>plural(Number(n||0),'mensagem','mensagens');
 let telegramSaltMem='';
@@ -363,13 +363,13 @@ function zapLista(z,pessoas){
   const box=$('#zapBox');if(box.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;   // você está escolhendo: não mexe
   if(!z){box.innerHTML='';return}
   const pq=z.perguntas||[];
-  box.innerHTML=(z.mensagens?`<p class="status">💬 ${nMsg(z.mensagens)} do WhatsApp nos perfis, até ${dia(z.ate)}. Para trazer as novas: no aplicativo do celular, “Exportar conversas do WhatsApp”.</p>`:'')+
-    (pq.length?`<h2>Contatos do WhatsApp · quem é?</h2><p class="muted">As mensagens destes contatos só entram em um perfil depois da sua resposta.</p>
-    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(270px,1fr))">${pq.map(c=>`<div class="nova" data-zc="${c.id}"><b>${esc(zapNome(c))} é ${esc(c.de)}?</b>
-    <small class="muted">${nMsg(c.mensagens)}${c.ouvidos?` · a voz de ${esc(c.de)} está em ${fmt(c.votos)} de ${plural(c.ouvidos,'áudio','áudios')} deste contato`:' · sem áudio para comparar a voz'}</small>
+  box.innerHTML=(z.mensagens?`<p class="status">💬 ${nMsg(z.mensagens)} de WhatsApp e Telegram nos perfis, até ${dia(z.ate)}.</p>`:'')+
+    (pq.length?`<h2>Contatos de mensagens · quem é?</h2><p class="muted">As mensagens destes contatos só entram em um perfil depois da sua resposta.</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(270px,1fr))">${pq.map(c=>`<div class="nova" data-zc="${c.id}"><b>${c.semPessoa?`${esc(c.canal)}: ${esc(zapNome(c))}`:`${esc(zapNome(c))} é ${esc(c.de)}?`}</b>
+    <small class="muted">${nMsg(c.mensagens)}${c.semPessoa?' · escolha a pessoa para ligar':c.ouvidos?` · a voz de ${esc(c.de)} está em ${fmt(c.votos)} de ${plural(c.ouvidos,'áudio','áudios')} deste contato`:' · sem áudio para comparar a voz'}</small>
     ${c.exemplos.length?`<div class="clips">${c.exemplos.map(x=>`<button data-play="${x.id}|${x.start}|${x.end}">▶ Ouvir</button>`).join('')}</div>`:''}
-    <div class="row"><button class="pri" data-zsim="${c.id}">Sim, é ${esc(c.de)}</button><button data-znao="${c.id}">Não é</button></div>
-    <div class="row"><select aria-label="É outra pessoa" data-zquem="${c.id}" style="flex:1"><option value="">É outra pessoa…</option>${pessoas.filter(p=>p.id!==c.pessoa).map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join('')}</select></div></div>`).join('')}</div>`:'');
+    ${c.semPessoa?`<div class="row"><select aria-label="Pessoa deste contato do Telegram" data-zquem="${c.id}" style="flex:1"><option value="">Escolha a pessoa…</option>${pessoas.map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join('')}</select><button data-znao="${c.id}">Ignorar</button></div>`:`<div class="row"><button class="pri" data-zsim="${c.id}">Sim, é ${esc(c.de)}</button><button data-znao="${c.id}">Não é</button></div>
+    <div class="row"><select aria-label="É outra pessoa" data-zquem="${c.id}" style="flex:1"><option value="">É outra pessoa…</option>${pessoas.filter(p=>p.id!==c.pessoa).map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join('')}</select></div>`}</div>`).join('')}</div>`:'');
 }
 async function zapResponder(id,resposta,pessoa,aviso){try{await post('/api/perfis/zap',{id,resposta,...(pessoa?{pessoa}:{})});toast(aviso);dados=null;if(document.activeElement)document.activeElement.blur();const q=new URLSearchParams(location.search).get('id');if(q)abrirPessoa(Number(q));else carregarLista()}catch(e){toast(e.message)}}
 document.addEventListener('click',e=>{const s=e.target.closest('[data-zsim]'),n=e.target.closest('[data-znao]');
@@ -378,8 +378,8 @@ document.addEventListener('click',e=>{const s=e.target.closest('[data-zsim]'),n=
 document.addEventListener('change',e=>{const s=e.target.closest('[data-zquem]');if(!s||!s.value)return;zapResponder(Number(s.dataset.zquem),'sim',Number(s.value),'Ligado a '+s.selectedOptions[0].textContent)});
 function zapPessoa(z,nome){
   if(!z)return'';
-  return `<h2>Mensagens do WhatsApp</h2>${z.mensagens?`<p class="muted" style="margin-top:-4px">${nMsg(z.mensagens)} que ${esc(nome)} escreveu, de ${dia(z.de)} a ${dia(z.ate)}, entram neste perfil. As mensagens em si não aparecem aqui.</p>`:''}
-  ${z.contatos.map(c=>`<div class="audio"><div class="row" style="justify-content:space-between"><span>${esc(zapNome(c))}<small class="muted" style="display:block">${c.ligado?`${nMsg(c.mensagens)} · ${c.confirmado?'você confirmou':'reconhecido pela voz dos áudios'}`:`você disse que não é ${esc(nome)}`}</small></span>
+  return `<h2>Mensagens escritas</h2>${z.mensagens?`<p class="muted" style="margin-top:-4px">${nMsg(z.mensagens)} que ${esc(nome)} escreveu, de ${dia(z.de)} a ${dia(z.ate)}, entram neste perfil. As mensagens em si não aparecem aqui.</p>`:''}
+  ${z.contatos.map(c=>`<div class="audio"><div class="row" style="justify-content:space-between"><span>${esc(zapNome(c))}<small class="muted" style="display:block">${c.canal} · ${c.ligado?`${nMsg(c.mensagens)} · ${c.confirmado?'você confirmou':c.canal==='Telegram'?'você confirmou':'reconhecido pela voz dos áudios'}`:`você disse que não é ${esc(nome)}`}</small></span>
   ${c.ligado?`<button data-znao="${c.id}">Não é ${esc(nome)}</button>`:`<button data-zsim="${c.id}">É ${esc(nome)}, ligar</button>`}</div></div>`).join('')}`;
 }
 async function carregarLista(){
@@ -489,7 +489,7 @@ function npPartir(s){const out=[];let n=0,cur='';for(let i=0;i<s.length;i++){con
 function npItem(s){const m=s.match(/^(.*\S)\s+\((\d[\d.]*)\s+(vezes|áudios|fotos)(?:,\s*(.+))?\)$/);if(!m)return null;let nome=m[1],id=null;const l=nome.match(/^\[(.+)\]\(perfis\.html\?id=(\d+)\)$/);if(l){nome=l[1];id=Number(l[2])}return {nome:nome.replace(/^"(.*)"$/,'“$1”'),id,n:npNum(m[2]),un:m[3],quando:m[4]||''}}
 function npTile(s){let m;
   if((m=s.match(/^(\d[\d.]*) áudios com a voz reconhecida, de (\S+) a (\S+)$/)))return [['🎙',fmt(npNum(m[1])),'áudios com a voz',m[2]===m[3]?'em '+m[2]:m[2]+' a '+m[3]]];
-  if((m=s.match(/^(\d[\d.]*) mensagens escritas no WhatsApp, de (\S+) a (\S+)$/)))return [['✍',fmt(npNum(m[1])),'mensagens no WhatsApp',m[2]===m[3]?'em '+m[2]:m[2]+' a '+m[3]]];
+  if((m=s.match(/^(\d[\d.]*) mensagens escritas(?: no WhatsApp| no Telegram)?, de (\S+) a (\S+)$/)))return [['✍',fmt(npNum(m[1])),'mensagens escritas',m[2]===m[3]?'em '+m[2]:m[2]+' a '+m[3]]];
   if((m=s.match(/^Costuma mandar áudios (\S+) \(em média (\d+) segundos\)$/)))return [['⏱',m[2]+' s','tempo médio de um áudio','áudios '+m[1]]];
   if((m=s.match(/^Escreve mensagens (.+?) \(em média (\d+) palavras\)(?:, mais (.+))?$/)))return [['💬',m[2],'palavras por mensagem','mensagens '+m[1]+(m[3]?' · mais '+m[3]:'')]];
   if((m=s.match(/^Aparece em (\d[\d.]*) fotos do arquivo(?:, de (\d+) a (\d+); o ano com mais fotos é (\d+) \((\d[\d.]*)\))?$/))){const t=[['🖼',fmt(npNum(m[1])),'fotos em que aparece',m[2]?m[2]+' a '+m[3]:'']];if(m[4])t.push(['🏆',m[4],'ano com mais fotos',fmt(npNum(m[5]))+' fotos']);return t}
