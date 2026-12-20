@@ -107,7 +107,7 @@ export function abrir(api) {
   const btnFerramentas = document.createElement('button');
   btnFerramentas.id = 'edFerramentasToggle';
   btnFerramentas.type = 'button';
-  btnFerramentas.textContent = '? Mais';
+  btnFerramentas.textContent = '\u2699 Mais';
   btnFerramentas.setAttribute('aria-controls', 'edFerramentas');
   btnFerramentas.setAttribute('aria-expanded', 'false');
   const ferramentas = document.createElement('div');
@@ -118,8 +118,8 @@ export function abrir(api) {
     if (b) ferramentas.append(b);
   }
   barra.append(btnFerramentas, ferramentas);
-  document.querySelector('#edSalvar').setAttribute('aria-label', 'Salvar constru??o');
-  document.querySelector('#edDesfazer').setAttribute('aria-label', 'Desfazer ?ltima altera??o');
+  document.querySelector('#edSalvar').setAttribute('aria-label', 'Salvar constru\u00e7\u00e3o');
+  document.querySelector('#edDesfazer').setAttribute('aria-label', 'Desfazer \u00faltima altera\u00e7\u00e3o');
   btnFerramentas.onclick = () => {
     const aberta = barra.classList.toggle('ferramentas-abertas');
     btnFerramentas.setAttribute('aria-expanded', String(aberta));
@@ -132,14 +132,14 @@ export function abrir(api) {
   });
 
   document.querySelector('#edMenor').insertAdjacentHTML('beforebegin',
-    '<button id="edMover" type="button" aria-pressed="false" title="Escolha no mapa onde posicionar esta pe?a">? Mover</button>');
+    '<button id="edMover" type="button" aria-pressed="false" title="Toque no mapa para escolher onde colocar esta peca">&#x2316; Mover</button>');
   const dock = document.createElement('div');
   dock.id = 'edDock';
   dock.className = 'janela recolhido';
   dock.dataset.aba = 'pecas';
   const abas = document.createElement('div');
   abas.id = 'edDockTabs';
-  abas.innerHTML = '<button id="edTabPecas" type="button" class="on" aria-controls="edDockPecas">?? Pe?as</button><button id="edTabObjeto" type="button" aria-controls="edDockObjeto">? Selecionado</button><button id="edDockToggle" type="button" aria-label="Abrir painel de constru??o" aria-expanded="false">?</button>';
+  abas.innerHTML = '<button id="edTabPecas" type="button" class="on" aria-controls="edDockPecas">&#x1F9E9; Pe\u00e7as</button><button id="edTabObjeto" type="button" aria-controls="edDockObjeto">&#x2726; Selecionado</button><button id="edDockToggle" type="button" aria-label="Abrir painel de constru\u00e7\u00e3o" aria-expanded="false">&#x2303;</button>';
   const painelPecas = document.createElement('div');
   painelPecas.id = 'edDockPecas';
   painelPecas.append(document.querySelector('#edPecas'));
@@ -147,10 +147,10 @@ export function abrir(api) {
   painelObjeto.id = 'edDockObjeto';
   const semSelecao = document.createElement('p');
   semSelecao.id = 'edSemSelecao';
-  semSelecao.textContent = 'Toque numa pe?a no mapa para editar.';
+  semSelecao.textContent = 'Toque numa pe\u00e7a no mapa para editar.';
   const ajudaSel = document.createElement('small');
   ajudaSel.id = 'edAjudaSel';
-  ajudaSel.textContent = 'Arraste a pe?a no mapa ou use Mover para tocar no destino.';
+  ajudaSel.textContent = 'Arraste a pe\u00e7a no mapa ou use Mover para tocar no destino.';
   painelObjeto.append(semSelecao, document.querySelector('#edSel'), ajudaSel);
   dock.append(abas, painelPecas, painelObjeto);
   palco.append(dock);
@@ -205,16 +205,16 @@ export function abrir(api) {
     $('#edTabPecas').setAttribute('aria-pressed', String(abaDock === 'pecas'));
     $('#edTabObjeto').setAttribute('aria-pressed', String(abaDock === 'objeto'));
     $('#edDockToggle').setAttribute('aria-expanded', String(dockAberto));
-    $('#edDockToggle').setAttribute('aria-label', dockAberto ? 'Recolher painel de constru??o' : 'Abrir painel de constru??o');
-    $('#edDockToggle').textContent = dockAberto ? '?' : '?';
+    $('#edDockToggle').setAttribute('aria-label', dockAberto ? 'Recolher painel de constru\u00e7\u00e3o' : 'Abrir painel de constru\u00e7\u00e3o');
+    $('#edDockToggle').textContent = dockAberto ? '\u2304' : '\u2303';
   }
   function definirModoMover(ativo, abrirPainel = true) {
-    if (ativo && !rascunho.some(q => q.id === sel)) return api.toast('Selecione uma pe?a para mover.');
+    if (ativo && !rascunho.some(q => q.id === sel)) return api.toast('Selecione uma pe\u00e7a para mover.');
     modoMover = ativo;
     $('#edMoveTip').hidden = !ativo;
     $('#edMover').classList.toggle('on', ativo);
     $('#edMover').setAttribute('aria-pressed', String(ativo));
-    $('#edMover').textContent = ativo ? '? Toque no destino' : '? Mover';
+    $('#edMover').textContent = ativo ? '\u2713 Toque no destino' : '\u2316 Mover';
     if (ativo) {
       atualizarDock(abaDock, false);
       api.toast('Toque onde quer colocar a pe?a. Arraste o mapa para ver outro canto.', 4500);
@@ -229,11 +229,11 @@ export function abrir(api) {
       return;
     }
     $('#edNome').textContent = peca(m).n;
-    $('#edSolido').textContent = solido(m) ? '?? S?lido' : '?? Passa por cima';
-    $('#edCamada').textContent = chao(m) ? '? No ch?o' : '? Em p?';
+    $('#edSolido').textContent = solido(m) ? '\u{1F9F1} S\u00f3lido' : '\u{1F47B} Passa por cima';
+    $('#edCamada').textContent = chao(m) ? '\u2B07 No ch\u00e3o' : '\u2B06 Em p\u00e9';
     $('#edMover').classList.toggle('on', modoMover);
     $('#edMover').setAttribute('aria-pressed', String(modoMover));
-    $('#edMover').textContent = modoMover ? '? Toque no destino' : '? Mover';
+    $('#edMover').textContent = modoMover ? '\u2713 Toque no destino' : '\u2316 Mover';
   }
   atualizarDock('pecas', false);
   function adicionar(k) {
@@ -353,7 +353,6 @@ export function abrir(api) {
     const m = pecaEm(wx, wy);
     if (m) { sel = m.id; arrasto = {m, x0: m.x, y0: m.y, cx: e.clientX, cy: e.clientY, guardou: false}; }
     else { sel = null; arrasto = {cam: true, x0: cam.x, y0: cam.y, cx: e.clientX, cy: e.clientY}; }
-    mostrarSel();
     mostrarSel();
   };
   const mover = e => {
