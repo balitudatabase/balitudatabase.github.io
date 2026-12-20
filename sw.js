@@ -301,21 +301,16 @@ function rewrite(text, type) {
   }
   return text;
 }
+function organizarRodapeApps(text) {
+  if (text.includes('id="novos-apps-rodape"')) return text;
+  text = text.replace(/<div\b[^>]*\bid=["'](?:visao-viva-rodape|movi-footer-link)["'][^>]*>[\s\S]*?<\/div>/gi, '');
+  const section = "<section id=\"novos-apps-rodape\" aria-label=\"Novos apps e atualizações\" style=\"max-width:540px;margin:20px auto 12px;padding:14px;border:1px solid var(--line,#303c70);border-radius:16px;background:var(--card,#151c39);color:var(--text,#eaf2ff);text-align:left\">\n  <h2 style=\"font-size:17px;margin:0 0 10px\">Novos apps e atualizações</h2>\n  <div style=\"display:flex;flex-wrap:wrap;gap:8px\">\n    <a href=\"https://balitudatabase.github.io/visao-viva/\" style=\"flex:1;min-width:140px;padding:12px;border:1px solid var(--line,#303c70);border-radius:12px;color:inherit;text-decoration:none\">\n      <strong>Visão Viva</strong><br><small id=\"visao-viva-versao\" style=\"color:var(--muted,#9fb0d9)\">Android · ver versão e baixar</small>\n    </a>\n    <a href=\"https://balitudatabase.github.io/movi/\" style=\"flex:1;min-width:140px;padding:12px;border:1px solid var(--line,#303c70);border-radius:12px;color:inherit;text-decoration:none\">\n      <strong>Movi</strong><br><small style=\"color:var(--muted,#9fb0d9)\">Contador de exercícios · abrir app</small>\n    </a>\n  </div>\n</section>\n<script>\n(function(){\n  fetch('https://balitudatabase.github.io/visao-viva/versao.json',{cache:'no-store'})\n    .then(function(r){return r.ok?r.json():null})\n    .then(function(v){var el=document.getElementById('visao-viva-versao');if(el&&v&&v.versionName)el.textContent='Android · versão '+v.versionName+' · baixar'})\n    .catch(function(){});\n})();\n</script>\n";
+  const logout = /<div\b[^>]*>\s*<a\b[^>]*href=["']\/api\/logout["'][^>]*>[\s\S]*?<\/div>/i;
+  if (logout.test(text)) return text.replace(logout, match => section + match);
+  return text.replace('</body>', section + '</body>');
+}
 function inicioComEstudio(text, state) {
-  // Visão Viva · download no rodapé da página inicial.
-  if (!text.includes('id="visao-viva-rodape"')) {
-    const visaoLink = '<div id="visao-viva-rodape" style="text-align:center;margin:10px 0;font-size:13px"><a href="/visao-viva/" style="color:var(--muted)">Visão Viva · baixar para Android</a></div>';
-    const corporation = text.indexOf('Balitu Corporation 2026');
-    const start = corporation >= 0 ? text.lastIndexOf('<div', corporation) : -1;
-    if (start >= 0) text = text.slice(0, start) + visaoLink + text.slice(start);
-    else if (text.includes('</body>')) text = text.replace('</body>', visaoLink + '</body>');
-  }
-
-  if (!text.includes('id="movi-footer-link"')) {
-    const link = '<div id="movi-footer-link" style="text-align:center;margin:20px 0 4px;font-size:13px"><a href="/movi/" style="color:var(--muted,#9fb0d9)">Movi · Contador de exercícios</a></div>';
-    const footer = '<div style="text-align:center;margin:6px 0 0;font-size:10.5px';
-    text = text.includes(footer) ? text.replace(footer, link + footer) : text.replace('</body>', link + '</body>');
-  }
+  text = organizarRodapeApps(text);
   if (String(state?.fb?.email || state?.email || '').trim().toLowerCase() !== PC_CONTROL_EMAIL) return text;
   if (text.includes('href="/balito-leitor/video-studio/"') || text.includes('href="' + BASE + '/balito-leitor/video-studio/"')) return text;
   const card = '<h3>IA generator</h3><div class="list"><a class="it" href="/balito-leitor/video-studio/"><span class="ic" style="background:linear-gradient(135deg,#6a4cce,#087eaa)">✦</span><span class="tx"><b>Balitu Video Studio</b><small>Gerar imagens e vídeos com IA</small></span><em>›</em></a></div>';
