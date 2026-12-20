@@ -152,14 +152,14 @@ input:focus,select:focus{outline:none;border-color:var(--c1);box-shadow:0 0 12px
 <section id="perfil-view" hidden></section>
 </main>
 <audio id="player" preload="none"></audio>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('pt-BR');
 const dia=s=>{if(!s)return'';const [y,m,d]=String(s).slice(0,10).split('-');return `${d}/${m}/${y}`};
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const mesNome=m=>{const [y,mm]=m.split('-');return MES[Number(mm)-1]+'/'+y};
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2400)}
+function toast(t,duracao=6000){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),duracao)}
 /* Bolinha vermelha: a IA atualizou o perfil desde a última vez que você abriu a pessoa. Some quando você abre. */
 const LIDOS='perfis-lidos';
 function lidosLocais(){try{return JSON.parse(localStorage.getItem(LIDOS))||{}}catch{return{}}}
@@ -195,8 +195,20 @@ function tocar(btn,id,start,end){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b)return;const [id,s,f]=b.dataset.play.split('|');tocar(b,id,s,f)});
 
-let botaoVozNovidade=null,botaoPreparandoNovidades=null,pedidoNovidades=0,narradorController=null,narracaoPronta=null,narradorAudio=null,narradorUrl='';
+let botaoVozNovidade=null,botaoPreparandoNovidades=null,pedidoNovidades=0,narradorController=null,narracaoPronta=null,narracaoLocalPronta=null,narradorAudio=null,narradorUrl='',narradorUtterance=null;
 const rotuloVoz=btn=>btn?.dataset.vozParado||'\u{1F50A} Ouvir atualiza\u00e7\u00e3o';
+function falarComVozDoAparelho(btn,texto,aoTerminar){
+  if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined')return false;
+  const synth=window.speechSynthesis,fala=new SpeechSynthesisUtterance(texto),pendente={btn,texto,aoTerminar};
+  const vozes=synth.getVoices?.()||[],voz=vozes.find(v=>/^pt[-_]br$/i.test(v.lang))||vozes.find(v=>/^pt\b/i.test(v.lang));
+  fala.lang='pt-BR';fala.rate=.96;if(voz)fala.voice=voz;
+  narracaoLocalPronta=pendente;narradorUtterance=fala;botaoVozNovidade=btn;
+  btn.textContent='\u23F3 Iniciando voz do aparelho\u2026';btn.setAttribute('aria-pressed','false');
+  fala.onstart=()=>{if(narradorUtterance!==fala)return;narracaoLocalPronta=null;btn.textContent='\u23F9 Parar leitura';btn.setAttribute('aria-pressed','true');toast('O narrador do computador n\u00e3o ficou dispon\u00edvel. Lendo as atualiza\u00e7\u00f5es com a voz do aparelho.',9000)};
+  fala.onend=()=>{if(narradorUtterance!==fala)return;const terminou=pendente.aoTerminar;narradorUtterance=null;botaoVozNovidade=null;btn.textContent=rotuloVoz(btn);btn.setAttribute('aria-pressed','false');if(terminou)terminou()};
+  fala.onerror=evento=>{if(narradorUtterance!==fala)return;narradorUtterance=null;botaoVozNovidade=null;narracaoLocalPronta=pendente;btn.textContent='\u{1F50A} Tentar voz do aparelho';btn.setAttribute('aria-pressed','false');toast('N\u00e3o consegui iniciar a voz do aparelho. Toque neste bot\u00e3o para tentar de novo.',12000)};
+  try{synth.cancel();synth.speak(fala);return true}catch{narradorUtterance=null;botaoVozNovidade=null;narracaoLocalPronta=pendente;btn.textContent='\u{1F50A} Tentar voz do aparelho';btn.setAttribute('aria-pressed','false');return false}
+}
 function liberarNarradorAudio(){
   const audio=narradorAudio;narradorAudio=null;
   if(audio){audio.onended=null;audio.onerror=null;audio.pause();audio.removeAttribute('src');audio.load()}
@@ -207,10 +219,13 @@ function pararLeituraAtualizacao(){
   if(narradorController){narradorController.abort();narradorController=null}
   const preparando=botaoPreparandoNovidades;botaoPreparandoNovidades=null;
   const pronta=narracaoPronta;narracaoPronta=null;
+  const localPronta=narracaoLocalPronta;narracaoLocalPronta=null;
   const btn=botaoVozNovidade;botaoVozNovidade=null;
+  const utterance=narradorUtterance;narradorUtterance=null;if(utterance&&window.speechSynthesis)window.speechSynthesis.cancel();
   liberarNarradorAudio();
   if(preparando){preparando.disabled=false;preparando.textContent=rotuloVoz(preparando);preparando.setAttribute('aria-pressed','false')}
   if(pronta){pronta.btn.disabled=false;pronta.btn.textContent=rotuloVoz(pronta.btn);pronta.btn.setAttribute('aria-pressed','false')}
+  if(localPronta){localPronta.btn.disabled=false;localPronta.btn.textContent=rotuloVoz(localPronta.btn);localPronta.btn.setAttribute('aria-pressed','false')}
   if(btn){btn.textContent=rotuloVoz(btn);btn.setAttribute('aria-pressed','false')}
 }
 async function reproduzirNarracaoPronta(btn){
@@ -229,7 +244,7 @@ async function reproduzirNarracaoPronta(btn){
   audio.onerror=()=>{
     if(narradorAudio!==audio)return;
     narracaoPronta=null;botaoVozNovidade=null;btn.textContent=rotuloVoz(btn);btn.setAttribute('aria-pressed','false');
-    liberarNarradorAudio();toast('O navegador n\u00e3o conseguiu reproduzir o \u00e1udio do narrador.');
+    liberarNarradorAudio();if(!falarComVozDoAparelho(btn,pronta.texto,pronta.aoTerminar))toast('O narrador do computador n\u00e3o ficou dispon\u00edvel e este navegador n\u00e3o oferece voz autom\u00e1tica.',12000);
   };
   try{
     await audio.play();
@@ -240,10 +255,10 @@ async function reproduzirNarracaoPronta(btn){
     botaoVozNovidade=null;liberarNarradorAudio();btn.setAttribute('aria-pressed','false');
     if(error?.name==='NotAllowedError'||error?.name==='AbortError'){
       btn.textContent='\u{1F50A} Toque para ouvir';
-      toast('A narra\u00e7\u00e3o est\u00e1 pronta. Toque no bot\u00e3o novamente para ouvir.');
+      toast('A narra\u00e7\u00e3o est\u00e1 pronta. Toque no bot\u00e3o novamente para ouvir.',9000);
     }else{
       narracaoPronta=null;btn.textContent=rotuloVoz(btn);
-      toast('O navegador n\u00e3o conseguiu reproduzir o \u00e1udio do narrador.');
+      if(!falarComVozDoAparelho(btn,pronta.texto,pronta.aoTerminar))toast('O navegador n\u00e3o conseguiu reproduzir o \u00e1udio do narrador nem iniciar a voz do aparelho.',12000);
     }
     return false;
   }
@@ -262,12 +277,13 @@ async function iniciarLeituraAtualizacao(btn,texto,aoTerminar){
   }catch(e){
     if(pedido!==pedidoNovidades)return false;
     narradorController=null;botaoPreparandoNovidades=null;btn.disabled=false;btn.textContent=rotuloVoz(btn);btn.setAttribute('aria-pressed','false');
-    if(e.name!=='AbortError')toast(e.message||'N\u00e3o consegui gerar a voz do narrador');return false;
+    if(e.name!=='AbortError'&&!falarComVozDoAparelho(btn,texto,aoTerminar))toast((e.message||'N\u00e3o consegui gerar a voz do narrador')+' Toque novamente para tentar a voz do aparelho.',12000);return false;
   }
 }
 function ouvirAtualizacao(btn){
   if(botaoVozNovidade===btn||botaoPreparandoNovidades===btn){pararLeituraAtualizacao();return}
   if(narracaoPronta?.btn===btn){reproduzirNarracaoPronta(btn);return}
+  if(narracaoLocalPronta?.btn===btn){const pronta=narracaoLocalPronta;falarComVozDoAparelho(btn,pronta.texto,pronta.aoTerminar);return}
   const partes=[...new Set([...document.querySelectorAll('#perfil-view .nv-trecho,#perfil-view .nv-novo')]
     .filter(el=>!(el.classList.contains('nv-novo')&&el.querySelector('.nv-trecho')))
     .map(el=>el.textContent.replace(/\u2605/g,'').replace(/\s+/g,' ').trim()).filter(Boolean))];
@@ -279,6 +295,7 @@ function ouvirAtualizacao(btn){
 async function ouvirNovidades(btn){
   if(botaoVozNovidade===btn||botaoPreparandoNovidades===btn){pararLeituraAtualizacao();return}
   if(narracaoPronta?.btn===btn){reproduzirNarracaoPronta(btn);return}
+  if(narracaoLocalPronta?.btn===btn){const pronta=narracaoLocalPronta;falarComVozDoAparelho(btn,pronta.texto,pronta.aoTerminar);return}
   pararLeituraAtualizacao();const pedido=++pedidoNovidades;botaoPreparandoNovidades=btn;
   if(fila)pararFila();else if(!player.paused)player.pause();
   btn.disabled=false;btn.textContent='\u23F3 Preparando leitura\u2026';
