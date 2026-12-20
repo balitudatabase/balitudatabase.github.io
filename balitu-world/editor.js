@@ -217,7 +217,7 @@ export function abrir(api) {
     $('#edMover').textContent = ativo ? '\u2713 Toque no destino' : '\u2316 Mover';
     if (ativo) {
       atualizarDock(abaDock, false);
-      api.toast('Toque onde quer colocar a pe?a. Arraste o mapa para ver outro canto.', 4500);
+      api.toast('Toque onde quer colocar a pe\u00e7a. Arraste o mapa para ver outro canto.', 4500);
     } else if (abrirPainel && sel !== null) atualizarDock('objeto', true);
   }
   function mostrarSel() {
