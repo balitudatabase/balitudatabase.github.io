@@ -515,6 +515,7 @@
   }
   var css = '' +
     'html.jj-folga body.has-bnav{padding-bottom:calc(126px + env(safe-area-inset-bottom))!important}.jj-fab{position:fixed;right:14px;bottom:var(--jj-base,84px);z-index:2147483000;border:0;border-radius:999px;padding:10px 15px;background:#12172e;color:#c9f7de;font:700 14px system-ui,sans-serif;box-shadow:0 6px 22px #0008;border:1px solid #2ad1a155;cursor:pointer}' +
+    '.jj-fab:not(.jj-na-barra){touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.jj-fab.jj-balao-movel{position:fixed!important;z-index:2147483000}.jj-fab:not(.jj-na-barra):active{cursor:grabbing}' +
     '.jj-fab i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2ad17a;margin-right:7px;box-shadow:0 0 8px #2ad17a}' +
     '.jj-painel{position:fixed;right:14px;bottom:calc(var(--jj-base,84px) + 50px);z-index:2147483000;width:min(340px,calc(100vw - 28px));max-height:60vh;overflow:auto;background:#0f1428f7;color:#eef1ff;border:1px solid #ffffff22;border-radius:18px;padding:14px;font:14px/1.4 system-ui,sans-serif;box-shadow:0 12px 40px #000a}' +
     '.jj-painel h3{margin:0 0 4px;font-size:16px}.jj-painel .jj-sub{margin:0 0 10px;color:#aab3d6;font-size:12.5px}' +
@@ -611,9 +612,68 @@
   // Balão "Online agora" e lista de quem está online: em todas as páginas do site desde 2026-12-12 (antes, só nos Jogos).
   // Fora dos Jogos a lista serve para conversar, assistir e pedir para jogar; para chamar alguém, leva aos Jogos.
   var comBalao = naPaginaDeJogos || (!CONV && window.top === window);
+  // A posição é guardada como proporção da área livre para caber em telas diferentes.
+  var chaveBalao = 'balitu-online-posicao', posBalao = null, arrastoBalao = null;
+  try { var posSalva = JSON.parse(localStorage.getItem(chaveBalao) || 'null'); if (posSalva && Number.isFinite(posSalva.x) && Number.isFinite(posSalva.y)) posBalao = posSalva; } catch (e) {}
+  function limitarBalao(x, y, largura, altura) {
+    return {x: Math.max(8, Math.min(Math.max(8, innerWidth - largura - 8), x)), y: Math.max(8, Math.min(Math.max(8, innerHeight - altura - 8), y))};
+  }
+  function guardarBalao(x, y, largura, altura, apenasMemoria) {
+    posBalao = {x: (x - 8) / Math.max(1, innerWidth - largura - 16), y: (y - 8) / Math.max(1, innerHeight - altura - 16)};
+    if (!apenasMemoria) try { localStorage.setItem(chaveBalao, JSON.stringify(posBalao)); } catch (e) {}
+  }
+  function posicionarPainelBalao(fab) {
+    var painel = document.querySelector('.jj-painel');
+    if (!painel || fab.parentNode !== document.body || !posBalao) return;
+    var r = fab.getBoundingClientRect(), largura = Math.min(340, innerWidth - 16);
+    painel.style.width = largura + 'px'; painel.style.right = 'auto'; painel.style.bottom = 'auto';
+    var acima = Math.max(0, r.top - 16), abaixo = Math.max(0, innerHeight - r.bottom - 16), espaco = Math.max(acima, abaixo);
+    painel.style.maxHeight = Math.max(80, Math.min(innerHeight * 0.6, espaco)) + 'px';
+    var altura = painel.getBoundingClientRect().height;
+    var p = limitarBalao(r.right - largura, acima >= abaixo ? r.top - altura - 8 : r.bottom + 8, largura, altura);
+    painel.style.left = p.x + 'px'; painel.style.top = p.y + 'px';
+  }
+  function posicionarBalao(fab) {
+    var movel = fab.parentNode === document.body && !!posBalao;
+    fab.classList.toggle('jj-balao-movel', movel);
+    if (!movel) { ['left', 'top', 'right', 'bottom'].forEach(function (k) { fab.style.removeProperty(k); }); return; }
+    var r = fab.getBoundingClientRect(), p = limitarBalao(8 + posBalao.x * Math.max(1, innerWidth - r.width - 16), 8 + posBalao.y * Math.max(1, innerHeight - r.height - 16), r.width, r.height);
+    fab.style.left = p.x + 'px'; fab.style.top = p.y + 'px'; fab.style.right = 'auto'; fab.style.bottom = 'auto';
+    posicionarPainelBalao(fab);
+  }
+  function ativarArrastoBalao(fab) {
+    if (fab.dataset.arrastoAtivo) return;
+    fab.dataset.arrastoAtivo = '1';
+    var ignorarClique = false;
+    fab.addEventListener('pointerdown', function (e) {
+      if (fab.parentNode !== document.body || e.button !== 0 || !e.isPrimary) return;
+      var r = fab.getBoundingClientRect(); ignorarClique = false;
+      arrastoBalao = {id: e.pointerId, x: e.clientX, y: e.clientY, left: r.left, top: r.top, largura: r.width, altura: r.height, moveu: false};
+      try { fab.setPointerCapture(e.pointerId); } catch (x) {}
+    });
+    fab.addEventListener('pointermove', function (e) {
+      var a = arrastoBalao; if (!a || a.id !== e.pointerId) return;
+      var dx = e.clientX - a.x, dy = e.clientY - a.y;
+      if (!a.moveu && Math.hypot(dx, dy) < 6) return;
+      a.moveu = true; e.preventDefault();
+      var p = limitarBalao(a.left + dx, a.top + dy, a.largura, a.altura);
+      fab.classList.add('jj-balao-movel'); fab.style.left = p.x + 'px'; fab.style.top = p.y + 'px'; fab.style.right = 'auto'; fab.style.bottom = 'auto';
+      guardarBalao(p.x, p.y, a.largura, a.altura, true); posicionarPainelBalao(fab);
+    });
+    function terminar(e) { if (!arrastoBalao || arrastoBalao.id !== e.pointerId) return; ignorarClique = arrastoBalao.moveu; if (ignorarClique && posBalao) try { localStorage.setItem(chaveBalao, JSON.stringify(posBalao)); } catch (x) {} arrastoBalao = null; }
+    fab.addEventListener('pointerup', terminar); fab.addEventListener('pointercancel', terminar); fab.addEventListener('lostpointercapture', terminar);
+    fab.addEventListener('click', function (e) { if (ignorarClique && e.detail !== 0) { ignorarClique = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    fab.addEventListener('keydown', function (e) {
+      if (fab.parentNode !== document.body || !e.altKey || !/^Arrow(Up|Down|Left|Right)$/.test(e.key)) return;
+      e.preventDefault(); var r = fab.getBoundingClientRect(), p = limitarBalao(r.left + (e.key === 'ArrowRight' ? 16 : e.key === 'ArrowLeft' ? -16 : 0), r.top + (e.key === 'ArrowDown' ? 16 : e.key === 'ArrowUp' ? -16 : 0), r.width, r.height);
+      guardarBalao(p.x, p.y, r.width, r.height); posicionarBalao(fab);
+    });
+  }
+  addEventListener('resize', function () { var fab = document.querySelector('.jj-fab'); if (fab && posBalao) posicionarBalao(fab); });
   // Fora dos Jogos: o balão sobe quando há um botão ou barra fixa no lugar dele e some com vídeo, janela ou foto em tela cheia.
   function lugarBalao() {
     var fab = document.querySelector('.jj-fab'); if (!fab || naPaginaDeJogos || document.hidden) return;
+    if (posBalao) { if (!arrastoBalao) posicionarBalao(fab); fab.style.display = ''; return; }
     var H = innerHeight, W = innerWidth, nav = document.getElementById('bnav'), some = !!nav && !nav.offsetHeight, base = 84;
     if (/^\/balitu-?b?trap/.test(location.pathname)) { var pt = document.getElementById('panel'); if (pt && pt.hidden) some = true; }   // jogando o Trap: os controles ficam nesse canto
     if (!some) for (var volta = 0; volta < 4; volta++) {
@@ -650,12 +710,15 @@
       var barra = barraDoJogo();
       if (barra) { if (fab.parentNode !== barra) barra.insertBefore(fab, document.getElementById('exitGame')); fab.classList.add('jj-na-barra'); }
       else { if (fab.parentNode !== document.body) document.body.appendChild(fab); fab.classList.remove('jj-na-barra'); }
+      ativarArrastoBalao(fab);
       fab.innerHTML = barra ? '👥 Convidar' + (pessoas.length ? '<b class="jj-qtd">' + pessoas.length + '</b>' : '') : '<i></i>Online agora · ' + pessoas.length;
-      fab.title = barra ? 'Convidar alguém para jogar com você' + (pessoas.length ? ' (' + pessoas.length + ' online agora)' : '') : '';
+      fab.title = barra ? 'Convidar alguém para jogar com você' + (pessoas.length ? ' (' + pessoas.length + ' online agora)' : '') : 'Arraste para mover. Use Alt e as setas para mover pelo teclado.';
+      posicionarBalao(fab);
       var painel = document.querySelector('.jj-painel');
       if (!painelAberto) { if (painel) painel.remove(); lugarBalao(); return; }
       if (!painel) { painel = document.createElement('div'); painel.className = 'jj-painel'; document.body.appendChild(painel); }
       painel.classList.toggle('jj-alto', !!barra);
+      if (barra || !posBalao) ['left', 'right', 'bottom', 'width'].forEach(function (k) { painel.style.removeProperty(k); });
       // Logo abaixo da barra do jogo, que no celular pode ter duas ou três linhas.
       var baixo = barra ? Math.round(barra.getBoundingClientRect().bottom) + 8 : 0;
       painel.style.top = barra ? baixo + 'px' : ''; painel.style.maxHeight = barra ? 'calc(100dvh - ' + (baixo + 12) + 'px)' : '';
@@ -694,6 +757,7 @@
         '<p class="jj-sub">' + (partida ? 'Você já está jogando a 2. Quem abrir o link agora entra para assistir.' : g ? 'Chame alguém para jogar <b>' + esc(limpo(g.name)) + '</b> com você.' : naPaginaDeJogos ? 'Converse por voz com quem está online enquanto escolhem um jogo, ou assista quem está jogando.' : 'Converse por voz ou assista quem está jogando.') + '</p>' + (!naPaginaDeJogos ? '' : barra ? botaoLink.replace('jj-link-btn', 'jj-link-btn jj-link-alto') : '') +
         (pessoas.length ? '<div class="jj-lista">' + lista + '</div>' : '<p class="jj-vazio">Ninguém mais está com o site aberto agora.</p>') +
         (barra || !naPaginaDeJogos ? '' : botaoLink);
+      posicionarPainelBalao(fab);
       painel.querySelector('.jj-fechar').onclick = function () { painelAberto = false; desenharOnline(); };
       painel.querySelectorAll('[data-jogos]').forEach(function (b) { b.onclick = function () { location.href = '/jogos.html'; }; });
       if (painel.querySelector('.jj-link-btn')) painel.querySelector('.jj-link-btn').onclick = function () { var j = jogoEscolhido(); if (!j) { aviso('Escolha um jogo primeiro.'); return; } if (!mandar({t: 'criar-link', jogo: jogoDe(j)})) aviso('Sem conexão com o saguão agora. Tente de novo em instantes.'); else aviso('Criando o link…'); };
