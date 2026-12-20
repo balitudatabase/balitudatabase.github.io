@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Movi · Contador de treino",
+  "short_name": "Movi",
+  "description": "Contador de exercícios, séries e descanso pela câmera.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f5ef",
+  "theme_color": "#223028",
+  "icons": [
+    { "src": "icons/movi-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/movi-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
