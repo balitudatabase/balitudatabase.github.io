@@ -302,6 +302,15 @@ function rewrite(text, type) {
   return text;
 }
 function inicioComEstudio(text, state) {
+  // Visão Viva · download no rodapé da página inicial.
+  if (!text.includes('id="visao-viva-rodape"')) {
+    const visaoLink = '<div id="visao-viva-rodape" style="text-align:center;margin:10px 0;font-size:13px"><a href="/visao-viva/" style="color:var(--muted)">Visão Viva · baixar para Android</a></div>';
+    const corporation = text.indexOf('Balitu Corporation 2026');
+    const start = corporation >= 0 ? text.lastIndexOf('<div', corporation) : -1;
+    if (start >= 0) text = text.slice(0, start) + visaoLink + text.slice(start);
+    else if (text.includes('</body>')) text = text.replace('</body>', visaoLink + '</body>');
+  }
+
   if (!text.includes('id="movi-footer-link"')) {
     const link = '<div id="movi-footer-link" style="text-align:center;margin:20px 0 4px;font-size:13px"><a href="/movi/" style="color:var(--muted,#9fb0d9)">Movi · Contador de exercícios</a></div>';
     const footer = '<div style="text-align:center;margin:6px 0 0;font-size:10.5px';
@@ -1941,6 +1950,7 @@ async function handle(request) {
   const url = new URL(request.url);
   if (url.origin !== location.origin) return fetch(request);
   let path = url.pathname;
+  if (path.startsWith('/visao-viva/')) return fetch(request, {cache: 'no-cache'});
   // Endereços que o site monta como "/api" + "/x" ficam com o prefixo da nuvem repetido no meio.
   if (BASE && path.includes(BASE)) path = path.split(BASE).join('');
   if (path === '/api/logout') {
