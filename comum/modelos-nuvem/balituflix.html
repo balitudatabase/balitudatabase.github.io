@@ -143,4 +143,39 @@ async function load(){try{let r=await fetch('/balituflix/api/catalog');if(!r.ok)
 /* Link "Continue de onde parou" do Balitu Database: #play=<obra>|<episódio> abre e continua o vídeo. */
 function playFromHash(){const sh=location.hash.match(/^#show=(.+)$/);if(sh){window.history.replaceState(null,'',location.pathname+location.search);openShow(decodeURIComponent(sh[1]));return}let m=location.hash.match(/^#play=([^|]+)\|(.+)$/);if(!m)return;let show=decodeURIComponent(m[1]),ep=decodeURIComponent(m[2]);window.history.replaceState(null,'',location.pathname+location.search);openShow(show);if(current&&current.episodes.some(e=>e.id===ep))play(ep)}
 Promise.all([load(),flixPuxarDaConta()]).then(()=>{if(catalog&&catalog.length)render();playFromHash()});addEventListener('hashchange',playFromHash);
+</script><!-- balituflix-telegram-local --><script>// A página local da locadora é lida a cada abertura.
+(() => {
+  if (!['127.0.0.1', 'localhost'].includes(location.hostname) || location.port !== '8769') return;
+  const params = new URLSearchParams(location.search);
+  const open = () => {
+    if (document.getElementById('telegram-local-dialog')) return;
+    const dialog = document.createElement('dialog');
+    dialog.id = 'telegram-local-dialog';
+    dialog.style.cssText = 'width:min(1180px,96vw);height:92vh;max-width:none;max-height:none;padding:0;border:1px solid #42465e;border-radius:14px;background:#10111d;color:white';
+    const close = document.createElement('button');
+    close.textContent = 'Fechar Telegram';
+    close.style.cssText = 'display:block;margin:8px 12px 8px auto;padding:8px 14px;border:0;border-radius:8px;background:#2485b9;color:white;cursor:pointer';
+    const frame = document.createElement('iframe');
+    const url = new URL('http://127.0.0.1:18772/telegram/');
+    url.searchParams.set('embedded', '1');
+    url.searchParams.set('parent', location.origin + location.pathname);
+    if (params.get('video')) url.searchParams.set('video', params.get('video'));
+    frame.src = url.href;
+    frame.title = 'Filmes do Telegram';
+    frame.allow = 'autoplay; clipboard-write; fullscreen';
+    frame.style.cssText = 'display:block;width:100%;height:calc(100% - 54px);border:0';
+    close.onclick = () => dialog.close();
+    dialog.addEventListener('close', () => dialog.remove());
+    dialog.append(close, frame);
+    document.body.append(dialog);
+    dialog.showModal();
+  };
+  const link = document.createElement('button');
+  link.id = 'telegram-local-link';
+  link.textContent = 'Telegram · Filmes';
+  link.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:9999;background:#187eae;color:white;padding:12px 18px;border:0;border-radius:24px;font:600 15px system-ui;cursor:pointer;box-shadow:0 3px 16px #0008';
+  link.onclick = open;
+  document.body.append(link);
+  if (params.get('telegram') === '1') open();
+})();
 </script><script>window.BALITU_LOCAL_URL="";</script><script src="/balituflix/cast.js?v=2"></script><script src="/balituflix/upload.js?v=4"></script><script src="/balituflix/clean-ui.js?v=2"></script><script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body></html>
