@@ -2085,7 +2085,7 @@ async function buscaPortalNuvem(s, url) {
   const pages = search.searchPages(q, grants);
   out.paginas = {total: pages.length, items: pages};
   const jobs = [], unavailable = [];
-  const run = (name, fn) => jobs.push(Promise.resolve().then(fn).catch(() => { unavailable.push(name); }));
+  const run = (name, fn) => jobs.push(Promise.race([Promise.resolve().then(fn), new Promise((_, reject) => setTimeout(() => reject(Error('timeout')), 15000))]).catch(() => { unavailable.push(name); }));
   if (grants.includes('games')) run('Jogos', async () => {
     const cat = await gamesLive(); if (!cat) throw Error();
     const found = search.searchItems(q, cat.list, g => [g.n, g.c]);
@@ -2093,11 +2093,13 @@ async function buscaPortalNuvem(s, url) {
   });
   if (grants.includes('balituflix')) run('BalituFlix', async () => {
     const cat = await flixLive(); if (!cat) throw Error();
-    out.flix = search.searchItems(q, cat.data.shows, g => [g.title, g.name]);
+    const found = search.searchItems(q, cat.data.shows, g => [g.title, g.name]);
+    out.flix = {...found, items:found.items.map(g => ({id:g.id, title:g.title || g.name}))};
   });
   run('Audiolivros', async () => {
     const books = await booksLive();
-    out.leituras = search.searchItems(q, [...books.values()], b => [b.title, b.author, b.series]);
+    const visible = [...books.values()].filter(b => !b.privado && !b.private && b.visibility !== 'private');
+    out.leituras = search.searchItems(q, visible, b => [b.title, b.author, b.series]);
   });
   run('Balitu Books', async () => {
     const cat = await gibisLive(); if (!cat) throw Error();
