@@ -143,11 +143,29 @@ async function load(){try{let r=await fetch('/balituflix/api/catalog');if(!r.ok)
 /* Link "Continue de onde parou" do Balitu Database: #play=<obra>|<episódio> abre e continua o vídeo. */
 function playFromHash(){const sh=location.hash.match(/^#show=(.+)$/);if(sh){window.history.replaceState(null,'',location.pathname+location.search);openShow(decodeURIComponent(sh[1]));return}let m=location.hash.match(/^#play=([^|]+)\|(.+)$/);if(!m)return;let show=decodeURIComponent(m[1]),ep=decodeURIComponent(m[2]);window.history.replaceState(null,'',location.pathname+location.search);openShow(show);if(current&&current.episodes.some(e=>e.id===ep))play(ep)}
 Promise.all([load(),flixPuxarDaConta()]).then(()=>{if(catalog&&catalog.length)render();playFromHash()});addEventListener('hashchange',playFromHash);
-</script><!-- balituflix-telegram-local --><script>// A página local da locadora é lida a cada abertura.
+</script><!-- balituflix-telegram-local --><script>// Lista progressiva de filmes do Telegram dentro da página principal da BalituFlix.
 (() => {
   if (!['127.0.0.1', 'localhost'].includes(location.hostname) || location.port !== '8769') return;
+
+  const host = location.hostname === 'localhost' ? 'localhost' : '127.0.0.1';
+  const stream = `http://${host}:18772`;
   const params = new URLSearchParams(location.search);
-  const open = () => {
+  const rows = document.getElementById('rows');
+  if (!rows || document.getElementById('telegram-filmes-row')) return;
+
+  const section = document.createElement('section');
+  section.id = 'telegram-filmes-row';
+  section.className = 'row';
+  section.innerHTML = '<div class="row-head"><div><h2>Filmes do Telegram</h2><p id="telegram-filmes-status">Procurando filmes disponíveis…</p></div><span id="telegram-filmes-count" class="count"></span><button type="button" id="telegram-filmes-all" class="quiet">Ver catálogo completo</button></div><div id="telegram-filmes-cards" class="cards" aria-live="polite"></div>';
+  rows.parentNode.insertBefore(section, rows);
+
+  const statusLine = section.querySelector('#telegram-filmes-status');
+  const countLine = section.querySelector('#telegram-filmes-count');
+  const cards = section.querySelector('#telegram-filmes-cards');
+  let lastItems = [];
+  let loading = false;
+
+  function open(video = '') {
     if (document.getElementById('telegram-local-dialog')) return;
     const dialog = document.createElement('dialog');
     dialog.id = 'telegram-local-dialog';
@@ -156,10 +174,10 @@ Promise.all([load(),flixPuxarDaConta()]).then(()=>{if(catalog&&catalog.length)re
     close.textContent = 'Fechar Telegram';
     close.style.cssText = 'display:block;margin:8px 12px 8px auto;padding:8px 14px;border:0;border-radius:8px;background:#2485b9;color:white;cursor:pointer';
     const frame = document.createElement('iframe');
-    const url = new URL('http://127.0.0.1:18772/telegram/');
+    const url = new URL(stream + '/telegram/');
     url.searchParams.set('embedded', '1');
     url.searchParams.set('parent', location.origin + location.pathname);
-    if (params.get('video')) url.searchParams.set('video', params.get('video'));
+    if (video) url.searchParams.set('video', video);
     frame.src = url.href;
     frame.title = 'Filmes do Telegram';
     frame.allow = 'autoplay; clipboard-write; fullscreen';
@@ -169,13 +187,80 @@ Promise.all([load(),flixPuxarDaConta()]).then(()=>{if(catalog&&catalog.length)re
     dialog.append(close, frame);
     document.body.append(dialog);
     dialog.showModal();
-  };
+  }
+
+  function render(items, state) {
+    lastItems = Array.isArray(items) ? items : [];
+    countLine.textContent = `${lastItems.length} ${lastItems.length === 1 ? 'filme' : 'filmes'}`;
+    if (state.state === 'error') {
+      statusLine.textContent = state.error || 'Não foi possível consultar o Telegram.';
+    } else if (state.state === 'ready') {
+      statusLine.textContent = `${lastItems.length} filmes disponíveis · mapeamento concluído (${state.letters}/${state.total} canais).`;
+    } else if (state.total) {
+      statusLine.textContent = `${lastItems.length} filmes disponíveis agora · mapeando ${state.letters || 0}/${state.total} canais.`;
+    } else {
+      statusLine.textContent = `${lastItems.length} filmes disponíveis · iniciando a consulta do Telegram…`;
+    }
+    if (state.waitUntil) statusLine.textContent += ` Pausa do Telegram até ${new Date(state.waitUntil * 1000).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}.`;
+    if (state.warnings?.length) statusLine.textContent += ` ${state.warnings.length} canal(is) aguardando correção.`;
+
+    cards.replaceChildren();
+    for (const item of lastItems.slice(0, 18)) {
+      const wrap = document.createElement('div');
+      wrap.className = 'card-wrap';
+      const button = document.createElement('button');
+      button.className = 'card';
+      button.type = 'button';
+      button.setAttribute('aria-label', `Assistir ${item.title} pelo Telegram`);
+      const poster = document.createElement('div');
+      poster.className = 'poster';
+      poster.style.background = 'linear-gradient(145deg,#26483e,#101a1b 75%)';
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = 'TELEGRAM';
+      const posterTitle = document.createElement('span');
+      posterTitle.className = 'poster-title';
+      posterTitle.textContent = item.title;
+      poster.append(tag, posterTitle);
+      const title = document.createElement('h3');
+      title.textContent = item.title;
+      const info = document.createElement('div');
+      info.className = 'info';
+      const gb = (Number(item.size) / 1e9).toFixed(1);
+      info.textContent = `Letra ${item.letter} · ${gb} GB`;
+      button.append(poster, title, info);
+      button.onclick = () => open(item.id);
+      wrap.append(button);
+      cards.append(wrap);
+    }
+  }
+
+  async function refresh() {
+    if (loading) return;
+    loading = true;
+    try {
+      const response = await fetch(stream + '/balituflix/api/telegram/catalog', {cache: 'no-store'});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Serviço do Telegram indisponível.');
+      render(data.items, data.status || {});
+    } catch (error) {
+      if (!lastItems.length) statusLine.textContent = 'Não foi possível conectar ao catálogo do Telegram. Abra BalituFlix pelo computador e tente novamente.';
+      else statusLine.textContent = `${lastItems.length} filmes disponíveis · atualização temporariamente indisponível.`;
+    } finally {
+      loading = false;
+    }
+  }
+
+  section.querySelector('#telegram-filmes-all').onclick = () => open();
   const link = document.createElement('button');
   link.id = 'telegram-local-link';
   link.textContent = 'Telegram · Filmes';
   link.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:9999;background:#187eae;color:white;padding:12px 18px;border:0;border-radius:24px;font:600 15px system-ui;cursor:pointer;box-shadow:0 3px 16px #0008';
-  link.onclick = open;
+  link.onclick = () => open();
   document.body.append(link);
-  if (params.get('telegram') === '1') open();
+  if (params.get('telegram') === '1') open(params.get('video') || '');
+
+  void refresh();
+  setInterval(refresh, 15000);
 })();
 </script><script>window.BALITU_LOCAL_URL="";</script><script src="/balituflix/cast.js?v=2"></script><script src="/balituflix/upload.js?v=4"></script><script src="/balituflix/clean-ui.js?v=2"></script><script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body></html>
