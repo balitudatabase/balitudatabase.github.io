@@ -366,7 +366,7 @@
   'use strict';
   var PC_EMAIL = 'alaorfrangullysjunior@gmail.com';
   var OK = [
-    /^\/$/, /^\/index\.html$/, /^\/inicio/, /^\/entrar/, /^\/api\/logout$/, /^\/teste-video/,
+    /^\/$/, /^\/index\.html$/, /^\/inicio/, /^\/entrar/, /^\/api\/logout$/,
     /^\/balito-leitor\//, /^\/balituflix\//, /^\/jogos\.html$/, /^\/balitu-trap\.html$/, /^\/balitu-online\.html$/,
     /^\/admin\.html$/, /^\/status\.html$/, /^\/meu-status\.html$/, /^\/status-usuarios\.html$/,
     /^\/fotos\.html$/, /^\/pessoas\.html$/, /^\/novidades\.html$/,
