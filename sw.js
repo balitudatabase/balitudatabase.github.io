@@ -315,6 +315,11 @@ function organizarRodapeApps(text) {
   return text.replace('</body>', row + '</body>');
 }
 function inicioComEstudio(text, state) {
+  if (!text.includes('id="movi-footer-link"')) {
+    const link = '<div id="movi-footer-link" style="text-align:center;margin:20px 0 4px;font-size:13px"><a href="/movi/" style="color:var(--muted,#9fb0d9)">Movi · Contador de exercícios</a></div>';
+    const footer = '<div style="text-align:center;margin:6px 0 0;font-size:10.5px';
+    text = text.includes(footer) ? text.replace(footer, link + footer) : text.replace('</body>', link + '</body>');
+  }
   text = organizarRodapeApps(text);
   if (String(state?.fb?.email || state?.email || '').trim().toLowerCase() !== PC_CONTROL_EMAIL) return text;
   if (text.includes('href="/balito-leitor/video-studio/"') || text.includes('href="' + BASE + '/balito-leitor/video-studio/"')) return text;
