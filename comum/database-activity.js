@@ -110,7 +110,7 @@
     let seconds = Math.floor(milliseconds / 1000);
     if (!target || seconds < 1) return;
     while (seconds > 0) {
-      const part = Math.min(90, seconds);
+      const part = Math.min(300, seconds);
       outbox.push({ category: target.category, item: target.item, seconds: part, session, seq: ++sequence });
       seconds -= part;
     }
@@ -128,7 +128,7 @@
       activeMs = 0;
       tracked = next;
     }
-    if (activeMs >= 30000) {
+    if (activeMs >= 300000) {
       const whole = Math.floor(activeMs / 1000) * 1000;
       activeMs -= whole;
       saveTime(tracked, whole);
