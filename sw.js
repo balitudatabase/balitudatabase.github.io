@@ -2,6 +2,7 @@
 // Faz o papel do servidor quando o PC está desligado: entrega a "foto" do site
 // guardada no Google Drive (privado) e toca os audiolivros direto do Drive.
 'use strict';
+importScripts('/portal-search-core.js');
 const BASE = ''; // o site da nuvem fica na raiz de balitudatabase.github.io (mesmos caminhos do site do PC)
 const MSG = 'Conteúdo indisponível no modo nuvem';
 const DRIVE = 'https://www.googleapis.com/drive/v3/files/';
@@ -19,7 +20,7 @@ const PC_CONTROL_EMAIL = 'alaorfrangullysjunior@gmail.com';
 const MANIFEST_MIN_CREATED = 1796999700000; // 2026-12-11 11:35: cópia com o conserto do arcade (jogos.js v22)
 let manifestCheckAt = 0, manifestRefreshing = null;
 // Arquivos do próprio site da nuvem (servidos pelo GitHub, nunca pelo service worker).
-const PROPRIOS = new Set(['/sw.js', '/offline.js', '/jogar-junto.js', '/convidado', '/convidado.html', '/entrar', '/entrar.html', '/404.html', '/favicon.ico', '/robots.txt', '/teste-video', '/teste-video.html', '/balitu-online.html', '/balitu-online.js', '/balitu-presenca.js', '/balitu-online-v11.js', '/balitu-online-musica.js', '/balitu-presenca.js']);
+const PROPRIOS = new Set(['/sw.js', '/portal-busca.js', '/portal-search-core.js', '/offline.js', '/jogar-junto.js', '/convidado', '/convidado.html', '/entrar', '/entrar.html', '/404.html', '/favicon.ico', '/robots.txt', '/balitu-online.html', '/balitu-online.js', '/balitu-presenca.js', '/balitu-online-v11.js', '/balitu-online-musica.js', '/balitu-presenca.js']);
 // Código comum (2026-12-14, etapa 1 do "site de verdade"): o código e o estilo que são iguais para todas as contas
 // (.js, .css, ícones) vêm da pasta comum/ deste site (feita pelo SINCRONIZAR-CODIGO-COMUM.mjs no PC), e não mais da
 // "foto" de cada conta. Assim uma mudança vale para todos de uma vez. Se faltar algo aqui, a foto continua de plano B.
@@ -1712,7 +1713,7 @@ async function galPorCaminho(s, g, token) {
   }
   return null;
 }
-async function galeriaApi(s, path, url, request) {
+async function galeriaApi(s, path, url, request, localOnly = false) {
   if (!/^\/api\/(timeline|years|photos|thumb|preview|media|video|video-status|ai\/status)$/.test(path)) return null;
   if (path === '/api/ai/status') {
     const rPc = await pcFetch(s, path + url.search, request, 5000);
@@ -1779,8 +1780,10 @@ async function galeriaApi(s, path, url, request) {
   const exactDate = q.get('exactDate') || '';
   const order = q.get('order') || 'newest';
   if (busca || !/^(newest|oldest|)$/.test(order)) {
-    const rPc = await pcFetch(s, path + url.search, request, 20000);
-    if (rPc && rPc.ok) return rPc;
+    if (!localOnly) {
+      const rPc = await pcFetch(s, path + url.search, request, 20000);
+      if (rPc && rPc.ok) return rPc;
+    }
     if (!busca && !/^(largest|smallest)$/.test(order)) return null;
   }
   const year = q.get('year') || '', month = q.get('month') || '';
