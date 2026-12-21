@@ -2085,7 +2085,7 @@ async function buscaPortalNuvem(s, url) {
   const pages = search.searchPages(q, grants);
   out.paginas = {total: pages.length, items: pages};
   const jobs = [], unavailable = [];
-  const run = (name, fn) => jobs.push(Promise.race([Promise.resolve().then(fn), new Promise((_, reject) => setTimeout(() => reject(Error('timeout')), 15000))]).catch(() => { unavailable.push(name); }));
+  const run = (name, fn) => jobs.push((async () => { let timer; try { await Promise.race([Promise.resolve().then(fn), new Promise((_, reject) => { timer = setTimeout(() => reject(Error('timeout')), 15000); })]); } catch { unavailable.push(name); } finally { clearTimeout(timer); } })());
   if (grants.includes('games')) run('Jogos', async () => {
     const cat = await gamesLive(); if (!cat) throw Error();
     const found = search.searchItems(q, cat.list, g => [g.n, g.c]);
