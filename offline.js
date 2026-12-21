@@ -446,3 +446,12 @@
     setInterval(function () { navigator.serviceWorker.getRegistration().then(function (reg) { if (reg) reg.update().catch(function () {}); }); }, 300000);
   } catch (e) {}
 })();
+// A busca também funciona nas cópias antigas da página inicial guardadas no aparelho.
+function carregarBuscaDoPortal() {
+  if (!document.querySelector('#buscaTudo') || document.querySelector('script[src*="/portal-busca.js"]')) return;
+  const script = document.createElement('script');
+  script.src = '/portal-busca.js?v=1';
+  document.body.appendChild(script);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', carregarBuscaDoPortal, {once:true});
+else carregarBuscaDoPortal();
