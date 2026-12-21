@@ -65,7 +65,7 @@
         var n = document.createElement('div');
         n.setAttribute('role', 'alert');
         n.setAttribute('style', 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;width:min(560px,calc(100% - 24px));box-sizing:border-box;background:#0b0f22f2;color:#eef1f8;border:1px solid #ffb84d66;border-radius:16px;padding:14px 16px;font:500 14px/1.45 system-ui,sans-serif;box-shadow:0 10px 30px #0008');
-        n.innerHTML = '<b style="color:#ffcf7a">O Chrome está bloqueando as fotos que vêm do PC.</b><br>Toque no ícone ao lado do endereço do site → <b>Permissões</b> (ou Configurações do site) → <b>Rede local</b> → <b>Permitir</b>. Depois recarregue a página.';
+        n.innerHTML = '<b style="color:#ffcf7a">A permissão de rede local está bloqueada.</b><br>Toque no ícone ao lado do endereço do site → <b>Permissões</b> (ou Configurações do site) → <b>Rede local</b> → <b>Permitir</b>. Depois recarregue a página.';
         var x = document.createElement('button');
         x.textContent = 'Entendi';
         x.setAttribute('style', 'display:block;margin:10px 0 0 auto;background:#7b5cff;color:#fff;border:0;border-radius:999px;padding:7px 16px;font:600 14px system-ui,sans-serif');
