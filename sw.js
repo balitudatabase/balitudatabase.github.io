@@ -2099,6 +2099,13 @@ async function buscaPortalNuvem(s, url) {
   run('Audiolivros', async () => {
     const books = await booksLive();
     const visible = [...books.values()].filter(b => !b.privado && !b.private && b.visibility !== 'private');
+    if (criaAudio(s)) {
+      let personal = await listaDoPc(s);
+      if (!personal && s.entries?.['/balito-leitor/api/library']?.x) {
+        try { personal = JSON.parse(s.entries['/balito-leitor/api/library'].x).items; } catch {}
+      }
+      if (Array.isArray(personal)) visible.push(...personal.filter(b => b && !books.has(b.id)));
+    }
     out.leituras = search.searchItems(q, visible, b => [b.title, b.author, b.series]);
   });
   run('Balitu Books', async () => {
