@@ -40,7 +40,7 @@
         const enc = encodeURIComponent;
         group('Áreas', data.paginas?.items, x => x.href, x => x.title);
         group('Audiolivros', data.leituras?.items, x => '/balito-leitor/?continuar=' + enc(x.id), x => x.title);
-        group('Balitu Books', data.gibis?.items, () => '/balitu-books.html', x => x.title);
+        group('Balitu Books', data.gibis?.items, x => '/balitu-books.html?busca=' + enc(x.title), x => x.title);
         group('Fotos', data.fotos?.items, () => '/fotos.html?ai=' + enc(q), x => x.name);
         group('BalituFlix', data.flix?.items, x => '/balituflix/#show=' + enc(x.id), x => x.title);
         group('Jogos', data.jogos?.items, x => '/jogos.html?busca=' + enc(x.name), x => x.name);
