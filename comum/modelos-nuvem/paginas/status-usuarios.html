@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070a1a">
+<title>Status dos usuários · Balitu Database</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+main{max-width:1120px;margin:0 auto;padding:18px 16px 90px;color:#eaf2ff}
+.cabecalho{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+h1{margin:0;font-size:clamp(24px,5vw,34px)}.cabecalho p{margin:5px 0 0;color:#9fb0d9}
+.atualizar,.periodos button,.usuarios button{border:1px solid #2b3573;background:#0e1330;color:#eaf2ff;border-radius:10px;padding:10px 14px;font:600 14px system-ui;cursor:pointer}
+.atualizar:disabled{opacity:.6;cursor:wait}.periodos{display:flex;gap:7px;overflow:auto;padding:3px 0 10px;margin-bottom:10px}
+.periodos button{flex:none}.periodos button[aria-pressed=true]{background:#3de8ff;border-color:#3de8ff;color:#04121a}
+.atualizado,.nota{color:#9fb0d9;font-size:13px}.erro{border:1px solid #ff7b8a;color:#ffd6dc;background:#291621;border-radius:10px;padding:13px;margin:12px 0}
+.resumo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 22px}.metric,.painel{min-width:0;background:#0e1330;border:1px solid #27305f;border-radius:14px;padding:15px}
+.metric small{display:block;color:#9fb0d9}.metric strong{display:block;font-size:clamp(18px,4vw,26px);margin-top:5px;font-variant-numeric:tabular-nums}
+.painel h2{margin:0 0 4px;font-size:19px}.painel>p{margin:0;color:#9fb0d9;font-size:13px}
+.usuarios{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:9px;margin-top:13px}
+.usuarios button{text-align:left;padding:13px;min-height:88px}.usuarios button[aria-pressed=true]{border-color:#3de8ff;box-shadow:0 0 0 1px #3de8ff55 inset}.usuarios b{display:block;font-size:16px;overflow-wrap:anywhere}.usuarios small{display:block;color:#9fb0d9;margin-top:5px;font-weight:400}
+.detalhe-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}.detalhe-head label{display:flex;align-items:center;gap:8px;color:#9fb0d9;font-size:13px}
+select{max-width:70vw;border:1px solid #2b3573;border-radius:10px;background:#111a38;color:#eaf2ff;padding:9px;font:600 14px system-ui}
+.listas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.card{background:#0a1026;border:1px solid #222d56;border-radius:12px;padding:12px;min-width:0}.card h3{margin:0;font-size:16px}.lista{list-style:none;margin:10px 0 0;padding:0}.linha{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #20284e}.linha span{min-width:0;overflow-wrap:anywhere}.linha b{flex:none;color:#3de8ff;font-variant-numeric:tabular-nums}.vazio{color:#9fb0d9;padding:11px 0}
+@media(max-width:760px){.resumo{grid-template-columns:repeat(2,minmax(0,1fr))}.listas{grid-template-columns:1fr}}
+</style>
+<link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
+<body><main>
+<header class="cabecalho"><div><h1>Status dos usuários</h1><p>Resumo e detalhes de tempo de cada conta. Área exclusiva do usuário master.</p></div><button id="atualizar" class="atualizar" type="button">Atualizar</button></header>
+<nav class="periodos" aria-label="Período do status">
+  <button type="button" data-period="hoje" aria-pressed="true">Hoje</button>
+  <button type="button" data-period="7" aria-pressed="false">7 dias</button>
+  <button type="button" data-period="30" aria-pressed="false">30 dias</button>
+  <button type="button" data-period="total" aria-pressed="false">Total</button>
+</nav>
+<p id="atualizado" class="atualizado" aria-live="polite">Carregando status das contas…</p>
+<div id="erro" class="erro" role="alert" hidden></div>
+<section class="resumo" aria-label="Totais de todos os usuários">
+  <div class="metric"><small>Tempo somado</small><strong id="total">—</strong></div>
+  <div class="metric"><small>Jogos</small><strong id="total-jogos">—</strong></div>
+  <div class="metric"><small>Leituras</small><strong id="total-leituras">—</strong></div>
+  <div class="metric"><small>Atividades</small><strong id="total-atividades">—</strong></div>
+</section>
+<section class="painel" aria-labelledby="usuarios-title"><h2 id="usuarios-title">Contas</h2><p>Toque em uma conta para abrir o detalhamento abaixo.</p><div id="usuarios" class="usuarios"><p class="vazio">Carregando…</p></div></section>
+<section class="painel" style="margin-top:12px" aria-labelledby="detalhe-title">
+  <div class="detalhe-head"><div><h2 id="detalhe-title">Detalhamento</h2><p id="conta-atual" class="nota">Escolha uma conta.</p></div><label for="selecionar-usuario">Conta<select id="selecionar-usuario"><option value="">Carregando…</option></select></label></div>
+  <div class="listas">
+    <article class="card"><h3>🎮 Jogos</h3><ul id="lista-jogos" class="lista"><li class="vazio">Carregando…</li></ul></article>
+    <article class="card"><h3>📚 Leituras</h3><ul id="lista-leituras" class="lista"><li class="vazio">Carregando…</li></ul></article>
+    <article class="card"><h3>✨ Atividades</h3><ul id="lista-atividades" class="lista"><li class="vazio">Carregando…</li></ul></article>
+  </div>
+</section>
+</main><script src="/status-usuarios.js?v=1" defer></script><script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
+</html>
