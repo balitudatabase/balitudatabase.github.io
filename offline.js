@@ -297,6 +297,16 @@
   ready(function () {
     if (!/^\/(index\.html)?$/.test(location.pathname)) return;
     var sair = document.querySelector('a[href="/api/logout"],a[href^="/api/logout?"]');
+    var status = function () {
+      if (document.querySelector('a[href="/meu-status.html"]')) return;
+      var root = document.querySelector('.page') || document.body;
+      if (!root) return;
+      var link = document.createElement('a');
+      link.href = '/meu-status.html';
+      link.textContent = 'Meu status · tempo em jogos, leituras e atividades';
+      link.style.cssText = 'display:block;max-width:520px;margin:14px auto;padding:13px 16px;border:1px solid #3de8ff55;border-radius:12px;background:#0e1330;color:#dffaff;text-align:center;text-decoration:none;font-weight:700';
+      root.appendChild(link);
+    };
     if (sair) {
       // "Sair da conta" numa linha só dela, centralizada, embaixo dos aplicativos (2026-12-14). Vale também na cópia antiga.
       var linha = sair.parentNode;
@@ -308,10 +318,12 @@
         linha.parentNode.insertBefore(nova, linha.nextSibling);
         nova.appendChild(sair);
       }
+      status();
       return;
     }
     var root = document.querySelector('.page') || document.body;
     if (!root) return;
+    status();
     var wrap = document.createElement('div');
     wrap.style.cssText = 'text-align:center;margin:22px 0 4px';
     var a = document.createElement('a');
