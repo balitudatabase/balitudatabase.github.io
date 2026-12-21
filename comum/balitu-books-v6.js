@@ -207,6 +207,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   search.addEventListener('input',()=>selected?drawBooks():drawCollections());
   document.querySelectorAll('#filters button').forEach(button=>button.addEventListener('click',()=>{filterMode=button.dataset.filter;selected=null;drawCollections();}));
   styleFilters.querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{styleMode=button.dataset.style;selected=null;drawCollections();}));
+  const initialSearch=new URLSearchParams(location.search).get('busca');if(initialSearch){search.value=initialSearch;searchPanel.show();searchToggle.setAttribute('aria-expanded','true');}
   refreshLibrary();
   setInterval(()=>{if(!document.hidden&&reader.hidden)refreshLibrary();},30000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&reader.hidden)refreshLibrary();});
