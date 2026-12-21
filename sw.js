@@ -825,7 +825,8 @@ async function paginaComum(s, path, url) {
   if (!(await comum())[modelo]) return null;
   const conta = contaDaPagina(s); if (!conta) return null;
   const liberadas = Array.isArray(conta.paginas) ? conta.paginas : Object.keys(s.entries || {}).filter(k => /html/.test(s.entries[k]?.t || '')).map(k => k.split('?')[0]);
-  if (!['/balitu-books.html', '/meu-status.html'].includes(path) &&
+  if (path === '/status-usuarios.html' && conta.role !== 'master') return json({error: 'Somente o usuário master pode ver estes status.'}, 403);
+  if (!['/balitu-books.html', '/meu-status.html', '/status-usuarios.html'].includes(path) &&
       !(['/balitu-minhocas.html', '/worms-pc.html'].includes(path) && conta.grants.includes('games')) &&
       !liberadas.includes(path)) return null;
   const [mol, r] = await Promise.all([molduraFn(), comumFetch(modelo)]);
@@ -2089,6 +2090,10 @@ async function handle(request) {
   if (isNav) {
     if (Number(s.created || 0) < MANIFEST_MIN_CREATED) await refreshManifest(s);
     else if (Date.now() - manifestCheckAt > 2 * 60000) refreshManifest(s);
+  }
+  if (path === '/api/master/status-users') {
+    if (request.method !== 'GET') return json({error: 'Método não permitido.'}, 405);
+    return tempoMaster(s, url);
   }
   if (path === '/api/meu-status' && request.method === 'GET') return tempoLer(s);
   if (path === '/api/meu-status/tempo' && request.method === 'POST') return tempoGravar(s, request);
