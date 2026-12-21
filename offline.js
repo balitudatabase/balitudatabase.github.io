@@ -306,6 +306,13 @@
       link.textContent = 'Meu status · tempo em jogos, leituras e atividades';
       link.style.cssText = 'display:block;max-width:520px;margin:14px auto;padding:13px 16px;border:1px solid #3de8ff55;border-radius:12px;background:#0e1330;color:#dffaff;text-align:center;text-decoration:none;font-weight:700';
       root.appendChild(link);
+      if (window.BALITU_ME?.role === 'master' && !document.querySelector('a[href="/status-usuarios.html"]')) {
+        var masterLink = document.createElement('a');
+        masterLink.href = '/status-usuarios.html';
+        masterLink.textContent = 'Status de todos os usuários';
+        masterLink.style.cssText = link.style.cssText;
+        root.appendChild(masterLink);
+      }
     };
     if (sair) {
       // "Sair da conta" numa linha só dela, centralizada, embaixo dos aplicativos (2026-12-14). Vale também na cópia antiga.
