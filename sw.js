@@ -317,6 +317,9 @@ function organizarRodapeApps(text) {
 }
 function inicioComEstudio(text, state) {
   text = organizarRodapeApps(text);
+  if (text.includes('buscaTudo') && !text.includes('/portal-busca.js')) {
+    text = text.replace('</body>', '<script src="/portal-busca.js?v=1" defer></script></body>');
+  }
   if (String(state?.fb?.email || state?.email || '').trim().toLowerCase() !== PC_CONTROL_EMAIL) return text;
   if (text.includes('href="/balito-leitor/video-studio/"') || text.includes('href="' + BASE + '/balito-leitor/video-studio/"')) return text;
   const card = '<h3>IA generator</h3><div class="list"><a class="it" href="/balito-leitor/video-studio/"><span class="ic" style="background:linear-gradient(135deg,#6a4cce,#087eaa)">✦</span><span class="tx"><b>Balitu Video Studio</b><small>Gerar imagens e vídeos com IA</small></span><em>›</em></a></div>';
@@ -1724,7 +1727,11 @@ async function galeriaApi(s, path, url, request, localOnly = false) {
   galGuardar(s, g);
   const q = url.searchParams, media = q.get('media') || 'all';
   const datados = Object.keys(g.meses).filter(m => /^\d{4}-\d{2}$/.test(m)).sort().reverse();
-  if (path === '/api/timeline') return json({months: datados.map(m => ({month: m, count: galConta(g.meses[m], media)})).filter(x => x.count), undated: g.meses['sem-data'] ? galConta(g.meses['sem-data'], media) : 0, total: g.total, updatedAt: g.atualizado});
+  if (path === '/api/timeline') {
+    const months = datados.map(m => ({month: m, count: galConta(g.meses[m], media)})).filter(x => x.count);
+    const undated = g.meses['sem-data'] ? galConta(g.meses['sem-data'], media) : 0;
+    return json({months, undated, total: months.reduce((n, m) => n + m.count, undated), updatedAt: g.atualizado});
+  }
   if (path === '/api/years') return json({years: [...new Set(datados.map(m => m.slice(0, 4)))]});
   const id = q.get('id') || '';
   if (path !== '/api/photos') {
@@ -1792,7 +1799,7 @@ async function galeriaApi(s, path, url, request, localOnly = false) {
   if (q.get('pessoa') && !quem) return null;
   const doMes = m => quem ? (media === 'photos' ? quem[m]?.[0] : media === 'videos' ? quem[m]?.[1] : quem[m]?.flat()) || [] : null;
   let meses = year === 'sem-data' ? (g.meses['sem-data'] ? ['sem-data'] : []) : datados.filter(m => (!year || m.startsWith(year + '-')) && (!month || Number(m.slice(5)) === Number(month)));
-  if ((busca || /^(largest|smallest)$/.test(order)) && !year && !month && g.meses['sem-data'] && !meses.includes('sem-data')) meses.push('sem-data');
+  if (!year && !month && g.meses['sem-data'] && !meses.includes('sem-data')) meses.push('sem-data');
   if (order === 'oldest') meses = meses.slice().reverse();
   if (quem) meses = meses.filter(m => doMes(m).length);
   if (exactDate && /^\d{4}-\d{2}-\d{2}$/.test(exactDate)) {
@@ -1815,10 +1822,10 @@ async function galeriaApi(s, path, url, request, localOnly = false) {
     const termos = normal(busca).split(/\s+/).filter(Boolean);
     if (!termos.length && !porTamanho) return json({photos: [], partial: false, total: 0, offset: 0, indexed: true});
     const offset = Math.max(0, Number(q.get('offset')) || 0), limit = Math.max(1, Math.min(500, Number(q.get('limit')) || 120));
-    const matched = [];
+    const matched = []; let falhas = 0;
     for (let i = 0; i < meses.length; i += 16) {
       const batch = meses.slice(i, i + 16);
-      const lists = await Promise.all(batch.map(m => galIndice(g, m).catch(() => [])));
+      const lists = await Promise.all(batch.map(m => galIndice(g, m).catch(() => { falhas++; return []; })));
       for (let j = 0; j < batch.length; j++) {
         const m = batch[j], so = quem && new Set(doMes(m));
         let itens = lists[j].map((x, k) => [x, k]).filter(([x]) => galFiltro(media)(x) && (!so || so.has(galChave(x))) && termos.every(w => normal(x[0]).includes(w)));
@@ -1827,7 +1834,7 @@ async function galeriaApi(s, path, url, request, localOnly = false) {
       }
     }
     if (porTamanho) matched.sort((a, b) => order === 'largest' ? b.size - a.size : a.size - b.size);
-    return json({photos: matched.slice(offset, offset + limit), partial: offset + limit < matched.length, total: matched.length, offset, indexed: true});
+    return json({photos: matched.slice(offset, offset + limit), partial: offset + limit < matched.length, total: matched.length, offset, indexed: true, incomplete: falhas > 0});
   }
   const contas = meses.map(m => quem ? doMes(m).length : galConta(g.meses[m], media)), total = contas.reduce((a, b) => a + b, 0);
   let offset = Math.max(0, Number(q.get('offset')) || 0);
@@ -2104,6 +2111,7 @@ async function buscaPortalNuvem(s, url) {
     if (!r?.ok) throw Error();
     const d = await r.json();
     out.fotos = {total:d.total || 0, items:d.photos || []};
+    if (d.incomplete) unavailable.push('Parte da galeria');
   });
   if (grants.includes('streaming')) unavailable.push('Áudios dos celulares');
   if (grants.includes('files')) unavailable.push('Músicas');
