@@ -2069,6 +2069,49 @@ function coverEntry(s, path) {
   return k ? s.entries[k] : null;
 }
 
+async function buscaPortalNuvem(s, url) {
+  const conta = contaDaPagina(s);
+  if (!conta) return json({error: 'Entre novamente para buscar.'}, 401);
+  const q = (url.searchParams.get('q') || '').trim().slice(0, 120);
+  const out = {q}, search = globalThis.BalituPortalSearch, grants = conta.grants;
+  if (q.length < 2) return json(out);
+  const pages = search.searchPages(q, grants);
+  out.paginas = {total: pages.length, items: pages};
+  const jobs = [], unavailable = [];
+  const run = (name, fn) => jobs.push(Promise.resolve().then(fn).catch(() => { unavailable.push(name); }));
+  if (grants.includes('games')) run('Jogos', async () => {
+    const cat = await gamesLive(); if (!cat) throw Error();
+    const found = search.searchItems(q, cat.list, g => [g.n, g.c]);
+    out.jogos = {...found, items: found.items.map(g => ({id:g.i, name:g.n, console:g.c}))};
+  });
+  if (grants.includes('balituflix')) run('BalituFlix', async () => {
+    const cat = await flixLive(); if (!cat) throw Error();
+    out.flix = search.searchItems(q, cat.data.shows, g => [g.title, g.name]);
+  });
+  run('Audiolivros', async () => {
+    const books = await booksLive();
+    out.leituras = search.searchItems(q, [...books.values()], b => [b.title, b.author, b.series]);
+  });
+  run('Balitu Books', async () => {
+    const cat = await gibisLive(); if (!cat) throw Error();
+    const books = (cat.data.collections || []).flatMap(g => (g.books || []).map(b => ({title:b.name, group:g.name})));
+    out.gibis = search.searchItems(q, books, b => [b.title, b.group]);
+  });
+  if (grants.includes('photos')) run('Fotos', async () => {
+    const target = new URL('/api/photos', self.location.origin);
+    target.searchParams.set('ai', q); target.searchParams.set('limit', '8');
+    const r = await galeriaApi(s, '/api/photos', target, new Request(target), true);
+    if (!r?.ok) throw Error();
+    const d = await r.json();
+    out.fotos = {total:d.total || 0, items:d.photos || []};
+  });
+  if (grants.includes('streaming')) unavailable.push('Áudios dos celulares');
+  if (grants.includes('files')) unavailable.push('Músicas');
+  await Promise.all(jobs);
+  if (unavailable.length) out.indisponiveis = unavailable;
+  return json(out, 200, {'Cache-Control':'no-store'});
+}
+
 async function handle(request) {
   const url = new URL(request.url);
   if (url.origin !== location.origin) return fetch(request);
@@ -2099,6 +2142,11 @@ async function handle(request) {
   const isNav = request.mode === 'navigate';
   if (isNav) navMotivo = 'nao-chegou-na-regra-do-pc';
   if (!s) return isNav ? Response.redirect('/entrar?volta=' + encodeURIComponent(path + url.search), 302) : json({error: 'Entre de novo para continuar.'}, 401, {'X-Balitu-Nuvem': 'entrar'});
+  if (path === '/api/search-all' && request.method === 'GET') {
+    const live = await pcFetch(s, path + url.search, request, 6000);
+    if (live && (live.ok || live.status === 401 || live.status === 403)) return live;
+    return buscaPortalNuvem(s, url);
+  }
   if (path === '/balito-leitor/video-studio/' || path === '/balito-leitor/video-studio.html' || path.startsWith('/balito-leitor/api/video-studio/')) {
     if (String(s.fb?.email || s.email || '').trim().toLowerCase() !== PC_CONTROL_EMAIL) return json({error: 'O estúdio de vídeo é exclusivo da sua conta.'}, 403);
     if (request.method === 'GET' && (path === '/balito-leitor/video-studio/' || path === '/balito-leitor/video-studio.html')) return fetch('/video-studio.html', {cache: 'no-cache'});
