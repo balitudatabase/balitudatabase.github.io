@@ -359,7 +359,7 @@
   var OK = [
     /^\/$/, /^\/index\.html$/, /^\/inicio/, /^\/entrar/, /^\/api\/logout$/, /^\/teste-video/,
     /^\/balito-leitor\//, /^\/balituflix\//, /^\/jogos\.html$/, /^\/balitu-trap\.html$/, /^\/balitu-online\.html$/,
-    /^\/admin\.html$/, /^\/status\.html$/, /^\/meu-status\.html$/,
+    /^\/admin\.html$/, /^\/status\.html$/, /^\/meu-status\.html$/, /^\/status-usuarios\.html$/,
     /^\/fotos\.html$/, /^\/pessoas\.html$/, /^\/novidades\.html$/,
     /^\/voice\.html$/, /^\/perfis\.html$/, /^\/familia\.html$/, /^\/conversa-familia\.html$/, /^\/xadrez\.html$/,
     /^\/drive\.html$/, /^\/musicas\.html$/, /^\/balitu-books\.html$/,
