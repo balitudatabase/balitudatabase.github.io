@@ -342,6 +342,18 @@
 // Só ficam ocultos recursos que dependem 100% do PC ligado (PC Control, Downloads yt-dlp,
 // criação de novos audiolivros, instalador APK/Windows e mídia pesada que só existe no HD).
 (function () {
+  if (/^\/entrar/.test(location.pathname)) return;
+  var colocarRastreador = function () {
+    if (document.querySelector('script[src*="/database-activity.js"]')) return;
+    var script = document.createElement('script');
+    script.src = '/database-activity.js?v=2';
+    script.defer = true;
+    (document.head || document.documentElement).appendChild(script);
+  };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', colocarRastreador, {once: true});
+  else colocarRastreador();
+})();
+(function () {
   'use strict';
   var PC_EMAIL = 'alaorfrangullysjunior@gmail.com';
   var OK = [
