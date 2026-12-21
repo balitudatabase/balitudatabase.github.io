@@ -828,6 +828,9 @@ async function paginaFlix(s, url) {
   if (!mol?.withNavigation || !mol.comAbertura || !r) return null;
   let html = await r.text();
   if (!html.includes('</body>') || !html.includes('window.BALITU_LOCAL_URL=""')) return null;
+  if (conta.role === 'master' && !html.includes('id="telegram-flix-link"')) {
+    html = html.replace('</body>', '<a id="telegram-flix-link" href="telegram/" style="position:fixed;right:18px;bottom:18px;z-index:9999;background:#187eae;color:white;padding:12px 18px;border-radius:24px;font:600 15px system-ui;text-decoration:none">Telegram · Filmes</a></body>');
+  }
   const local = conta.flixLocal ?? ((/window\.BALITU_LOCAL_URL="([^"]*)"/.exec(s.entries?.['/balituflix/']?.x || '') || [])[1] || '');
   html = html.replace('window.BALITU_LOCAL_URL=""', () => 'window.BALITU_LOCAL_URL=' + JSON.stringify(String(local)));
   html = mol.comAbertura(mol.withNavigation(html, {user: conta.user, role: conta.role, auto: !!conta.auto}, conta.grants, url.pathname));
@@ -2165,6 +2168,7 @@ async function handle(request) {
     return buscaPortalNuvem(s, url);
   }
   if (path.startsWith('/balituflix/telegram/') || path.startsWith('/balituflix/api/telegram/')) {
+    if (contaDaPagina(s)?.role !== 'master') return json({error:'Integração exclusiva do administrador.'}, 403);
     const live = await pcFetch(s, path + url.search, request, path.startsWith('/balituflix/telegram/media/') ? 3600000 : 25000);
     return live || (isNav ? offlinePage(path) : offline());
   }
