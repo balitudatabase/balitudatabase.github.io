@@ -90,7 +90,7 @@
     if (!value) return false;
     if (value.media && !value.media.paused && !value.media.ended) return true;
     if (!visible) return false;
-    const windowMs = value.visualReading ? 5 * 60 * 1000 : value.category === 'jogos' ? 2 * 60 * 1000 : 90 * 1000;
+    const windowMs = value.visualReading ? 10 * 60 * 1000 : value.category === 'jogos' ? 2 * 60 * 1000 : 90 * 1000;
     return now - lastInput <= windowMs;
   }
 
