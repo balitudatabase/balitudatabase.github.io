@@ -489,7 +489,7 @@ async function tempoGravar(s, request) {
   if (!s?.fb?.user) return json({error: 'Conta não identificada.'}, 401);
   let payload; try { payload = await request.json(); } catch { return json({error: 'Registro inválido.'}, 400); }
   const category = String(payload?.category || ''), item = tempoLimparItem(payload?.item), session = String(payload?.session || ''), seq = Number(payload?.seq), rawSeconds = Number(payload?.seconds);
-  if (!tempoCategorias.includes(category) || !item || ['__proto__', 'constructor', 'prototype'].includes(item.toLowerCase()) || !/^[a-zA-Z0-9_-]{12,80}$/.test(session) || !Number.isSafeInteger(seq) || seq < 1 || !Number.isFinite(rawSeconds) || rawSeconds < 1 || rawSeconds > 300) return json({error: 'Registro inválido.'}, 400);
+  if (!tempoCategorias.includes(category) || !item || ['__proto__', 'constructor', 'prototype'].includes(item.toLowerCase()) || !/^[a-zA-Z0-9_-]{12,80}$/.test(session) || ['__proto__', 'constructor', 'prototype'].includes(session.toLowerCase()) || !Number.isSafeInteger(seq) || seq < 1 || !Number.isFinite(rawSeconds) || rawSeconds < 1 || rawSeconds > 300) return json({error: 'Registro inválido.'}, 400);
   const seconds = Math.floor(rawSeconds), day = tempoDiaAtual();
   const caminho = progCol(s) + '/' + encodeURIComponent('tempo~' + day);
   try {
