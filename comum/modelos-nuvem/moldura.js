@@ -62,6 +62,7 @@ function moreTabs(grants = [], role = '') {
   }
   if (role === 'master') {
     tabs.push({href:'/status.html',icon:'status',label:'Status',on:p=>p==='/status.html'});
+    tabs.push({href:'/status-usuarios.html',icon:'people',label:'Status dos usuários',on:p=>p==='/status-usuarios.html'});
     tabs.push({href:'/admin.html',icon:'admin',label:'Usuários e acessos',on:p=>p==='/admin.html'});
     tabs.push({href:'/conferir-duplicidades.html',icon:'photos',label:'Revisar duplicidades',on:p=>p==='/conferir-duplicidades.html'});
   }
