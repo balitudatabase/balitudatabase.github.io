@@ -4,6 +4,22 @@
     const form = document.querySelector('#buscaTudo'), input = document.querySelector('#buscaTxt'), box = document.querySelector('#buscaRes');
     if (!form || !input || !box || form.dataset.buscaNova) return;
     form.dataset.buscaNova = '1';
+    // Os APKs locais só existem no PC. Seus endereços da nuvem não têm arquivo publicado.
+    if (location.hostname.endsWith('.github.io')) {
+      for (const link of document.querySelectorAll('a[href="/Balitu-App.apk"],a[href="/Bloqueador-Chamadas.apk"]')) {
+        const before = link.previousElementSibling, after = link.nextElementSibling;
+        if (before?.textContent.trim() === '·') before.remove();
+        else if (after?.textContent.trim() === '·') after.remove();
+        link.remove();
+      }
+    }
+    const photoCount = document.querySelector('#st-photos');
+    if (photoCount) fetch('/api/timeline', {cache:'no-store'}).then(r => {
+      if (!r.ok) throw Error();
+      return r.json();
+    }).then(d => {
+      if (Number.isFinite(d.total)) photoCount.textContent = d.total.toLocaleString('pt-BR');
+    }).catch(() => {});
     box.setAttribute('aria-live', 'polite');
     let request = 0;
     const el = (tag, text, cls) => {
