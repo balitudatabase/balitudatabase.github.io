@@ -479,8 +479,8 @@ async function fsList(col) {
 }
 const fsPut = (path, data) => fsCall('PATCH', path, {fields: {json: {stringValue: JSON.stringify(data)}, atualizado: {integerValue: String(Date.now())}}});
 
-// Tempo pessoal de uso (2026-12-20): um documento por aba e dia evita misturar contas
-// e reduz gravações no Firestore. Os documentos ficam dentro do espaço da própria conta.
+// Tempo pessoal de uso (2026-12-20): um documento por conta e dia evita misturar contas
+// e mantém as leituras do status pequenas. Atualizações concorrentes são conferidas no Firestore.
 const tempoCategorias = ['jogos', 'leituras', 'atividades'];
 const tempoGruposVazios = () => ({jogos: {}, leituras: {}, atividades: {}});
 const tempoDiaAtual = () => new Intl.DateTimeFormat('sv-SE', {timeZone: 'America/Sao_Paulo'}).format(new Date());
@@ -490,23 +490,41 @@ async function tempoGravar(s, request) {
   let payload; try { payload = await request.json(); } catch { return json({error: 'Registro inválido.'}, 400); }
   const category = String(payload?.category || ''), item = tempoLimparItem(payload?.item), session = String(payload?.session || ''), seq = Number(payload?.seq), rawSeconds = Number(payload?.seconds);
   if (!tempoCategorias.includes(category) || !item || ['__proto__', 'constructor', 'prototype'].includes(item.toLowerCase()) || !/^[a-zA-Z0-9_-]{12,80}$/.test(session) || !Number.isSafeInteger(seq) || seq < 1 || !Number.isFinite(rawSeconds) || rawSeconds < 1 || rawSeconds > 300) return json({error: 'Registro inválido.'}, 400);
-  const seconds = Math.floor(rawSeconds), now = Date.now(), day = tempoDiaAtual();
-  const caminho = progCol(s) + '/' + encodeURIComponent('tempo~' + day + '~' + session);
+  const seconds = Math.floor(rawSeconds), day = tempoDiaAtual();
+  const caminho = progCol(s) + '/' + encodeURIComponent('tempo~' + day);
   try {
-    const previous = docJson(await fsCall('GET', caminho));
-    if (previous && Number(previous.seq) >= seq) return json({ok: true, duplicate: true});
-    const bounded = previous ? Math.min(seconds, Math.max(1, Math.floor((now - Number(previous.at || now)) / 1000) + 10)) : seconds;
-    const groups = tempoGruposVazios();
-    for (const categoryName of tempoCategorias) {
-      const source = previous?.groups?.[categoryName];
-      if (source && typeof source === 'object') for (const [name, value] of Object.entries(source)) {
-        const cleanName = tempoLimparItem(name), count = Number(value);
-        if (cleanName && Number.isFinite(count) && count > 0) groups[categoryName][cleanName] = Math.floor(count);
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const stored = await fsCall('GET', caminho), previous = docJson(stored), now = Date.now();
+      const sessions = previous?.sessions && typeof previous.sessions === 'object' ? {...previous.sessions} : {};
+      const last = sessions[session];
+      if (last && Number(last.seq) >= seq) return json({ok: true, duplicate: true});
+      const bounded = last ? Math.min(seconds, Math.max(1, Math.floor((now - Number(last.at || now)) / 1000) + 10)) : seconds;
+      const groups = tempoGruposVazios();
+      for (const categoryName of tempoCategorias) {
+        const source = previous?.groups?.[categoryName];
+        if (source && typeof source === 'object') for (const [name, value] of Object.entries(source)) {
+          const cleanName = tempoLimparItem(name), count = Number(value);
+          if (cleanName && Number.isFinite(count) && count > 0) groups[categoryName][cleanName] = Math.floor(count);
+        }
+      }
+      groups[category][item] = (Number(groups[category][item]) || 0) + bounded;
+      sessions[session] = {seq, at: now};
+      for (const [id, state] of Object.entries(sessions)) if (now - Number(state?.at || 0) > 48 * 3600e3) delete sessions[id];
+      const recent = Object.entries(sessions).sort((a, b) => Number(b[1]?.at || 0) - Number(a[1]?.at || 0));
+      for (const [id] of recent.slice(500)) delete sessions[id];
+      const fields = {json: {stringValue: JSON.stringify({day, groups, sessions})}, atualizado: {integerValue: String(now)}};
+      const currentDocument = stored?.updateTime
+        ? '?currentDocument.updateTime=' + encodeURIComponent(stored.updateTime)
+        : '?currentDocument.exists=false';
+      try {
+        await fsCall('PATCH', caminho + currentDocument, {fields});
+        return json({ok: true});
+      } catch (error) {
+        if (attempt < 3 && /Firestore (?:409|412)/.test(String(error?.message || error))) continue;
+        throw error;
       }
     }
-    groups[category][item] = (Number(groups[category][item]) || 0) + bounded;
-    await fsPut(caminho, {day, groups, seq, at: now});
-    return json({ok: true});
+    return json({error: 'Não foi possível salvar seu tempo agora.'}, 503);
   } catch { return json({error: 'Não foi possível salvar seu tempo agora.'}, 503); }
 }
 async function tempoLer(s) {
@@ -515,7 +533,7 @@ async function tempoLer(s) {
     const rows = await fsList(progCol(s).slice(1));
     const days = new Map(), total = tempoGruposVazios(); let updatedAt = null;
     for (const row of rows) {
-      const match = /^tempo~(\d{4}-\d{2}-\d{2})~[a-zA-Z0-9_-]{12,80}$/.exec(row.id);
+      const match = /^tempo~(\d{4}-\d{2}-\d{2})$/.exec(row.id);
       if (!match) continue;
       const data = row.data || {}, day = match[1], groups = days.get(day) || tempoGruposVazios();
       for (const category of tempoCategorias) for (const [name, value] of Object.entries(data.groups?.[category] || {})) {
