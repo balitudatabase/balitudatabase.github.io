@@ -24,11 +24,12 @@ main{max-width:1080px;margin:0 auto;padding:18px 16px 90px;color:#eaf2ff}
 .linha:first-child{border-top:0}.linha span{min-width:0;overflow-wrap:anywhere}.linha b{flex:none;font-variant-numeric:tabular-nums;color:#3de8ff}
 .vazio{color:#9fb0d9;padding:14px 0}.atualizado{color:#9fb0d9;font-size:12px;margin:0 0 14px}
 .erro{border:1px solid #ff7b8a;color:#ffd6dc;background:#291621;border-radius:10px;padding:13px;margin:12px 0}
+.atualizar{border:1px solid #2b3573;background:#0e1330;color:#eaf2ff;border-radius:10px;padding:9px 13px;font:600 14px system-ui;cursor:pointer}.atualizar:disabled{opacity:.6;cursor:wait}
 @media(max-width:760px){.listas{grid-template-columns:1fr}.resumo{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
 <body><main>
-<header class="status-head"><div><h1>Meu status</h1><p>Veja seu tempo ativo em jogos, leituras e atividades. O histórico é só da sua conta e começa a contar agora.</p></div></header>
+<header class="status-head"><div><h1>Meu status</h1><p>Veja seu tempo ativo em jogos, leituras e atividades. O histórico é só da sua conta e começa a contar agora.</p></div><button id="atualizar-status" class="atualizar" type="button">Atualizar</button></header>
 <nav class="periodos" aria-label="Período do status">
   <button type="button" data-period="hoje" aria-pressed="true">Hoje</button>
   <button type="button" data-period="7">7 dias</button>
