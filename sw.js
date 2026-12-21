@@ -316,11 +316,6 @@ function organizarRodapeApps(text) {
   return text.replace('</body>', row + '</body>');
 }
 function inicioComEstudio(text, state) {
-  if (!text.includes('id="movi-footer-link"')) {
-    const link = '<div id="movi-footer-link" style="text-align:center;margin:20px 0 4px;font-size:13px"><a href="/movi/" style="color:var(--muted,#9fb0d9)">Movi · Contador de exercícios</a></div>';
-    const footer = '<div style="text-align:center;margin:6px 0 0;font-size:10.5px';
-    text = text.includes(footer) ? text.replace(footer, link + footer) : text.replace('</body>', link + '</body>');
-  }
   text = organizarRodapeApps(text);
   if (text.includes('buscaTudo') && !text.includes('/portal-busca.js')) {
     text = text.replace('</body>', '<script src="/portal-busca.js?v=1" defer></script></body>');
@@ -2168,6 +2163,10 @@ async function handle(request) {
     const live = await pcFetch(s, path + url.search, request, 6000);
     if (live && (live.ok || live.status === 401 || live.status === 403)) return live;
     return buscaPortalNuvem(s, url);
+  }
+  if (path.startsWith('/balituflix/telegram/') || path.startsWith('/balituflix/api/telegram/')) {
+    const live = await pcFetch(s, path + url.search, request, path.startsWith('/balituflix/telegram/media/') ? 3600000 : 25000);
+    return live || (isNav ? offlinePage(path) : offline());
   }
   if (path === '/balito-leitor/video-studio/' || path === '/balito-leitor/video-studio.html' || path.startsWith('/balito-leitor/api/video-studio/')) {
     if (String(s.fb?.email || s.email || '').trim().toLowerCase() !== PC_CONTROL_EMAIL) return json({error: 'O estúdio de vídeo é exclusivo da sua conta.'}, 403);
