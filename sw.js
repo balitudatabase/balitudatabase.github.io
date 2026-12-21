@@ -557,6 +557,21 @@ function tempoGruposPeriodo(data, period) {
   return groups;
 }
 const tempoTotalGrupo = group => Object.values(group || {}).reduce((sum, seconds) => sum + (Number(seconds) || 0), 0);
+async function tempoLerPeriodoUsuario(user, period) {
+  if (period === 'total') {
+    const data = await tempoLerUsuario(user);
+    return {updatedAt: data.updatedAt, groups: data.total};
+  }
+  const span = period === 'hoje' ? 1 : Number(period) || 7, today = tempoDiaAtual(), groups = tempoGruposVazios(); let updatedAt = null;
+  for (let offset = span - 1; offset >= 0; offset--) {
+    const day = new Intl.DateTimeFormat('sv-SE', {timeZone: 'America/Sao_Paulo'}).format(new Date(Date.now() - offset * 86400000));
+    const doc = docJson(await fsCall('GET', '/progresso/' + encodeURIComponent(user) + '/livros/' + encodeURIComponent('tempo~' + day)));
+    if (!doc) continue;
+    for (const category of tempoCategorias) for (const [item, seconds] of Object.entries(doc.groups?.[category] || {})) groups[category][item] = (Number(groups[category][item]) || 0) + (Number(seconds) || 0);
+    const at = Number(doc.at || 0); if (at > (updatedAt || 0)) updatedAt = at;
+  }
+  return {today, updatedAt, groups};
+}
 async function tempoLer(s) {
   if (!s?.fb?.user) return json({error: 'Conta não identificada.'}, 401);
   try { return json(await tempoLerUsuario(s.fb.user), 200, {'Cache-Control': 'no-store'}); }
@@ -571,11 +586,11 @@ async function tempoMaster(s, url) {
     const selected = String(url.searchParams.get('user') || '').trim();
     if (selected) {
       if (!users.includes(selected)) return json({error: 'Usuário não encontrado.'}, 404);
-      const data = await tempoLerUsuario(selected);
-      return json({user: selected, period, updatedAt: data.updatedAt, groups: tempoGruposPeriodo(data, period)}, 200, {'Cache-Control': 'no-store'});
+      const data = await tempoLerPeriodoUsuario(selected, period);
+      return json({user: selected, period, updatedAt: data.updatedAt, groups: data.groups}, 200, {'Cache-Control': 'no-store'});
     }
     const summaries = await Promise.all(users.map(async user => {
-      const data = await tempoLerUsuario(user), groups = tempoGruposPeriodo(data, period);
+      const data = await tempoLerPeriodoUsuario(user, period), groups = data.groups;
       const jogos = tempoTotalGrupo(groups.jogos), leituras = tempoTotalGrupo(groups.leituras), atividades = tempoTotalGrupo(groups.atividades);
       return {user, updatedAt: data.updatedAt, jogos, leituras, atividades, total: jogos + leituras + atividades};
     }));
