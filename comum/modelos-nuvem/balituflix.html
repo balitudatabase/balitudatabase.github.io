@@ -171,7 +171,7 @@ Promise.all([load(),flixPuxarDaConta()]).then(()=>{if(catalog&&catalog.length)re
 
   const portalBase = viaPortal ? '/balituflix' : '';
   const endpoints = viaPortal
-    ? [{api: portalBase + '/balituflix/api/telegram/catalog', base: portalBase}]
+    ? [{api: portalBase + '/api/telegram/catalog', base: portalBase}]
     : [
         {api: '/balituflix/api/telegram/catalog', base: ''},
         {api: 'http://127.0.0.1:18772/api/telegram/catalog', base: 'http://127.0.0.1:18772'}
