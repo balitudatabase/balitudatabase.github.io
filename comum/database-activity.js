@@ -98,12 +98,13 @@
     if (sending || !outbox.length) return;
     sending = true;
     const payload = outbox[0];
+    let sent = false;
     fetch('/api/meu-status/tempo', {
       method: 'POST', credentials: 'same-origin', keepalive: true,
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-    }).then(response => { if (response.ok && outbox[0] === payload) outbox.shift(); })
+    }).then(response => { if (response.ok) { if (outbox[0] === payload) outbox.shift(); sent = true; } })
       .catch(() => {})
-      .finally(() => { sending = false; if (outbox.length) setTimeout(drain, 30000); });
+      .finally(() => { sending = false; if (outbox.length) setTimeout(drain, sent ? 30000 : 300000); });
   }
 
   function saveTime(target, milliseconds) {
