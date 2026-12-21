@@ -120,6 +120,9 @@
   }
 
   function tick(now = Date.now()) {
+    if (location.pathname.toLowerCase() === '/jogos.html' && visible && !document.getElementById('player')?.hidden) {
+      try { if ([...(navigator.getGamepads?.() || [])].some(pad => pad && (pad.buttons.some(button => button.pressed) || pad.axes.some(axis => Math.abs(axis) > 0.15))) lastInput = now; } catch {}
+    }
     const elapsed = Math.min(90000, Math.max(0, now - lastTick));
     if (active(tracked, now)) activeMs += elapsed;
     lastTick = now;
@@ -138,6 +141,22 @@
 
   const touch = () => { const now = Date.now(); tick(now); lastInput = now; };
   for (const eventName of ['pointerdown', 'keydown', 'scroll', 'touchstart', 'input']) document.addEventListener(eventName, touch, { passive: true, capture: true });
+  if (location.pathname.toLowerCase() === '/jogos.html') {
+    const observeFrames = () => {
+      for (const frame of document.querySelectorAll('#game iframe')) {
+        if (frame.dataset.balituTempoHook) continue;
+        frame.dataset.balituTempoHook = '1';
+        const attach = () => {
+          try { for (const eventName of ['pointerdown', 'keydown', 'scroll', 'touchstart', 'input']) frame.contentDocument?.addEventListener(eventName, touch, { passive: true, capture: true }); } catch {}
+        };
+        frame.addEventListener('load', attach);
+        attach();
+      }
+    };
+    const game = document.querySelector('#game');
+    if (game) new MutationObserver(observeFrames).observe(game, { childList: true, subtree: true });
+    observeFrames();
+  }
   document.addEventListener('visibilitychange', () => {
     const now = Date.now();
     tick(now);
