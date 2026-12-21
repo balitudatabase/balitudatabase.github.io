@@ -527,10 +527,9 @@ async function tempoGravar(s, request) {
     return json({error: 'Não foi possível salvar seu tempo agora.'}, 503);
   } catch { return json({error: 'Não foi possível salvar seu tempo agora.'}, 503); }
 }
-async function tempoLer(s) {
-  if (!s?.fb?.user) return json({error: 'Conta não identificada.'}, 401);
-  try {
-    const rows = await fsList(progCol(s).slice(1));
+async function tempoLerUsuario(user) {
+  const rows = await fsList('progresso/' + encodeURIComponent(user) + '/livros');
+  {
     const days = new Map(), total = tempoGruposVazios(); let updatedAt = null;
     for (const row of rows) {
       const match = /^tempo~(\d{4}-\d{2}-\d{2})$/.exec(row.id);
@@ -545,7 +544,42 @@ async function tempoLer(s) {
       days.set(day, groups);
       const at = Number(data.at || row.at || 0); if (at > (updatedAt || 0)) updatedAt = at;
     }
-    return json({today: tempoDiaAtual(), updatedAt, total, days: [...days].sort(([a], [b]) => a.localeCompare(b)).map(([date, groups]) => ({date, ...groups}))}, 200, {'Cache-Control': 'no-store'});
+    return {today: tempoDiaAtual(), updatedAt, total, days: [...days].sort(([a], [b]) => a.localeCompare(b)).map(([date, groups]) => ({date, ...groups}))};
+  }
+}
+function tempoGruposPeriodo(data, period) {
+  if (period === 'total') return data?.total || tempoGruposVazios();
+  const days = data?.days || [];
+  if (period === 'hoje') return days.find(row => row.date === data?.today) || tempoGruposVazios();
+  const span = Number(period) || 7, cutoff = new Date(Date.now() - (span - 1) * 86400000);
+  const lower = new Intl.DateTimeFormat('sv-SE', {timeZone: 'America/Sao_Paulo'}).format(cutoff), groups = tempoGruposVazios();
+  for (const row of days) if (row.date >= lower) for (const category of tempoCategorias) for (const [item, seconds] of Object.entries(row[category] || {})) groups[category][item] = (Number(groups[category][item]) || 0) + (Number(seconds) || 0);
+  return groups;
+}
+const tempoTotalGrupo = group => Object.values(group || {}).reduce((sum, seconds) => sum + (Number(seconds) || 0), 0);
+async function tempoLer(s) {
+  if (!s?.fb?.user) return json({error: 'Conta não identificada.'}, 401);
+  try { return json(await tempoLerUsuario(s.fb.user), 200, {'Cache-Control': 'no-store'}); }
+  catch { return json({error: 'Não foi possível carregar seu status agora.'}, 503, {'Cache-Control': 'no-store'}); }
+}
+async function tempoMaster(s, url) {
+  if (!s?.fb?.user) return json({error: 'Conta não identificada.'}, 401);
+  if (s.fb.role !== 'master') return json({error: 'Somente o usuário master pode ver os status de todos.'}, 403);
+  const period = ['hoje', '7', '30', 'total'].includes(url.searchParams.get('period') || '') ? url.searchParams.get('period') : 'hoje';
+  try {
+    const listing = await adminListing(s), users = [...new Set([listing.master || s.fb.user, ...(listing.users || []).map(item => item.user)].filter(Boolean))];
+    const selected = String(url.searchParams.get('user') || '').trim();
+    if (selected) {
+      if (!users.includes(selected)) return json({error: 'Usuário não encontrado.'}, 404);
+      const data = await tempoLerUsuario(selected);
+      return json({user: selected, period, updatedAt: data.updatedAt, groups: tempoGruposPeriodo(data, period)}, 200, {'Cache-Control': 'no-store'});
+    }
+    const summaries = await Promise.all(users.map(async user => {
+      const data = await tempoLerUsuario(user), groups = tempoGruposPeriodo(data, period);
+      const jogos = tempoTotalGrupo(groups.jogos), leituras = tempoTotalGrupo(groups.leituras), atividades = tempoTotalGrupo(groups.atividades);
+      return {user, updatedAt: data.updatedAt, jogos, leituras, atividades, total: jogos + leituras + atividades};
+    }));
+    return json({period, users: summaries}, 200, {'Cache-Control': 'no-store'});
   } catch { return json({error: 'Não foi possível carregar seu status agora.'}, 503, {'Cache-Control': 'no-store'}); }
 }
 
