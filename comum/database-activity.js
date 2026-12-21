@@ -103,13 +103,17 @@
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
     }).then(response => { if (response.ok && outbox[0] === payload) outbox.shift(); })
       .catch(() => {})
-      .finally(() => { sending = false; if (outbox.length) setTimeout(drain, 1200); });
+      .finally(() => { sending = false; if (outbox.length) setTimeout(drain, 30000); });
   }
 
   function saveTime(target, milliseconds) {
-    const seconds = Math.floor(milliseconds / 1000);
+    let seconds = Math.floor(milliseconds / 1000);
     if (!target || seconds < 1) return;
-    outbox.push({ category: target.category, item: target.item, seconds: Math.min(90, seconds), session, seq: ++sequence });
+    while (seconds > 0) {
+      const part = Math.min(90, seconds);
+      outbox.push({ category: target.category, item: target.item, seconds: part, session, seq: ++sequence });
+      seconds -= part;
+    }
     while (outbox.length > 100) outbox.shift();
     drain();
   }
