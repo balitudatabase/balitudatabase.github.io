@@ -479,6 +479,58 @@ async function fsList(col) {
 }
 const fsPut = (path, data) => fsCall('PATCH', path, {fields: {json: {stringValue: JSON.stringify(data)}, atualizado: {integerValue: String(Date.now())}}});
 
+// Tempo pessoal de uso (2026-12-20): um documento por aba e dia evita misturar contas
+// e reduz gravações no Firestore. Os documentos ficam dentro do espaço da própria conta.
+const tempoCategorias = ['jogos', 'leituras', 'atividades'];
+const tempoGruposVazios = () => ({jogos: {}, leituras: {}, atividades: {}});
+const tempoDiaAtual = () => new Intl.DateTimeFormat('sv-SE', {timeZone: 'America/Sao_Paulo'}).format(new Date());
+const tempoLimparItem = value => String(value || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+async function tempoGravar(s, request) {
+  if (!s?.fb?.user) return json({error: 'Conta não identificada.'}, 401);
+  let payload; try { payload = await request.json(); } catch { return json({error: 'Registro inválido.'}, 400); }
+  const category = String(payload?.category || ''), item = tempoLimparItem(payload?.item), session = String(payload?.session || ''), seq = Number(payload?.seq), rawSeconds = Number(payload?.seconds);
+  if (!tempoCategorias.includes(category) || !item || ['__proto__', 'constructor', 'prototype'].includes(item.toLowerCase()) || !/^[a-zA-Z0-9_-]{12,80}$/.test(session) || !Number.isSafeInteger(seq) || seq < 1 || !Number.isFinite(rawSeconds) || rawSeconds < 1 || rawSeconds > 300) return json({error: 'Registro inválido.'}, 400);
+  const seconds = Math.floor(rawSeconds), now = Date.now(), day = tempoDiaAtual();
+  const caminho = progCol(s) + '/' + encodeURIComponent('tempo~' + day + '~' + session);
+  try {
+    const previous = docJson(await fsCall('GET', caminho));
+    if (previous && Number(previous.seq) >= seq) return json({ok: true, duplicate: true});
+    const bounded = previous ? Math.min(seconds, Math.max(1, Math.floor((now - Number(previous.at || now)) / 1000) + 10)) : seconds;
+    const groups = tempoGruposVazios();
+    for (const categoryName of tempoCategorias) {
+      const source = previous?.groups?.[categoryName];
+      if (source && typeof source === 'object') for (const [name, value] of Object.entries(source)) {
+        const cleanName = tempoLimparItem(name), count = Number(value);
+        if (cleanName && Number.isFinite(count) && count > 0) groups[categoryName][cleanName] = Math.floor(count);
+      }
+    }
+    groups[category][item] = (Number(groups[category][item]) || 0) + bounded;
+    await fsPut(caminho, {day, groups, seq, at: now});
+    return json({ok: true});
+  } catch { return json({error: 'Não foi possível salvar seu tempo agora.'}, 503); }
+}
+async function tempoLer(s) {
+  if (!s?.fb?.user) return json({error: 'Conta não identificada.'}, 401);
+  try {
+    const rows = await fsList(progCol(s).slice(1));
+    const days = new Map(), total = tempoGruposVazios(); let updatedAt = null;
+    for (const row of rows) {
+      const match = /^tempo~(\d{4}-\d{2}-\d{2})~[a-zA-Z0-9_-]{12,80}$/.exec(row.id);
+      if (!match) continue;
+      const data = row.data || {}, day = match[1], groups = days.get(day) || tempoGruposVazios();
+      for (const category of tempoCategorias) for (const [name, value] of Object.entries(data.groups?.[category] || {})) {
+        const item = tempoLimparItem(name), seconds = Number(value);
+        if (!item || !Number.isFinite(seconds) || seconds <= 0) continue;
+        groups[category][item] = (Number(groups[category][item]) || 0) + Math.floor(seconds);
+        total[category][item] = (Number(total[category][item]) || 0) + Math.floor(seconds);
+      }
+      days.set(day, groups);
+      const at = Number(data.at || row.at || 0); if (at > (updatedAt || 0)) updatedAt = at;
+    }
+    return json({today: tempoDiaAtual(), updatedAt, total, days: [...days].sort(([a], [b]) => a.localeCompare(b)).map(([date, groups]) => ({date, ...groups}))}, 200, {'Cache-Control': 'no-store'});
+  } catch { return json({error: 'Não foi possível carregar seu status agora.'}, 503, {'Cache-Control': 'no-store'}); }
+}
+
 let liveBooks = null, liveBooksAt = 0, liveProgress = null, liveProgressAt = 0;
 async function booksLive() {
   if (liveBooks && Date.now() - liveBooksAt < 60000) return liveBooks;
@@ -721,7 +773,7 @@ async function paginaComum(s, path, url) {
   if (!(await comum())[modelo]) return null;
   const conta = contaDaPagina(s); if (!conta) return null;
   const liberadas = Array.isArray(conta.paginas) ? conta.paginas : Object.keys(s.entries || {}).filter(k => /html/.test(s.entries[k]?.t || '')).map(k => k.split('?')[0]);
-  if (path !== '/balitu-books.html' &&
+  if (!['/balitu-books.html', '/meu-status.html'].includes(path) &&
       !(['/balitu-minhocas.html', '/worms-pc.html'].includes(path) && conta.grants.includes('games')) &&
       !liberadas.includes(path)) return null;
   const [mol, r] = await Promise.all([molduraFn(), comumFetch(modelo)]);
@@ -1986,6 +2038,8 @@ async function handle(request) {
     if (Number(s.created || 0) < MANIFEST_MIN_CREATED) await refreshManifest(s);
     else if (Date.now() - manifestCheckAt > 2 * 60000) refreshManifest(s);
   }
+  if (path === '/api/meu-status' && request.method === 'GET') return tempoLer(s);
+  if (path === '/api/meu-status/tempo' && request.method === 'POST') return tempoGravar(s, request);
   if (path === '/api/ingles/progresso') return inglesProgresso(s, request);
   // Chamadas internas que só fazem sentido no PC: respondem em silêncio (sem aviso na tela).
   if (path === '/api/database-activity') return new Response(null, {status: 204});
