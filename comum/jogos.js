@@ -736,3 +736,110 @@ function escolherMulti(){let f=$('#multiEscolha');if(f)f.remove();f=document.cre
  const fechar=()=>{f.remove();document.removeEventListener('keydown',esc_)},esc_=e=>{if(e.key==='Escape')fechar()};document.addEventListener('keydown',esc_);
  f.addEventListener('click',async e=>{if(e.target===f||e.target.closest('.mp-fechar')){fechar();return}const o=e.target.closest('[data-grupo]');if(!o)return;o.querySelector('small').textContent='abrindo…';const l=await carregarMulti();fechar();if(!l.some(x=>grupoMulti(x)===o.dataset.grupo)){alert('Não achei jogos de 2 desse videogame agora. Veja se o PC está ligado e tente de novo.');return}verMulti('',o.dataset.grupo)});
  carregarMulti().then(l=>{for(const k of Object.keys(MULTI_GRUPOS)){const el=f.querySelector('[data-conta="'+k+'"]');if(el){const n=l.filter(x=>grupoMulti(x)===k).length;el.textContent=n+(n===1?' jogo':' jogos')}}})}
+
+/* Navegação e controles para TVs com webOS. */
+if(perfilTVEmulacao){
+  const player=$('#player'),jogo=$('#game'),teclaMenu=document.createElement('button');
+  teclaMenu.type='button';teclaMenu.id='gx-tv-open';teclaMenu.textContent='Controle da TV';
+  teclaMenu.title='Abrir controles da TV';$('#exitGame').before(teclaMenu);
+  let painel=null,estavaPausado=false,anterior=null;
+  const pressionadas=new Map(),mapa={ArrowUp:4,ArrowDown:5,ArrowLeft:6,ArrowRight:7,Enter:8,Red:0,Green:8,Yellow:1,Blue:9};
+  const codigos={37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',403:'Red',404:'Green',405:'Yellow',406:'Blue',461:'Back'};
+  const nomeTecla=e=>codigos[e.keyCode]||({Red:'Red',Green:'Green',Yellow:'Yellow',Blue:'Blue',GoBack:'Back',BrowserBack:'Back'}[e.key]||e.key);
+  const consumir=e=>{e.preventDefault();e.stopImmediatePropagation()};
+  const motor=()=>window.EJS_emulator;
+  const enviar=(k,v)=>{try{motor()?.gameManager?.simulateInput(0,k,v)}catch{}};
+  const soltar=()=>{for(const k of pressionadas.values())enviar(k,0);pressionadas.clear()};
+  const focarJogo=()=>{jogo.tabIndex=-1;jogo.focus({preventScroll:true})};
+  let nitido=true;
+  try{nitido=localStorage.getItem('balitu-tv-pixels')!=='off'}catch{}
+  function aplicarImagem(){
+    const core=currentGame?.core||'';
+    player.classList.toggle('gx-tv-pixel',nitido&&/^(nes|snes|gb|gbc|gba|segaMD|segaGG|atari2600)$/i.test(core));
+  }
+  function fechar(retomar=true){
+    if(!painel)return;
+    painel.remove();painel=null;
+    if(retomar&&!estavaPausado){try{motor()?.play?.()}catch{}}
+    if(retomar)focarJogo();
+    else if(anterior?.isConnected)anterior.focus({preventScroll:true});
+  }
+  function abrir(){
+    if(painel||!gameStartedAt)return;
+    soltar();anterior=document.activeElement;estavaPausado=!!motor()?.paused;
+    if(!estavaPausado)try{motor()?.pause?.()}catch{}
+    painel=document.createElement('div');painel.id='gx-tv-menu';painel.setAttribute('role','dialog');
+    painel.setAttribute('aria-modal','true');painel.setAttribute('aria-label','Controle da TV');
+    painel.innerHTML='<div class="gx-tv-card"><h2>Controle da TV</h2><p>Use as setas para mover. OK aperta A. Os botões coloridos também funcionam quando disponíveis.</p><div class="gx-tv-actions"><button data-tv="resume">▶ Continuar</button><button data-tv="3">Start</button><button data-tv="2">Select</button><button data-tv="8">A</button><button data-tv="0">B</button><button data-tv="9">X</button><button data-tv="1">Y</button><button data-tv="pixels">Pixels nítidos</button><button data-tv="exit">Sair e salvar</button></div><small>Voltar abre ou fecha este menu.</small></div>';
+    player.append(painel);
+    const px=painel.querySelector('[data-tv="pixels"]');px.setAttribute('aria-pressed',String(nitido));px.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');
+    painel.addEventListener('click',e=>{
+      const b=e.target.closest('[data-tv]');if(!b)return;
+      const a=b.dataset.tv;
+      if(a==='resume'){fechar();return}
+      if(a==='pixels'){nitido=!nitido;try{localStorage.setItem('balitu-tv-pixels',nitido?'on':'off')}catch{}aplicarImagem();b.setAttribute('aria-pressed',String(nitido));b.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');return}
+      if(a==='exit'){fechar(false);$('#exitGame').click();return}
+      const k=Number(a);fechar();enviar(k,1);setTimeout(()=>enviar(k,0),140);
+    });
+    painel.querySelector('button').focus();
+  }
+  teclaMenu.onclick=abrir;
+  window.addEventListener('balitu-tv-jogando',aplicarImagem);
+  window.addEventListener('blur',soltar);
+  window.addEventListener('pagehide',soltar);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)soltar()});
+  function navegarPagina(e,k){
+    const ativo=document.activeElement;
+    if(ativo?.matches('input,textarea,select,[contenteditable="true"]'))return;
+    const lista=[...document.querySelectorAll('a[href],button:not([disabled]),summary')].filter(el=>{
+      const r=el.getBoundingClientRect(),css=getComputedStyle(el);
+      return r.width>0&&r.height>0&&css.visibility!=='hidden'&&css.display!=='none'&&!el.closest('[hidden]');
+    });
+    if(k==='Enter'){
+      if(lista.includes(ativo)){consumir(e);if(!e.repeat)ativo.click()}
+      return;
+    }
+    if(!k.startsWith('Arrow')||!lista.length)return;
+    const r=ativo?.getBoundingClientRect(),dx=k==='ArrowRight'?1:k==='ArrowLeft'?-1:0,dy=k==='ArrowDown'?1:k==='ArrowUp'?-1:0;
+    let destino=null,melhor=Infinity;
+    if(!lista.includes(ativo)){
+      destino=lista.find(el=>{const b=el.getBoundingClientRect();return b.right>0&&b.left<innerWidth&&b.bottom>0&&b.top<innerHeight});
+    }else{
+      const x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
+      for(const el of lista){
+        if(el===ativo)continue;
+        const b=el.getBoundingClientRect(),vx=(b.left+b.right)/2-x,vy=(b.top+b.bottom)/2-y;
+        const frente=vx*dx+vy*dy,lado=Math.abs(vx*dy-vy*dx);
+        if(frente<4)continue;
+        const nota=frente+lado*3+lado*lado/Math.max(30,frente);
+        if(nota<melhor){melhor=nota;destino=el}
+      }
+    }
+    if(destino){consumir(e);destino.focus({preventScroll:true});destino.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'})}
+  }
+  document.addEventListener('keydown',e=>{
+    const k=nomeTecla(e);
+    if(painel){
+      if(k==='Back'||k==='Escape'){consumir(e);fechar();return}
+      if(k==='Enter'){consumir(e);if(!e.repeat)document.activeElement?.click();return}
+      if(k?.startsWith('Arrow')){
+        consumir(e);const bs=[...painel.querySelectorAll('button')],i=bs.indexOf(document.activeElement);
+        const passo=k==='ArrowUp'||k==='ArrowLeft'?-1:1;bs[(i+passo+bs.length)%bs.length]?.focus();return;
+      }
+      return;
+    }
+    if(player.hidden){if(typeof k==='string')navegarPagina(e,k);return}
+    if(!gameStartedAt)return;
+    if(k==='Back'||k==='Escape'){consumir(e);if(!e.repeat)abrir();return}
+    // Mantém os botões da barra acessíveis quando recebem foco pelo controle.
+    if(e.target?.closest?.('.gx-player-top')){if(typeof k==='string')navegarPagina(e,k);return}
+    if(!Object.prototype.hasOwnProperty.call(mapa,k)||!motor()?.gameManager)return;
+    consumir(e);
+    if(!pressionadas.has(k)){const n=mapa[k];pressionadas.set(k,n);enviar(n,1)}
+  },true);
+  document.addEventListener('keyup',e=>{
+    const k=nomeTecla(e);
+    if(pressionadas.has(k)){consumir(e);enviar(pressionadas.get(k),0);pressionadas.delete(k)}
+    else if(painel&&['Enter','Back','Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))consumir(e);
+  },true);
+}
