@@ -163,8 +163,7 @@ async function load(){try{let r=await fetch('/balituflix/api/catalog');if(!r.ok)
 function playFromHash(){const sh=location.hash.match(/^#show=(.+)$/);if(sh){window.history.replaceState(null,'',location.pathname+location.search);openShow(decodeURIComponent(sh[1]));return}let m=location.hash.match(/^#play=([^|]+)\|(.+)$/);if(!m)return;let show=decodeURIComponent(m[1]),ep=decodeURIComponent(m[2]);window.history.replaceState(null,'',location.pathname+location.search);openShow(show);if(current&&current.episodes.some(e=>e.id===ep))play(ep)}
 Promise.all([load(),flixPuxarDaConta()]).then(()=>{if(catalog&&catalog.length)render();playFromHash()});addEventListener('hashchange',playFromHash);
 </script><!-- balituflix-telegram-catalog -->
-<script>
-// Integra os filmes do Telegram ao cat?logo normal, inclusive pela p?gina p?blica /balituflix.
+<script>// Integra filmes do Telegram, capas e andamento da busca ao catálogo da BalituFlix.
 (() => {
   const viaPortal = location.pathname === '/balituflix' || location.pathname.startsWith('/balituflix/');
   if (!viaPortal && location.port !== '8769') return;
@@ -177,9 +176,68 @@ Promise.all([load(),flixPuxarDaConta()]).then(()=>{if(catalog&&catalog.length)re
         {api: 'http://127.0.0.1:18772/api/telegram/catalog', base: 'http://127.0.0.1:18772'}
       ];
   let loading = false;
+  let timer = 0;
+  let pollFast = true;
   window.balituTelegramStreamBase = portalBase;
 
-  function showFrom(item) {
+  function imageUrl(value, base) {
+    if (!value) return undefined;
+    const url = String(value);
+    if (/^(?:https?:|data:)/i.test(url)) return url;
+    const rooted = '/' + url.replace(/^\/+/, '');
+    return base && rooted.startsWith('/balituflix/covers/') ? base + rooted : rooted;
+  }
+
+  function progressPanel() {
+    let panel = document.getElementById('bf-telegram-progress');
+    if (panel) return panel;
+    if (!document.getElementById('bf-telegram-progress-css')) {
+      const style = document.createElement('style');
+      style.id = 'bf-telegram-progress-css';
+      style.textContent = '#bf-telegram-progress{margin:0 0 22px;padding:14px 17px;border:1px solid #b98bff30;border-radius:12px;background:linear-gradient(110deg,#281542,#17102a);color:#fff;display:grid;gap:8px}#bf-telegram-progress[hidden]{display:none}#bf-telegram-progress .bf-tp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;font-weight:650}#bf-telegram-progress .bf-tp-detail{font-size:11px;color:#c5b6df}#bf-telegram-progress .bf-tp-bar{height:5px;border-radius:99px;overflow:hidden;background:#ffffff1b}#bf-telegram-progress .bf-tp-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff4fa4,#ffda36);transition:width .3s ease}#bf-telegram-progress .bf-tp-percent{font-variant-numeric:tabular-nums;color:#ffda36;font-size:14px}';
+      document.head.appendChild(style);
+    }
+    panel = document.createElement('section');
+    panel.id = 'bf-telegram-progress';
+    panel.setAttribute('role', 'status');
+    panel.innerHTML = '<div class="bf-tp-head"><span class="bf-tp-title">Preparando filmes do Telegram</span><span class="bf-tp-percent">0%</span></div><div class="bf-tp-bar"><i></i></div><div class="bf-tp-detail"></div>';
+    const rows = document.getElementById('rows');
+    if (rows?.parentNode) rows.parentNode.insertBefore(panel, rows);
+    else document.body.prepend(panel);
+    return panel;
+  }
+
+  function updateProgress(data, count) {
+    const status = data.status || {};
+    const poster = data.posterProgress;
+    const panel = progressPanel();
+    const title = panel.querySelector('.bf-tp-title');
+    const detail = panel.querySelector('.bf-tp-detail');
+    const percent = panel.querySelector('.bf-tp-percent');
+    const bar = panel.querySelector('.bf-tp-bar i');
+    let value = 0;
+    if (poster && Number(poster.total) > 0) {
+      value = Math.max(0, Math.min(100, Number(poster.percent) || 0));
+      title.textContent = poster.state === 'ready' ? 'Busca de capas concluída' : 'Buscando capas e pôsteres';
+      detail.textContent = `${Number(poster.found) || 0} encontrados · ${Number(poster.done) || 0} de ${Number(poster.total) || 0} filmes analisados`;
+      pollFast = poster.state !== 'ready';
+    } else if (Number(status.total) > 0 && status.state !== 'ready') {
+      value = Math.max(0, Math.min(100, Math.round(100 * (Number(status.letters) || 0) / Number(status.total))));
+      title.textContent = 'Indexando filmes do Telegram';
+      detail.textContent = `${Number(status.letters) || 0} de ${Number(status.total) || 0} canais processados${count ? ` · ${count} filmes encontrados` : ''}`;
+      pollFast = true;
+    } else {
+      value = poster ? Math.max(0, Math.min(100, Number(poster.percent) || 0)) : 0;
+      title.textContent = status.state === 'starting' ? 'Conectando ao Telegram' : 'Carregando filmes do Telegram';
+      detail.textContent = count ? `${count} filmes encontrados` : 'Aguardando o catálogo do Telegram';
+      pollFast = true;
+    }
+    percent.textContent = `${value}%`;
+    bar.style.width = `${value}%`;
+    panel.hidden = false;
+  }
+
+  function showFrom(item, streamBase) {
     const id = String(item.id || '');
     if (!/^[a-f0-9]{24}$/.test(id)) return null;
     const title = String(item.title || 'Filme do Telegram').trim() || 'Filme do Telegram';
@@ -198,7 +256,10 @@ Promise.all([load(),flixPuxarDaConta()]).then(()=>{if(catalog&&catalog.length)re
       id: 'telegram-show-' + id,
       title,
       category: 'Filmes',
-      description: 'Transmitido diretamente do Telegram, sem c?pia no servidor da BalituFlix.',
+      description: 'Transmitido diretamente do Telegram, sem cópia no servidor da BalituFlix.',
+      cover: imageUrl(item.cover || item.poster, streamBase),
+      poster: imageUrl(item.poster || item.cover, streamBase),
+      backdrop: imageUrl(item.backdrop || item.cover || item.poster, streamBase),
       telegram: true,
       telegramId: id,
       episodes: [episode]
@@ -224,8 +285,10 @@ Promise.all([load(),flixPuxarDaConta()]).then(()=>{if(catalog&&catalog.length)re
       }
       if (!data) return;
       window.balituTelegramStreamBase = streamBase;
-      const mapped = (Array.isArray(data.items) ? data.items : []).map(showFrom).filter(Boolean);
+      const items = Array.isArray(data.items) ? data.items : [];
+      const mapped = items.map(item => showFrom(item, streamBase)).filter(Boolean);
       const status = data.status || {};
+      updateProgress(data, mapped.length);
       if (!mapped.length && status.state !== 'ready') return;
       const local = catalog.filter(show => !show.telegram);
       const currentId = current?.id;
@@ -234,13 +297,13 @@ Promise.all([load(),flixPuxarDaConta()]).then(()=>{if(catalog&&catalog.length)re
       render();
     } finally {
       loading = false;
+      clearTimeout(timer);
+      timer = setTimeout(refresh, pollFast ? 3500 : 15000);
     }
   }
 
   window.balituFlixTelegramRefresh = refresh;
   window.addEventListener('balituflix-catalog-ready', refresh);
-  if (Array.isArray(catalog) && catalog.length) void refresh();
-  setInterval(refresh, 15000);
+  void refresh();
 })();
-
 </script><script>window.BALITU_LOCAL_URL="";</script><script src="/balituflix/cast.js?v=2"></script><script src="/balituflix/upload.js?v=4"></script><script src="/balituflix/clean-ui.js?v=2"></script><script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body></html>
