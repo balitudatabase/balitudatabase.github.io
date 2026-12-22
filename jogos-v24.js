@@ -56,9 +56,9 @@ $('#grid').addEventListener('dblclick',e=>{const t=e.target.closest('.gx-tile');
 let infoToken=0;
 async function select(id,user){const g=games.get(id);if(!g)return;selected=g;document.querySelectorAll('.gx-tile').forEach(x=>x.classList.toggle('sel',x.dataset.id===id));$('#detailEmpty').hidden=true;$('#detailBody').hidden=false;$('#bigCover').innerHTML=artHtml(g,true);$('#dTitle').textContent=g.name.replace(/^\s*\d{1,5}\s*[-._)]?\s+(?=\S)/,'').replace(/\s*[\[(][^\])]*[\])]/g,'').trim()||g.name;$('#dConsole').textContent=(icons[g.console]||'🎮')+' '+g.console;$('#dFormat').textContent=g.format;$('#dText').textContent='Buscando a descrição do jogo…';$('#dSource').textContent='';$('#fav').textContent=favs().includes(id)?'★ Favorito':'☆ Favoritar';if(user)$('#detail').classList.add('open');const token=++infoToken;try{const info=await fetch('/api/games/info?id='+encodeURIComponent(id)).then(r=>r.json());if(token!==infoToken)return;$('#dText').textContent=info.text||`Jogo de ${g.console}. Ainda não encontramos uma descrição na internet para este título.`;$('#dSource').innerHTML=info.url?`Fonte: <a href="${esc(info.url)}" target="_blank" rel="noopener">${esc(info.source)}</a>`:''}catch{if(token===infoToken)$('#dText').textContent=`Jogo de ${g.console}.`}}
 $('#closeDetail').onclick=()=>$('#detail').classList.remove('open');
-$('#fav').onclick=()=>{if(!selected)return;const on=!favs().includes(selected.id);setFav(selected.id,on,selected);$('#fav').textContent=on?'★ Favorito':'☆ Favoritar';const tile=document.querySelector(`.gx-tile[data-id="${CSS.escape(selected.id)}"] .gx-art`);if(tile){tile.querySelector('.gx-star')?.remove();if(on)tile.insertAdjacentHTML('beforeend','<span class="gx-star">★</span>')}};
-// Jogo salvo (refeito em 2026-12-12): tudo automático e na CONTA. A cada 10 s guarda no aparelho (rápido) e a cada 1 min na conta;
-// também ao sair, ao trocar de aba e no fim da partida a 2. Se a conta não responder, tenta de novo em 20 s e avisa.
+$('#fav').onclick=async()=>{if(!selected)return;const g=selected,on=!favs().includes(g.id);try{await setFav(g.id,on,g);$('#fav').textContent=on?'★ Favorito':'☆ Favoritar';const tile=document.querySelector(`.gx-tile[data-id="${CSS.escape(g.id)}"] .gx-art`);if(tile){tile.querySelector('.gx-star')?.remove();if(on)tile.insertAdjacentHTML('beforeend','<span class="gx-star">★</span>')}}catch{avisoJogo('Não consegui salvar o favorito na sua conta agora.',true)}};
+// O estado da partida é enviado à conta. O aparelho não mantém uma cópia do jogo salvo.
+// Se a conta não responder, o jogo avisa e tenta enviar de novo.
 // Só começa 5 s depois de o jogo (ou o ponto salvo) ter entrado, para nunca gravar a tela inicial por cima do progresso.
 let currentGame=null,saveTimer=0,saving=false,gameStartedAt=0,lastCloudSave=0,saveBlocked=false,avisouConta='';
 const urlSalvo=(g,info,extra)=>'/api/games/state'+(info?'-info':'')+'?id='+encodeURIComponent(g.id)+(extra||'');
@@ -68,12 +68,10 @@ async function saveGame(cloud){
   saving=true;const guard=setTimeout(()=>{saving=false},25000),g=currentGame;
   try{
     const state=estadoDoJogo();if(!state)return false;
-    const toCloud=cloud===true||Date.now()-lastCloudSave>60000;
-    const r=await fetch(urlSalvo(g,0,toCloud?'':'&local=1'),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:state,keepalive:state.length<60000});
+    const r=await fetch(urlSalvo(g,0,''),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:state,keepalive:state.length<60000});
     if(!r.ok)throw Error(r.status);
     const j=await r.json().catch(()=>({}));
-    if(toCloud)salvoNaConta(!j.soNoAparelho,j.updatedAt);
-    return toCloud?!j.soNoAparelho:true;
+    const ok=!j.soNoAparelho&&j.ok!==false;salvoNaConta(ok,j.updatedAt);return ok;
   }catch{if(currentGame)salvoNaConta(false);return false}finally{clearTimeout(guard);saving=false}
 }
 // Mostra ao lado do nome do jogo quando foi o último salvamento na conta.
