@@ -2267,6 +2267,10 @@ async function handle(request) {
     const live = await pcFetch(s, path + url.search, request, path.startsWith('/balituflix/telegram/media/') ? 3600000 : 25000);
     return live || (isNav ? offlinePage(path) : offline());
   }
+  if (path === '/balituflix/cast-url' || /^\/balituflix\/api\/cast-prepare\/[a-f0-9]{16}$/.test(path)) {
+    if (!contaDaPagina(s)?.grants?.includes('balituflix')) return json({error:'Acesso ao BalituFlix necessário.'}, 403);
+    return (await pcFetch(s, path + url.search, request)) || offline();
+  }
   if (path === '/balito-leitor/video-studio/' || path === '/balito-leitor/video-studio.html' || path.startsWith('/balito-leitor/api/video-studio/')) {
     if (String(s.fb?.email || s.email || '').trim().toLowerCase() !== PC_CONTROL_EMAIL) return json({error: 'O estúdio de vídeo é exclusivo da sua conta.'}, 403);
     if (request.method === 'GET' && (path === '/balito-leitor/video-studio/' || path === '/balito-leitor/video-studio.html')) return fetch('/video-studio.html', {cache: 'no-cache'});
