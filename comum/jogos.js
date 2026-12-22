@@ -191,35 +191,8 @@ function vigiarJogo(g){
     setTimeout(()=>{try{if(minha!==vjAbertura||document.hidden)return;const emu=window.EJS_emulator,gm=emu?.gameManager;if(!gm||emu.paused)return;
       const f0=gm.getFrameNum();setTimeout(()=>{try{if(minha!==vjAbertura||document.hidden||emu.paused)return;if(gm.getFrameNum()===f0)avisarProblemaJogo('parado','imagem congelada logo depois de abrir')}catch{}},2500)}catch{}},6000)};
   setTimeout(olhar,3000);
-  barraDownload(minha,t0);
-}
-// 2026-12-14: barra grande com % enquanto o jogo baixa (PS1 tem centenas de MB e parecia travado). Lê o texto do emulador
-// ("... 35%" quando o tamanho é conhecido, "... 120.5MB" quando não é).
-function barraDownload(minha,t0){
-  let caixa=null;
-  const tirar=()=>{caixa?.remove();caixa=null};
-  const passo=()=>{
-    if(minha!==vjAbertura||!currentGame||gameStartedAt>=t0){tirar();return}
-    const el=document.querySelector('#game .ejs_loading_text'),t=el?.innerText||'';
-    const pc=/(\d{1,3})%/.exec(t),mb=/([\d.]+)\s*MB/i.exec(t);
-    const baixa=/carregando dados do jogo|download game data/i.test(t),abre=/descompactando dados do jogo|decompress game data/i.test(t);
-    if(el&&(pc||mb)&&(baixa||abre)){
-      if(!caixa){caixa=document.createElement('div');caixa.id='gxBaixando';
-        caixa.style.cssText='position:absolute;left:50%;top:58%;transform:translateX(-50%);width:min(320px,80%);z-index:30;pointer-events:none;font:500 14px system-ui,sans-serif;color:#e8ecff;text-align:center;background:#0b0f22cc;border:1px solid #ffffff30;border-radius:14px;padding:12px 14px;backdrop-filter:blur(6px)';
-        caixa.innerHTML='<div class="t" style="margin-bottom:8px"></div><div style="height:8px;border-radius:99px;background:#ffffff1f;overflow:hidden"><div class="b" style="height:100%;width:0;background:#5b8cff;border-radius:99px;transition:width .25s"></div></div><div style="margin-top:8px;font-size:12px;opacity:.7">Na próxima vez abre bem mais rápido.</div>';
-        // 2026-12-15: antes punha position:relative na tela do jogo (#player), que é FIXA. No celular, enquanto o jogo
-        // baixava, a tela do jogo caía para o meio da página e o controle ficava pulando embaixo da barra do site.
-        // Agora só mexe se a caixa não tiver posição nenhuma (static).
-        const dono=document.getElementById('game')?.parentElement||document.body;if(getComputedStyle(dono).position==='static')dono.style.position='relative';dono.appendChild(caixa)}
-      const b=caixa.querySelector('.b'),tx=caixa.querySelector('.t');
-      if(pc){const n=Math.min(100,+pc[1]);b.style.width=n+'%';b.style.opacity='1';tx.textContent=(abre?'Abrindo o jogo… ':'Baixando o jogo… ')+n+'%'}
-      else{b.style.width='100%';b.style.opacity=String(.35+.25*Math.sin(Date.now()/300));tx.textContent='Baixando o jogo… '+Number(mb[1]).toFixed(0)+' MB'}
-    }else if(caixa&&!baixa&&!abre)tirar();
-    setTimeout(passo,250);
-  };
-  setTimeout(passo,300);
-}
 
+}
 let retroPadT=0;
 function vigiarRetroNoPad(){clearInterval(retroPadT);const um=()=>{const ok=retroNoPad(document,retroceder),t=document.getElementById('retroceder');if(t){if(ok)t.style.setProperty('display','none','important');else t.style.removeProperty('display')}};um();retroPadT=setInterval(um,1500)}
 window.balituMenuRetroceder=menuRetroceder;window.balituRetroNoPad=retroNoPad;window.balituRetrocederAqui=retrocederAqui;
@@ -551,30 +524,51 @@ function prepararMotor(g,reserva){
   window.EJS_paths={[motor+'.json']:pasta+'reports/'+motor+'.json'};
   for(const sufixo of ['-legacy-wasm.data','-wasm.data'])window.EJS_paths[motor+sufixo]=pasta+motor+sufixo;
 }
+// A tela acompanha a preparação, os dados do jogo e a restauração do ponto salvo.
 function acompanharInicio(g,reserva){
-  const painel=document.createElement('div');
-  painel.style.cssText='position:absolute;z-index:2147483301;left:50%;top:32%;transform:translateX(-50%);background:#10182ef5;color:white;text-align:center;border-radius:14px;padding:12px;width:min(320px,86%);font:600 15px/1.45 system-ui';
-  const msg=document.createElement('div'),botao=document.createElement('button');
-  botao.textContent=reserva?'Tentar novamente':'Tentar outro carregamento';
-  botao.style.cssText='margin-top:10px;border:none;border-radius:18px;background:#c6e3ff;color:#102348;font:inherit;padding:9px 14px';
-  botao.onclick=()=>location.replace(location.pathname+'?jogar='+encodeURIComponent(g.id)+(reserva?'':'&reserva='+encodeURIComponent(g.id)));
-  painel.append(msg,botao);
-  msg.onclick=()=>{try{window.EJS_emulator?.play?.()}catch{}};
-  const inicio=Date.now();
-  let falha='';
-  function atualizar(){
-    if(currentGame!==g||gameStartedAt){clearInterval(timer);painel.remove();return}
-    const segundos=(Date.now()-inicio)/1000;
-    const etapa=document.querySelector('#game .ejs_loading_text')?.textContent?.trim().slice(0,100);
-    msg.textContent=falha||(segundos>=12&&!etapa?'O jogo está demorando. Toque para iniciar ou tente outro carregamento.':etapa)||(window.EJS_emulator?'Iniciando o jogo…':'Carregando o emulador…');
-    botao.hidden=!falha&&segundos<12;
-    if(!painel.isConnected&&(!etapa||!botao.hidden))$('#player').append(painel);
-    if(etapa&&botao.hidden)painel.remove();
+  const player=$('#player'), tela=document.createElement('div');
+  player.querySelector('.gx-loading-game')?.remove();
+  tela.className='gx-loading-game';
+  tela.innerHTML='<div class="gx-load-content"><div class="gx-load-art" aria-hidden="true"><span class="gx-load-star s1">✦</span><span class="gx-load-star s2">✧</span><span class="gx-load-star s3">✦</span><svg viewBox="0 0 140 86" class="gx-load-pad"><path d="M38 15c-12 0-19 9-23 23L7 64c-4 15 10 22 22 13l19-15h44l19 15c12 9 26 2 22-13l-8-26c-4-14-11-23-23-23-10 0-17 5-24 8H62c-7-3-14-8-24-8z" fill="#142640" stroke="#57e4ff" stroke-width="3"/><path d="M32 31h10v10h10v10H42v10H32V51H22V41h10z" fill="#a9f3ff"/><circle cx="104" cy="36" r="5" fill="#ff79b9"/><circle cx="114" cy="47" r="5" fill="#ffb86b"/><circle cx="94" cy="47" r="5" fill="#8c8bff"/><circle cx="104" cy="58" r="5" fill="#62e9a5"/><path d="M63 47h14" stroke="#86a6cb" stroke-width="3" stroke-linecap="round"/></svg></div><div class="gx-load-brand">BALITU <b>GAMES</b></div><strong class="gx-load-title"></strong><div class="gx-load-status" role="status" aria-live="polite"></div><div class="gx-load-track" role="progressbar" aria-label="Carregamento do jogo" aria-valuemin="0" aria-valuemax="100"><i></i></div><div class="gx-load-percent"></div><button type="button" class="gx-load-retry" hidden></button></div>';
+  tela.querySelector('.gx-load-title').textContent=g.name;
+  const status=tela.querySelector('.gx-load-status'), track=tela.querySelector('.gx-load-track'),
+    pct=tela.querySelector('.gx-load-percent'), retry=tela.querySelector('.gx-load-retry');
+  retry.textContent=reserva?'Tentar novamente':'Tentar outro carregamento';
+  retry.onclick=()=>location.replace(location.pathname+'?jogar='+encodeURIComponent(g.id)+(reserva?'':'&reserva='+encodeURIComponent(g.id)));
+  player.append(tela);
+  const inicio=Date.now(); let etapa='Verificando seu jogo salvo…', falha='',ultimoTexto='',ultimoPct=-1;
+  function progresso(n){
+    if(n===null){track.classList.add('indefinido');track.removeAttribute('aria-valuenow');pct.textContent='';ultimoPct=-1;return}
+    n=Math.max(0,Math.min(100,n));track.classList.remove('indefinido');
+    if(n!==ultimoPct){track.firstElementChild.style.width=n+'%';track.setAttribute('aria-valuenow',String(n));pct.textContent=n+'%';ultimoPct=n}
   }
-  const timer=setInterval(atualizar,500);atualizar();
-  return erro=>{falha=erro;avisarProblemaJogo('erro',erro);atualizar()};
+  function atualizar(){
+    if(currentGame!==g||gameStartedAt){fechar();return}
+    const texto=document.querySelector('#game .ejs_loading_text')?.textContent?.trim()||'';
+    let mensagem=etapa, n=null;
+    if(texto){
+      const pc=/(\d{1,3})%/.exec(texto), mb=/([\d.]+)\s*MB/i.exec(texto);
+      if(/descompact|decompress|extract/i.test(texto))mensagem='Descompactando o jogo…';
+      else if(/download|baixando|carregando dados|game data/i.test(texto))mensagem='Baixando o jogo…';
+      else mensagem='Preparando o emulador…';
+      if(pc)n=Number(pc[1]);else if(mb)mensagem+=' '+Number(mb[1]).toFixed(0)+' MB';
+    }
+    if(falha)mensagem=falha;
+    if(mensagem!==ultimoTexto){status.textContent=mensagem;ultimoTexto=mensagem}
+    if(falha){track.classList.remove('indefinido');track.removeAttribute('aria-valuenow');pct.textContent=''}
+    else if(n!==null){if(n<ultimoPct)ultimoPct=-1;progresso(n)}
+    else if(ultimoPct!==-1||!track.classList.contains('indefinido'))progresso(null);
+    retry.hidden=!falha&&Date.now()-inicio<15000;
+  }
+  const timer=setInterval(atualizar,250);
+  function fechar(){clearInterval(timer);tela.remove()}
+  function erro(msg){falha=msg;atualizar();avisarProblemaJogo('erro',msg)}
+  erro.etapa=msg=>{etapa=msg;atualizar()};
+  erro.pausar=sim=>{tela.hidden=sim};
+  erro.fechar=fechar;
+  atualizar();return erro;
 }
-async function play(full,reserva=selected?.id===modoReserva){if(!selected)return;const g=selected;currentGame=g;try{const clean=g.name.replace(/^\s*\d{1,5}\s*[-._)]?\s+(?=\S)/,'').replace(/\s*[\[(][^\])]*[\])]/g,'').trim()||g.name;const list=(JSON.parse(localStorage.getItem('balitu-jogos-recentes')||'[]')||[]).filter(x=>x&&x.g&&x.g.id!==g.id);list.unshift({g,title:clean,at:Date.now()});localStorage.setItem('balitu-jogos-recentes',JSON.stringify(list.slice(0,8)))}catch{}if(full){try{($('#player').requestFullscreen||$('#player').webkitRequestFullscreen)?.call($('#player'))?.catch?.(()=>{})}catch{}try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch{}}$('#pTitle').textContent=g.name;const playerFav=$('#playerFav'),isFavorite=favs().includes(g.id);playerFav.textContent=isFavorite?'★':'☆';playerFav.classList.toggle('is-favorite',isFavorite);playerFav.setAttribute('aria-label',isFavorite?'Remover dos favoritos':'Adicionar aos favoritos');playerFav.title=isFavorite?'Remover dos favoritos':'Favoritar jogo';$('#player').style.removeProperty('position');$('#player').hidden=false;$('#game').replaceChildren();let saved={},stateData=null;saveBlocked=false;$('#game').textContent='Abrindo o seu jogo salvo…';
+async function play(full,reserva=selected?.id===modoReserva){if(!selected)return;const g=selected;currentGame=g;gameStartedAt=0;const falhou=acompanharInicio(g,reserva);try{const clean=g.name.replace(/^\s*\d{1,5}\s*[-._)]?\s+(?=\S)/,'').replace(/\s*[\[(][^\])]*[\])]/g,'').trim()||g.name;const list=(JSON.parse(localStorage.getItem('balitu-jogos-recentes')||'[]')||[]).filter(x=>x&&x.g&&x.g.id!==g.id);list.unshift({g,title:clean,at:Date.now()});localStorage.setItem('balitu-jogos-recentes',JSON.stringify(list.slice(0,8)))}catch{}if(full){try{($('#player').requestFullscreen||$('#player').webkitRequestFullscreen)?.call($('#player'))?.catch?.(()=>{})}catch{}try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch{}}$('#pTitle').textContent=g.name;const playerFav=$('#playerFav'),isFavorite=favs().includes(g.id);playerFav.textContent=isFavorite?'★':'☆';playerFav.classList.toggle('is-favorite',isFavorite);playerFav.setAttribute('aria-label',isFavorite?'Remover dos favoritos':'Adicionar aos favoritos');playerFav.title=isFavorite?'Remover dos favoritos':'Favoritar jogo';$('#player').style.removeProperty('position');$('#player').hidden=false;$('#game').replaceChildren();let saved={},stateData=null;saveBlocked=false;$('#game').textContent='Abrindo o seu jogo salvo…';
  // 2026-12-11: o jogo salvo é baixado aqui antes de o jogo começar. Se não der (internet, login vencido), o jogo abre do início mas NÃO salva por cima do seu progresso.
  // O jogo salvo é procurado antes de o jogo começar. Se não der (internet, login vencido), o jogo abre do início mas NÃO salva por cima do seu progresso.
  const vale=()=>currentGame===g&&!$('#player').hidden,info=async extra=>{const r=await fetch(urlSalvo(g,1,extra),{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error(r.status);return r.json()};
@@ -587,8 +581,10 @@ async function play(full,reserva=selected?.id===modoReserva){if(!selected)return
   catch{saved={exists:true,updatedAt:local.at};usarLocal=local.state;saveBlocked=false}
  }
  if(saved.exists){
+  falhou.pausar(true);
   const antes=await info('&antes=1').catch(()=>({})),resp=await perguntarContinuar(g,saved,antes.exists&&antes.updatedAt!==saved.updatedAt?antes.updatedAt:0);
-  if(resp==='sair'){currentGame=null;location.reload();return}
+  if(resp==='sair'){falhou.fechar();currentGame=null;location.reload();return}
+  falhou.pausar(false);falhou.etapa('Abrindo seu jogo salvo…');
   $('#game').textContent='Abrindo o seu jogo salvo…';
   stateData=usarLocal||await baixarSalvo(g,'&v='+saved.updatedAt);
   if(!stateData)saveBlocked=true;
@@ -600,15 +596,16 @@ async function play(full,reserva=selected?.id===modoReserva){if(!selected)return
    else{stateData=outro;saved={...saved,updatedAt:antes.updatedAt};if(!guardou)saveBlocked=true}
   }
  }
+ falhou.etapa('Carregando o emulador…');
  vigiarJogo(g);
  avisouConta='';$('#game').replaceChildren();window.EJS_player='#game';window.EJS_core=g.core;configurarControleVirtual(g);window.EJS_gameUrl='/api/games/file?id='+encodeURIComponent(g.id)+arcadeNome(g)+(g.core==='psx'?'&n=/jogo.chd':'');window.EJS_gameName=g.name;window.EJS_gameID='balitu-'+g.id;delete window.EJS_loadStateURL;   /* vazio ('') quebrava o Atari ao abrir (2026-12-14) */window.EJS_Buttons={...(window.EJS_Buttons||{}),quickSave:false,quickLoad:false,exitEmulation:false};window.EJS_onSaveState=salvarNoBotao;window.EJS_onLoadState=carregarNoBotao;prepararMotor(g,reserva);window.EJS_startOnLoaded=true;window.EJS_language='pt-BR';gameStartedAt=0;lastCloudSave=Date.now();window.EJS_onGameStart=async()=>{
-  if(stateData){try{if(!await colocarPonto(stateData,vale)){
+  if(stateData){falhou.etapa('Restaurando seu progresso…');try{if(!await colocarPonto(stateData,vale)){
     saveBlocked=true;
     if(vale())falhou('O jogo não respondeu. Seu progresso foi preservado.');
     return;
   }avisoJogo('▶ Continuando de onde você parou (salvo '+quando(saved.updatedAt)+').')}catch{saveBlocked=true}}
   if(saveBlocked)avisoJogo('⚠ Não consegui abrir o seu jogo salvo agora (internet ou login). O jogo começou do início e não vai salvar por cima do seu progresso.',true);
-  gameStartedAt=Date.now();mbGm();window.dispatchEvent(new Event('balitu-partida'));lastCloudSave=Date.now()-45000; // o primeiro salvamento na conta sai logo, uns 20 s depois
+  gameStartedAt=Date.now();falhou.fechar();mbGm();window.dispatchEvent(new Event('balitu-partida'));lastCloudSave=Date.now()-45000; // o primeiro salvamento na conta sai logo, uns 20 s depois
   // 2026-12-13 (Mario voltou para a tela inicial): os botões "Reiniciar" e "Sair" do próprio emulador reiniciam o jogo
   // e o salvamento automático gravava a tela inicial por cima do progresso. Agora: "Sair" do emulador sumiu (use
   // "Sair do jogo"); "Reiniciar" guarda antes o ponto atual como "jogo anterior" (volta pela pergunta ao abrir).
@@ -616,7 +613,7 @@ async function play(full,reserva=selected?.id===modoReserva){if(!selected)return
    gm.restart=function(){try{if(gameStartedAt&&!saveBlocked&&currentGame){const st=estadoDoJogo();if(st){fetch(urlSalvo(currentGame,0,'&antes=1'),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:st.slice()}).catch(()=>{});avisoJogo('↺ Jogo reiniciado. O ponto de antes ficou guardado: ao abrir o jogo de novo, escolha "Voltar ao jogo anterior".')}}}catch{}return r0()};
    emu.on?.('exit',()=>{mbLimparControle();clearInterval(saveTimer);gameStartedAt=0});}catch{}
   clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),10000);fotosRetro=[];clearInterval(fotosT);fotosT=setInterval(tirarFotoRetro,1000);vigiarRetroNoPad();setTimeout(mbDesenhar,1500);
- };const s=document.createElement('script');const falhou=acompanharInicio(g,reserva);
+ };const s=document.createElement('script');
  s.src=window.EJS_pathtodata+'loader.js';
  s.onerror=()=>falhou('Não foi possível carregar o emulador.');
  document.body.append(s)}
