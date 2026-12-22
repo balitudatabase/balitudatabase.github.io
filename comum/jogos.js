@@ -183,7 +183,7 @@ addEventListener('unhandledrejection',e=>{if(!vjJogo||!currentGame)return;const 
 function vigiarJogo(g){
   const minha=++vjAbertura;vjJogo=g;vjEnviados=0;const t0=Date.now();
   const limite=g.core==='psx'?180000:60000;
-  setTimeout(()=>{if(minha!==vjAbertura||!currentGame||document.hidden)return;if(!(gameStartedAt>=t0))avisarProblemaJogo('nao-comecou','sem começar em '+Math.round(limite/1000)+' s')},limite);
+  setTimeout(()=>{if(minha!==vjAbertura||!currentGame||document.hidden)return;if(!(gameStartedAt>=t0))avisarProblemaJogo('nao-comecou',[modoReserva?'reserva':'normal',window.EJS_emulator?.gameManager?'motor pronto':window.EJS_emulator?'motor carregando':'sem motor',document.querySelector('#game .ejs_loading_text')?.textContent?.slice(0,90)].join(' · '))},limite);
   const olhar=()=>{if(minha!==vjAbertura||!currentGame)return;
     if(!(gameStartedAt>=t0)){if(Date.now()-t0<limite)setTimeout(olhar,3000);return}
     // Atari 2600: a maioria dos jogos fica parada até apertar a chave Reset do console (parecia travado). Aviso nas 3 primeiras vezes.
@@ -404,7 +404,10 @@ window.balituSalvarJogo=saveGame;
 // O emulador colocava cedo demais, antes do primeiro quadro, e às vezes o jogo começava do início.
 async function colocarPonto(state,vale){
   const gm=window.EJS_emulator.gameManager,q=()=>{try{return Number(gm.getFrameNum())||0}catch{return 0}};
-  let a=q(),andou=0;while(andou<8){if(!vale())return false;await new Promise(r=>setTimeout(r,60));const b=q();if(b!==a){andou+=Math.max(1,b-a);a=b}}
+  const fim=Date.now()+12000;
+  let a=q(),andou=0;while(andou<8){if(!vale())return false;
+    if(Date.now()>fim)return false;
+    await new Promise(r=>setTimeout(r,60));const b=q();if(b!==a){andou+=Math.max(1,b-a);a=b}}
   gm.loadState(state);return true;
 }
 // Pergunta antes de abrir: continuar ou começar do início. Responde 'continuar', 'inicio', 'antes' ou 'sair'.
@@ -414,7 +417,7 @@ function perguntarContinuar(g,saved,antes){return new Promise(ok=>{
   $('#game').replaceChildren(cx);cx.querySelector('.sim').focus({preventScroll:true});
   cx.onclick=e=>{const b=e.target.closest('[data-r]');if(b){cx.remove();ok(b.dataset.r)}};
 })}
-async function baixarSalvo(g,extra){for(let i=0;i<3;i++){try{const r=await fetch(urlSalvo(g,0,extra),{cache:'no-store'});if(r.ok){const b=new Uint8Array(await r.arrayBuffer());if(b.length)return b}}catch{}await new Promise(r=>setTimeout(r,1500))}return null}
+async function baixarSalvo(g,extra){for(let i=0;i<3;i++){try{const r=await fetch(urlSalvo(g,0,extra),{cache:'no-store',signal:AbortSignal.timeout(20000)});if(r.ok){const b=new Uint8Array(await r.arrayBuffer());if(b.length)return b}}catch{}await new Promise(r=>setTimeout(r,1500))}return null}
 // Botões "Salvar" e "Carregar" do menu do emulador: agora também usam a conta (antes gravavam só no navegador do celular).
 let pontoManual=null;
 async function salvarNoBotao(e){const g=currentGame;if(!g)return;
@@ -448,10 +451,55 @@ function configurarControleVirtual(g){
 }
 document.addEventListener('click',e=>{if(e.target.closest?.('#telaCheia'))balituTelaCheia(document.getElementById('player'))});
 document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!document.getElementById('player')?.hidden&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&!document.querySelector('.jj-tv'))balituTelaCheia(document.getElementById('player'))});
-async function play(full){if(!selected)return;const g=selected;currentGame=g;try{const clean=g.name.replace(/^\s*\d{1,5}\s*[-._)]?\s+(?=\S)/,'').replace(/\s*[\[(][^\])]*[\])]/g,'').trim()||g.name;const list=(JSON.parse(localStorage.getItem('balitu-jogos-recentes')||'[]')||[]).filter(x=>x&&x.g&&x.g.id!==g.id);list.unshift({g,title:clean,at:Date.now()});localStorage.setItem('balitu-jogos-recentes',JSON.stringify(list.slice(0,8)))}catch{}if(full){try{($('#player').requestFullscreen||$('#player').webkitRequestFullscreen)?.call($('#player'))?.catch?.(()=>{})}catch{}try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch{}}$('#pTitle').textContent=g.name;const playerFav=$('#playerFav'),isFavorite=favs().includes(g.id);playerFav.textContent=isFavorite?'★':'☆';playerFav.classList.toggle('is-favorite',isFavorite);playerFav.setAttribute('aria-label',isFavorite?'Remover dos favoritos':'Adicionar aos favoritos');playerFav.title=isFavorite?'Remover dos favoritos':'Favoritar jogo';$('#player').style.removeProperty('position');$('#player').hidden=false;$('#game').replaceChildren();let saved={},stateData=null;saveBlocked=false;$('#game').textContent='Abrindo o seu jogo salvo…';
+// Um novo carregamento isola o motor anterior e mantém os dados da conta e do aparelho.
+const modoReserva=new URLSearchParams(location.search).get('reserva');
+function prepararMotor(g,reserva){
+  window.EJS_pathtodata='https://cdn.emulatorjs.org/4.2.3/data/';
+  if((navigator.maxTouchPoints>0&&/^(nes|snes)$/.test(g.core))||reserva){
+    window.EJS_forceLegacyCores=true;
+    window.EJS_threads=false;
+  }
+  if(!reserva)return;
+  window.EJS_disableDatabases=true;
+  window.EJS_disableLocalStorage=true;
+  // O pacote npm fornece os scripts separados e os núcleos em pacotes próprios.
+  const base='https://cdn.jsdelivr.net/npm/@emulatorjs/';
+  window.EJS_pathtodata=base+'emulatorjs@4.2.3/data/';
+  window.EJS_DEBUG_XX=true;
+  const nomes={nes:'fceumm',snes:'snes9x',gb:'gambatte',gbc:'gambatte',gba:'mgba',atari2600:'stella2014',segaMD:'genesis_plus_gx',segaGG:'genesis_plus_gx',n64:'mupen64plus_next',psx:'pcsx_rearmed'};
+  const motor=nomes[g.core]||g.core;
+  if(!/^[a-z0-9_]+$/i.test(motor))return;
+  const pasta=base+'core-'+motor+'@4.2.3/';
+  window.EJS_paths={[motor+'.json']:pasta+'reports/'+motor+'.json'};
+  for(const sufixo of ['-legacy-wasm.data','-wasm.data'])window.EJS_paths[motor+sufixo]=pasta+motor+sufixo;
+}
+function acompanharInicio(g,reserva){
+  const painel=document.createElement('div');
+  painel.style.cssText='position:absolute;z-index:2147483301;left:50%;top:32%;transform:translateX(-50%);background:#10182ef5;color:white;text-align:center;border-radius:14px;padding:12px;width:min(320px,86%);font:600 15px/1.45 system-ui';
+  const msg=document.createElement('div'),botao=document.createElement('button');
+  botao.textContent=reserva?'Tentar novamente':'Tentar outro carregamento';
+  botao.style.cssText='margin-top:10px;border:none;border-radius:18px;background:#c6e3ff;color:#102348;font:inherit;padding:9px 14px';
+  botao.onclick=()=>location.replace(location.pathname+'?jogar='+encodeURIComponent(g.id)+(reserva?'':'&reserva='+encodeURIComponent(g.id)));
+  painel.append(msg,botao);
+  msg.onclick=()=>{try{window.EJS_emulator?.play?.()}catch{}};
+  const inicio=Date.now();
+  let falha='';
+  function atualizar(){
+    if(currentGame!==g||gameStartedAt){clearInterval(timer);painel.remove();return}
+    const segundos=(Date.now()-inicio)/1000;
+    const etapa=document.querySelector('#game .ejs_loading_text')?.textContent?.trim().slice(0,100);
+    msg.textContent=falha||(segundos>=12&&!etapa?'O jogo está demorando. Toque para iniciar ou tente outro carregamento.':etapa)||(window.EJS_emulator?'Iniciando o jogo…':'Carregando o emulador…');
+    botao.hidden=!falha&&segundos<12;
+    if(!painel.isConnected&&(!etapa||!botao.hidden))$('#player').append(painel);
+    if(etapa&&botao.hidden)painel.remove();
+  }
+  const timer=setInterval(atualizar,500);atualizar();
+  return erro=>{falha=erro;avisarProblemaJogo('erro',erro);atualizar()};
+}
+async function play(full,reserva=selected?.id===modoReserva){if(!selected)return;const g=selected;currentGame=g;try{const clean=g.name.replace(/^\s*\d{1,5}\s*[-._)]?\s+(?=\S)/,'').replace(/\s*[\[(][^\])]*[\])]/g,'').trim()||g.name;const list=(JSON.parse(localStorage.getItem('balitu-jogos-recentes')||'[]')||[]).filter(x=>x&&x.g&&x.g.id!==g.id);list.unshift({g,title:clean,at:Date.now()});localStorage.setItem('balitu-jogos-recentes',JSON.stringify(list.slice(0,8)))}catch{}if(full){try{($('#player').requestFullscreen||$('#player').webkitRequestFullscreen)?.call($('#player'))?.catch?.(()=>{})}catch{}try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch{}}$('#pTitle').textContent=g.name;const playerFav=$('#playerFav'),isFavorite=favs().includes(g.id);playerFav.textContent=isFavorite?'★':'☆';playerFav.classList.toggle('is-favorite',isFavorite);playerFav.setAttribute('aria-label',isFavorite?'Remover dos favoritos':'Adicionar aos favoritos');playerFav.title=isFavorite?'Remover dos favoritos':'Favoritar jogo';$('#player').style.removeProperty('position');$('#player').hidden=false;$('#game').replaceChildren();let saved={},stateData=null;saveBlocked=false;$('#game').textContent='Abrindo o seu jogo salvo…';
  // 2026-12-11: o jogo salvo é baixado aqui antes de o jogo começar. Se não der (internet, login vencido), o jogo abre do início mas NÃO salva por cima do seu progresso.
  // O jogo salvo é procurado antes de o jogo começar. Se não der (internet, login vencido), o jogo abre do início mas NÃO salva por cima do seu progresso.
- const vale=()=>currentGame===g&&!$('#player').hidden,info=async extra=>{const r=await fetch(urlSalvo(g,1,extra),{cache:'no-store'});if(!r.ok)throw Error(r.status);return r.json()};
+ const vale=()=>currentGame===g&&!$('#player').hidden,info=async extra=>{const r=await fetch(urlSalvo(g,1,extra),{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error(r.status);return r.json()};
  for(let i=0;i<3;i++){try{saved=await info('');break}catch{saved=null;await new Promise(r=>setTimeout(r,1200))}}
  if(!saved){saved={};saveBlocked=true}
  let usarLocal=null;const local=await lerDoAparelho(g.id);
@@ -475,8 +523,12 @@ async function play(full){if(!selected)return;const g=selected;currentGame=g;try
   }
  }
  vigiarJogo(g);
- avisouConta='';$('#game').replaceChildren();window.EJS_player='#game';window.EJS_core=g.core;configurarControleVirtual(g);window.EJS_gameUrl='/api/games/file?id='+encodeURIComponent(g.id)+arcadeNome(g)+(g.core==='psx'?'&n=/jogo.chd':'');window.EJS_gameName=g.name;window.EJS_gameID='balitu-'+g.id;delete window.EJS_loadStateURL;   /* vazio ('') quebrava o Atari ao abrir (2026-12-14) */window.EJS_Buttons={...(window.EJS_Buttons||{}),quickSave:false,quickLoad:false,exitEmulation:false};window.EJS_onSaveState=salvarNoBotao;window.EJS_onLoadState=carregarNoBotao;window.EJS_pathtodata='https://cdn.emulatorjs.org/stable/data/';window.EJS_startOnLoaded=true;window.EJS_language='pt-BR';gameStartedAt=0;lastCloudSave=Date.now();window.EJS_onGameStart=async()=>{
-  if(stateData){try{if(!await colocarPonto(stateData,vale))return;avisoJogo('▶ Continuando de onde você parou (salvo '+quando(saved.updatedAt)+').')}catch{saveBlocked=true}}
+ avisouConta='';$('#game').replaceChildren();window.EJS_player='#game';window.EJS_core=g.core;configurarControleVirtual(g);window.EJS_gameUrl='/api/games/file?id='+encodeURIComponent(g.id)+arcadeNome(g)+(g.core==='psx'?'&n=/jogo.chd':'');window.EJS_gameName=g.name;window.EJS_gameID='balitu-'+g.id;delete window.EJS_loadStateURL;   /* vazio ('') quebrava o Atari ao abrir (2026-12-14) */window.EJS_Buttons={...(window.EJS_Buttons||{}),quickSave:false,quickLoad:false,exitEmulation:false};window.EJS_onSaveState=salvarNoBotao;window.EJS_onLoadState=carregarNoBotao;prepararMotor(g,reserva);window.EJS_startOnLoaded=true;window.EJS_language='pt-BR';gameStartedAt=0;lastCloudSave=Date.now();window.EJS_onGameStart=async()=>{
+  if(stateData){try{if(!await colocarPonto(stateData,vale)){
+    saveBlocked=true;
+    if(vale())falhou('O jogo não respondeu. Seu progresso foi preservado.');
+    return;
+  }avisoJogo('▶ Continuando de onde você parou (salvo '+quando(saved.updatedAt)+').')}catch{saveBlocked=true}}
   if(saveBlocked)avisoJogo('⚠ Não consegui abrir o seu jogo salvo agora (internet ou login). O jogo começou do início e não vai salvar por cima do seu progresso.',true);
   gameStartedAt=Date.now();lastCloudSave=Date.now()-45000; // o primeiro salvamento na conta sai logo, uns 20 s depois
   // 2026-12-13 (Mario voltou para a tela inicial): os botões "Reiniciar" e "Sair" do próprio emulador reiniciam o jogo
@@ -486,7 +538,10 @@ async function play(full){if(!selected)return;const g=selected;currentGame=g;try
    gm.restart=function(){try{if(gameStartedAt&&!saveBlocked&&currentGame){const st=estadoDoJogo();if(st){fetch(urlSalvo(currentGame,0,'&antes=1'),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:st.slice()}).catch(()=>{});avisoJogo('↺ Jogo reiniciado. O ponto de antes ficou guardado: ao abrir o jogo de novo, escolha "Voltar ao jogo anterior".')}}}catch{}return r0()};
    emu.on?.('exit',()=>{clearInterval(saveTimer);gameStartedAt=0});}catch{}
   clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),10000);fotosRetro=[];clearInterval(fotosT);fotosT=setInterval(tirarFotoRetro,1000);vigiarRetroNoPad();setTimeout(mbDesenhar,1500);
- };const s=document.createElement('script');s.src='https://cdn.emulatorjs.org/stable/data/loader.js';s.onerror=()=>$('#game').textContent='Não foi possível carregar o emulador. Verifique a conexão e tente de novo.';document.body.append(s)}
+ };const s=document.createElement('script');const falhou=acompanharInicio(g,reserva);
+ s.src=window.EJS_pathtodata+'loader.js';
+ s.onerror=()=>falhou('Não foi possível carregar o emulador.');
+ document.body.append(s)}
 $('#play').onclick=()=>play(false);$('#playFull').onclick=()=>play(true);
 $('#exitGame').onclick=async()=>{const b=$('#exitGame');b.disabled=true;b.title='Salvando o jogo…';for(let i=0;i<40&&saving;i++)await new Promise(r=>setTimeout(r,250));await saveGame(true);clearInterval(saveTimer);gameStartedAt=0;try{if(document.fullscreenElement)document.exitFullscreen()}catch{}location.reload()};document.addEventListener('visibilitychange',()=>{if(document.hidden)salvarAoSair();else voltouParaPagina()});addEventListener('pagehide',salvarAoSair);addEventListener('blur',()=>{if(document.hidden)salvarAoSair()});
 document.addEventListener('keydown',e=>{if(!$('#player').hidden||e.target.matches('input'))return;if(e.key==='Enter'&&selected){play(false);return}const tiles=[...document.querySelectorAll('.gx-tile')];if(!tiles.length||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();let i=Math.max(0,tiles.findIndex(t=>t.dataset.id===selected?.id));const cols=Math.max(1,Math.round($('#grid').clientWidth/(tiles[0].offsetWidth+14)));i+= {ArrowLeft:-1,ArrowRight:1,ArrowUp:-cols,ArrowDown:cols}[e.key];i=Math.min(tiles.length-1,Math.max(0,i));select(tiles[i].dataset.id);tiles[i].scrollIntoView({block:'nearest'})});
