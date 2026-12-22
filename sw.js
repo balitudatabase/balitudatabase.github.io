@@ -2063,7 +2063,7 @@ async function flixApi(s, path, url, request) {
 
 const PC_STREAM_RE = /^\/(?:api\/(?:backups\/file|drive\/(?:file|play)|perfis\/audio|audio|music\/file|original|download|downloads\/[a-f0-9-]+\/file)|Balitu-App\.apk|JucaFotos\.apk|Bloqueador-Chamadas\.apk)$/;
 const DOWNLOAD_STREAM_RE = /^\/api\/downloads\/[a-f0-9-]{36}\/file$/;
-const PC_LIVE_RE = /^\/(?:api\/(?:saude(?:\/|$)|search-all|backups(?:\/|$)|drive(?:\/|$)|music(?:\/|$)|downloads(?:\/|$)|audiobooks(?:\/|$)|usage-log|trash(?:\/|$)|duplicates(?:\/|$)|organization\/|continue-cards(?:\/|$)|favorites|share|upload|people\/shares|photos\/(?:delete|set-date)|me\/(?:tema|pessoa-inicio))|balituflix\/(?:cast\.js|upload\.js|clean-ui\.js|admin\/))/;
+const PC_LIVE_RE = /^\/(?:api\/(?:saude(?:\/|$)|search-all|backups(?:\/|$)|drive(?:\/|$)|music(?:\/|$)|downloads(?:\/|$)|audiobooks(?:\/|$)|usage-log|trash(?:\/|$)|duplicates(?:\/|$)|organization\/|continue-cards(?:\/|$)|favorites|share|upload|people\/shares|photos\/(?:delete|set-date)|me\/(?:tema|pessoa-inicio))|balituflix\/(?:covers\/[a-f0-9]{24}(?:-poster|-fundo)?\.jpg|cast\.js|upload\.js|clean-ui\.js|admin\/))/;
 // Só a lista e os rostos de cada pessoa; a foto do rosto (/face) continua vindo da cópia no Drive.
 const LISTA_VIVA_RE = /^\/api\/(people(\/(faces|name|merge|hide|remove|capa|shares))?|perfis(\/(pessoa|familia|agenda|zap|nomear|juntar|rosto|ocultar|nao-e|e|ficha|dados|lido))?)$/;
 let mudouEm = 0;   // última mudança feita daqui: logo depois dela, espera mais pelo PC em vez de mostrar a cópia
