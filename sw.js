@@ -1400,8 +1400,8 @@ async function gibisApi(s, path, url, request) {
   }
   return null;
 }
-// Jogo salvo: fica no Google Drive (pasta "Balitu Jogos Salvos", pelo porteiro) e com uma cópia no aparelho para abrir
-// rápido. O PC sincroniza com a pasta game-saves (vale o mais recente). Até 2026-12-12 ficava no Firestore, que tem limite diário.
+// Progresso dos jogos: Google Drive, sempre na conta. A Cache Storage abaixo só é lida uma vez
+// para migrar pontos antigos que ficaram neste aparelho; os novos salvamentos nunca vão para lá.
 async function salvoNoDrive(method, key, resto = '', body) {
   const tok = await fbToken();
   if (!tok) throw new Error('sem sessão');
@@ -1421,20 +1421,32 @@ async function saveKey(id, antes) {
 }
 async function gameSave(s, path, url, request) {
   const id = url.searchParams.get('id') || '';
-  // antes=1: o jogo que existia antes de "Começar do início" (2026-12-12).
-  // Sem conta confirmada guarda só no aparelho e avisa a página, em vez de fingir que salvou.
   const antes = url.searchParams.get('antes') === '1', dono = s.fb?.user || '', key = await saveKey(id, antes);
-  const c = await caches.open('balitu-jogos-saves'), local = '/__save__/' + key;
-  // 2026-12-11: se a conta não puder ser lida agora (internet, login vencido), NÃO responde "sem jogo salvo":
-  // antes o jogo abria do início e o salvamento automático gravava por cima do progresso.
+  if (!id) return json({error: 'Jogo inválido.'}, 400);
+  if (!dono) return json({error: 'Entre na sua conta para salvar o jogo.'}, 401);
   const ERRO = {erro: true};
   const meta = async () => { if (!dono) return null; try { const j = await (await salvoNoDrive('GET', key, '/info')).json(); return j.exists ? j : null; } catch { return ERRO; } };
-  // Aparelho usado por mais de uma conta: a cópia do aparelho só vale para quem a gravou.
-  const copia = async () => { const h = await c.match(local), u = h?.headers.get('X-User'); return h && (!u || u === dono) ? h : null; };
-  const guardar = (data, at) => c.put(local, new Response(data, {headers: {'Content-Type': 'application/octet-stream', 'X-At': String(at), ...(dono ? {'X-User': dono} : {})}}));
+  // Migração única de um ponto antigo deste aparelho. Nunca serve esse estado direto ao jogo:
+  // primeiro precisa confirmar a cópia na conta, para que todos os dispositivos leiam a mesma.
+  const migrarCacheAntigo = async () => {
+    const c = await caches.open('balitu-jogos-saves'), local = '/__save__/' + key, h = await c.match(local);
+    if (!h) return meta();
+    if (h.headers.get('X-User') !== dono) return meta();
+    const m = await meta();
+    if (m === ERRO) throw new Error('Não consegui ler a sua conta agora.');
+    const localAt = Number(h.headers.get('X-At')) || 0;
+    if (localAt > (m?.updatedAt || 0)) {
+      const bytes = new Uint8Array(await h.arrayBuffer());
+      if (!bytes.length) throw new Error('O ponto antigo está vazio.');
+      await subir(bytes, localAt);
+    }
+    await c.delete(local);
+    const atual = await meta();
+    if (atual === ERRO) throw new Error('Não consegui confirmar o salvamento na sua conta.');
+    return atual;
+  };
   // "at" só no envio atrasado (o que ficou no aparelho): o Drive recusa se já tiver um mais novo. Devolve a hora em que ficou salvo.
   const subir = async (data, at) => {
-    if (!dono) throw new Error('sem conta');
     const g = gamesCat?.byId.get(id), q = new URLSearchParams({id, nome: g?.n || '', console: g?.c || ''});
     if (antes) q.set('antes', '1'); if (at) q.set('at', String(at));
     const r = await salvoNoDrive('PUT', key, '?' + q, data);
@@ -1442,35 +1454,30 @@ async function gameSave(s, path, url, request) {
     return Number((await r.json()).updatedAt) || Date.now();
   };
   if (path === '/api/games/state-info') {
-    const m = await meta(), h = await copia(), localAt = h ? Number(h.headers.get('X-At')) || 0 : 0;
-    if (m === ERRO && !h) return json({error: 'Não consegui ler a sua conta agora.'}, 503);
-    const at = Math.max(m?.updatedAt || 0, localAt);
-    // O que ficou só no aparelho (fechou rápido, estava sem internet) sobe para a conta agora.
-    if (dono && h && m !== ERRO && localAt > (m?.updatedAt || 0)) h.clone().arrayBuffer().then(b => subir(new Uint8Array(b), localAt)).catch(() => {});
-    return json(at ? {exists: true, updatedAt: at} : {exists: false});
+    let m;
+    try { m = await migrarCacheAntigo(); } catch (e) { return json({error: e.message || 'Não consegui sincronizar o jogo com a conta.'}, 503); }
+    if (m === ERRO) return json({error: 'Não consegui ler a sua conta agora.'}, 503);
+    return json(m ? {exists: true, updatedAt: m.updatedAt} : {exists: false});
   }
   if (request.method === 'POST') {
     const data = new Uint8Array(await request.arrayBuffer()), at = Date.now();
     if (!data.length) return json({error: 'Vazio'}, 400);
-    await guardar(data, at);
-    // Salvamento rápido (a cada 10 s): só no aparelho. A conta recebe a cada minuto, ao sair e no fim da partida a 2.
-    if (url.searchParams.get('local') === '1') return json({ok: true, updatedAt: at, soNoAparelho: true});
-    try { const salvo = await subir(data), h = await c.match(local);
-      // Marca a cópia do aparelho com a hora do Drive, se o salvamento rápido não gravou outra mais nova enquanto enviava.
-      if (Number(h?.headers.get('X-At')) === at) await guardar(data, salvo);
+    try {
+      await migrarCacheAntigo();
+      const salvo = await subir(data);
+      const c = await caches.open('balitu-jogos-saves'); await c.delete('/__save__/' + key);
       return json({ok: true, updatedAt: salvo});
-    } catch { return json({ok: true, soNoAparelho: true}); }
+    } catch (e) { return json({error: e.message || 'Não consegui salvar na sua conta.'}, 503); }
   }
-  // Abrir o jogo salvo: usa a cópia do aparelho se for a mais nova; senão baixa da conta.
-  const m = await meta(), h = await copia(), localAt = h ? Number(h.headers.get('X-At')) || 0 : 0;
-  if (m === ERRO && !h) return json({error: 'Não consegui ler a sua conta agora.'}, 503);
-  if (h && (m === ERRO || localAt >= (m?.updatedAt || 0))) return new Response(await h.arrayBuffer(), {headers: {'Content-Type': 'application/octet-stream'}});
+  // O estado é servido exclusivamente da conta.
+  let m;
+  try { m = await migrarCacheAntigo(); } catch (e) { return json({error: e.message || 'Não consegui sincronizar o jogo com a conta.'}, 503); }
+  if (m === ERRO) return json({error: 'Não consegui ler a sua conta agora.'}, 503);
   if (!m) return json({error: 'Sem jogo salvo'}, 404);
   let r; try { r = await salvoNoDrive('GET', key); } catch { return json({error: 'Não consegui ler a sua conta agora.'}, 503); }
   if (!r.ok) return json({error: 'Sem jogo salvo'}, 404);
   const out = new Uint8Array(await r.arrayBuffer()), at = Number(r.headers.get('X-At')) || m.updatedAt;
   if (!out.length) return json({error: 'Não consegui ler a sua conta agora.'}, 503);
-  await guardar(out, at);
   return new Response(out, {headers: {'Content-Type': 'application/octet-stream'}});
 }
 // ---------- Balitu Trap ao vivo na nuvem (progresso salvo no Firestore + cache do aparelho) ----------
