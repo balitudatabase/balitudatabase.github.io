@@ -316,11 +316,6 @@ function organizarRodapeApps(text) {
   return text.replace('</body>', row + '</body>');
 }
 function inicioComEstudio(text, state) {
-  if (!text.includes('id="movi-footer-link"')) {
-    const link = '<div id="movi-footer-link" style="text-align:center;margin:20px 0 4px;font-size:13px"><a href="/movi/" style="color:var(--muted,#9fb0d9)">Movi · Contador de exercícios</a></div>';
-    const footer = '<div style="text-align:center;margin:6px 0 0;font-size:10.5px';
-    text = text.includes(footer) ? text.replace(footer, link + footer) : text.replace('</body>', link + '</body>');
-  }
   // Também atualiza o nome nas cópias antigas da página inicial.
   text = text.replaceAll('<b>Balitu Books</b>', '<b>Gibiteca</b>')
              .replaceAll('<span>Balitu Books</span>', '<span>Gibiteca</span>');
@@ -1228,7 +1223,7 @@ async function pcFetch(s, pathAndSearch, request, timeoutMs = 25000, forcar = fa
   const pc = await getPcSession(s, forcar), tok = await cloudAuthToken(s);
   if (!pc || !tok) return null;
   // Versão deste motor: o PC anota no registro do Reader para saber se o celular já pegou o sw.js novo.
-const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261217-download-stream'};
+const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261222-master-devices-live'};
   for (const k of ['Content-Type', 'Range', 'X-Locadora-Token', 'Accept']) {
     const v = request?.headers?.get(k);
     if (v) headers[k] = v;
@@ -2080,7 +2075,7 @@ async function flixApi(s, path, url, request) {
 
 const PC_STREAM_RE = /^\/(?:api\/(?:backups\/file|drive\/(?:file|play)|perfis\/audio|audio|music\/file|original|download|downloads\/[a-f0-9-]+\/file)|Balitu-App\.apk|JucaFotos\.apk|Bloqueador-Chamadas\.apk)$/;
 const DOWNLOAD_STREAM_RE = /^\/api\/downloads\/[a-f0-9-]{36}\/file$/;
-const PC_LIVE_RE = /^\/(?:api\/(?:saude(?:\/|$)|search-all|backups(?:\/|$)|drive(?:\/|$)|music(?:\/|$)|downloads(?:\/|$)|audiobooks(?:\/|$)|usage-log|trash(?:\/|$)|duplicates(?:\/|$)|organization\/|continue-cards(?:\/|$)|favorites|share|upload|people\/shares|photos\/(?:delete|set-date)|me\/(?:tema|pessoa-inicio))|balituflix\/(?:covers\/[a-f0-9]{24}(?:-poster|-fundo)?\.jpg|cast\.js|upload\.js|clean-ui\.js|admin\/))/;
+const PC_LIVE_RE = /^\/(?:api\/(?:saude(?:\/|$)|search-all|backups(?:\/|$)|drive(?:\/|$)|music(?:\/|$)|downloads(?:\/|$)|audiobooks(?:\/|$)|usage-log|trash(?:\/|$)|duplicates(?:\/|$)|organization\/|continue-cards(?:\/|$)|favorites|share|upload|master\/devices|people\/shares|photos\/(?:delete|set-date)|me\/(?:tema|pessoa-inicio))|balituflix\/(?:covers\/[a-f0-9]{24}(?:-poster|-fundo)?\.jpg|cast\.js|upload\.js|clean-ui\.js|admin\/))/;
 // Só a lista e os rostos de cada pessoa; a foto do rosto (/face) continua vindo da cópia no Drive.
 const LISTA_VIVA_RE = /^\/api\/(people(\/(faces|name|merge|hide|remove|capa|shares))?|perfis(\/(pessoa|familia|agenda|zap|nomear|juntar|rosto|ocultar|nao-e|e|ficha|dados|lido))?)$/;
 let mudouEm = 0;   // última mudança feita daqui: logo depois dela, espera mais pelo PC em vez de mostrar a cópia
