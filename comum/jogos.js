@@ -125,7 +125,7 @@ function menuRetroceder(btn,fazer){
   const teclas=e=>{if(!menu)return;if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();mover(e.key==='ArrowUp'?-1:1)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();escolher()}else if(e.key==='Escape'){e.preventDefault();fechar()}};
   const abrir=()=>{if(menu)return;menu=d.createElement('div');menu.className='gx-retro-menu';menu.setAttribute('role','menu');
    menu.innerHTML='<b>Voltar quanto tempo?</b><button type="button" data-s="5">⏪ 5 segundos</button><button type="button" data-s="10">⏪⏪ 10 segundos</button>';
-   const dica=d.createElement('small');dica.textContent='Controle: ↑/↓ escolhe · Start ou A confirma';dica.style.cssText='display:block;padding:2px 2px 4px;color:#b9c4e8;font:500 11px system-ui,sans-serif';menu.insertBefore(dica,menu.querySelector('[data-s]'));
+   const dica=d.createElement('small');dica.textContent='Controle: ↑/↓ escolhe · Start ou botão de ação confirma';dica.style.cssText='display:block;padding:2px 2px 4px;color:#b9c4e8;font:500 11px system-ui,sans-serif';menu.insertBefore(dica,menu.querySelector('[data-s]'));
    const r=btn.getBoundingClientRect(),dono=d.fullscreenElement||d.webkitFullscreenElement||d.body;
    menu.style.cssText='position:fixed;z-index:2147483400;left:'+Math.round(Math.max(8,Math.min(win.innerWidth-208,r.left+r.width/2-100)))+'px;width:180px;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:#0b0f2299;border:1px solid #ffffff30;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:500 12px system-ui,sans-serif;color:#dfe6ffcc';
    menu.querySelectorAll('button').forEach(b=>b.style.cssText='border:1px solid #ffffff55;border-radius:9px;padding:10px;font:700 14px system-ui,sans-serif;cursor:pointer;background:#ffffff14;color:#fff;text-align:left');
@@ -244,10 +244,11 @@ function retroEnviar(original,player,index,value){if(typeof original!=='function
 function retroEntrada(player,index,value,original,doc){
   const p=Number(player),i=Number(index),down=Number(value)>0;if(mbEnviando||p!==0||!currentGame||!gameStartedAt)return false;
   let api=retroControle.menu;
-  if(api&&!api.isOpen()){retroControle.menu=null;retroControle.blocked=new Set([...retroControle.down].filter(([,v])=>v).map(([k])=>k))}
+  if(api&&!api.isOpen()){retroControle.menu=null;retroControle.esperaSoltar=false;retroControle.blocked=new Set([...retroControle.down].filter(([,v])=>v).map(([k])=>k))}
   if(!api){api=retroMenuDisponivel(doc);if(api?.isOpen())retroControle.menu=api}
   const was=Boolean(retroControle.down.get(i));retroControle.down.set(i,down);
-  if(retroControle.blocked.has(i)){if(!down)retroControle.blocked.delete(i);return true}
+  if(!retroControle.menu?.isOpen()&&!retroControle.down.get(2)&&!retroControle.down.get(3))retroControle.combo=false;
+  if(retroControle.blocked.has(i)){if(!down)retroControle.blocked.delete(i);if(!retroControle.down.get(2)&&!retroControle.down.get(3))retroControle.combo=false;return true}
   if(retroControle.menu?.isOpen()){
     if(retroControle.esperaSoltar){if(!retroControle.down.get(2)&&!retroControle.down.get(3))retroControle.esperaSoltar=false;return true}
     if(i===4||i===5){if(down&&!was)retroControle.menu.move(i===4?-1:1);return true}
