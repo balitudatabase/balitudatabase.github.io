@@ -244,7 +244,7 @@ function retroEnviar(original,player,index,value){if(typeof original!=='function
 function retroEntrada(player,index,value,original,doc){
   const p=Number(player),i=Number(index),down=Number(value)>0;if(mbEnviando||p!==0||!currentGame||!gameStartedAt)return false;
   let api=retroControle.menu;
-  if(api&&!api.isOpen()){retroControle.menu=null;retroControle.esperaSoltar=false;retroControle.blocked=new Set([...retroControle.down].filter(([,v])=>v).map(([k])=>k))}
+  if(api&&!api.isOpen()){retroControle.menu=null;retroControle.esperaSoltar=false;retroControle.blocked=new Set([...retroControle.down].filter(([,v])=>v).map(([k])=>k));if(!retroControle.down.get(2)&&!retroControle.down.get(3))retroControle.combo=false}
   if(!api){api=retroMenuDisponivel(doc);if(api?.isOpen())retroControle.menu=api}
   const was=Boolean(retroControle.down.get(i));retroControle.down.set(i,down);
   if(!retroControle.menu?.isOpen()&&!retroControle.down.get(2)&&!retroControle.down.get(3))retroControle.combo=false;
