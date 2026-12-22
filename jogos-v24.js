@@ -95,10 +95,13 @@ function voltouParaPagina(){
   if(pausouAoSair){pausouAoSair=false;try{window.EJS_emulator?.play?.()}catch{}}
   if(currentGame)setTimeout(()=>saveGame(true),1500);
 }
-// 2026-12-13 Botão "Retroceder": segura o botão e escolhe voltar 5 ou 10 s. Guarda 1 foto do jogo por segundo (12 no máx.).
+// 2026-12-13 Botão "Retroceder": segura o botão e escolhe voltar 5 ou 10 s. TVs guardam fotos a cada 2 s para aliviar o emulador.
 // Na partida a 2 só volta se o amigo aceitar (jogar-junto.js, window.__jjRetroceder).
+const perfilTVEmulacao=/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent||'');
+const intervaloFotoRetro=perfilTVEmulacao?2000:1000;
+const maxFotosRetro=perfilTVEmulacao?7:12;
 let fotosRetro=[],fotosT=0;
-function tirarFotoRetro(){if(document.hidden||!gameStartedAt||passoA2())return;try{const st=estadoDoJogo();if(st){fotosRetro.push({t:Date.now(),st});if(fotosRetro.length>12)fotosRetro.shift()}}catch{}}
+function tirarFotoRetro(){if(document.hidden||!gameStartedAt||passoA2())return;try{const st=estadoDoJogo();if(st){fotosRetro.push({t:Date.now(),st});if(fotosRetro.length>maxFotosRetro)fotosRetro.shift()}}catch{}}
 function retroceder(s){
   if(emPartidaA2()&&window.__jjRetroceder){window.__jjRetroceder(s);return}   // a 2: só se o amigo aceitar
   retrocederAqui(s);
@@ -604,7 +607,7 @@ async function play(full,reserva=selected?.id===modoReserva){if(!selected)return
   try{const emu=window.EJS_emulator,gm=emu.gameManager,r0=gm.restart.bind(gm);
    gm.restart=function(){try{if(gameStartedAt&&!saveBlocked&&currentGame){const st=estadoDoJogo();if(st){fetch(urlSalvo(currentGame,0,'&antes=1'),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:st.slice()}).catch(()=>{});avisoJogo('↺ Jogo reiniciado. O ponto de antes ficou guardado: ao abrir o jogo de novo, escolha "Voltar ao jogo anterior".')}}}catch{}return r0()};
    emu.on?.('exit',()=>{mbLimparControle();clearInterval(saveTimer);gameStartedAt=0});}catch{}
-   clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),20000);fotosRetro=[];clearInterval(fotosT);fotosT=setInterval(tirarFotoRetro,1000);vigiarRetroNoPad();setTimeout(mbDesenhar,1500);
+    clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),20000);fotosRetro=[];clearInterval(fotosT);fotosT=setInterval(tirarFotoRetro,intervaloFotoRetro);vigiarRetroNoPad();setTimeout(mbDesenhar,1500);
  };const s=document.createElement('script');
  s.src=window.EJS_pathtodata+'loader.js';
  s.onerror=()=>falhou('Não foi possível carregar o emulador.');
