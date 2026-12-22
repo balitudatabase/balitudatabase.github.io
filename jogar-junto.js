@@ -517,6 +517,8 @@
     'html.jj-folga body.has-bnav{padding-bottom:calc(126px + env(safe-area-inset-bottom))!important}.jj-fab{position:fixed;right:14px;bottom:var(--jj-base,84px);z-index:2147483000;border:0;border-radius:999px;padding:10px 15px;background:#12172e;color:#c9f7de;font:700 14px system-ui,sans-serif;box-shadow:0 6px 22px #0008;border:1px solid #2ad1a155;cursor:pointer}' +
     '.jj-fab:not(.jj-na-barra){touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.jj-fab.jj-balao-movel{position:fixed!important;z-index:2147483000}.jj-fab:not(.jj-na-barra):active{cursor:grabbing}' +
     '.jj-fab i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2ad17a;margin-right:7px;box-shadow:0 0 8px #2ad17a}' +
+     '#bnav>.jj-fab.jj-na-nav{position:absolute!important;top:auto!important;right:8px!important;bottom:calc(100% + 5px)!important;left:auto!important;z-index:2147483001!important;display:inline-flex!important;flex:none!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:6px!important;width:auto!important;height:28px!important;min-height:28px!important;margin:0!important;padding:5px 9px!important;border:1px solid #2ad1a155!important;border-radius:999px!important;background:#12172e!important;color:#c9f7de!important;font:700 12px/1.1 system-ui,sans-serif!important;box-shadow:0 4px 14px #0007!important;transform:none!important;white-space:nowrap!important;touch-action:manipulation!important}' +
+     '#bnav>.jj-fab.jj-na-nav i{width:7px!important;height:7px!important;margin-right:0!important;flex:none!important}@media(max-width:480px){#bnav>.jj-fab.jj-na-nav{right:7px!important;height:26px!important;min-height:26px!important;padding:4px 8px!important;font-size:11px!important;gap:5px!important}}' +
     '.jj-painel{position:fixed;right:14px;bottom:calc(var(--jj-base,84px) + 50px);z-index:2147483000;width:min(340px,calc(100vw - 28px));max-height:60vh;overflow:auto;background:#0f1428f7;color:#eef1ff;border:1px solid #ffffff22;border-radius:18px;padding:14px;font:14px/1.4 system-ui,sans-serif;box-shadow:0 12px 40px #000a}' +
     '.jj-painel h3{margin:0 0 4px;font-size:16px}.jj-painel .jj-sub{margin:0 0 10px;color:#aab3d6;font-size:12.5px}' +
     '.jj-p{display:block;padding:11px;margin:0 0 9px;border:1px solid #ffffff14;border-radius:14px;background:#ffffff08}.jj-p.jj-joga{border-color:#2ad17a40;background:linear-gradient(160deg,#2ad17a14,#ffffff06)}.jj-p-top{display:flex;align-items:center;gap:11px}.jj-p img,.jj-p .jj-av{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#2a3157;display:grid;place-items:center;font-weight:700;flex:none}' +
@@ -674,7 +676,8 @@
   function lugarBalao() {
     var fab = document.querySelector('.jj-fab'); if (!fab || naPaginaDeJogos || document.hidden) return;
     if (posBalao) { if (!arrastoBalao) posicionarBalao(fab); fab.style.display = ''; return; }
-    var H = innerHeight, W = innerWidth, nav = document.getElementById('bnav'), some = !!nav && !nav.offsetHeight, base = 84;
+     var H = innerHeight, W = innerWidth, nav = document.getElementById('bnav'), some = !!nav && !nav.offsetHeight, base = 84;
+     if (nav && fab.parentNode !== nav) { nav.appendChild(fab); fab.classList.add('jj-na-barra', 'jj-na-nav'); }
     if (/^\/balitu-?b?trap/.test(location.pathname)) { var pt = document.getElementById('panel'); if (pt && pt.hidden) some = true; }   // jogando o Trap: os controles ficam nesse canto
     if (!some) for (var volta = 0; volta < 4; volta++) {
       var topo = H, pontos = [[W - 20, base + 4], [W - 20, base + 36], [W - 80, base + 20], [W - 150, base + 4], [W - 150, base + 36]];
@@ -707,9 +710,10 @@
       var fab = document.querySelector('.jj-fab');
       if (!fab) { fab = document.createElement('button'); fab.type = 'button'; fab.className = 'jj-fab'; fab.onclick = function () { painelAberto = !painelAberto; desenharOnline(); }; document.body.appendChild(fab); }
       // Com o jogo aberto, o botão vai para a barra de cima do jogo (não fica por cima dos controles da tela).
-      var barra = barraDoJogo();
-      if (barra) { if (fab.parentNode !== barra) barra.insertBefore(fab, document.getElementById('exitGame')); fab.classList.add('jj-na-barra'); }
-      else { if (fab.parentNode !== document.body) document.body.appendChild(fab); fab.classList.remove('jj-na-barra'); }
+      var barra = barraDoJogo(), nav = document.getElementById('bnav');
+      if (barra) { if (fab.parentNode !== barra) barra.insertBefore(fab, document.getElementById('exitGame')); fab.classList.add('jj-na-barra'); fab.classList.remove('jj-na-nav'); }
+      else if (nav) { if (fab.parentNode !== nav) nav.appendChild(fab); fab.classList.add('jj-na-barra', 'jj-na-nav'); }
+      else { if (fab.parentNode !== document.body) document.body.appendChild(fab); fab.classList.remove('jj-na-barra', 'jj-na-nav'); }
       ativarArrastoBalao(fab);
       fab.innerHTML = barra ? '👥 Convidar' + (pessoas.length ? '<b class="jj-qtd">' + pessoas.length + '</b>' : '') : '<i></i>Online agora · ' + pessoas.length;
       fab.title = barra ? 'Convidar alguém para jogar com você' + (pessoas.length ? ' (' + pessoas.length + ' online agora)' : '') : 'Arraste para mover. Use Alt e as setas para mover pelo teclado.';
