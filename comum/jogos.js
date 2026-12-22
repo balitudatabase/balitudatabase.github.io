@@ -115,26 +115,32 @@ function retrocederAqui(s){
 // Segurar o botão abre a escolha; soltar o dedo em cima de uma opção já escolhe (ou toque na opção depois).
 function menuRetroceder(btn,fazer){
   // Funciona também com o botão dentro da janelinha do jogo a 2 (outro documento): usa o documento do próprio botão.
-  const d=btn.ownerDocument,win=d.defaultView;let menu=null;
-  const fechar=()=>{menu?.remove();menu=null;d.removeEventListener('pointerdown',fora,true)};
+  const d=btn.ownerDocument,win=d.defaultView;let menu=null,opcao=0;
+  const botoes=()=>menu?[...menu.querySelectorAll('[data-s]')]:[];
+  const pintar=()=>botoes().forEach((b,i)=>{const ativa=i===opcao;b.style.background=ativa?'#ffb020':'#ffffff14';b.style.borderColor=ativa?'#ffd45e':'#ffffff55';b.style.color=ativa?'#1a0d00':'#fff';b.setAttribute('aria-checked',String(ativa))});
+  const fechar=()=>{if(!menu)return;menu.remove();menu=null;d.removeEventListener('pointerdown',fora,true);d.removeEventListener('keydown',teclas,true)};
   const fora=e=>{if(menu&&!menu.contains(e.target)&&!btn.contains(e.target))fechar()};
+  const escolher=(b=botoes()[opcao])=>{if(!b)return;const segundos=Number(b.dataset.s);fechar();fazer(segundos)};
+  const mover=passo=>{if(!menu)return;const lista=botoes();if(!lista.length)return;opcao=(opcao+passo+lista.length)%lista.length;pintar();lista[opcao].focus({preventScroll:true})};
+  const teclas=e=>{if(!menu)return;if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();mover(e.key==='ArrowUp'?-1:1)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();escolher()}else if(e.key==='Escape'){e.preventDefault();fechar()}};
   const abrir=()=>{if(menu)return;menu=d.createElement('div');menu.className='gx-retro-menu';menu.setAttribute('role','menu');
    menu.innerHTML='<b>Voltar quanto tempo?</b><button type="button" data-s="5">⏪ 5 segundos</button><button type="button" data-s="10">⏪⏪ 10 segundos</button>';
    const r=btn.getBoundingClientRect(),dono=d.fullscreenElement||d.webkitFullscreenElement||d.body;
    menu.style.cssText='position:fixed;z-index:2147483400;left:'+Math.round(Math.max(8,Math.min(win.innerWidth-208,r.left+r.width/2-100)))+'px;width:180px;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:#0b0f2299;border:1px solid #ffffff30;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:500 12px system-ui,sans-serif;color:#dfe6ffcc';
-   menu.querySelectorAll('button').forEach(b=>b.style.cssText='border:1px solid #ffffff55;border-radius:9px;padding:10px;font:500 14px system-ui,sans-serif;cursor:pointer;background:#ffffff14;color:#fff;text-align:left');
-   menu.onclick=e=>{const b=e.target.closest('[data-s]');if(b){fechar();fazer(+b.dataset.s)}};
+   menu.querySelectorAll('button').forEach(b=>b.style.cssText='border:1px solid #ffffff55;border-radius:9px;padding:10px;font:700 14px system-ui,sans-serif;cursor:pointer;background:#ffffff14;color:#fff;text-align:left');
+   opcao=0;pintar();menu.onclick=e=>{const b=e.target.closest('[data-s]');if(b){opcao=botoes().indexOf(b);escolher(b)}};
    menu.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
    dono.append(menu);
    // Botão lá embaixo (perto do controle): a escolha abre para cima.
    const h=menu.offsetHeight||130;menu.style.top=Math.round(r.bottom+6+h>win.innerHeight?Math.max(8,r.top-h-6):r.bottom+6)+'px';
-   setTimeout(()=>d.addEventListener('pointerdown',fora,true))};
+   d.addEventListener('keydown',teclas,true);setTimeout(()=>d.addEventListener('pointerdown',fora,true));botoes()[opcao]?.focus({preventScroll:true})};
   btn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(menu)fechar();else abrir()});
-  btn.addEventListener('pointerup',e=>{e.stopPropagation();const el=d.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-s]');if(el&&menu&&menu.contains(el)){fechar();fazer(+el.dataset.s)}});
+  btn.addEventListener('pointerup',e=>{e.stopPropagation();const el=d.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-s]');if(el&&menu&&menu.contains(el))escolher(el)});
   ['touchstart','touchend','mousedown'].forEach(t=>btn.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
   btn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrir();menu?.querySelector('button')?.focus()}});
   btn.addEventListener('contextmenu',e=>e.preventDefault());
   btn.style.touchAction='none';btn.style.userSelect='none';btn.style.webkitUserSelect='none';
+  const api={open:abrir,close:fechar,move:mover,choose:()=>escolher(),isOpen:()=>!!menu};btn._balituRetroMenu=api;return api;
 }
 // 2026-12-13 (Alaor): o botão fica no controle da tela, embaixo, entre "Rápido" e "Lento". No PC (sem controle na
 // tela) continua na barra de cima. Também serve para a janelinha do jogo a 2 (jogar-junto.js chama com o documento dela).
