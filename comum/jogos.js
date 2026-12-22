@@ -49,7 +49,7 @@ function buildHome(consoles){const fmt=n=>Number(n).toLocaleString('pt-BR');$('#
   // Algumas capas de cada console, uma de cada vez para não sobrecarregar o servidor.
   scheduleCollages();
 }
-async function loadGames(reset){if(reset){offset=0;games.clear();$('#grid').innerHTML='<p style="opacity:.7">Carregando jogos…</p>'}try{const q=new URLSearchParams({offset:String(offset),q:$('#search').value.trim(),console:consoleName});const d=await fetch('/api/games?'+q).then(r=>r.json());if(reset)$('#grid').innerHTML='';total=d.total||0;const fav=new Set(favs());const list=d.games||[];if(reset&&!list.length)$('#grid').innerHTML='<p style="opacity:.7">Nenhum jogo encontrado.</p>';$('#grid').insertAdjacentHTML('beforeend',list.map(g=>{games.set(g.id,g);return `<button class="gx-tile${selected?.id===g.id?' sel':''}" data-id="${esc(g.id)}" title="${esc(g.name)}"><div class="gx-art">${artHtml(g)}${fav.has(g.id)?'<span class="gx-star">★</span>':''}</div><b class="gx-name">${esc(g.name)}</b><small class="gx-console-name">${esc(g.console)}</small></button>`}).join(''));offset+=list.length;$('#more').hidden=!d.partial;$('#libCount').textContent=total?`${total} jogo${total>1?'s':''}`:'';if(reset&&list.length&&!selected&&innerWidth>760)select(list[0].id)}catch{$('#grid').innerHTML='<p>Não foi possível ler os jogos.</p>'}}
+async function loadGames(reset){try{await libraryReady}catch{}if(reset){offset=0;games.clear();$('#grid').innerHTML='<p style="opacity:.7">Carregando jogos…</p>'}try{const q=new URLSearchParams({offset:String(offset),q:$('#search').value.trim(),console:consoleName});const d=await fetch('/api/games?'+q).then(r=>r.json());if(reset)$('#grid').innerHTML='';total=d.total||0;const fav=new Set(favs());const list=d.games||[];if(reset&&!list.length)$('#grid').innerHTML='<p style="opacity:.7">Nenhum jogo encontrado.</p>';$('#grid').insertAdjacentHTML('beforeend',list.map(g=>{games.set(g.id,g);return `<button class="gx-tile${selected?.id===g.id?' sel':''}" data-id="${esc(g.id)}" title="${esc(g.name)}"><div class="gx-art">${artHtml(g)}${fav.has(g.id)?'<span class="gx-star">★</span>':''}</div><b class="gx-name">${esc(g.name)}</b><small class="gx-console-name">${esc(g.console)}</small></button>`}).join(''));offset+=list.length;$('#more').hidden=!d.partial;$('#libCount').textContent=total?`${total} jogo${total>1?'s':''}`:'';if(reset&&list.length&&!selected&&innerWidth>760)select(list[0].id)}catch{$('#grid').innerHTML='<p>Não foi possível ler os jogos.</p>'}}
 $('#more').onclick=()=>loadGames(false);
 function runSearch(){if(!$('#home').hidden){consoleName='';selected=null;$('#home').hidden=true;$('#lib').hidden=false;chipOn(x=>!x.dataset.home&&x.dataset.c==='');}$('#libTitle').textContent=$('#search').value.trim()?'Resultados da busca':(consoleName||'Todos os jogos');loadGames(true)}
 $('#search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(runSearch,250)});
@@ -565,25 +565,19 @@ function acompanharInicio(g,reserva){
   erro.fechar=fechar;
   atualizar();return erro;
 }
-async function play(full,reserva=selected?.id===modoReserva){if(!selected)return;const g=selected;window.gxBoot?.fechar();currentGame=g;gameStartedAt=0;const falhou=acompanharInicio(g,reserva);try{const clean=g.name.replace(/^\s*\d{1,5}\s*[-._)]?\s+(?=\S)/,'').replace(/\s*[\[(][^\])]*[\])]/g,'').trim()||g.name;const list=(JSON.parse(localStorage.getItem('balitu-jogos-recentes')||'[]')||[]).filter(x=>x&&x.g&&x.g.id!==g.id);list.unshift({g,title:clean,at:Date.now()});localStorage.setItem('balitu-jogos-recentes',JSON.stringify(list.slice(0,8)))}catch{}if(full){try{($('#player').requestFullscreen||$('#player').webkitRequestFullscreen)?.call($('#player'))?.catch?.(()=>{})}catch{}try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch{}}$('#pTitle').textContent=g.name;const playerFav=$('#playerFav'),isFavorite=favs().includes(g.id);playerFav.textContent=isFavorite?'★':'☆';playerFav.classList.toggle('is-favorite',isFavorite);playerFav.setAttribute('aria-label',isFavorite?'Remover dos favoritos':'Adicionar aos favoritos');playerFav.title=isFavorite?'Remover dos favoritos':'Favoritar jogo';$('#player').style.removeProperty('position');$('#player').hidden=false;$('#game').replaceChildren();let saved={},stateData=null;saveBlocked=false;$('#game').textContent='Abrindo o seu jogo salvo…';
+async function play(full,reserva=selected?.id===modoReserva){if(!selected)return;const g=selected;window.gxBoot?.fechar();currentGame=g;gameStartedAt=0;const falhou=acompanharInicio(g,reserva);let recenteOk=true;try{await registrarRecente(g)}catch{recenteOk=false}if(full){try{($('#player').requestFullscreen||$('#player').webkitRequestFullscreen)?.call($('#player'))?.catch?.(()=>{})}catch{}try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch{}}$('#pTitle').textContent=g.name;const playerFav=$('#playerFav'),isFavorite=favs().includes(g.id);playerFav.textContent=isFavorite?'★':'☆';playerFav.classList.toggle('is-favorite',isFavorite);playerFav.setAttribute('aria-label',isFavorite?'Remover dos favoritos':'Adicionar aos favoritos');playerFav.title=isFavorite?'Remover dos favoritos':'Favoritar jogo';$('#player').style.removeProperty('position');$('#player').hidden=false;$('#game').replaceChildren();let saved={},stateData=null;saveBlocked=false;$('#game').textContent='Abrindo o seu jogo salvo…';
  // 2026-12-11: o jogo salvo é baixado aqui antes de o jogo começar. Se não der (internet, login vencido), o jogo abre do início mas NÃO salva por cima do seu progresso.
  // O jogo salvo é procurado antes de o jogo começar. Se não der (internet, login vencido), o jogo abre do início mas NÃO salva por cima do seu progresso.
  const vale=()=>currentGame===g&&!$('#player').hidden,info=async extra=>{const r=await fetch(urlSalvo(g,1,extra),{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error(r.status);return r.json()};
  for(let i=0;i<3;i++){try{saved=await info('');break}catch{saved=null;await new Promise(r=>setTimeout(r,1200))}}
  if(!saved){saved={};saveBlocked=true}
- let usarLocal=null;const local=await lerDoAparelho(g.id);
- if(local&&local.state&&!local.enviado&&local.at>(Number(saved.updatedAt)||0)+1000){
-  // O salvamento de quando você saiu ficou só neste aparelho (a internet cortou): vai para a conta agora.
-  try{const r=await fetch(urlSalvo(g,0,''),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:local.state});const j=await r.json();if(!r.ok||j.soNoAparelho)throw 0;await marcarEnviado(g.id);saved=await info('')}
-  catch{saved={exists:true,updatedAt:local.at};usarLocal=local.state;saveBlocked=false}
- }
  if(saved.exists){
   falhou.pausar(true);
   const antes=await info('&antes=1').catch(()=>({})),resp=await perguntarContinuar(g,saved,antes.exists&&antes.updatedAt!==saved.updatedAt?antes.updatedAt:0);
   if(resp==='sair'){falhou.fechar();currentGame=null;location.reload();return}
   falhou.pausar(false);falhou.etapa('Abrindo seu jogo salvo…');
   $('#game').textContent='Abrindo o seu jogo salvo…';
-  stateData=usarLocal||await baixarSalvo(g,'&v='+saved.updatedAt);
+   stateData=await baixarSalvo(g,'&v='+saved.updatedAt);
   if(!stateData)saveBlocked=true;
   else if(resp!=='continuar'){
    // Começar do início (ou voltar ao anterior) não apaga o progresso: ele fica guardado como "jogo anterior".
@@ -601,7 +595,8 @@ async function play(full,reserva=selected?.id===modoReserva){if(!selected)return
     if(vale())falhou('O jogo não respondeu. Seu progresso foi preservado.');
     return;
   }avisoJogo('▶ Continuando de onde você parou (salvo '+quando(saved.updatedAt)+').')}catch{saveBlocked=true}}
-  if(saveBlocked)avisoJogo('⚠ Não consegui abrir o seu jogo salvo agora (internet ou login). O jogo começou do início e não vai salvar por cima do seu progresso.',true);
+   if(saveBlocked)avisoJogo('⚠ Não consegui abrir o seu jogo salvo agora (internet ou login). O jogo começou do início e não vai salvar por cima do seu progresso.',true);
+   if(!recenteOk){avisoJogo('⚠ A lista “Continue” não sincronizou agora. Vou tentar novamente.');registrarRecente(g).catch(()=>{})}
   gameStartedAt=Date.now();falhou.fechar();mbGm();window.dispatchEvent(new Event('balitu-partida'));lastCloudSave=Date.now()-45000; // o primeiro salvamento na conta sai logo, uns 20 s depois
   // 2026-12-13 (Mario voltou para a tela inicial): os botões "Reiniciar" e "Sair" do próprio emulador reiniciam o jogo
   // e o salvamento automático gravava a tela inicial por cima do progresso. Agora: "Sair" do emulador sumiu (use
@@ -609,7 +604,7 @@ async function play(full,reserva=selected?.id===modoReserva){if(!selected)return
   try{const emu=window.EJS_emulator,gm=emu.gameManager,r0=gm.restart.bind(gm);
    gm.restart=function(){try{if(gameStartedAt&&!saveBlocked&&currentGame){const st=estadoDoJogo();if(st){fetch(urlSalvo(currentGame,0,'&antes=1'),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:st.slice()}).catch(()=>{});avisoJogo('↺ Jogo reiniciado. O ponto de antes ficou guardado: ao abrir o jogo de novo, escolha "Voltar ao jogo anterior".')}}}catch{}return r0()};
    emu.on?.('exit',()=>{mbLimparControle();clearInterval(saveTimer);gameStartedAt=0});}catch{}
-  clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),10000);fotosRetro=[];clearInterval(fotosT);fotosT=setInterval(tirarFotoRetro,1000);vigiarRetroNoPad();setTimeout(mbDesenhar,1500);
+   clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),20000);fotosRetro=[];clearInterval(fotosT);fotosT=setInterval(tirarFotoRetro,1000);vigiarRetroNoPad();setTimeout(mbDesenhar,1500);
  };const s=document.createElement('script');
  s.src=window.EJS_pathtodata+'loader.js';
  s.onerror=()=>falhou('Não foi possível carregar o emulador.');
@@ -628,7 +623,7 @@ async function drainCollages(){
  if(collageActive>=2)return;const box=collageQueue.shift();if(!box)return;collageActive++;
  try{if(!box.isConnected)return;const response=await fetch('/api/games/collage?'+new URLSearchParams({console:box.dataset.collage}),{signal:AbortSignal.timeout(10000)});if(!response.ok)return;const d=await response.json();if(!box.isConnected)return;[...box.children].forEach((cell,i)=>{const g=d.games?.[i];if(!g){cell.remove();return;}const img=new Image();img.loading='lazy';img.decoding='async';img.fetchPriority='low';img.alt='';img.onerror=()=>cell.remove();img.src=(g.cover?'/api/games/cover?id='+encodeURIComponent(g.cover):'/api/games/boxart?id='+encodeURIComponent(g.id))+'&small=1&cached=1';cell.replaceChildren(img);});}catch{}finally{collageActive--;void drainCollages();}
 }
-loadConsoles();showHome();{const j=new URLSearchParams(location.search).get('jogar');if(j){try{const hit=(JSON.parse(localStorage.getItem('balitu-jogos-recentes')||'[]')||[]).find(x=>x&&x.g&&x.g.id===j);history.replaceState(null,'',location.pathname);if(hit){games.set(hit.g.id,hit.g);selected=hit.g;play(false)}}catch{}}const b=new URLSearchParams(location.search).get('busca');if(b){$('#search').value=b;runSearch()}}
+loadConsoles();showHome();{const j=new URLSearchParams(location.search).get('jogar');if(j){history.replaceState(null,'',location.pathname);libraryReady.then(()=>{const hit=gameLibrary.recent.find(x=>x&&x.g&&x.g.id===j);if(hit){games.set(hit.g.id,hit.g);selected=hit.g;play(false)}})}const b=new URLSearchParams(location.search).get('busca');if(b){$('#search').value=b;runSearch()}}
 
 // ---------- "Meus jogos" (2026-12-11): um botão no topo abre a aba com Continue de onde parou, Favoritos e Multiplayer ----------
 // Nos cartões, arrastar para o lado tira o cartão (igual à página inicial): no "Continue" ele some até você jogar de novo;
