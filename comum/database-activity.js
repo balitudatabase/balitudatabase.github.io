@@ -1,3 +1,5 @@
+if (!window.__balituTempoAtivo) {
+window.__balituTempoAtivo = true;
 (() => {
   let lastSent = 0;
 
@@ -63,13 +65,18 @@
     if (path === '/meu-status.html') return null;
     if (path === '/jogos.html') {
       const player = document.getElementById('player'), title = readText('#pTitle').split(/\s+(?:Salvo|Salvando)\b/i)[0];
-      if (player && !player.hidden && title) return { category: 'jogos', item: title };
+      if (player && !player.hidden && title) {
+        if (typeof gameStartedAt !== 'undefined' && !gameStartedAt && !window.__jjEmPartida?.()) return null;
+        if (window.EJS_emulator?.paused) return null;
+        const nome = typeof currentGame !== 'undefined' && currentGame?.name;
+        return {category: 'jogos', item: clean(nome || document.getElementById('pTitle').firstChild?.textContent || title)};
+      }
       return { category: 'atividades', item: 'Catálogo de jogos' };
     }
     if (/^\/balitu-trap(?:\.html)?$/.test(path) || path === '/balitutrap' || path === '/balitubtrap') {
       return document.getElementById('panel')?.hidden ? { category: 'jogos', item: 'Balitu Trap' } : { category: 'atividades', item: 'Balitu Trap · preparação' };
     }
-    if (/^\/balitu-online(?:\.html)?$/.test(path) || path.startsWith('/balitu-world/')) return { category: 'jogos', item: 'Balitu World' };
+    if (/^\/balitu-online(?:\.html)?$/.test(path) || path.startsWith('/balitu-world/')) return window.__balituOnline?.conectado && !window.__balituOnline.visitante && !window.__balituOnline.api?.editando && !document.getElementById('fliper') ? { category: 'jogos', item: 'Balitu World' } : null;
     if (path === '/xadrez.html') return { category: 'jogos', item: 'Xadrez' };
     if (path === '/balitu-minhocas.html' || path === '/worms-pc.html') return { category: 'jogos', item: pageName() };
     if (path.startsWith('/balito-leitor/')) {
@@ -102,43 +109,58 @@
     fetch('/api/meu-status/tempo', {
       method: 'POST', credentials: 'same-origin', keepalive: true,
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-    }).then(response => { if (response.ok) { if (outbox[0] === payload) outbox.shift(); sent = true; } })
+    }).then(response => { if (response.ok || response.status === 400) { if (outbox[0] === payload) outbox.shift(); sent = true; } })
       .catch(() => {})
-      .finally(() => { sending = false; if (outbox.length) setTimeout(drain, sent ? 30000 : 300000); });
+      .finally(() => { sending = false; if (outbox.length) setTimeout(drain, sent ? 0 : 15000); });
   }
 
-  function saveTime(target, milliseconds) {
+  function saveTime(target, milliseconds, live = false) {
     let seconds = Math.floor(milliseconds / 1000);
-    if (!target || seconds < 1) return;
+    if (!target) return;
+    if (seconds < 1) {
+      if (!live && target.category === 'jogos' && sequence) {
+        outbox.push({category:'jogos', item:target.item, seconds:0, live:false, session, seq:++sequence});
+        drain();
+      }
+      return;
+    }
     while (seconds > 0) {
       const part = Math.min(300, seconds);
-      outbox.push({ category: target.category, item: target.item, seconds: part, session, seq: ++sequence });
+      outbox.push({ category: target.category, item: target.item, seconds: part, live: live && target.category === 'jogos', session, seq: ++sequence });
       seconds -= part;
     }
     while (outbox.length > 100) outbox.shift();
     drain();
   }
 
+  let primeiroEnvio = true;
   function tick(now = Date.now()) {
     if (location.pathname.toLowerCase() === '/jogos.html' && visible && !document.getElementById('player')?.hidden) {
-      try { if ([...(navigator.getGamepads?.() || [])].some(pad => pad && (pad.buttons.some(button => button.pressed) || pad.axes.some(axis => Math.abs(axis) > 0.15))) lastInput = now; } catch {}
+      try { if ([...(navigator.getGamepads?.() || [])].some(pad => pad && (pad.buttons.some(button => button.pressed) || pad.axes.some(axis => Math.abs(axis) > 0.15)))) lastInput = now; } catch {}
     }
     const elapsed = Math.min(90000, Math.max(0, now - lastTick));
-    if (active(tracked, now)) activeMs += elapsed;
+    const contando = active(tracked, now);
+    if (contando) activeMs += elapsed;
     lastTick = now;
     const next = current();
     if (keyOf(next) !== keyOf(tracked)) {
       saveTime(tracked, activeMs);
       activeMs = 0;
-      tracked = next;
+      tracked = next; primeiroEnvio = true;
     }
-    if (activeMs >= 300000) {
+    const jogo = tracked?.category === 'jogos';
+    if (jogo && !contando && !primeiroEnvio) {
+      saveTime(tracked, activeMs); activeMs = 0; primeiroEnvio = true;
+    }
+    if (activeMs >= (jogo ? (primeiroEnvio ? 5000 : 30000) : 300000)) {
       const whole = Math.floor(activeMs / 1000) * 1000;
       activeMs -= whole;
-      saveTime(tracked, whole);
+      saveTime(tracked, whole, jogo); primeiroEnvio = false;
     }
   }
 
+  // Um toque mantido no direcional também é atividade.
+  document.addEventListener('pointermove', e => { if (e.buttons && tracked?.category === 'jogos') lastInput = Date.now(); }, {passive:true,capture:true});
   const touch = () => { const now = Date.now(); tick(now); lastInput = now; };
   for (const eventName of ['pointerdown', 'keydown', 'scroll', 'touchstart', 'input']) document.addEventListener(eventName, touch, { passive: true, capture: true });
   if (location.pathname.toLowerCase() === '/jogos.html') {
@@ -162,8 +184,14 @@
     tick(now);
     visible = document.visibilityState === 'visible';
     if (visible) lastInput = now;
-    if (!visible) { saveTime(tracked, activeMs); activeMs = 0; }
+    if (!visible) { saveTime(tracked, activeMs); activeMs = 0; primeiroEnvio = true; }
   });
-  window.addEventListener('pagehide', () => { tick(); saveTime(tracked, activeMs); activeMs = 0; });
+  window.addEventListener('pagehide', () => { tick(); if (visible || activeMs) saveTime(tracked, activeMs); activeMs = 0; primeiroEnvio = true; });
+  window.addEventListener('balitu-partida', touch);
+  if (location.pathname === '/jogos.html' && document.getElementById('player')) {
+    new MutationObserver(() => tick()).observe(document.getElementById('player'), {attributes:true,attributeFilter:['hidden']});
+  }
   setInterval(tick, 5000);
 })();
+
+}
