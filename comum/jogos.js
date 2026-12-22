@@ -239,7 +239,7 @@ function mbGravar(l){try{localStorage.setItem(mbChave(),JSON.stringify(l))}catch
 let mbSelectFisico=false,mbSelectEntrada=false,mbSelectToque=false,mbEnviando=0;const mbGmVistos=new WeakSet(),mbDocsSelect=new WeakSet();
 function mbAtualizarSelect(){mbSelectFisico=mbSelectEntrada||mbSelectToque}
 const retroControle={down:new Map(),pending:new Map(),blocked:new Set(),menu:null,esperaSoltar:false,combo:false};
-function retroMenuDisponivel(doc){if(!doc)return null;const btn=doc.getElementById('gxRetroPad')||doc.getElementById('retroceder');return btn?._balituRetroMenu||null}
+function retroMenuDisponivel(doc){if(!doc)return null;const btn=doc.getElementById('gxRetroPad')||doc.getElementById('retroceder')||(doc!==document&&(document.getElementById('gxRetroPad')||document.getElementById('retroceder')));return btn?._balituRetroMenu||null}
 function retroEnviar(original,player,index,value){if(typeof original!=='function')return;mbEnviando++;try{original(player,index,value)}catch{}finally{mbEnviando--}}
 function retroEntrada(player,index,value,original,doc){
   const p=Number(player),i=Number(index),down=Number(value)>0;if(mbEnviando||p!==0||!currentGame||!gameStartedAt)return false;
