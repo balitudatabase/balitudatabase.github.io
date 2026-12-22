@@ -316,6 +316,9 @@ function organizarRodapeApps(text) {
   return text.replace('</body>', row + '</body>');
 }
 function inicioComEstudio(text, state) {
+  // Também atualiza o nome nas cópias antigas da página inicial.
+  text = text.replaceAll('<b>Balitu Books</b>', '<b>Gibiteca</b>')
+             .replaceAll('<span>Balitu Books</span>', '<span>Gibiteca</span>');
   text = organizarRodapeApps(text);
   if (text.includes('buscaTudo') && !text.includes('/portal-busca.js')) {
     text = text.replace('</body>', '<script src="/portal-busca.js?v=1" defer></script></body>');
