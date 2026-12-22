@@ -106,15 +106,13 @@ const fonts = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorig
 const outroApp = key => /^(balito-leitor|balituflix|pc|balito-store)(-|$)/.test(key);
 const skinFor = key => outroApp(key) ? '' : fonts + (key === 'home' ? '' : '<link rel="stylesheet" href="/neon.css?v=1">');
 
-// "Continuar assistindo / jogando / ouvindo", favoritos e recentes ficam na memória do NAVEGADOR (localStorage),
-// que é a mesma para todas as contas do aparelho. Este trecho roda antes de tudo em cada página: quando a conta muda,
-// guarda os itens da conta anterior à parte e põe os da conta que entrou (conta nova começa vazia). 2026-12-11.
+// Preferências leves da navegação e do Reader ficam na memória do navegador. Jogos e favoritos sincronizam pelo serviço da conta.
 // No site da nuvem (github.io) a página é uma "foto" de outra conta: lá vale o e-mail de quem entrou.
 function memoriaDaConta(user, nova) {
   const js = `(function(){try{var L=localStorage,U=${JSON.stringify(String(user || ''))},N=${nova ? 'true' : 'false'};
 if(/github\.io$/.test(location.hostname)){var e=L.getItem('bal-nuvem-email');if(e){U='g:'+e.toLowerCase();try{N=!!(JSON.parse(L.getItem('bal-nuvem-sessao')||'{}')||{}).novo}catch(x){N=false}}}
 if(!U)return;var A=L.getItem('balitu-ls-dono');if(A===U)return;
-var F=['balitu-audiolivro-recente','balitu-jogos-recentes','balitu-jogos-dispensados','balitu-games-favoritos','balitu-games-favoritos-dados','balitu-producoes'],ks=[];
+ var F=['balitu-audiolivro-recente','balitu-producoes'],ks=[];
 for(var i=0;i<L.length;i++){var k=L.key(i);if(k&&(F.indexOf(k)>=0||k.indexOf('locadora-')===0))ks.push(k)}
 if(A||N){var g={};ks.forEach(function(k){g[k]=L.getItem(k)});L.setItem('balitu-ls-de:'+(A||'?'),JSON.stringify(g));ks.forEach(function(k){L.removeItem(k)});
 var m=null;try{m=JSON.parse(L.getItem('balitu-ls-de:'+U)||'null')}catch(x){}if(m)for(var k2 in m)if(m[k2]!==null)L.setItem(k2,m[k2])}
