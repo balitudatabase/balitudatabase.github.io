@@ -63,8 +63,8 @@ async function select(id,user){const g=games.get(id);if(!g)return;selected=g;doc
 $('#closeDetail').onclick=()=>$('#detail').classList.remove('open');
 $('#fav').onclick=()=>{if(selected)favoriteGame(selected,!favs().includes(selected.id))};
 $('#playerFav').onclick=()=>{if(currentGame)favoriteGame(currentGame,!favs().includes(currentGame.id))};
-// Jogo salvo (refeito em 2026-12-12): tudo automático e na CONTA. A cada 10 s guarda no aparelho (rápido) e a cada 1 min na conta;
-// também ao sair, ao trocar de aba e no fim da partida a 2. Se a conta não responder, tenta de novo em 20 s e avisa.
+// O estado da partida vai direto para a conta; o aparelho não mantém uma cópia do jogo salvo.
+// Se a conta não responder, o jogo avisa e tenta enviar de novo.
 // Só começa 5 s depois de o jogo (ou o ponto salvo) ter entrado, para nunca gravar a tela inicial por cima do progresso.
 let currentGame=null,saveTimer=0,saving=false,gameStartedAt=0,lastCloudSave=0,saveBlocked=false,avisouConta='';
 const urlSalvo=(g,info,extra)=>'/api/games/state'+(info?'-info':'')+'?id='+encodeURIComponent(g.id)+(extra||'');
@@ -74,22 +74,13 @@ async function saveGame(cloud){
   saving=true;const guard=setTimeout(()=>{saving=false},25000),g=currentGame;
   try{
     const state=estadoDoJogo();if(!state)return false;
-    const toCloud=cloud===true||Date.now()-lastCloudSave>60000;
-    const r=await fetch(urlSalvo(g,0,toCloud?'':'&local=1'),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:state,keepalive:state.length<60000});
+    const r=await fetch(urlSalvo(g,0,''),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:state,keepalive:state.length<60000});
     if(!r.ok)throw Error(r.status);
     const j=await r.json().catch(()=>({}));
-    if(toCloud){salvoNaConta(!j.soNoAparelho,j.updatedAt);if(!j.soNoAparelho)marcarEnviado(g.id)}
-    return toCloud?!j.soNoAparelho:true;
+    const ok=!j.soNoAparelho&&j.ok!==false;salvoNaConta(ok,j.updatedAt);return ok;
   }catch{if(currentGame)salvoNaConta(false);return false}finally{clearTimeout(guard);saving=false}
 }
-// 2026-12-13 (Alaor: "se eu não apertar em sair do jogo ele não salva direito"): ao trocar de página, de aplicativo
-// ou apagar a tela, o jogo PAUSA e é salvo como no "Sair do jogo". Primeiro no próprio aparelho (IndexedDB, não se
-// perde se a internet cair no meio) e ao mesmo tempo na conta. Se a conta não recebeu, vai na volta ou ao abrir o jogo.
-function bancoLocal(){return new Promise((ok,no)=>{const r=indexedDB.open('balitu-jogos-salvos',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
-async function mexerLocal(modo,fazer){const db=await bancoLocal();return new Promise((ok,no)=>{const t=db.transaction('s',modo),st=t.objectStore('s');let out;Promise.resolve(fazer(st)).then(r=>{if(r&&'onsuccess'in r)r.onsuccess=()=>{out=r.result}});t.oncomplete=()=>{db.close();ok(out)};t.onerror=()=>{db.close();no(t.error)}})}
-const guardarNoAparelho=(id,state)=>mexerLocal('readwrite',st=>st.put({at:Date.now(),state,enviado:false},id)).catch(()=>{});
-const lerDoAparelho=id=>mexerLocal('readonly',st=>st.get(id)).catch(()=>null);
-const marcarEnviado=id=>mexerLocal('readwrite',st=>{const r=st.get(id);r.onsuccess=()=>{if(r.result&&!r.result.enviado){r.result.enviado=true;st.put(r.result,id)}}}).catch(()=>{});
+// Ao sair, manda a situação atual diretamente à conta. A pausa durante troca de aba continua igual.
 let pausouAoSair=false;
 function passoA2(){try{return !!window.__jjPasso?.()}catch{return false}}
 function emPartidaA2(){try{return passoA2()||!!window.__jjEmPartida?.()}catch{return false}}
@@ -97,13 +88,12 @@ function salvarAoSair(){
   if(!currentGame||saveBlocked||!gameStartedAt||Date.now()-gameStartedAt<5000)return;
   const g=currentGame,state=estadoDoJogo();if(!state)return;
   if(!emPartidaA2()&&!pausouAoSair){try{window.EJS_emulator?.pause?.();pausouAoSair=true}catch{}}
-  guardarNoAparelho(g.id,state);
   fetch(urlSalvo(g,0,''),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:state,keepalive:state.length<60000})
-   .then(r=>r.ok?r.json():null).then(j=>{if(j&&!j.soNoAparelho){marcarEnviado(g.id);salvoNaConta(true,j.updatedAt)}}).catch(()=>{});
+   .then(r=>r.ok?r.json():null).then(j=>{if(j&&!j.soNoAparelho&&j.ok!==false)salvoNaConta(true,j.updatedAt);else if(currentGame)salvoNaConta(false)}).catch(()=>{if(currentGame)salvoNaConta(false)});
 }
 function voltouParaPagina(){
   if(pausouAoSair){pausouAoSair=false;try{window.EJS_emulator?.play?.()}catch{}}
-  if(currentGame)setTimeout(()=>saveGame(true),1500);   // garante na conta o que ficou só no aparelho
+  if(currentGame)setTimeout(()=>saveGame(true),1500);
 }
 // 2026-12-13 Botão "Retroceder": segura o botão e escolhe voltar 5 ou 10 s. Guarda 1 foto do jogo por segundo (12 no máx.).
 // Na partida a 2 só volta se o amigo aceitar (jogar-junto.js, window.__jjRetroceder).
