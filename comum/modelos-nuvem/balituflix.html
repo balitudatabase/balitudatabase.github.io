@@ -99,6 +99,15 @@ body.balituflix-page .row{margin:22px 0 34px}body.balituflix-page .row-head{alig
 @media(max-width:380px){body.balituflix-page .catalog-filter-controls{grid-template-columns:minmax(0,1fr)}}
 </style><style>
 #flix-loading{position:absolute;inset:0 0 54px;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:radial-gradient(ellipse at 50% 50%,#341726,#130f1c 55%,#080811);color:#fff;font:600 14px/1.2 system-ui,sans-serif}
+
+#flix-tela:not(:fullscreen){display:grid;grid-template-columns:minmax(0,1fr)}
+#flix-tela:not(:fullscreen) video,#flix-tela:not(:fullscreen) #flix-loading{grid-area:1/1/2/2;inset:0}
+#flix-tela:not(:fullscreen) .flix-ctrl{grid-area:2/1}
+@media(max-width:360px){
+ #flix-tela .flix-ctrl{gap:3px;padding-inline:4px}
+ #flix-tela .flix-ctrl>button{min-width:36px;padding:0;font-size:13px}
+ #flix-tela .flix-times{font-size:10px;white-space:nowrap}
+}
 #flix-loading[hidden]{display:none}
 #flix-loading svg{height:clamp(62px,52%,128px);width:auto;min-height:0;filter:drop-shadow(0 5px 9px #0004)}
 #flix-loading .balde{transform-origin:60px 93px;animation:balde 1.15s ease-in-out infinite}
