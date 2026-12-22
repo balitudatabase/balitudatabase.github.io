@@ -190,7 +190,8 @@ Promise.all([load(),flixPuxarDaConta()]).then(()=>{if(catalog&&catalog.length)re
     const url = String(value);
     if (/^(?:https?:|data:)/i.test(url)) return url;
     const rooted = '/' + url.replace(/^\/+/, '');
-    return base && rooted.startsWith('/balituflix/covers/') ? base + rooted : rooted;
+    const coverPath = rooted.replace(/^\/balituflix(?=\/covers\/)/, '');
+    return base && /^\/covers\//.test(coverPath) ? base + coverPath : rooted;
   }
 
   function progressPanel() {
