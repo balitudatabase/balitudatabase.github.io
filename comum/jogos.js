@@ -605,12 +605,12 @@ async function play(full,reserva=selected?.id===modoReserva){if(!selected)return
  let migracaoOk=true;
  if(perfilTVEmulacao)migracaoOk=await Promise.race([legacySyncReady.then(()=>true),new Promise(r=>setTimeout(()=>r(false),4000))]);
  else await legacySyncReady;
- $('#pTitle').textContent=g.name;const playerFav=$('#playerFav'),isFavorite=favs().includes(g.id);playerFav.textContent=isFavorite?'★':'☆';playerFav.classList.toggle('is-favorite',isFavorite);playerFav.setAttribute('aria-label',isFavorite?'Remover dos favoritos':'Adicionar aos favoritos');playerFav.title=isFavorite?'Remover dos favoritos':'Favoritar jogo';$('#player').style.removeProperty('position');$('#player').hidden=false;$('#game').replaceChildren();let saved={},stateData=null;saveBlocked=!migracaoOk;$('#game').textContent='Abrindo o seu jogo salvo…';
+ $('#pTitle').textContent=g.name;const playerFav=$('#playerFav'),isFavorite=favs().includes(g.id);playerFav.textContent=isFavorite?'★':'☆';playerFav.classList.toggle('is-favorite',isFavorite);playerFav.setAttribute('aria-label',isFavorite?'Remover dos favoritos':'Adicionar aos favoritos');playerFav.title=isFavorite?'Remover dos favoritos':'Favoritar jogo';$('#player').style.removeProperty('position');$('#player').hidden=false;$('#game').replaceChildren();let saved={},stateData=null,consultaSalvoOk=true;saveBlocked=!migracaoOk;$('#game').textContent='Abrindo o seu jogo salvo…';
  // 2026-12-11: o jogo salvo é baixado aqui antes de o jogo começar. Se não der (internet, login vencido), o jogo abre do início mas NÃO salva por cima do seu progresso.
  // O jogo salvo é procurado antes de o jogo começar. Se não der (internet, login vencido), o jogo abre do início mas NÃO salva por cima do seu progresso.
  const vale=()=>currentGame===g&&!$('#player').hidden,info=async extra=>{const r=await fetch(urlSalvo(g,1,extra),{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error(r.status);return r.json()};
  for(let i=0;i<3;i++){try{saved=await info('');break}catch{saved=null;await new Promise(r=>setTimeout(r,1200))}}
- if(!saved){saved={};saveBlocked=true}
+ if(!saved){saved={};consultaSalvoOk=false;saveBlocked=true}
  if(saved.exists){
   falhou.pausar(true);
   const antes=await info('&antes=1').catch(()=>({})),resp=await perguntarContinuar(g,saved,antes.exists&&antes.updatedAt!==saved.updatedAt?antes.updatedAt:0);
@@ -637,6 +637,15 @@ async function play(full,reserva=selected?.id===modoReserva){if(!selected)return
   }avisoJogo('▶ Continuando de onde você parou (salvo '+quando(saved.updatedAt)+').')}catch{saveBlocked=true}}
    if(saveBlocked)avisoJogo(migracaoOk?'⚠ Não consegui abrir o seu jogo salvo agora (internet ou login). O jogo não vai salvar por cima do seu progresso.':'A sincronização dos jogos salvos ainda está em andamento. O salvamento automático está pausado nesta sessão para proteger seu progresso.',true);
    if(!recenteOk){avisoJogo('⚠ A lista “Continue” não sincronizou agora. Vou tentar novamente.');registrarRecente(g).catch(()=>{})}
+  if(!migracaoOk&&consultaSalvoOk&&(!saved.exists||stateData)){
+    legacySyncReady.then(async()=>{
+      try{
+        const atual=await info('');
+        if(currentGame===g&&Boolean(atual.exists)===Boolean(saved.exists)&&
+          (!saved.exists||Number(atual.updatedAt)===Number(saved.updatedAt)))saveBlocked=false;
+      }catch{}
+    });
+  }
   gameStartedAt=Date.now();falhou.fechar();mbGm();if(perfilTVEmulacao){const alvo=$('#game');alvo.tabIndex=-1;alvo.focus({preventScroll:true});window.dispatchEvent(new Event('balitu-tv-jogando'))} window.dispatchEvent(new Event('balitu-partida'));lastCloudSave=Date.now()-(perfilTVEmulacao?60000:45000); // o primeiro salvamento na conta sai logo, uns 20 s depois
   // 2026-12-13 (Mario voltou para a tela inicial): os botões "Reiniciar" e "Sair" do próprio emulador reiniciam o jogo
   // e o salvamento automático gravava a tela inicial por cima do progresso. Agora: "Sair" do emulador sumiu (use
@@ -743,7 +752,7 @@ if(perfilTVEmulacao){
   teclaMenu.type='button';teclaMenu.id='gx-tv-open';teclaMenu.textContent='Controle da TV';
   teclaMenu.title='Abrir controles da TV';$('#exitGame').before(teclaMenu);
   let painel=null,estavaPausado=false,anterior=null;
-  const pressionadas=new Map(),mapa={ArrowUp:4,ArrowDown:5,ArrowLeft:6,ArrowRight:7,Enter:8,Red:0,Green:8,Yellow:1,Blue:9};
+  const pressionadas=new Map(),mapa={ArrowUp:4,ArrowDown:5,ArrowLeft:6,ArrowRight:7,Enter:8,Red:0,Green:8,Yellow:1,Blue:9,'1':8,'2':0,'3':9,'4':1,'5':3,'6':2};
   const codigos={37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',403:'Red',404:'Green',405:'Yellow',406:'Blue',461:'Back'};
   const nomeTecla=e=>codigos[e.keyCode]||({Red:'Red',Green:'Green',Yellow:'Yellow',Blue:'Blue',GoBack:'Back',BrowserBack:'Back'}[e.key]||e.key);
   const consumir=e=>{e.preventDefault();e.stopImmediatePropagation()};
@@ -751,8 +760,25 @@ if(perfilTVEmulacao){
   const enviar=(k,v)=>{try{motor()?.gameManager?.simulateInput(0,k,v)}catch{}};
   const soltar=()=>{for(const k of pressionadas.values())enviar(k,0);pressionadas.clear()};
   const focarJogo=()=>{jogo.tabIndex=-1;jogo.focus({preventScroll:true})};
-  let nitido=true;
-  try{nitido=localStorage.getItem('balitu-tv-pixels')!=='off'}catch{}
+  let nitido=true,padAtivo=false,pad=null;
+  try{nitido=localStorage.getItem('balitu-tv-pixels')!=='off';padAtivo=localStorage.getItem('balitu-tv-pad')==='on'}catch{}
+  function atualizarPad(){
+    if(pad){pad.remove();pad=null}
+    if(!padAtivo||!gameStartedAt)return;
+    pad=document.createElement('div');pad.id='gx-tv-pad';
+    const pressionar=(b,k)=>{
+      b.tabIndex=-1;b.type='button';
+      b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.setPointerCapture(e.pointerId);enviar(k,1);b.classList.add('ativo')});
+      const soltarBotao=e=>{if(b.classList.contains('ativo')){enviar(k,0);b.classList.remove('ativo')}};
+      b.addEventListener('pointerup',soltarBotao);b.addEventListener('pointercancel',soltarBotao);b.addEventListener('lostpointercapture',soltarBotao);
+    };
+    for(const [grupo,itens] of [['direcao',[['↑',4],['←',6],['↓',5],['→',7]]],['acoes',[['Y',1],['X',9],['B',0],['A',8]]],['centro',[['Select',2],['Start',3]]]]){
+      const caixa=document.createElement('div');caixa.className='gx-tv-pad-'+grupo;
+      for(const [nome,k] of itens){const b=document.createElement('button');b.textContent=nome;pressionar(b,k);caixa.append(b)}
+      pad.append(caixa);
+    }
+    player.append(pad);
+  }
   function aplicarImagem(){
     const core=currentGame?.core||'';
     player.classList.toggle('gx-tv-pixel',nitido&&/^(nes|snes|gb|gbc|gba|segaMD|segaGG|atari2600)$/i.test(core));
@@ -770,28 +796,33 @@ if(perfilTVEmulacao){
     if(!estavaPausado)try{motor()?.pause?.()}catch{}
     painel=document.createElement('div');painel.id='gx-tv-menu';painel.setAttribute('role','dialog');
     painel.setAttribute('aria-modal','true');painel.setAttribute('aria-label','Controle da TV');
-    painel.innerHTML='<div class="gx-tv-card"><h2>Controle da TV</h2><p>Use as setas para mover. OK aperta A. Os botões coloridos também funcionam quando disponíveis.</p><div class="gx-tv-actions"><button data-tv="resume">▶ Continuar</button><button data-tv="3">Start</button><button data-tv="2">Select</button><button data-tv="8">A</button><button data-tv="0">B</button><button data-tv="9">X</button><button data-tv="1">Y</button><button data-tv="pixels">Pixels nítidos</button><button data-tv="exit">Sair e salvar</button></div><small>Voltar abre ou fecha este menu.</small></div>';
+    painel.innerHTML='<div class="gx-tv-card"><h2>Controle da TV</h2><p>Use as setas para jogar. OK aperta A. Os números de 1 a 6 também acionam A, B, X, Y, Start e Select. Os botões coloridos funcionam quando disponíveis.</p><div class="gx-tv-actions"><button data-tv="resume">▶ Continuar</button><button data-tv="3">Start</button><button data-tv="2">Select</button><button data-tv="8">A</button><button data-tv="0">B</button><button data-tv="9">X</button><button data-tv="1">Y</button><button data-tv="pixels">Pixels nítidos</button><button data-tv="pad">Botões na tela</button><button data-tv="exit">Sair e salvar</button></div><small>Voltar abre ou fecha este menu.</small></div>';
     player.append(painel);
     const px=painel.querySelector('[data-tv="pixels"]');px.setAttribute('aria-pressed',String(nitido));px.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');
+    const pb=painel.querySelector('[data-tv="pad"]');pb.setAttribute('aria-pressed',String(padAtivo));pb.textContent='Botões na tela '+(padAtivo?'· ligados':'· desligados');
     painel.addEventListener('click',e=>{
       const b=e.target.closest('[data-tv]');if(!b)return;
       const a=b.dataset.tv;
       if(a==='resume'){fechar();return}
       if(a==='pixels'){nitido=!nitido;try{localStorage.setItem('balitu-tv-pixels',nitido?'on':'off')}catch{}aplicarImagem();b.setAttribute('aria-pressed',String(nitido));b.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');return}
+      if(a==='pad'){padAtivo=!padAtivo;try{localStorage.setItem('balitu-tv-pad',padAtivo?'on':'off')}catch{}atualizarPad();b.setAttribute('aria-pressed',String(padAtivo));b.textContent='Botões na tela '+(padAtivo?'· ligados':'· desligados');return}
       if(a==='exit'){fechar(false);$('#exitGame').click();return}
       const k=Number(a);fechar();enviar(k,1);setTimeout(()=>enviar(k,0),140);
     });
     painel.querySelector('button').focus();
   }
   teclaMenu.onclick=abrir;
-  window.addEventListener('balitu-tv-jogando',aplicarImagem);
-  window.addEventListener('blur',soltar);
+  window.addEventListener('balitu-tv-jogando',()=>{aplicarImagem();atualizarPad()});
+  window.addEventListener('blur',()=>{soltar();if(pad)for(const b of pad.querySelectorAll('.ativo')){const e=new Event('pointercancel');b.dispatchEvent(e)}});
   window.addEventListener('pagehide',soltar);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)soltar()});
   function navegarPagina(e,k){
     const ativo=document.activeElement;
     if(ativo?.matches('input,textarea,select,[contenteditable="true"]'))return;
-    const lista=[...document.querySelectorAll('a[href],button:not([disabled]),summary')].filter(el=>{
+    const escopo=player.hidden?document:(document.querySelector('.gx-continuar')||
+      (!gameStartedAt?player:(document.activeElement?.closest('.gx-player-top')||player)));
+    const lista=[...escopo.querySelectorAll('a[href],button:not([disabled]),summary')].filter(el=>{
+      if(el.closest('#gx-tv-pad'))return false;
       const r=el.getBoundingClientRect(),css=getComputedStyle(el);
       return r.width>0&&r.height>0&&css.visibility!=='hidden'&&css.display!=='none'&&!el.closest('[hidden]');
     });
@@ -829,7 +860,7 @@ if(perfilTVEmulacao){
       return;
     }
     if(player.hidden){if(typeof k==='string')navegarPagina(e,k);return}
-    if(!gameStartedAt)return;
+    if(!gameStartedAt){if(typeof k==='string')navegarPagina(e,k);return}
     if(k==='Back'||k==='Escape'){consumir(e);if(!e.repeat)abrir();return}
     // Mantém os botões da barra acessíveis quando recebem foco pelo controle.
     if(e.target?.closest?.('.gx-player-top')){if(typeof k==='string')navegarPagina(e,k);return}
