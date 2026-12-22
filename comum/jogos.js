@@ -236,7 +236,7 @@ function mbCore(){if(currentGame?.core)return currentGame.core;try{return docume
 const mbChave=()=>'balitu-meus-botoes-'+mbCore();
 function mbLer(){try{const l=JSON.parse(localStorage.getItem(mbChave())||'[]');return Array.isArray(l)?l:[]}catch{return[]}}
 function mbGravar(l){try{localStorage.setItem(mbChave(),JSON.stringify(l))}catch{}}
-let mbSelectFisico=false,mbSelectEntrada=false,mbSelectToque=false,mbEnviando=0;const mbGmVistos=new WeakSet(),mbDocsSelect=new WeakSet();
+let mbSelectFisico=false,mbSelectEntrada=false,mbSelectToque=false,mbEnviando=0;const mbDocsSelect=new WeakSet();
 function mbAtualizarSelect(){mbSelectFisico=mbSelectEntrada||mbSelectToque}
 const retroControle={down:new Map(),pending:new Map(),pulse:new Map(),blocked:new Set(),menu:null,esperaSoltar:false,combo:false};
 function retroMenuDisponivel(doc){if(!doc)return null;const btn=doc.getElementById('gxRetroPad')||doc.getElementById('retroceder')||(doc!==document&&(document.getElementById('gxRetroPad')||document.getElementById('retroceder')));return btn?._balituRetroMenu||null}
@@ -266,16 +266,94 @@ function retroEntrada(player,index,value,original,doc){
     if(api){retroControle.combo=true;for(const k of [2,3]){const pending=retroControle.pending.get(k);if(pending){clearTimeout(pending.timer);if(pending.delivered)retroEnviar(pending.original,pending.player,k,0);retroControle.pending.delete(k)}retroSoltarPulso(k)}retroControle.menu=api;retroControle.esperaSoltar=true;api.open();return true}
   }
   const pending=retroControle.pending.get(i);
-  if(down&&!was){const event={player:p,original,timer:0,delivered:false};event.timer=setTimeout(()=>{if(retroControle.pending.get(i)===event&&retroControle.down.get(i)&&!retroControle.menu?.isOpen()&&currentGame){event.delivered=true;retroEnviar(event.original,event.player,i,1)}},180);retroControle.pending.set(i,event)}
+  // Select é modificador: sozinho vira um toque ao soltar, sem disparar a ação do jogo durante a combinação.
+  if(down&&!was){const event={player:p,original,timer:0,delivered:false};if(i!==2)event.timer=setTimeout(()=>{if(retroControle.pending.get(i)===event&&retroControle.down.get(i)&&!retroControle.menu?.isOpen()&&currentGame){event.delivered=true;retroEnviar(event.original,event.player,i,1)}},180);retroControle.pending.set(i,event)}
   else if(!down&&was&&pending){clearTimeout(pending.timer);if(pending.delivered)retroEnviar(pending.original,p,i,0);else retroPulso(pending.original,p,i);retroControle.pending.delete(i)}
   if(!retroControle.down.get(2)&&!retroControle.down.get(3))retroControle.combo=false;
   return true;
 }
-function mbObservarSelect(g,doc=document){
-  if(!g||mbGmVistos.has(g))return g;
-  const envolver=(obj,key)=>{if(!obj||typeof obj[key]!=='function')return;const original=obj[key].bind(obj);obj[key]=function(player,index,value){if(!mbEnviando&&Number(player)===0&&Number(index)===2){mbSelectEntrada=Number(value)>0;mbAtualizarSelect()}if(retroEntrada(player,index,value,original,doc))return;return original(player,index,value)}};
-  envolver(g,'simulateInput');envolver(g.functions,'simulateInput');mbGmVistos.add(g);return g
+// O emulador já traduziu os botões do controle para os índices do console.
+// Interceptamos antes da fila de quadros, sem tocar na reprodução da partida em rede.
+let mbControle=null;
+function mbConsumirSelect(){
+  const evento=retroControle.pending.get(2);
+  if(!evento)return;
+  clearTimeout(evento.timer);
+  retroControle.pending.delete(2);
+  if(evento.delivered)retroEnviar(evento.original,evento.player,2,0);
 }
+function mbMostrarTravas(){
+  let b=document.getElementById('mbTravas');
+  if(!mbControle?.fixos.size){b?.remove();return}
+  if(!b){
+    b=document.createElement('button');b.id='mbTravas';b.type='button';
+    b.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 54px);left:50%;transform:translateX(-50%);z-index:2147483451;background:#171d35ee;color:#ffdf79;border:1px solid #ffdf7980;border-radius:20px;padding:7px 13px;font:600 14px system-ui;max-width:90vw';
+    b.onclick=mbLimparControle;
+  }
+  const texto=[...mbControle.fixos].map(k=>MB_NOME[k]||({12:'L2',13:'R2',14:'L3',15:'R3'})[k]).join(' + ');
+  b.textContent='🔒 '+texto+'  ×';b.setAttribute('aria-label','Soltar botões travados: '+texto);
+  const pai=document.fullscreenElement||document.webkitFullscreenElement||document.body;
+  if(b.parentNode!==pai)pai.append(b);
+}
+function mbLimparControle(){
+  const c=mbControle;
+  mbSelectEntrada=mbSelectToque=false;mbAtualizarSelect();
+  for(const [k,event] of retroControle.pending){
+    clearTimeout(event.timer);
+    if(event.delivered)retroEnviar(event.original,event.player,k,0);
+  }
+  retroControle.pending.clear();retroControle.down.clear();retroControle.blocked.clear();
+  retroControle.combo=false;retroControle.esperaSoltar=false;
+  for(const k of retroControle.pulse.keys())retroSoltarPulso(k);
+  if(!c)return;
+  const soltar=new Set([...c.fixos,...c.apertados]);
+  c.fixos.clear();c.apertados.clear();c.soltos.clear();
+  for(const k of soltar)retroEnviar(c.enviar,0,k,0);
+  mbMostrarTravas();
+}
+function mbObservarSelect(g,doc=document){
+  if(!g||typeof g.simulateInput!=='function')return g;
+  if(mbControle?.g!==g){
+    mbLimparControle();
+    mbControle={g,fixos:new Set(),apertados:new Set(),soltos:new Set()};
+  }
+  const c=mbControle;
+  if(g.simulateInput===c.gancho)return g;
+  const original=g.simulateInput.bind(g);
+  c.enviar=original;
+  // O modo solo pode substituir simulateInput depois de o jogo começar.
+  // Um gancho antigo ainda na fila só repassa o evento, sem alternar a trava duas vezes.
+  const gancho=function(player,index,value){
+    const k=Number(index),on=Number(value)>0;
+    if(c!==mbControle||c.gancho!==gancho||Number(player)!==0)return original(player,index,value);
+    if(mbEnviando){
+      if(!on&&c.fixos.has(k))return;
+      return original(player,index,value);
+    }
+    if(k===2){mbSelectEntrada=on;mbAtualizarSelect()}
+    const anterior=c.apertados.has(k);
+    if(c.soltos.has(k)){if(!on)c.soltos.delete(k);return}
+    if(k>=0&&k<16){if(on)c.apertados.add(k);else c.apertados.delete(k)}
+    if(retroEntrada(player,index,value,original,doc))return;
+    if(k>=0&&k<16&&k!==2&&k!==3&&((currentGame&&gameStartedAt)||passoA2())){
+      if(on&&!anterior&&mbSelectFisico&&!retroControle.combo){
+        mbConsumirSelect();
+        const ligar=!c.fixos.has(k);
+        if(ligar)c.fixos.add(k);else {c.fixos.delete(k);c.apertados.delete(k);c.soltos.add(k)}
+        mbMostrarTravas();
+        return original(player,index,ligar?1:0);
+      }
+      if(c.fixos.has(k))return;
+    }
+    return original(player,index,value);
+  };
+  c.gancho=gancho;g.simulateInput=gancho;
+  return g;
+}
+window.addEventListener('gamepaddisconnected',mbLimparControle);
+window.addEventListener('pagehide',mbLimparControle);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)mbLimparControle()});
+document.addEventListener('fullscreenchange',mbMostrarTravas);
 function mbObservarSelectNaTela(doc){
   if(!doc||mbDocsSelect.has(doc))return;mbDocsSelect.add(doc);
   const ehSelect=e=>{const path=e.composedPath?.()||[];return path.some(x=>x?.classList?.contains('b_select'))||e.target?.closest?.('.b_select')};
@@ -328,7 +406,7 @@ function mbDesenhar(){
     let arrasto=null;
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch{}
       if(mbMovendo){const r=b.getBoundingClientRect();arrasto={dx:e.clientX-r.left,dy:e.clientY-r.top};return}
-      if(mbSelectFisico||c.modo==='travar'){const liga=!mbAtivos.has(b);if(liga)mbTravados.add(b);else mbTravados.delete(b);mbApertar(b,c,liga);mbMarcar(b,liga);return}
+      if(mbSelectFisico||c.modo==='travar'){if(mbSelectFisico)mbConsumirSelect();const liga=!mbAtivos.has(b);if(liga)mbTravados.add(b);else mbTravados.delete(b);mbApertar(b,c,liga);mbMarcar(b,liga);return}
       if(mbTravados.has(b))return;
       b.style.filter='brightness(1.8)';mbApertar(b,c,true)});
     b.addEventListener('pointermove',e=>{if(!arrasto)return;const l=Math.min(innerWidth-b.offsetWidth,Math.max(0,e.clientX-arrasto.dx)),t=Math.min(innerHeight-b.offsetHeight,Math.max(0,e.clientY-arrasto.dy));b.style.left=l+'px';b.style.top=t+'px'});
@@ -352,7 +430,7 @@ function mbPainel(){
   const desenha=()=>{
     const lista=mbLer();
     p.innerHTML='<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px;color:#fff">🎮 Meus botões</b><button type="button" data-a="fechar" style="'+btnCss+'">✕</button></div>'+
-     '<p style="margin:6px 0 12px;color:#aab3d6">Crie um botão que aperta vários de uma vez. Segure o <b>Select físico</b> e toque num botão seu para travar; repita para destravar. Sem Select, ele funciona enquanto você o segura. Para voar no Mario: trave <b>Y + →</b> e toque no <b>B</b>. Vale para todos os jogos deste videogame.</p>'+ 
+     '<p style="margin:6px 0 12px;color:#aab3d6">Crie um botão que aperta vários de uma vez. Segure <b>Select</b> e aperte um botão no controle ou na tela para travar. Repita para destravar. Select + Start abre Retroceder. Sem Select, ele funciona enquanto você o segura. Para voar no Mario: trave <b>Y + →</b> e toque no <b>B</b>. Vale para todos os jogos deste videogame.</p>'+ 
      '<div style="font-weight:800;color:#fff;margin-bottom:6px">Seus botões</div>'+
      (lista.length?lista.map((c,i)=>'<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#ffffff0d;margin-bottom:6px"><span style="flex:1">'+esc(mbNomeDe(c))+(c.modo==='turbo'?' ⚡ turbo':c.modo==='travar'?' 🔒 travar':'')+'<br><small style="color:#aab3d6">'+c.teclas.map(k=>MB_NOME[k]).join(' + ')+'</small></span><button type="button" data-tirar="'+i+'" style="'+btnCss+';background:#ff5b6e33">Tirar</button></div>').join(''):'<p style="color:#aab3d6;margin:0 0 8px">Nenhum ainda.</p>')+
      (lista.length?'<button type="button" data-a="mover" style="'+btnCss+';width:100%;margin:4px 0 12px">✋ Arrastar os botões para o lugar que eu quiser</button>':'')+
@@ -530,13 +608,13 @@ async function play(full,reserva=selected?.id===modoReserva){if(!selected)return
     return;
   }avisoJogo('▶ Continuando de onde você parou (salvo '+quando(saved.updatedAt)+').')}catch{saveBlocked=true}}
   if(saveBlocked)avisoJogo('⚠ Não consegui abrir o seu jogo salvo agora (internet ou login). O jogo começou do início e não vai salvar por cima do seu progresso.',true);
-  gameStartedAt=Date.now();window.dispatchEvent(new Event('balitu-partida'));lastCloudSave=Date.now()-45000; // o primeiro salvamento na conta sai logo, uns 20 s depois
+  gameStartedAt=Date.now();mbGm();window.dispatchEvent(new Event('balitu-partida'));lastCloudSave=Date.now()-45000; // o primeiro salvamento na conta sai logo, uns 20 s depois
   // 2026-12-13 (Mario voltou para a tela inicial): os botões "Reiniciar" e "Sair" do próprio emulador reiniciam o jogo
   // e o salvamento automático gravava a tela inicial por cima do progresso. Agora: "Sair" do emulador sumiu (use
   // "Sair do jogo"); "Reiniciar" guarda antes o ponto atual como "jogo anterior" (volta pela pergunta ao abrir).
   try{const emu=window.EJS_emulator,gm=emu.gameManager,r0=gm.restart.bind(gm);
    gm.restart=function(){try{if(gameStartedAt&&!saveBlocked&&currentGame){const st=estadoDoJogo();if(st){fetch(urlSalvo(currentGame,0,'&antes=1'),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:st.slice()}).catch(()=>{});avisoJogo('↺ Jogo reiniciado. O ponto de antes ficou guardado: ao abrir o jogo de novo, escolha "Voltar ao jogo anterior".')}}}catch{}return r0()};
-   emu.on?.('exit',()=>{clearInterval(saveTimer);gameStartedAt=0});}catch{}
+   emu.on?.('exit',()=>{mbLimparControle();clearInterval(saveTimer);gameStartedAt=0});}catch{}
   clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),10000);fotosRetro=[];clearInterval(fotosT);fotosT=setInterval(tirarFotoRetro,1000);vigiarRetroNoPad();setTimeout(mbDesenhar,1500);
  };const s=document.createElement('script');const falhou=acompanharInicio(g,reserva);
  s.src=window.EJS_pathtodata+'loader.js';
