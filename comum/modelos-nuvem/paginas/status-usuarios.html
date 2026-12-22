@@ -23,6 +23,11 @@ h1{margin:0;font-size:clamp(24px,5vw,34px)}.cabecalho p{margin:5px 0 0;color:#9f
 select{max-width:70vw;border:1px solid #2b3573;border-radius:10px;background:#111a38;color:#eaf2ff;padding:9px;font:600 14px system-ui}
 .listas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.card{background:#0a1026;border:1px solid #222d56;border-radius:12px;padding:12px;min-width:0}.card h3{margin:0;font-size:16px}.lista{list-style:none;margin:10px 0 0;padding:0}.linha{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #20284e}.linha span{min-width:0;overflow-wrap:anywhere}.linha b{flex:none;color:#3de8ff;font-variant-numeric:tabular-nums}.vazio{color:#9fb0d9;padding:11px 0}
 @media(max-width:760px){.resumo{grid-template-columns:repeat(2,minmax(0,1fr))}.listas{grid-template-columns:1fr}}
+
+#partidas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:12px;margin-top:14px}
+#partidas h3,.em-jogo{overflow-wrap:anywhere}
+#partidas .em-jogo{color:#78f4b5;margin-top:10px;line-height:1.5;font-size:14px}
+#partidas button{background:transparent;border:0;color:#a6bafa;cursor:pointer;padding:10px 0 4px;font:600 14px system-ui}
 </style>
 <link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
 <body><main>
@@ -41,6 +46,10 @@ select{max-width:70vw;border:1px solid #2b3573;border-radius:10px;background:#11
   <div class="metric"><small>Leituras</small><strong id="total-leituras">—</strong></div>
   <div class="metric"><small>Atividades</small><strong id="total-atividades">—</strong></div>
 </section>
+<section class="painel" style="margin-bottom:12px" aria-labelledby="partidas-title">
+  <h2 id="partidas-title">Jogos por usuário</h2>
+  <p id="partidas-nota"></p><div id="partidas">Carregando partidas…</div>
+</section>
 <section class="painel" aria-labelledby="usuarios-title"><h2 id="usuarios-title">Contas</h2><p>Toque em uma conta para abrir o detalhamento abaixo.</p><div id="usuarios" class="usuarios"><p class="vazio">Carregando…</p></div></section>
 <section class="painel" style="margin-top:12px" aria-labelledby="detalhe-title">
   <div class="detalhe-head"><div><h2 id="detalhe-title">Detalhamento</h2><p id="conta-atual" class="nota">Escolha uma conta.</p></div><label for="selecionar-usuario">Conta<select id="selecionar-usuario"><option value="">Carregando…</option></select></label></div>
@@ -50,5 +59,5 @@ select{max-width:70vw;border:1px solid #2b3573;border-radius:10px;background:#11
     <article class="card"><h3>✨ Atividades</h3><ul id="lista-atividades" class="lista"><li class="vazio">Carregando…</li></ul></article>
   </div>
 </section>
-</main><script src="/status-usuarios.js?v=1" defer></script><script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
+</main><script src="/status-usuarios.js?v=2" defer></script><script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
 </html>
