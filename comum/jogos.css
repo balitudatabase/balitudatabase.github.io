@@ -233,3 +233,27 @@ body.mj-aberto{overflow:hidden}
   #player>.gx-player-top>#exitGame{top:9px!important}
   #player>.gx-player-top>strong{flex:1 1 100%!important}
 }
+
+/* Carregamento do jogo */
+#player .gx-loading-game{position:absolute;inset:0;z-index:40;display:grid;place-items:center;box-sizing:border-box;padding:64px 20px 20px;background:radial-gradient(ellipse at 50% 40%,#17294b 0%,#0a142a 43%,#050914 100%);color:#eef6ff;overflow:auto;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+#player .gx-loading-game[hidden],#player .gx-load-retry[hidden]{display:none!important}
+#player:has(.gx-loading-game:not([hidden])) .gx-player-top{position:relative;z-index:41}
+#player:has(.gx-loading-game:not([hidden])) #game{position:relative;z-index:0;isolation:isolate}
+.gx-load-content{width:min(360px,100%);text-align:center;display:flex;align-items:center;flex-direction:column}
+.gx-load-art{width:158px;height:112px;position:relative;display:grid;place-items:center;margin-bottom:10px}
+.gx-load-pad{width:120px;filter:drop-shadow(0 0 16px #3de8ff66);animation:gx-pad-bounce 1.7s ease-in-out infinite}
+.gx-load-star{position:absolute;color:#7feeff;font-size:19px;animation:gx-star-glow 1.6s ease-in-out infinite}
+.gx-load-star.s1{top:5px;left:6px}.gx-load-star.s2{top:8px;right:5px;color:#ff87c2;animation-delay:.35s}.gx-load-star.s3{bottom:3px;right:12px;color:#ffc16e;animation-delay:.7s}
+.gx-load-brand{font-size:clamp(27px,7vw,42px);font-weight:900;letter-spacing:-.055em;line-height:1.1}
+.gx-load-brand b{color:#54e6ff}.gx-load-title{font-size:15px;max-width:100%;margin:10px 0 0;overflow-wrap:anywhere}
+.gx-load-status{margin:15px 0 10px;color:#b9cce8;font-size:14px;min-height:1.4em}
+.gx-load-track{width:100%;height:9px;background:#ffffff20;border-radius:20px;overflow:hidden}
+.gx-load-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3de8ff,#7984ff,#ff79b9);border-radius:inherit;transition:width .25s ease}
+.gx-load-track.indefinido i{width:36%!important;animation:gx-load-sweep 1.35s ease-in-out infinite}
+.gx-load-percent{font-size:13px;font-weight:700;color:#a9dfff;font-variant-numeric:tabular-nums;min-height:18px;margin-top:7px}
+.gx-load-retry{margin-top:12px;border:1px solid #75dfff80;border-radius:24px;background:#163254;color:#e5faff;padding:9px 15px;font:600 13px system-ui;cursor:pointer}
+@keyframes gx-pad-bounce{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-8px) rotate(6deg)}}
+@keyframes gx-star-glow{0%,100%{transform:scale(.7);opacity:.55}50%{transform:scale(1.2);opacity:1}}
+@keyframes gx-load-sweep{0%{transform:translateX(-105%)}100%{transform:translateX(285%)}}
+@media(prefers-reduced-motion:reduce){.gx-load-pad,.gx-load-star,.gx-load-track.indefinido i{animation:none!important}.gx-load-track.indefinido i{width:50%!important}.gx-load-track i{transition:none}}
+@media(max-height:420px){.gx-load-art{height:64px;margin-bottom:3px}.gx-load-pad{width:82px}.gx-load-brand{font-size:25px}.gx-load-status{margin:7px 0}.gx-load-title{margin-top:4px}}
