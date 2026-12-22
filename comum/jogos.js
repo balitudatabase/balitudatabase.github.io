@@ -98,10 +98,28 @@ function voltouParaPagina(){
 // 2026-12-13 Botão "Retroceder": segura o botão e escolhe voltar 5 ou 10 s. TVs guardam fotos a cada 2 s para aliviar o emulador.
 // Na partida a 2 só volta se o amigo aceitar (jogar-junto.js, window.__jjRetroceder).
 const perfilTVEmulacao=/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent||'');
-const intervaloFotoRetro=perfilTVEmulacao?2000:1000;
-const maxFotosRetro=perfilTVEmulacao?7:12;
+if(perfilTVEmulacao)document.documentElement.classList.add('gx-tv');
+const intervaloFotoRetro=perfilTVEmulacao?4000:1000;
+const maxFotosRetro=perfilTVEmulacao?5:12;
+let proximaFotoTV=0,custoFotoTV=0;
 let fotosRetro=[],fotosT=0;
-function tirarFotoRetro(){if(document.hidden||!gameStartedAt||passoA2())return;try{const st=estadoDoJogo();if(st){fotosRetro.push({t:Date.now(),st});if(fotosRetro.length>maxFotosRetro)fotosRetro.shift()}}catch{}}
+function tirarFotoRetro(){
+  if(document.hidden||!gameStartedAt||passoA2())return;
+  if(perfilTVEmulacao&&(Date.now()<proximaFotoTV||window.EJS_emulator?.paused))return;
+  const inicio=performance.now();
+  try{const st=estadoDoJogo();if(st){
+    fotosRetro.push({t:Date.now(),st});
+    while(fotosRetro.length>maxFotosRetro)fotosRetro.shift();
+    if(perfilTVEmulacao){
+      let bytes=fotosRetro.reduce((n,f)=>n+f.st.byteLength,0);
+      while(bytes>96*1024*1024&&fotosRetro.length>2)bytes-=fotosRetro.shift().st.byteLength;
+    }
+  }}catch{}
+  if(perfilTVEmulacao){
+    custoFotoTV=performance.now()-inicio;
+    proximaFotoTV=Date.now()+Math.min(12000,Math.max(0,custoFotoTV*60-intervaloFotoRetro));
+  }
+}
 function retroceder(s){
   if(emPartidaA2()&&window.__jjRetroceder){window.__jjRetroceder(s);return}   // a 2: só se o amigo aceitar
   retrocederAqui(s);
@@ -194,7 +212,7 @@ function vigiarJogo(g){
 
 }
 let retroPadT=0;
-function vigiarRetroNoPad(){clearInterval(retroPadT);const um=()=>{const ok=retroNoPad(document,retroceder),t=document.getElementById('retroceder');if(t){if(ok)t.style.setProperty('display','none','important');else t.style.removeProperty('display')}};um();retroPadT=setInterval(um,1500)}
+function vigiarRetroNoPad(){clearInterval(retroPadT);const um=()=>{const ok=retroNoPad(document,retroceder),t=document.getElementById('retroceder');if(t){if(ok)t.style.setProperty('display','none','important');else t.style.removeProperty('display')}};um();retroPadT=setInterval(um,perfilTVEmulacao?3500:1500)}
 window.balituMenuRetroceder=menuRetroceder;window.balituRetroNoPad=retroNoPad;window.balituRetrocederAqui=retrocederAqui;
 (function(){const sair=document.getElementById('exitGame');if(!sair||document.getElementById('retroceder'))return;const b=document.createElement('button');b.id='retroceder';b.type='button';b.title='Segure e escolha voltar 5 ou 10 segundos';b.textContent='⏪ Retroceder';b.style.cssText='border:1px solid #ffffff40;border-radius:999px;padding:7px 12px;font:500 13px system-ui,sans-serif;cursor:pointer;background:#ffffff12;color:#e8ecff;white-space:nowrap';sair.before(b);menuRetroceder(b,retroceder)})();
 // ---------- Meus botões (2026-12-13, pedido do Alaor) ----------
@@ -342,7 +360,7 @@ function mbGm(){
   try{if(window.__jjPasso?.()){const f=document.querySelector('iframe.jj-motor');const g=f?.contentWindow?.EJS_emulator?.gameManager;if(g)return mbObservarSelect(g,f?.contentDocument||document)}}catch{}
   return mbObservarSelect(window.EJS_emulator?.gameManager||null,document);
 }
-setInterval(()=>{if(!document.getElementById('player')?.hidden)mbGm()},250);
+setInterval(()=>{if(!document.getElementById('player')?.hidden)mbGm()},perfilTVEmulacao?1000:250);
 const mbNomeDe=c=>c.nome||c.teclas.map(k=>MB_NOME[k]).join(' + ');
 function mbMarcar(b,on){b.classList.toggle('mb-ligado',on);b.style.setProperty('box-shadow',on?'0 0 0 2px #ffd54a,0 0 12px #ffd54a88':'none','important');b.style.setProperty('background',b.dataset.fundo||'','important');b.style.setProperty('color',b.dataset.cor||'#fff','important');b.style.setProperty('border-color',on?'#ffd54a':b.dataset.borda||'#ffffffaa','important');b.setAttribute('aria-pressed',String(on))}
 // Botões em uso agora (segurando ou travados). O direcional da tela manda as 4 setas a cada toque e soltava o "→"
@@ -441,7 +459,7 @@ function mbNoMenu(){
   b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();try{window.EJS_emulator?.menu?.close?.()}catch{}mbPainel()});
   if(modelo)modelo.after(b);else barra.prepend(b);
 }
-setInterval(()=>{if(!document.getElementById('player')?.hidden)mbNoMenu()},1000);
+setInterval(()=>{if(!document.getElementById('player')?.hidden)mbNoMenu()},perfilTVEmulacao?2500:1000);
 // Mostra ao lado do nome do jogo quando foi o último salvamento na conta.
 function salvoNaConta(ok,em){
   lastCloudSave=ok?Date.now():Date.now()-40000;
@@ -506,6 +524,18 @@ document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.ctrlKe
 const modoReserva=new URLSearchParams(location.search).get('reserva');
 function prepararMotor(g,reserva){
   window.EJS_pathtodata='https://cdn.emulatorjs.org/4.2.3/data/';
+  window.EJS_forceLegacyCores=false;
+  if(perfilTVEmulacao){
+    window.EJS_threads=false;
+    window.EJS_DEBUG_XX=false;
+    // Alguns navegadores de TV não disponibilizam WebGL 2.
+    try{
+      const tela=document.createElement('canvas');tela.width=tela.height=1;
+      const gl=tela.getContext('webgl2');
+      if(!gl)window.EJS_forceLegacyCores=true;
+      else gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }catch{window.EJS_forceLegacyCores=true}
+  }
   if((navigator.maxTouchPoints>0&&/^(nes|snes)$/.test(g.core))||reserva){
     window.EJS_forceLegacyCores=true;
     window.EJS_threads=false;
@@ -516,7 +546,7 @@ function prepararMotor(g,reserva){
   // O pacote npm fornece os scripts separados e os núcleos em pacotes próprios.
   const base='https://cdn.jsdelivr.net/npm/@emulatorjs/';
   window.EJS_pathtodata=base+'emulatorjs@4.2.3/data/';
-  window.EJS_DEBUG_XX=true;
+  window.EJS_DEBUG_XX=!perfilTVEmulacao;
   const nomes={nes:'fceumm',snes:'snes9x',gb:'gambatte',gbc:'gambatte',gba:'mgba',atari2600:'stella2014',segaMD:'genesis_plus_gx',segaGG:'genesis_plus_gx',n64:'mupen64plus_next',psx:'pcsx_rearmed'};
   const motor=nomes[g.core]||g.core;
   if(!/^[a-z0-9_]+$/i.test(motor))return;
@@ -568,7 +598,14 @@ function acompanharInicio(g,reserva){
   erro.fechar=fechar;
   atualizar();return erro;
 }
-async function play(full,reserva=selected?.id===modoReserva){if(!selected)return;const g=selected;window.gxBoot?.fechar();currentGame=g;gameStartedAt=0;const falhou=acompanharInicio(g,reserva);let recenteOk=true;try{await registrarRecente(g)}catch{recenteOk=false}await legacySyncReady;if(full){try{($('#player').requestFullscreen||$('#player').webkitRequestFullscreen)?.call($('#player'))?.catch?.(()=>{})}catch{}try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch{}}$('#pTitle').textContent=g.name;const playerFav=$('#playerFav'),isFavorite=favs().includes(g.id);playerFav.textContent=isFavorite?'★':'☆';playerFav.classList.toggle('is-favorite',isFavorite);playerFav.setAttribute('aria-label',isFavorite?'Remover dos favoritos':'Adicionar aos favoritos');playerFav.title=isFavorite?'Remover dos favoritos':'Favoritar jogo';$('#player').style.removeProperty('position');$('#player').hidden=false;$('#game').replaceChildren();let saved={},stateData=null;saveBlocked=false;$('#game').textContent='Abrindo o seu jogo salvo…';
+async function play(full,reserva=selected?.id===modoReserva){if(!selected)return;const g=selected;window.gxBoot?.fechar();currentGame=g;gameStartedAt=0;const falhou=acompanharInicio(g,reserva);let recenteOk=true;
+ $('#player').hidden=false;
+ if(full)balituTelaCheia($('#player'));
+ registrarRecente(g).catch(()=>{recenteOk=false});
+ let migracaoOk=true;
+ if(perfilTVEmulacao)migracaoOk=await Promise.race([legacySyncReady.then(()=>true),new Promise(r=>setTimeout(()=>r(false),4000))]);
+ else await legacySyncReady;
+ $('#pTitle').textContent=g.name;const playerFav=$('#playerFav'),isFavorite=favs().includes(g.id);playerFav.textContent=isFavorite?'★':'☆';playerFav.classList.toggle('is-favorite',isFavorite);playerFav.setAttribute('aria-label',isFavorite?'Remover dos favoritos':'Adicionar aos favoritos');playerFav.title=isFavorite?'Remover dos favoritos':'Favoritar jogo';$('#player').style.removeProperty('position');$('#player').hidden=false;$('#game').replaceChildren();let saved={},stateData=null;saveBlocked=!migracaoOk;$('#game').textContent='Abrindo o seu jogo salvo…';
  // 2026-12-11: o jogo salvo é baixado aqui antes de o jogo começar. Se não der (internet, login vencido), o jogo abre do início mas NÃO salva por cima do seu progresso.
  // O jogo salvo é procurado antes de o jogo começar. Se não der (internet, login vencido), o jogo abre do início mas NÃO salva por cima do seu progresso.
  const vale=()=>currentGame===g&&!$('#player').hidden,info=async extra=>{const r=await fetch(urlSalvo(g,1,extra),{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error(r.status);return r.json()};
@@ -598,16 +635,16 @@ async function play(full,reserva=selected?.id===modoReserva){if(!selected)return
     if(vale())falhou('O jogo não respondeu. Seu progresso foi preservado.');
     return;
   }avisoJogo('▶ Continuando de onde você parou (salvo '+quando(saved.updatedAt)+').')}catch{saveBlocked=true}}
-   if(saveBlocked)avisoJogo('⚠ Não consegui abrir o seu jogo salvo agora (internet ou login). O jogo começou do início e não vai salvar por cima do seu progresso.',true);
+   if(saveBlocked)avisoJogo(migracaoOk?'⚠ Não consegui abrir o seu jogo salvo agora (internet ou login). O jogo não vai salvar por cima do seu progresso.':'A sincronização dos jogos salvos ainda está em andamento. O salvamento automático está pausado nesta sessão para proteger seu progresso.',true);
    if(!recenteOk){avisoJogo('⚠ A lista “Continue” não sincronizou agora. Vou tentar novamente.');registrarRecente(g).catch(()=>{})}
-  gameStartedAt=Date.now();falhou.fechar();mbGm();window.dispatchEvent(new Event('balitu-partida'));lastCloudSave=Date.now()-45000; // o primeiro salvamento na conta sai logo, uns 20 s depois
+  gameStartedAt=Date.now();falhou.fechar();mbGm();if(perfilTVEmulacao){const alvo=$('#game');alvo.tabIndex=-1;alvo.focus({preventScroll:true});window.dispatchEvent(new Event('balitu-tv-jogando'))} window.dispatchEvent(new Event('balitu-partida'));lastCloudSave=Date.now()-(perfilTVEmulacao?60000:45000); // o primeiro salvamento na conta sai logo, uns 20 s depois
   // 2026-12-13 (Mario voltou para a tela inicial): os botões "Reiniciar" e "Sair" do próprio emulador reiniciam o jogo
   // e o salvamento automático gravava a tela inicial por cima do progresso. Agora: "Sair" do emulador sumiu (use
   // "Sair do jogo"); "Reiniciar" guarda antes o ponto atual como "jogo anterior" (volta pela pergunta ao abrir).
   try{const emu=window.EJS_emulator,gm=emu.gameManager,r0=gm.restart.bind(gm);
    gm.restart=function(){try{if(gameStartedAt&&!saveBlocked&&currentGame){const st=estadoDoJogo();if(st){fetch(urlSalvo(currentGame,0,'&antes=1'),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:st.slice()}).catch(()=>{});avisoJogo('↺ Jogo reiniciado. O ponto de antes ficou guardado: ao abrir o jogo de novo, escolha "Voltar ao jogo anterior".')}}}catch{}return r0()};
    emu.on?.('exit',()=>{mbLimparControle();clearInterval(saveTimer);gameStartedAt=0});}catch{}
-    clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),20000);fotosRetro=[];clearInterval(fotosT);fotosT=setInterval(tirarFotoRetro,intervaloFotoRetro);vigiarRetroNoPad();setTimeout(mbDesenhar,1500);
+    clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),perfilTVEmulacao?60000:20000);fotosRetro=[];proximaFotoTV=0;clearInterval(fotosT);fotosT=setInterval(tirarFotoRetro,intervaloFotoRetro);vigiarRetroNoPad();setTimeout(mbDesenhar,1500);
  };const s=document.createElement('script');
  s.src=window.EJS_pathtodata+'loader.js';
  s.onerror=()=>falhou('Não foi possível carregar o emulador.');
