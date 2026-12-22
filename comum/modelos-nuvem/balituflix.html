@@ -97,6 +97,22 @@ body:has(#catalog-picker[open]){overflow:hidden}
  #picker-list button{font-size:19px;min-height:56px}
 body.balituflix-page .row{margin:22px 0 34px}body.balituflix-page .row-head{align-items:center;gap:10px;margin-bottom:14px}body.balituflix-page .row-head>div{min-width:0}body.balituflix-page .row-head h2{font-size:20px}body.balituflix-page .row-head p{max-width:250px;font-size:11px;line-height:1.45}body.balituflix-page .row-head .count{flex:0 0 auto;white-space:nowrap;text-align:right}body.balituflix-page .cards{gap:12px}body.balituflix-page .jj-fab:not(.jj-na-barra){max-width:130px;min-height:34px;padding:6px 9px!important;font-size:11px!important;right:10px!important;bottom:calc(var(--jj-base,84px) + 10px)!important;box-shadow:0 4px 14px #0007}body.balituflix-page .jj-fab:not(.jj-na-barra) i{width:7px;height:7px;margin-right:5px}}
 @media(max-width:380px){body.balituflix-page .catalog-filter-controls{grid-template-columns:minmax(0,1fr)}}
+</style><style>
+#flix-loading{position:absolute;inset:0 0 54px;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:radial-gradient(ellipse at 50% 50%,#341726,#130f1c 55%,#080811);color:#fff;font:600 14px/1.2 system-ui,sans-serif}
+#flix-loading[hidden]{display:none}
+#flix-loading svg{height:clamp(62px,52%,128px);width:auto;min-height:0;filter:drop-shadow(0 5px 9px #0004)}
+#flix-loading .balde{transform-origin:60px 93px;animation:balde 1.15s ease-in-out infinite}
+#flix-loading .milho{transform-box:fill-box;transform-origin:center;animation:estouro 1.15s infinite}
+#flix-loading .esquerda{--lado:-20px;--alto:-24px;animation-delay:-.38s}
+#flix-loading .direita{--lado:23px;--alto:-27px;animation-delay:-.76s}
+#flix-loading .centro{--lado:-3px;--alto:-33px}
+@keyframes balde{0%,100%{transform:rotate(-4deg)}50%{transform:translateY(-3px) rotate(4deg)}}
+@keyframes estouro{0%,85%,100%{transform:scale(.2);opacity:0}12%{opacity:1}40%{transform:translate(var(--lado),var(--alto)) rotate(155deg);animation-timing-function:ease-in}75%{transform:translate(calc(var(--lado) * 1.35),4px) rotate(315deg);opacity:1}}
+#flix-meter{width:min(60%,270px);height:6px;border-radius:10px;background:#ffffff24;overflow:hidden;margin:3px 0 6px;flex:none}
+#flix-meter i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#fc2149,#ff794f,#ffdb78);transition:width .32s;position:relative;overflow:hidden}
+#flix-meter i:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,#fff9,transparent 80%);animation:brilho 1.2s linear infinite}
+@keyframes brilho{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){#flix-loading *,#flix-loading *:after{animation:none!important;transition:none!important}#flix-loading .milho{display:none}}
 </style><style id="fx-boot-css">html.fx-boot #hero>*{visibility:hidden!important}html.fx-boot #hero{position:relative}html.fx-boot #hero::before,html.fx-boot #hero::after{content:"";position:absolute;left:clamp(18px,5vw,64px);border-radius:12px;background:linear-gradient(90deg,rgba(255,255,255,.05) 25%,rgba(255,255,255,.13) 50%,rgba(255,255,255,.05) 75%);background-size:200% 100%;animation:fxsh 1.1s linear infinite}html.fx-boot #hero::before{bottom:calc(22% + 70px);width:min(460px,75%);height:46px}html.fx-boot #hero::after{bottom:22%;width:min(300px,55%);height:44px;border-radius:999px}@keyframes fxsh{to{background-position:-200% 0}}</style><script>(function(){var h=document.documentElement;h.classList.add("fx-boot");var iv;function ok(){clearInterval(iv);h.classList.remove("fx-boot")}setTimeout(ok,8000);iv=setInterval(function(){var t=document.getElementById("hero-title");if(t&&t.textContent.trim()&&t.textContent.trim().indexOf("Escolha")!==0)ok()},30)})()</script><link rel="icon" href="/logo.svg"><style>.player-actions{gap:16px 18px!important;align-items:center!important}.player-actions label{display:inline-flex;align-items:center;gap:8px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:#8b93b2;font-weight:700}#audio-track,#subtitle-track{background:rgba(255,255,255,.045);color:#e8eaf2;border:1px solid rgba(255,255,255,.13);border-radius:9px;padding:6px 10px;font-size:13px;font-weight:500;text-transform:none;letter-spacing:0;cursor:pointer;max-width:170px;transition:border-color .15s,background .15s}#audio-track:hover,#subtitle-track:hover{border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.085)}#audio-track:focus,#subtitle-track:focus{outline:none;border-color:#6574ba}#audio-track option,#subtitle-track option{background:#141b3a;color:#fff;text-transform:none}</style></head><body class="balituflix-page">
 <header><div class="logo">BALITU<span>FLIX</span></div><form class="search" id="searchForm"><input id="search" aria-label="Buscar título ou episódio" placeholder="Buscar título ou episódio"><button type="submit" aria-label="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.4 4.4"/></svg></button></form></header>
 <section class="hero" id="hero"><div class="eyebrow">DIRETO DA SUA COLEÇÃO</div><h1 id="hero-title">Escolha o<br>próximo play.</h1><div class="meta" id="hero-meta"></div><p id="hero-description">Cada história no seu lugar. Seus animes, filmes de família e documentários, prontos para uma nova sessão.</p><div class="hero-actions"><button class="primary" id="hero-open">▶ Ver episódios</button><button class="secondary" id="hero-save">＋ Minha lista</button></div><span class="hero-note">A SESSÃO COMEÇA QUANDO VOCÊ QUISER</span></section>
@@ -119,7 +135,23 @@ body.balituflix-page .row{margin:22px 0 34px}body.balituflix-page .row-head{alig
 <main class="content"><div hidden><span id="stats"></span><button id="refresh" type="button"></button></div><div id="rows" aria-live="polite"></div></main>
 <footer><span>BALITUFLIX</span><span>Seu cinema pessoal, pronto para assistir pelo celular</span></footer>
 <dialog id="details" aria-label="Detalhes da obra"><div class="close-wrap"><button class="close" id="close-details" aria-label="Fechar e voltar">×</button></div><div class="modal-top rich" id="modal-top"><div class="detail-wrap"><img class="detail-poster" id="detail-poster" alt="" hidden><div class="detail-text"><div class="eyebrow" id="detail-category"></div><h2 id="detail-title"></h2><div class="detail-meta" id="detail-meta"></div><div class="stars" id="detail-stars" hidden></div></div></div><p id="detail-description"></p><p id="detail-info"></p></div><div class="modal-body"><div class="episode-head"><h3 id="episode-heading">Episódios</h3><select id="season" aria-label="Temporada"></select></div><div id="episodes"></div></div></dialog>
-<dialog id="player-dialog" aria-label="Reproduzir vídeo"><div class="modal-top"><button class="close" id="close-player" aria-label="Fechar player">×</button><h2 id="player-title"></h2></div><div class="modal-body"><div class="flix-tela" id="flix-tela"><video id="player" playsinline preload="metadata"></video><button type="button" class="flix-centro" id="flix-centro" aria-label="Reproduzir">▶</button><div class="flix-ctrl" id="flix-ctrl"><button type="button" id="flix-pp" aria-label="Pausar">❚❚</button><button type="button" id="flix-volta" aria-label="Voltar 10 segundos">−10</button><div class="flix-seek" id="flix-seek-box" hidden><div class="flix-seek-trilho"><output id="flix-bubble" hidden>0:00</output><input id="flix-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Avançar ou voltar no episódio"></div><div class="flix-times"><span id="flix-el">0:00</span><span id="flix-dur">--:--</span></div></div><button type="button" id="flix-frente" aria-label="Avançar 10 segundos">+10</button><button type="button" id="flix-fs" aria-label="Tela cheia">⛶</button></div></div><div class="flix-track-controls" id="flix-track-controls" hidden><label>Áudio<select id="flix-audio" aria-label="Idioma do áudio"></select></label><label>Legendas<select id="flix-subtitle" aria-label="Legendas"><option value="off">Desligadas</option></select></label></div><p class="player-info" id="player-info">Carregando vídeo para reprodução no celular…</p><div class="player-actions"><button class="secondary" id="mark-seen">✓ Marcar como visto</button></div></div></dialog><div id="toast" role="status" hidden></div>
+<dialog id="player-dialog" aria-label="Reproduzir vídeo"><div class="modal-top"><button class="close" id="close-player" aria-label="Fechar player">×</button><h2 id="player-title"></h2></div><div class="modal-body"><div class="flix-tela" id="flix-tela"><video id="player" playsinline preload="metadata"></video>
+<div id="flix-loading" hidden>
+ <svg viewBox="0 0 120 104" aria-hidden="true">
+  <defs><g id="pipoca"><path fill="#ffcd62" d="M-8 0Q-10-6-4-6Q0-13 5-6Q12-5 8 2Q9 8 2 7Q-4 12-7 6Q-12 4-8 0"/><path fill="#fff2be" d="M-8-1Q-9-7-3-6Q1-12 5-5Q11-3 6 1Q4 6 0 3Q-7 7-8-1"/></g></defs>
+  <path fill="#ffda70" d="M19 34l2 5 5 2-5 2-2 6-2-6-5-2 5-2zm82-15 2 4 4 2-4 1-2 5-1-5-5-1 5-2zM97 61l2 4 4 1-4 2-2 4-1-4-4-2 4-1z"/>
+  <g transform="translate(60 44)"><g class="milho esquerda"><use href="#pipoca"/></g><g class="milho centro"><use href="#pipoca"/></g><g class="milho direita"><use href="#pipoca"/></g></g>
+  <g class="balde">
+   <use href="#pipoca" x="42" y="47"/><use href="#pipoca" x="55" y="42"/><use href="#pipoca" x="69" y="44"/><use href="#pipoca" x="78" y="48"/><use href="#pipoca" x="61" y="50"/>
+   <path fill="#ff3652" d="M32 52h56l-6 40q-22 7-44 0z"/><path fill="#fff4dc" d="M39 52h8l3 42-8-1zm17 0h8l-1 43h-6zm17 0h8l-3 41-8 1z"/>
+   <rect x="30" y="50" width="60" height="7" rx="3.5" fill="#ff6975"/>
+   <ellipse cx="60" cy="74" rx="21" ry="14" fill="#ffdf93"/><g fill="#32172b"><circle cx="51" cy="72" r="2.6"/><circle cx="69" cy="72" r="2.6"/></g>
+   <path d="M56 76q4 7 8 0" fill="none" stroke="#32172b" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+ </svg>
+ <span role="status">Preparando a sessão…</span>
+ <div id="flix-meter" role="progressbar" aria-label="Preparando o vídeo" aria-valuemin="0" aria-valuemax="4"><i></i></div>
+</div><button type="button" class="flix-centro" id="flix-centro" aria-label="Reproduzir">▶</button><div class="flix-ctrl" id="flix-ctrl"><button type="button" id="flix-pp" aria-label="Pausar">❚❚</button><button type="button" id="flix-volta" aria-label="Voltar 10 segundos">−10</button><div class="flix-seek" id="flix-seek-box" hidden><div class="flix-seek-trilho"><output id="flix-bubble" hidden>0:00</output><input id="flix-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Avançar ou voltar no episódio"></div><div class="flix-times"><span id="flix-el">0:00</span><span id="flix-dur">--:--</span></div></div><button type="button" id="flix-frente" aria-label="Avançar 10 segundos">+10</button><button type="button" id="flix-fs" aria-label="Tela cheia">⛶</button></div></div><div class="flix-track-controls" id="flix-track-controls" hidden><label>Áudio<select id="flix-audio" aria-label="Idioma do áudio"></select></label><label>Legendas<select id="flix-subtitle" aria-label="Legendas"><option value="off">Desligadas</option></select></label></div><p class="player-info" id="player-info">Carregando vídeo para reprodução no celular…</p><div class="player-actions"><button class="secondary" id="mark-seen">✓ Marcar como visto</button></div></div></dialog><div id="toast" role="status" hidden></div>
 <script>
 
 let catalog=[],token='',category='Início',genre='',current=null,playing=null;const $=s=>(document.querySelector(s)||document.createElement('span')),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -196,6 +228,28 @@ function positions(){return saved('locadora-posicoes',{})}
 /* Continuar de onde parou: vídeo pronto pula direto; conversão ao vivo não pula, então é pedida já a partir do ponto salvo (?t=) e flixOffset guarda esse início. */
 let flixOffset=0,flixWant=0,flixBase='',flixKeep=0;
 function flixNow(){return flixOffset+($('#player').currentTime||0)}
+// Etapas de preparação do navegador. A duração da conversão não é conhecida.
+(()=>{
+ const video=$('#player'),dialog=$('#player-dialog'),box=$('#flix-loading'),meter=$('#flix-meter'),status=box.querySelector('[role=status]');
+ const etapas=['Preparando a sessão…','Carregando o vídeo…','Preparando a imagem…','Já vai começar…'];
+ function atualizar(){
+   if(box.hidden)return;
+   const n=Math.min(3,video.readyState);
+   if(status.textContent!==etapas[n])status.textContent=etapas[n];
+   meter.setAttribute('aria-valuenow',n);
+   meter.setAttribute('aria-valuetext',etapas[n]);
+   meter.firstElementChild.style.width=[12,36,64,90][n]+'%';
+ }
+ function mostrar(){
+   if(!dialog.open||video.paused||video.error||video.ended||video.readyState>=3)return;
+   box.hidden=false;atualizar();
+ }
+ function ocultar(){box.hidden=true}
+ for(const evento of ['play','waiting','loadstart'])video.addEventListener(evento,mostrar);
+ for(const evento of ['loadedmetadata','loadeddata','canplay','progress'])video.addEventListener(evento,atualizar);
+ for(const evento of ['playing','pause','ended','error','emptied'])video.addEventListener(evento,ocultar);
+ dialog.addEventListener('close',ocultar);
+})();
 function flixSetSrc(base,at){const v=$('#player');flixBase=base;flixOffset=0;window.flixLiveOffset=0;flixWant=at>2?at:0;flixKeep=0;v.src=base;v.load()}
 function flixResume(){const v=$('#player');if(Number.isFinite(v.duration)&&!flixOffset&&v.duration>flixTotal)flixTotal=v.duration;if(flixOffset&&flixTotal&&Number.isFinite(v.duration)&&Math.abs(v.duration-flixTotal)<5){const T=flixOffset;flixOffset=0;window.flixLiveOffset=0;v.currentTime=T}flixPaintSeek();const target=flixWant;if(!target)return;flixWant=0;if(flixOffset)return;if(Number.isFinite(v.duration)&&v.duration>target+10){v.currentTime=target;$('#player-info').textContent='Continuando de '+formatTime(target)+'.';return}flixLiveOk.then(ok=>{if(!ok||!playing){flixKeep=target;$('#player-info').textContent='Este vídeo ainda está sendo convertido: começa do início. Reinicie a BalituFlix para continuar de onde parou.';return}flixOffset=target;window.flixLiveOffset=target;v.src=flixBase+(flixBase.includes('?')?'&':'?')+'t='+Math.floor(target);v.load();v.play().catch(()=>{});$('#player-info').textContent='Continuando de '+formatTime(target)+' (convertendo enquanto toca).'})}
 const flixLiveOk=fetch('/balituflix/api/continuar',{cache:'no-store'}).then(r=>r.ok).catch(()=>false);
