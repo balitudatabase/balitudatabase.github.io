@@ -25,14 +25,17 @@
   function saveProgress(id,time){if(!id||!Number.isFinite(time)||time<0)return;const saved=JSON.parse(localStorage.getItem('locadora-posicoes')||'{}');saved[id]=time;localStorage.setItem('locadora-posicoes',JSON.stringify(saved));try{window.flixGuardarNaConta&&window.flixGuardarNaConta(id,time)}catch{}}
   function clearProgress(id){const saved=JSON.parse(localStorage.getItem('locadora-posicoes')||'{}');delete saved[id];localStorage.setItem('locadora-posicoes',JSON.stringify(saved));}
   let preparedId='',preparingId='';
+  const castId=episode=>episode.telegram?String(episode.telegramId||''):String(episode.id||'');
   const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   async function prepare(episode,retry=false){
-    const id=episode.id;
+    const id=castId(episode);
+    if(!/^(?:[a-f0-9]{16}|[a-f0-9]{24})$/.test(id))throw Error('Vídeo inválido para transmissão.');
     for(let attempt=0;attempt<2400;attempt++){
       const response=await fetch('/balituflix/api/cast-prepare/'+encodeURIComponent(id)+(retry&&attempt===0?'?retry=1':''),{cache:'no-store'});
       if(!response.ok)throw Error('O PC não respondeu ao preparar o vídeo.');
       const data=await response.json();
       if(data.state==='ready')return;
+      if(data.state==='unsupported')throw Error('Este vídeo usa um formato que a TV pode não reproduzir.');
       if(data.state==='error'||data.state==='missing')throw Error('Não foi possível preparar este vídeo para a TV.');
       await sleep(5000);
     }
@@ -41,7 +44,7 @@
   function resumePoint(id){const saved=JSON.parse(localStorage.getItem('locadora-posicoes')||'{}');return Number(saved[id]||0);}
   async function loadOnTv(session,episode,startAt=0){
     if(preparedId!==episode.id)await prepare(episode);
-    const response=await fetch('/balituflix/cast-url?id='+encodeURIComponent(episode.id));
+    const response=await fetch('/balituflix/cast-url?id='+encodeURIComponent(castId(episode)));
     const data=await response.json();if(!response.ok)throw Error(data.error||'Não foi possível preparar a transmissão.');
     const info=new chrome.cast.media.MediaInfo(data.url,'video/mp4');
     info.metadata=new chrome.cast.media.GenericMediaMetadata();info.metadata.title=episode.name||'BalituFlix';
