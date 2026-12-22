@@ -15,6 +15,8 @@
   window.__onGCastApiAvailable=available=>{if(available)setup()};
   const sdk=document.createElement('script');sdk.src='https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';sdk.async=true;document.head.append(sdk);
   function addButton(){
+    const video=$('#player');
+    if(video&&!video.disableRemotePlayback){video.disableRemotePlayback=true;video.setAttribute('disableremoteplayback','');}
     const actions=$('.player-actions');if(!actions||$('#cast-video'))return;
     const button=document.createElement('button');
     button.id='cast-video';button.type='button';button.className='secondary';button.hidden=true;button.disabled=true;
