@@ -15,7 +15,7 @@ const CASA_PRINCIPAL_X = CASA_PRINCIPAL_OFFSET[0], CASA_PRINCIPAL_Y = CASA_PRINC
 const url = new URL(location.href);
 const SERV = (/^wss?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url.searchParams.get('servidor') || '') ? url.searchParams.get('servidor') : 'wss://balitu-porteiro.alaorfrangullysjunior.workers.dev').replace(/\/$/, '');
 const AVATARES = ['Pessoa01', 'Pessoa02', 'Pessoa03', 'Pessoa04', 'Pessoa05', 'Pessoa06', 'Pessoa07', 'Pessoa08'];
-const ANDA = 4.3, CORRE = 6.6, ATRASO = 130;
+const ANDA = 4.3, CORRE = 6.6, ATRASO = 130, PASSOS_POR_CASA = 1.25;
 const cv = $('#tela'), g = cv.getContext('2d'), mini = $('#mini'), mg = mini.getContext('2d');
 const hash = s => { let n = 2166136261; for (const c of String(s)) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return n >>> 0; };
 // Avisos da construção ficam em uma janela pequena que pode ser movida.
@@ -174,6 +174,7 @@ function reconstruir(lista = moveis) {
   const estiloCentro = casaPessoal && estadoCentral ? estadoCentral.estilo : estilo;
   casa = montar(D, listaDoMapa(centro, minhaCasa.moveis));
   [fundo, miniFundo] = camadas(centro, estiloCentro, minhaCasa.moveis, minhaCasa.estilo);
+  if (eu.sen && !casa.assento.has(eu.sen)) eu.sen = null;
   if (!livrePos(D, casa.grade, eu.x, eu.y) && !eu.sen) { [eu.x, eu.y] = perto(D, casa, eu.x, eu.y); eu.caminho = []; }
 }
 function camadas(listaCentro = moveis, estCentro = estilo, listaPessoal = minhaCasa.moveis, estPessoal = minhaCasa.estilo) {
@@ -259,7 +260,7 @@ function receber(m) {
     case 's': return snapshot(m);
     case 'oi':
       meuId = m.eu; editor = !!m.editor; conectado = true; visitante = !!m.visitante; primeiroS = true;
-      Object.assign(eu, {x: m.x, y: m.y, look: m.look, nome: visitante ? 'Você (visitante)' : m.nome, caminho: [], sen: null});
+      Object.assign(eu, {x: m.x, y: m.y, look: m.look, nome: visitante ? 'Você (visitante)' : m.nome, caminho: [], alvoSentar: null, sen: null, mov: 0});
       cam.x = eu.x * T; cam.y = eu.y * T;
       minhaCasa = {moveis: Array.isArray(m.minhaCasa?.moveis) ? m.minhaCasa.moveis : [], estilo: limparEstilo(m.minhaCasa?.estilo)};
       moveis = m.moveis; estilo = limparEstilo(m.estilo); decs = m.decs || []; decAtual = m.dec || ''; reconstruir();
@@ -281,7 +282,14 @@ function receber(m) {
       minhaCasa = {moveis: m.moveis || [], estilo: limparEstilo(m.estilo)};
       if (!api.editando && casaPessoal) { moveis = minhaCasa.moveis; estilo = minhaCasa.estilo; reconstruir(); }
       return;
-    case 'corr': eu.x = m.x; eu.y = m.y; eu.caminho = []; eu.sen = null; return;
+    case 'corr': {
+      const destino = eu.alvoSentar ? eu.alvoSentar.split(',').map(Number) : eu.caminho.at(-1);
+      eu.x = m.x; eu.y = m.y; eu.mov = 0; eu.caminho = []; eu.alvoSentar = null;
+      const banco = Math.floor(m.x) + ',' + Math.floor(m.y);
+      eu.sen = casa.assento.has(banco) && !livrePos(D, casa.grade, m.x, m.y) ? banco : null;
+      if (destino && !seguindo && !eu.sen) irPara(...destino);
+      return;
+    }
     case 'chat': linhaChat(m.de, m.txt); falas.set(m.id, {txt: m.txt, ate: performance.now() + 6000}); if (m.id !== meuId) som('chat'); return;
     case 'decs': decs = m.lista || []; decAtual = m.atual || ''; return;
     case 'pong': ping = Math.round(performance.now() - m.at); online = m.n; $('#ping').textContent = ping + ' ms'; return;
@@ -300,8 +308,10 @@ function snapshot(m) {
       e = {id, buf: [], x: x100 / 100, y: y100 / 100, passo: 0, bot: id[0] === 'b'}; ents.set(id, e);
       if (!primeiroS && !e.bot) { som('plim'); toast('👋 ' + nome + ' entrou na casa'); }
     }
-    e.buf.push([agora, x100 / 100, y100 / 100, dir, mov]); if (e.buf.length > 12) e.buf.shift();
-    e.look = look; e.nome = nome; e.site = site || null; e.sen = sen || null;
+    const anterior = e.buf.at(-1);
+    if (anterior && (agora - anterior[0] > 750 || Math.hypot(x100 / 100 - anterior[1], y100 / 100 - anterior[2]) > 3)) e.buf.length = 0;
+    e.buf.push([agora, x100 / 100, y100 / 100, dir, mov, sen || null]); if (e.buf.length > 12) e.buf.shift();
+    e.look = look; e.nome = nome; e.site = site || null;
   }
   for (const id of ents.keys()) if (!vistos.has(id)) ents.delete(id);
   primeiroS = false;
@@ -318,7 +328,10 @@ function interpolar(e, agora) {
   if (t > b[b.length - 1][0]) { nx = c[1]; ny = c[2]; }
   const d = Math.hypot(nx - e.x, ny - e.y);
   if (d > 3) e.passo = 0; else e.passo += d;
-  e.x = nx; e.y = ny; e.dir = (k < .5 ? a : c)[3]; e.mov = d > .002 || (c[4] && t <= b[b.length - 1][0]);
+  e.x = nx; e.y = ny;
+  e.sen = (k < 1 ? a : c)[5];
+  e.mov = d > .0001 && d <= 3;
+  e.dir = (k < .5 ? a : c)[3];
 }
 
 // ---------- movimento do jogador ----------
@@ -342,37 +355,64 @@ function levantar() {
   const opcoes = (a?.pose === 'frente' ? [[0, 1], [-1, 0], [1, 0], [0, -1]] : [[0, 1], [0, -1], [-1, 0], [1, 0]]).map(([dx, dy]) => [tx + dx, ty + dy]);
   const livre = opcoes.find(([x, y]) => casa.grade[y * D.W + x] === '.');
   if (livre) { eu.x = livre[0] + .5; eu.y = livre[1] + .5; }
+  else [eu.x, eu.y] = perto(D, casa, tx, ty);
+}
+function mover(dx, dy) {
+  const x = eu.x, y = eu.y;
+  // Verifica cada eixo e deixa o personagem deslizar junto à parede.
+  if (dx && livrePos(D, casa.grade, x + dx, y)) eu.x += dx;
+  if (dy && livrePos(D, casa.grade, eu.x, y + dy)) eu.y += dy;
+  const mx = eu.x - x, my = eu.y - y, d = Math.hypot(mx, my);
+  if (d > 1e-8) {
+    eu.mov = 1; eu.passo += d;
+    // Evita alternar a direção do sprite com pequenas oscilações do dedo.
+    const horizontal = Math.abs(mx) > Math.abs(my) * (eu.dir % 2 ? .85 : 1.15);
+    eu.dir = horizontal ? (mx > 0 ? 1 : 3) : (my > 0 ? 2 : 0);
+  }
+  return d;
+}
+function andarRota(restante) {
+  // O tempo que sobra ao atingir uma casa é usado no próximo trecho, inclusive nas curvas.
+  while (eu.caminho.length && restante > 1e-8) {
+    const [tx, ty] = eu.caminho[0], dx = tx + .5 - eu.x, dy = ty + .5 - eu.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 1e-8) {
+      const k = Math.min(1, restante / d, .1 / d);
+      const andou = mover(dx * k, dy * k);
+      if (andou < 1e-8) {
+        // A decoração pode mudar com o personagem já em movimento.
+        const destino = eu.caminho.at(-1);
+        eu.caminho = rota(D, casa.grade, Math.floor(eu.x), Math.floor(eu.y), ...destino) || [];
+        if (!eu.caminho.length) eu.alvoSentar = null;
+        return;
+      }
+      restante -= andou;
+      if (Math.hypot(tx + .5 - eu.x, ty + .5 - eu.y) > 1e-8) continue;
+    }
+    eu.caminho.shift();
+    if (!eu.caminho.length) chegou();
+  }
 }
 function atualizarEu(dt) {
-  if (api.editando) { eu.mov = 0; return; }
-  let [dx, dy] = entrada();
+  if (api.editando) { eu.mov = 0; if (stick || dedos.size || teclas.size) limparControles(); return; }
+  const [dx, dy] = entrada();
   const correndo = teclas.has('ShiftLeft') || teclas.has('ShiftRight') || (stick?.ativo && Math.hypot(stick.vx, stick.vy) > .95);
   if (dx || dy) { eu.caminho = []; eu.alvoSentar = null; if (eu.sen) levantar(); if (seguindo) pararSeguir(); }
   else if (seguindo) seguirPasso();
-  if (!dx && !dy && eu.caminho.length) { // anda pelo caminho (tocou no chão ou está seguindo alguém)
-    const [tx, ty] = eu.caminho[0], ddx = tx + .5 - eu.x, ddy = ty + .5 - eu.y, d = Math.hypot(ddx, ddy);
-    if (d < .08) { eu.caminho.shift(); if (!eu.caminho.length) chegou(); }
-    else { dx = ddx / d; dy = ddy / d; }
-  }
   const vel = (correndo ? CORRE : ANDA) * dt;
   eu.mov = 0;
   if (dx || dy) {
-    let passo = vel;
-    if (eu.caminho.length) { const [tx, ty] = eu.caminho[0]; passo = Math.min(vel, Math.hypot(tx + .5 - eu.x, ty + .5 - eu.y)); }
-    const x0 = eu.x, y0 = eu.y;
-    if (livrePos(D, casa.grade, eu.x + dx * passo, eu.y)) eu.x += dx * passo;
-    else if (eu.caminho.length) eu.x += dx * passo; // seguindo o caminho: o caminho já evita os móveis
-    if (livrePos(D, casa.grade, eu.x, eu.y + dy * passo)) eu.y += dy * passo;
-    else if (eu.caminho.length) eu.y += dy * passo;
-    const andou = Math.hypot(eu.x - x0, eu.y - y0);
-    if (andou > 0) { eu.mov = 1; eu.passo += andou; }
-    eu.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
-  }
+    const partes = Math.max(1, Math.ceil(vel / .1));
+    for (let i = 0; i < partes; i++) mover(dx * vel / partes, dy * vel / partes);
+  } else andarRota(vel);
   // envia a posição (até ~12 vezes por segundo, e um "estou aqui" a cada segundo)
   const agora = performance.now(), u = eu.ultEnvio;
   const mudou = Math.abs(u.x - eu.x) > .01 || Math.abs(u.y - eu.y) > .01 || u.dir !== eu.dir || u.mov !== eu.mov || u.sen !== eu.sen;
   if ((mudou && agora - eu.enviado > 80) || agora - eu.enviado > 1000) {
-    mandar({t: 'pos', x: Math.round(eu.x * 100) / 100, y: Math.round(eu.y * 100) / 100, d: eu.dir, m: eu.mov, sen: eu.sen || undefined});
+    // Arredondar junto a uma parede pode pôr os pés dentro dela no servidor.
+    const x = Math.round(eu.x * 100) / 100, y = Math.round(eu.y * 100) / 100;
+    const seguro = eu.sen || livrePos(D, casa.grade, x, y);
+    mandar({t: 'pos', x: seguro ? x : eu.x, y: seguro ? y : eu.y, d: eu.dir, m: eu.mov, sen: eu.sen || undefined});
     eu.enviado = agora; Object.assign(u, {x: eu.x, y: eu.y, dir: eu.dir, mov: eu.mov, sen: eu.sen});
   }
   const z = zonaDe(D, eu.x, eu.y);
@@ -381,8 +421,8 @@ function atualizarEu(dt) {
 function chegou() {
   if (!eu.alvoSentar) return;
   const k = eu.alvoSentar, a = casa.assento.get(k); eu.alvoSentar = null;
-  if (!a) return;
-  eu.sen = k; eu.x = a.tx + .5; eu.y = a.ty + .5; eu.dir = a.pose === 'frente' ? 2 : 0;
+  if (!a || Math.hypot(eu.x - a.tx - .5, eu.y - a.ty - .5) > 1.7) return;
+  eu.mov = 0; eu.sen = k; eu.x = a.tx + .5; eu.y = a.ty + .5; eu.dir = a.pose === 'frente' ? 2 : 0;
   if (a.pose === 'maquina') { if (!visitante) toast('🎮 Toque em “Jogar” para abrir um jogo nesta máquina.'); }
   else som('sentar');
 }
@@ -390,7 +430,8 @@ function chegou() {
 let seguindo = null, segT = 0;
 function seguir(id) {
   const o = ents.get(id); if (!o) return;
-  seguindo = id; segT = 0;
+  levantar(); eu.caminho = []; eu.alvoSentar = null;
+  seguindo = id; segT = -Infinity;
   let chip = $('#seguindo');
   if (!chip) {
     chip = document.createElement('button'); chip.id = 'seguindo'; chip.className = 'janela';
@@ -400,7 +441,7 @@ function seguir(id) {
   chip.textContent = '👣 Seguindo ' + o.nome + '  ✖'; chip.hidden = false;
   toast('👣 Seguindo ' + o.nome + '. Ande ou toque no ✖ para parar.');
 }
-function pararSeguir() { seguindo = null; const c = $('#seguindo'); if (c) c.hidden = true; }
+function pararSeguir() { if (seguindo) eu.caminho = []; seguindo = null; const c = $('#seguindo'); if (c) c.hidden = true; }
 function seguirPasso() {
   const o = ents.get(seguindo), agora = performance.now();
   if (!o) return pararSeguir();
@@ -414,8 +455,9 @@ function seguirPasso() {
 }
 function irPara(tx, ty) {
   pararSeguir();
-  const sx = Math.floor(eu.x), sy = Math.floor(eu.y);
   if (eu.sen) levantar();
+  eu.alvoSentar = null; eu.caminho = [];
+  const sx = Math.floor(eu.x), sy = Math.floor(eu.y);
   const a = casa.assento.get(tx + ',' + ty) || casa.assento.get(tx + ',' + (ty + 1));
   if (a && !casa.assento.get(tx + ',' + ty)) { tx = a.tx; ty = a.ty; }
   if (a && a.bloq) { // sentar: vai até uma casa do lado e senta
@@ -445,7 +487,7 @@ addEventListener('keydown', e => {
   teclas.add(e.code);
 });
 addEventListener('keyup', e => teclas.delete(e.code));
-addEventListener('blur', () => teclas.clear());
+
 function mundoDeTela(cx, cy) {
   const r = cv.getBoundingClientRect(), z = escala() / devicePixelRatio;
   return [cam.x + (cx - r.left - r.width / 2) / z, cam.y + (cy - r.top - r.height / 2) / z];
@@ -456,11 +498,12 @@ cv.addEventListener('pointerdown', e => {
   if (api.editando) return;
   cv.setPointerCapture(e.pointerId);
   dedos.set(e.pointerId, {x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), tipo: e.pointerType});
-  if (dedos.size === 2) { const [a, b] = [...dedos.values()]; pinca = {d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.zoomUser}; stick = null; $('#stick').hidden = true; }
+  if (dedos.size === 2) { const [a, b] = [...dedos.values()]; pinca = {d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), z: cam.zoomUser}; stick = null; $('#stick').hidden = true; }
 });
 cv.addEventListener('pointermove', e => {
   const d = dedos.get(e.pointerId); if (!d || api.editando) return;
   d.x = e.clientX; d.y = e.clientY;
+  if (pinca && dedos.size !== 2) return;
   if (pinca && dedos.size === 2) { const [a, b] = [...dedos.values()]; cam.zoomUser = Math.max(.45, Math.min(2.5, pinca.z * Math.hypot(a.x - b.x, a.y - b.y) / pinca.d)); return; }
   const mx = d.x - d.x0, my = d.y - d.y0, dist = Math.hypot(mx, my);
   if (d.tipo !== 'mouse' && (stick || dist > 14)) {
@@ -485,7 +528,15 @@ function soltar(e) {
   irPara(Math.floor(wx / T), Math.floor((wy - 6) / T));
 }
 cv.addEventListener('pointerup', soltar);
-cv.addEventListener('pointercancel', e => { dedos.delete(e.pointerId); stick = null; pinca = null; $('#stick').hidden = true; });
+function limparControles() {
+  dedos.clear(); teclas.clear(); stick = null; pinca = null; $('#stick').hidden = true;
+}
+for (const evento of ['pointercancel', 'lostpointercapture']) {
+  cv.addEventListener(evento, e => { if (dedos.has(e.pointerId)) limparControles(); });
+}
+addEventListener('blur', limparControles);
+$('#msg').addEventListener('focus', limparControles);
+document.addEventListener('visibilitychange', () => { if (document.hidden) limparControles(); });
 cv.addEventListener('wheel', e => { if (api.editando) return; e.preventDefault(); cam.zoomUser = Math.max(.45, Math.min(2.5, cam.zoomUser * (e.deltaY < 0 ? 1.1 : 1 / 1.1))); }, {passive: false});
 mini.addEventListener('click', e => {
   const r = mini.getBoundingClientRect(), d = mini.dataset;
@@ -801,7 +852,7 @@ function pessoa(e, t, souEu) {
     quadro(e.look, 0, 1, fx - 24 + Math.round(Math.sin(tp * 9)), fy - 70 + (Math.sin(tp * 5) > .6 ? 1 : 0));
     if (a.tela && (lugar === 'fliperama' || souEu || e.site)) telaFliper(a.tela, tp, a.tx);
   } else {
-    const col = e.mov ? Math.floor(e.passo * 4.2) % 4 : 1;
+    const col = e.mov ? Math.floor(e.passo * PASSOS_POR_CASA * 2) % 4 : 1;
     // parado há um tempo: olha para os lados de vez em quando
     if (e.mov) e.paradoDesde = t; else if (!e.paradoDesde) e.paradoDesde = t;
     let dir = e.dir;
@@ -948,7 +999,7 @@ function desenharPorta(p) {
 function sonsDoQuadro(todos, agora) {
   for (const e of todos) {
     if (!e.mov) continue;
-    const k = Math.floor(e.passo * 2.1);
+    const k = Math.floor(e.passo * PASSOS_POR_CASA);
     if (k === e.kSom) continue;
     e.kSom = k;
     const vol = e.eu ? 1 : .55 * Math.max(0, 1 - Math.hypot(e.x - eu.x, e.y - eu.y) / 7);
