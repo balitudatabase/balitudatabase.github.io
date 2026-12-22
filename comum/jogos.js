@@ -237,9 +237,36 @@ function mbLer(){try{const l=JSON.parse(localStorage.getItem(mbChave())||'[]');r
 function mbGravar(l){try{localStorage.setItem(mbChave(),JSON.stringify(l))}catch{}}
 let mbSelectFisico=false,mbSelectEntrada=false,mbSelectToque=false,mbEnviando=0;const mbGmVistos=new WeakSet(),mbDocsSelect=new WeakSet();
 function mbAtualizarSelect(){mbSelectFisico=mbSelectEntrada||mbSelectToque}
-function mbObservarSelect(g){
+const retroControle={down:new Map(),pending:new Map(),blocked:new Set(),menu:null,esperaSoltar:false,combo:false};
+function retroMenuDisponivel(doc){if(!doc)return null;const btn=doc.getElementById('gxRetroPad')||doc.getElementById('retroceder');return btn?._balituRetroMenu||null}
+function retroEnviar(original,player,index,value){if(typeof original!=='function')return;mbEnviando++;try{original(player,index,value)}catch{}finally{mbEnviando--}}
+function retroEntrada(player,index,value,original,doc){
+  const p=Number(player),i=Number(index),down=Number(value)>0;if(mbEnviando||p!==0||!currentGame||!gameStartedAt)return false;
+  let api=retroControle.menu;
+  if(api&&!api.isOpen()){retroControle.menu=null;retroControle.blocked=new Set([...retroControle.down].filter(([,v])=>v).map(([k])=>k))}
+  if(!api){api=retroMenuDisponivel(doc);if(api?.isOpen())retroControle.menu=api}
+  const was=Boolean(retroControle.down.get(i));retroControle.down.set(i,down);
+  if(retroControle.blocked.has(i)){if(!down)retroControle.blocked.delete(i);return true}
+  if(retroControle.menu?.isOpen()){
+    if(retroControle.esperaSoltar){if(!retroControle.down.get(2)&&!retroControle.down.get(3))retroControle.esperaSoltar=false;return true}
+    if(i===4||i===5){if(down&&!was)retroControle.menu.move(i===4?-1:1);return true}
+    if(down&&!was&&[0,1,3,8,9,10,11].includes(i)){retroControle.menu.choose();return true}
+    return true;
+  }
+  if(i!==2&&i!==3)return false;
+  if(down&&retroControle.down.get(2)&&retroControle.down.get(3)&&!retroControle.combo){
+    api=retroMenuDisponivel(doc);
+    if(api){retroControle.combo=true;for(const k of [2,3]){const pending=retroControle.pending.get(k);if(pending){clearTimeout(pending.timer);if(pending.delivered)retroEnviar(pending.original,pending.player,k,0);retroControle.pending.delete(k)}}retroControle.menu=api;retroControle.esperaSoltar=true;api.open();return true}
+  }
+  const pending=retroControle.pending.get(i);
+  if(down&&!was){const event={player:p,original,timer:0,delivered:false};event.timer=setTimeout(()=>{if(retroControle.pending.get(i)===event&&retroControle.down.get(i)&&!retroControle.menu?.isOpen()&&currentGame){event.delivered=true;retroEnviar(event.original,event.player,i,1)}},180);retroControle.pending.set(i,event)}
+  else if(!down&&was&&pending){clearTimeout(pending.timer);if(pending.delivered)retroEnviar(pending.original,p,i,0);else{retroEnviar(pending.original,p,i,1);retroEnviar(pending.original,p,i,0)}retroControle.pending.delete(i)}
+  if(!retroControle.down.get(2)&&!retroControle.down.get(3))retroControle.combo=false;
+  return true;
+}
+function mbObservarSelect(g,doc=document){
   if(!g||mbGmVistos.has(g))return g;
-  const envolver=(obj,key)=>{if(!obj||typeof obj[key]!=='function')return;const original=obj[key].bind(obj);obj[key]=function(player,index,value){if(!mbEnviando&&Number(player)===0&&Number(index)===2){mbSelectEntrada=Number(value)>0;mbAtualizarSelect()}return original(player,index,value)}};
+  const envolver=(obj,key)=>{if(!obj||typeof obj[key]!=='function')return;const original=obj[key].bind(obj);obj[key]=function(player,index,value){if(!mbEnviando&&Number(player)===0&&Number(index)===2){mbSelectEntrada=Number(value)>0;mbAtualizarSelect()}if(retroEntrada(player,index,value,original,doc))return;return original(player,index,value)}};
   envolver(g,'simulateInput');envolver(g.functions,'simulateInput');mbGmVistos.add(g);return g
 }
 function mbObservarSelectNaTela(doc){
@@ -254,8 +281,8 @@ function mbObservarSelectNaTela(doc){
 function mbGm(){
   mbObservarSelectNaTela(document);
   try{mbObservarSelectNaTela(document.querySelector('iframe.jj-motor')?.contentDocument)}catch{}
-  try{if(window.__jjPasso?.()){const f=document.querySelector('iframe.jj-motor');const g=f?.contentWindow?.EJS_emulator?.gameManager;if(g)return mbObservarSelect(g)}}catch{}
-  return mbObservarSelect(window.EJS_emulator?.gameManager||null);
+  try{if(window.__jjPasso?.()){const f=document.querySelector('iframe.jj-motor');const g=f?.contentWindow?.EJS_emulator?.gameManager;if(g)return mbObservarSelect(g,f?.contentDocument||document)}}catch{}
+  return mbObservarSelect(window.EJS_emulator?.gameManager||null,document);
 }
 setInterval(()=>{if(!document.getElementById('player')?.hidden)mbGm()},250);
 const mbNomeDe=c=>c.nome||c.teclas.map(k=>MB_NOME[k]).join(' + ');
