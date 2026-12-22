@@ -257,3 +257,7 @@ body.mj-aberto{overflow:hidden}
 @keyframes gx-load-sweep{0%{transform:translateX(-105%)}100%{transform:translateX(285%)}}
 @media(prefers-reduced-motion:reduce){.gx-load-pad,.gx-load-star,.gx-load-track.indefinido i{animation:none!important}.gx-load-track.indefinido i{width:50%!important}.gx-load-track i{transition:none}}
 @media(max-height:420px){.gx-load-art{height:64px;margin-bottom:3px}.gx-load-pad{width:82px}.gx-load-brand{font-size:25px}.gx-load-status{margin:7px 0}.gx-load-title{margin-top:4px}}
+
+#gx-boot{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 40%,#17294b 0%,#0a142a 43%,#050914 100%);color:#eef6ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;transition:opacity .3s ease}
+#gx-boot.sai{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#gx-boot{transition:none}}
