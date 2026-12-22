@@ -1430,8 +1430,7 @@ async function gameSave(s, path, url, request) {
   // primeiro precisa confirmar a cópia na conta, para que todos os dispositivos leiam a mesma.
   const migrarCacheAntigo = async () => {
     const c = await caches.open('balitu-jogos-saves'), local = '/__save__/' + key, h = await c.match(local);
-    if (!h) return meta();
-    if (h.headers.get('X-User') !== dono) return meta();
+    if (!h || h.headers.get('X-User') !== dono) return null;
     const m = await meta();
     if (m === ERRO) throw new Error('Não consegui ler a sua conta agora.');
     const localAt = Number(h.headers.get('X-At')) || 0;
@@ -1455,12 +1454,12 @@ async function gameSave(s, path, url, request) {
   };
   if (path === '/api/games/state-info') {
     let m;
-    try { m = await migrarCacheAntigo(); } catch (e) { return json({error: e.message || 'Não consegui sincronizar o jogo com a conta.'}, 503); }
+    try { m = await migrarCacheAntigo(); if (m === null) m = await meta(); } catch (e) { return json({error: e.message || 'Não consegui sincronizar o jogo com a conta.'}, 503); }
     if (m === ERRO) return json({error: 'Não consegui ler a sua conta agora.'}, 503);
     return json(m ? {exists: true, updatedAt: m.updatedAt} : {exists: false});
   }
   if (request.method === 'POST') {
-    const data = new Uint8Array(await request.arrayBuffer()), at = Date.now();
+    const data = new Uint8Array(await request.arrayBuffer());
     if (!data.length) return json({error: 'Vazio'}, 400);
     try {
       await migrarCacheAntigo();
@@ -1471,7 +1470,7 @@ async function gameSave(s, path, url, request) {
   }
   // O estado é servido exclusivamente da conta.
   let m;
-  try { m = await migrarCacheAntigo(); } catch (e) { return json({error: e.message || 'Não consegui sincronizar o jogo com a conta.'}, 503); }
+  try { m = await migrarCacheAntigo(); if (m === null) m = await meta(); } catch (e) { return json({error: e.message || 'Não consegui sincronizar o jogo com a conta.'}, 503); }
   if (m === ERRO) return json({error: 'Não consegui ler a sua conta agora.'}, 503);
   if (!m) return json({error: 'Sem jogo salvo'}, 404);
   let r; try { r = await salvoNoDrive('GET', key); } catch { return json({error: 'Não consegui ler a sua conta agora.'}, 503); }
