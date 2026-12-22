@@ -496,7 +496,7 @@ async function tempoGravar(s, request) {
   if (!s?.fb?.user) return json({error: 'Conta não identificada.'}, 401);
   let payload; try { payload = await request.json(); } catch { return json({error: 'Registro inválido.'}, 400); }
   const category = String(payload?.category || ''), item = tempoLimparItem(payload?.item), session = String(payload?.session || ''), seq = Number(payload?.seq), rawSeconds = Number(payload?.seconds);
-  if (!tempoCategorias.includes(category) || !item || ['__proto__', 'constructor', 'prototype'].includes(item.toLowerCase()) || !/^[a-zA-Z0-9_-]{12,80}$/.test(session) || ['__proto__', 'constructor', 'prototype'].includes(session.toLowerCase()) || !Number.isSafeInteger(seq) || seq < 1 || !Number.isFinite(rawSeconds) || rawSeconds < 1 || rawSeconds > 300) return json({error: 'Registro inválido.'}, 400);
+  if (!tempoCategorias.includes(category) || !item || ['__proto__', 'constructor', 'prototype'].includes(item.toLowerCase()) || !/^[a-zA-Z0-9_-]{12,80}$/.test(session) || ['__proto__', 'constructor', 'prototype'].includes(session.toLowerCase()) || !Number.isSafeInteger(seq) || seq < 1 || !Number.isFinite(rawSeconds) || (rawSeconds < 1 && !(rawSeconds === 0 && category === 'jogos' && payload.live === false)) || rawSeconds > 300) return json({error: 'Registro inválido.'}, 400);
   const seconds = Math.floor(rawSeconds), day = tempoDiaAtual();
   const caminho = progCol(s) + '/' + encodeURIComponent('tempo~' + day);
   try {
@@ -515,11 +515,13 @@ async function tempoGravar(s, request) {
         }
       }
       groups[category][item] = (Number(groups[category][item]) || 0) + bounded;
-      sessions[session] = {seq, at: now};
+      const live = category === 'jogos' && payload.live === true && bounded > 0;
+      const continued = live && last?.game === item && now - last.at < 70000;
+      sessions[session] = {seq, at:now, ...(live ? {game:item, played:bounded + (continued ? Number(last.played)||0 : 0)} : {})};
       for (const [id, state] of Object.entries(sessions)) if (now - Number(state?.at || 0) > 48 * 3600e3) delete sessions[id];
       const recent = Object.entries(sessions).sort((a, b) => Number(b[1]?.at || 0) - Number(a[1]?.at || 0));
       for (const [id] of recent.slice(500)) delete sessions[id];
-      const fields = {json: {stringValue: JSON.stringify({day, groups, sessions})}, atualizado: {integerValue: String(now)}};
+      const fields = {json: {stringValue: JSON.stringify({day, groups, sessions, at:now})}, atualizado: {integerValue: String(now)}};
       const currentDocument = stored?.updateTime
         ? '?currentDocument.updateTime=' + encodeURIComponent(stored.updateTime)
         : '?currentDocument.exists=false';
@@ -564,20 +566,27 @@ function tempoGruposPeriodo(data, period) {
   return groups;
 }
 const tempoTotalGrupo = group => Object.values(group || {}).reduce((sum, seconds) => sum + (Number(seconds) || 0), 0);
+function jogoRecente(sessions) {
+  const now = Date.now();
+  const latest = Object.values(sessions || {}).filter(x => x?.game && now >= x.at && now - x.at < 70000).sort((a,b) => b.at - a.at)[0];
+  return latest ? {item:latest.game, seconds:latest.played, at:latest.at} : null;
+}
 async function tempoLerPeriodoUsuario(user, period) {
   if (period === 'total') {
     const data = await tempoLerUsuario(user);
     return {updatedAt: data.updatedAt, groups: data.total};
   }
-  const span = period === 'hoje' ? 1 : Number(period) || 7, today = tempoDiaAtual(), groups = tempoGruposVazios(); let updatedAt = null;
+  const span = period === 'hoje' ? 1 : Number(period) || 7, today = tempoDiaAtual(), groups = tempoGruposVazios(); let updatedAt = null, playing = null;
   for (let offset = span - 1; offset >= 0; offset--) {
     const day = new Intl.DateTimeFormat('sv-SE', {timeZone: 'America/Sao_Paulo'}).format(new Date(Date.now() - offset * 86400000));
-    const doc = docJson(await fsCall('GET', '/progresso/' + encodeURIComponent(user) + '/livros/' + encodeURIComponent('tempo~' + day)));
+    const stored = await fsCall('GET', '/progresso/' + encodeURIComponent(user) + '/livros/' + encodeURIComponent('tempo~' + day));
+    const doc = docJson(stored);
+    if (day === today) playing = jogoRecente(doc?.sessions);
     if (!doc) continue;
     for (const category of tempoCategorias) for (const [item, seconds] of Object.entries(doc.groups?.[category] || {})) groups[category][item] = (Number(groups[category][item]) || 0) + (Number(seconds) || 0);
-    const at = Number(doc.at || 0); if (at > (updatedAt || 0)) updatedAt = at;
+    const at = Number(doc.at || stored?.fields?.atualizado?.integerValue || 0); if (at > (updatedAt || 0)) updatedAt = at;
   }
-  return {today, updatedAt, groups};
+  return {today, updatedAt, groups, playing};
 }
 async function tempoLer(s) {
   if (!s?.fb?.user) return json({error: 'Conta não identificada.'}, 401);
@@ -599,7 +608,7 @@ async function tempoMaster(s, url) {
     const summaries = await Promise.all(users.map(async user => {
       const data = await tempoLerPeriodoUsuario(user, period), groups = data.groups;
       const jogos = tempoTotalGrupo(groups.jogos), leituras = tempoTotalGrupo(groups.leituras), atividades = tempoTotalGrupo(groups.atividades);
-      return {user, updatedAt: data.updatedAt, jogos, leituras, atividades, total: jogos + leituras + atividades};
+      return {user, updatedAt: data.updatedAt, games:groups.jogos, playing:period==='hoje'?data.playing:null, jogos, leituras, atividades, total: jogos + leituras + atividades};
     }));
     return json({period, users: summaries}, 200, {'Cache-Control': 'no-store'});
   } catch { return json({error: 'Não foi possível carregar seu status agora.'}, 503, {'Cache-Control': 'no-store'}); }
@@ -2185,6 +2194,7 @@ async function handle(request) {
     if (Number(s.created || 0) < MANIFEST_MIN_CREATED) await refreshManifest(s);
     else if (Date.now() - manifestCheckAt > 2 * 60000) refreshManifest(s);
   }
+  if (['/api/master/status-users','/api/meu-status','/api/meu-status/tempo'].includes(path) && !s.fb?.user) await contaNovaPronta(s);
   if (path === '/api/master/status-users') {
     if (request.method !== 'GET') return json({error: 'Método não permitido.'}, 405);
     return tempoMaster(s, url);
