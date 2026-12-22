@@ -238,14 +238,19 @@ function mbLer(){try{const l=JSON.parse(localStorage.getItem(mbChave())||'[]');r
 function mbGravar(l){try{localStorage.setItem(mbChave(),JSON.stringify(l))}catch{}}
 let mbSelectFisico=false,mbSelectEntrada=false,mbSelectToque=false,mbEnviando=0;const mbGmVistos=new WeakSet(),mbDocsSelect=new WeakSet();
 function mbAtualizarSelect(){mbSelectFisico=mbSelectEntrada||mbSelectToque}
-const retroControle={down:new Map(),pending:new Map(),blocked:new Set(),menu:null,esperaSoltar:false,combo:false};
+const retroControle={down:new Map(),pending:new Map(),pulse:new Map(),blocked:new Set(),menu:null,esperaSoltar:false,combo:false};
 function retroMenuDisponivel(doc){if(!doc)return null;const btn=doc.getElementById('gxRetroPad')||doc.getElementById('retroceder')||(doc!==document&&(document.getElementById('gxRetroPad')||document.getElementById('retroceder')));return btn?._balituRetroMenu||null}
 function retroEnviar(original,player,index,value){if(typeof original!=='function')return;mbEnviando++;try{original(player,index,value)}catch{}finally{mbEnviando--}}
+function retroSoltarPulso(index){const pulse=retroControle.pulse.get(index);if(!pulse)return;clearTimeout(pulse.timer);retroControle.pulse.delete(index);retroEnviar(pulse.original,pulse.player,index,0)}
+function retroPulso(original,player,index){retroSoltarPulso(index);retroEnviar(original,player,index,1);const pulse={original,player,timer:0};pulse.timer=setTimeout(()=>{if(retroControle.pulse.get(index)!==pulse)return;retroControle.pulse.delete(index);retroEnviar(original,player,index,0)},40);retroControle.pulse.set(index,pulse)}
 function retroEntrada(player,index,value,original,doc){
   const p=Number(player),i=Number(index),down=Number(value)>0;if(mbEnviando||p!==0||!currentGame||!gameStartedAt)return false;
   let api=retroControle.menu;
-  if(api&&!api.isOpen()){retroControle.menu=null;retroControle.esperaSoltar=false;retroControle.blocked=new Set([...retroControle.down].filter(([,v])=>v).map(([k])=>k));if(!retroControle.down.get(2)&&!retroControle.down.get(3))retroControle.combo=false}
-  if(!api){api=retroMenuDisponivel(doc);if(api?.isOpen())retroControle.menu=api}
+  if(api&&!api.isOpen()){retroControle.menu=null;retroControle.esperaSoltar=false;retroControle.blocked=new Set([...retroControle.down].filter(([,v])=>v).map(([k])=>k));if(!retroControle.down.get(2)&&!retroControle.down.get(3))retroControle.combo=false;api=null}
+  if(!api)api=retroMenuDisponivel(doc);
+  // If the Retroceder control is absent, leave Select and Start untouched.
+  if(!api){for(const pending of retroControle.pending.values())clearTimeout(pending.timer);retroControle.pending.clear();for(const k of retroControle.pulse.keys())retroSoltarPulso(k);retroControle.blocked.clear();retroControle.down.clear();retroControle.combo=false;retroControle.esperaSoltar=false;return false}
+  if(api.isOpen())retroControle.menu=api;
   const was=Boolean(retroControle.down.get(i));retroControle.down.set(i,down);
   if(!retroControle.menu?.isOpen()&&!retroControle.down.get(2)&&!retroControle.down.get(3))retroControle.combo=false;
   if(retroControle.blocked.has(i)){if(!down)retroControle.blocked.delete(i);if(!retroControle.down.get(2)&&!retroControle.down.get(3))retroControle.combo=false;return true}
@@ -258,11 +263,11 @@ function retroEntrada(player,index,value,original,doc){
   if(i!==2&&i!==3)return false;
   if(down&&retroControle.down.get(2)&&retroControle.down.get(3)&&!retroControle.combo){
     api=retroMenuDisponivel(doc);
-    if(api){retroControle.combo=true;for(const k of [2,3]){const pending=retroControle.pending.get(k);if(pending){clearTimeout(pending.timer);if(pending.delivered)retroEnviar(pending.original,pending.player,k,0);retroControle.pending.delete(k)}}retroControle.menu=api;retroControle.esperaSoltar=true;api.open();return true}
+    if(api){retroControle.combo=true;for(const k of [2,3]){const pending=retroControle.pending.get(k);if(pending){clearTimeout(pending.timer);if(pending.delivered)retroEnviar(pending.original,pending.player,k,0);retroControle.pending.delete(k)}retroSoltarPulso(k)}retroControle.menu=api;retroControle.esperaSoltar=true;api.open();return true}
   }
   const pending=retroControle.pending.get(i);
   if(down&&!was){const event={player:p,original,timer:0,delivered:false};event.timer=setTimeout(()=>{if(retroControle.pending.get(i)===event&&retroControle.down.get(i)&&!retroControle.menu?.isOpen()&&currentGame){event.delivered=true;retroEnviar(event.original,event.player,i,1)}},180);retroControle.pending.set(i,event)}
-  else if(!down&&was&&pending){clearTimeout(pending.timer);if(pending.delivered)retroEnviar(pending.original,p,i,0);else{retroEnviar(pending.original,p,i,1);retroEnviar(pending.original,p,i,0)}retroControle.pending.delete(i)}
+  else if(!down&&was&&pending){clearTimeout(pending.timer);if(pending.delivered)retroEnviar(pending.original,p,i,0);else retroPulso(pending.original,p,i);retroControle.pending.delete(i)}
   if(!retroControle.down.get(2)&&!retroControle.down.get(3))retroControle.combo=false;
   return true;
 }
