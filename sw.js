@@ -1543,8 +1543,60 @@ async function trapLive(s, path, request) {
 }
 
 const gameSort = new Intl.Collator('pt-BR', {numeric: true, sensitivity: 'base'});
+let gamesLibraryFila = Promise.resolve();
+async function gameLibrary(s, request) {
+  const run = async () => {
+    if (!s?.fb?.user) return json({error: 'Entre com a sua conta.'}, 401, {'Cache-Control': 'no-store'});
+    const doc = progCol(s) + '/pc-jogos', empty = {recent: [], favorites: {}, dismissed: {}};
+    const cleanId = value => /^[A-Za-z0-9_-]{1,512}$/.test(String(value || '')) ? String(value) : '';
+    const cleanGame = value => {
+      if (!value || typeof value !== 'object') return null;
+      const id = cleanId(value.id); if (!id) return null;
+      return {id, name: String(value.name || '').slice(0, 240), console: String(value.console || '').slice(0, 80), core: String(value.core || '').slice(0, 40), cover: String(value.cover || '').slice(0, 512), format: String(value.format || '').slice(0, 40), ...(value.perdido ? {perdido: true} : {})};
+    };
+    const normalizar = value => {
+      const out = {recent: [], favorites: {}, dismissed: {}};
+      for (const item of Array.isArray(value?.recent) ? value.recent : []) {
+        const g = cleanGame(item?.g); if (g) out.recent.push({g, title: String(item.title || g.name).slice(0, 240), at: Math.max(0, Number(item.at) || 0)});
+      }
+      out.recent = out.recent.sort((a, b) => b.at - a.at).slice(0, 12);
+      for (const [id, item] of Object.entries(value?.favorites || {})) { const g = cleanGame({...item, id: item?.id || id}); if (g) out.favorites[g.id] = g; }
+      for (const [id, at] of Object.entries(value?.dismissed || {})) { const gameId = cleanId(id); if (gameId) out.dismissed[gameId] = Math.max(0, Number(at) || 0); }
+      return out;
+    };
+    const ler = async () => normalizar(docJson(await fsCall('GET', doc)) || empty);
+    try {
+      if (request.method === 'GET') return json(await ler(), 200, {'Cache-Control': 'no-store'});
+      if (request.method !== 'POST') return json({error: 'Método inválido.'}, 405);
+      const input = await request.json().catch(() => ({})), action = String(input.action || ''), d = await ler();
+      if (action === 'merge') {
+        const old = normalizar(input.library || {}), recent = new Map();
+        for (const item of [...d.recent, ...old.recent]) { const prev = recent.get(item.g.id); if (!prev || item.at > prev.at) recent.set(item.g.id, item); }
+        d.recent = [...recent.values()].sort((a, b) => b.at - a.at).slice(0, 12);
+        for (const [id, g] of Object.entries(old.favorites)) if (!d.favorites[id] || (!d.favorites[id].name && g.name)) d.favorites[id] = g;
+        for (const [id, at] of Object.entries(old.dismissed)) d.dismissed[id] = Math.max(d.dismissed[id] || 0, at);
+      } else if (action === 'play') {
+        const g = cleanGame(input.g); if (!g) return json({error: 'Jogo inválido.'}, 400);
+        d.recent = [{g, title: String(input.title || g.name).slice(0, 240), at: Date.now()}, ...d.recent.filter(item => item.g.id !== g.id)].slice(0, 12);
+        delete d.dismissed[g.id];
+      } else if (action === 'favorite') {
+        const id = cleanId(input.id), g = cleanGame(input.g); if (!id) return json({error: 'Jogo inválido.'}, 400);
+        if (input.on === true) { if (!g || g.id !== id) return json({error: 'Jogo inválido.'}, 400); d.favorites[id] = g; }
+        else delete d.favorites[id];
+      } else if (action === 'dismiss' || action === 'restore') {
+        const id = cleanId(input.id); if (!id) return json({error: 'Jogo inválido.'}, 400);
+        if (action === 'restore') delete d.dismissed[id];
+        else d.dismissed[id] = d.recent.find(item => item.g.id === id)?.at || Date.now();
+      } else return json({error: 'Ação inválida.'}, 400);
+      await fsPut(doc, d);
+      return json(d, 200, {'Cache-Control': 'no-store'});
+    } catch { return json({error: 'Não foi possível sincronizar seus jogos com a nuvem.'}, 503, {'Cache-Control': 'no-store'}); }
+  };
+  const task = gamesLibraryFila.then(run, run); gamesLibraryFila = task.catch(() => {}); return task;
+}
 async function gamesApi(s, path, url, request) {
   if (!path.startsWith('/api/games') || path.startsWith('/api/games/trap')) return null;
+  if (path === '/api/games/library') { if (!s.fb?.user) await contaNovaPronta(s); return gameLibrary(s, request); }
   if (path === '/api/games/state' || path === '/api/games/state-info') { if (!s.fb?.user) await contaNovaPronta(s); return gameSave(s, path, url, request); }
   const cat = await gamesLive().catch(() => null);
   if (!cat) return null; // catálogo ainda não está na nuvem: usa a cópia das páginas
