@@ -160,6 +160,7 @@ html.bf-abrindo body>*:not(#bf-ab){visibility:hidden!important}
 #bf-ab .bf-n b{font-weight:800;background:linear-gradient(100deg,#ff445c,#ff8a62);-webkit-background-clip:text;background-clip:text;color:transparent}
 #bf-ab .bf-b{width:min(46vw,190px);height:3px;border-radius:3px;background:rgba(255,255,255,.13);overflow:hidden;animation:bf-n .5s ease-out .7s both}
 #bf-ab .bf-b i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff445c,#ff8a62);transform:scaleX(.06);transform-origin:left;transition:transform .35s ease-out}
+#bf-ab .bf-pct{margin-top:-18px;color:#c9cce0;font:600 12px/1 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.04em}
 @keyframes bf-q{from{opacity:0;transform:translate(var(--x),var(--y)) scale(.3)}}
 @keyframes bf-p{50%{transform:scale(1.28)}}
 @keyframes bf-n{from{opacity:0;transform:translateY(12px)}}
@@ -170,10 +171,10 @@ const simbolo = `<svg class="bf-s" viewBox="0 0 96 96" aria-hidden="true"><g cla
 // Roda no navegador. MINIMO: a animação não é cortada no meio; MAXIMO: internet ruim nunca prende a pessoa na abertura.
 function abertura() {
   var MINIMO = 1500, MAXIMO = 9000, CAPAS = 5000;
-  var h = document.documentElement, tela = document.getElementById('bf-ab'), barra = tela.querySelector('i');
+  var h = document.documentElement, tela = document.getElementById('bf-ab'), barra = tela.querySelector('.bf-b'), faixa = barra.querySelector('i'), percentual = tela.querySelector('.bf-pct');
   var inicio = performance.now(), saiu = false, pediu = false;
   h.classList.add('bf-abrindo');
-  function andar(p) { barra.style.transform = 'scaleX(' + Math.max(.06, Math.min(1, p)) + ')'; }
+  function andar(p) { var n = Math.max(.06, Math.min(1, p)); faixa.style.transform = 'scaleX(' + n + ')'; percentual.textContent = Math.round(n * 100) + '%'; barra.setAttribute('aria-valuenow', String(Math.round(n * 100))); }
   function sair() {
     if (saiu) return; saiu = true; clearInterval(olho); andar(1);
     h.classList.remove('bf-abrindo'); tela.classList.add('sai');
@@ -217,7 +218,7 @@ function abertura() {
 
 function comAbertura(page) {
   return page.replace('</head>', () => `<style id="bf-ab-css">${css}</style></head>`)
-    .replace(/<body([^>]*)>/, (m) => `${m}<div id="bf-ab" role="status" aria-label="Carregando a BalituFlix">${simbolo}<div class="bf-n" aria-hidden="true">BALITU<b>FLIX</b></div><div class="bf-b"><i></i></div></div><script>(${abertura.toString()})()</script>`);
+    .replace(/<body([^>]*)>/, (m) => `${m}<div id="bf-ab" role="status" aria-label="Carregando a BalituFlix">${simbolo}<div class="bf-n" aria-hidden="true">BALITU<b>FLIX</b></div><div class="bf-b" role="progressbar" aria-label="Carregamento inicial" aria-valuemin="0" aria-valuemax="100" aria-valuenow="6"><i></i></div><div class="bf-pct">6%</div></div><script>(${abertura.toString()})()</script>`);
 }
 
 return {comAbertura};
