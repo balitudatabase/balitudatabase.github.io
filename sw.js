@@ -2267,7 +2267,7 @@ async function handle(request) {
     const live = await pcFetch(s, path + url.search, request, path.startsWith('/balituflix/telegram/media/') ? 3600000 : 25000);
     return live || (isNav ? offlinePage(path) : offline());
   }
-  if (path === '/balituflix/cast-url' || /^\/balituflix\/api\/cast-prepare\/[a-f0-9]{16}$/.test(path)) {
+  if (path === '/balituflix/cast-url' || /^\/balituflix\/api\/cast-prepare\/(?:[a-f0-9]{16}|[a-f0-9]{24})$/.test(path)) {
     if (!contaDaPagina(s)?.grants?.includes('balituflix')) return json({error:'Acesso ao BalituFlix necessário.'}, 403);
     return (await pcFetch(s, path + url.search, request)) || offline();
   }
