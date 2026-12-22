@@ -530,7 +530,7 @@ async function play(full,reserva=selected?.id===modoReserva){if(!selected)return
     return;
   }avisoJogo('▶ Continuando de onde você parou (salvo '+quando(saved.updatedAt)+').')}catch{saveBlocked=true}}
   if(saveBlocked)avisoJogo('⚠ Não consegui abrir o seu jogo salvo agora (internet ou login). O jogo começou do início e não vai salvar por cima do seu progresso.',true);
-  gameStartedAt=Date.now();lastCloudSave=Date.now()-45000; // o primeiro salvamento na conta sai logo, uns 20 s depois
+  gameStartedAt=Date.now();window.dispatchEvent(new Event('balitu-partida'));lastCloudSave=Date.now()-45000; // o primeiro salvamento na conta sai logo, uns 20 s depois
   // 2026-12-13 (Mario voltou para a tela inicial): os botões "Reiniciar" e "Sair" do próprio emulador reiniciam o jogo
   // e o salvamento automático gravava a tela inicial por cima do progresso. Agora: "Sair" do emulador sumiu (use
   // "Sair do jogo"); "Reiniciar" guarda antes o ponto atual como "jogo anterior" (volta pela pergunta ao abrir).
