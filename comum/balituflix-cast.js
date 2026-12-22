@@ -24,12 +24,26 @@
   let progressTimer=0,advancing=false;
   function saveProgress(id,time){if(!id||!Number.isFinite(time)||time<0)return;const saved=JSON.parse(localStorage.getItem('locadora-posicoes')||'{}');saved[id]=time;localStorage.setItem('locadora-posicoes',JSON.stringify(saved));try{window.flixGuardarNaConta&&window.flixGuardarNaConta(id,time)}catch{}}
   function clearProgress(id){const saved=JSON.parse(localStorage.getItem('locadora-posicoes')||'{}');delete saved[id];localStorage.setItem('locadora-posicoes',JSON.stringify(saved));}
-  function castMime(episode){const format=String(episode.format||'MP4').toLowerCase();return {mp4:'video/mp4',m4v:'video/mp4',webm:'video/webm',mov:'video/quicktime'}[format]||'video/mp4';}
+  let preparedId='',preparingId='';
+  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  async function prepare(episode,retry=false){
+    const id=episode.id;
+    for(let attempt=0;attempt<2400;attempt++){
+      const response=await fetch('/balituflix/api/cast-prepare/'+encodeURIComponent(id)+(retry&&attempt===0?'?retry=1':''),{cache:'no-store'});
+      if(!response.ok)throw Error('O PC não respondeu ao preparar o vídeo.');
+      const data=await response.json();
+      if(data.state==='ready')return;
+      if(data.state==='error'||data.state==='missing')throw Error('Não foi possível preparar este vídeo para a TV.');
+      await sleep(5000);
+    }
+    throw Error('A preparação demorou demais. Tente novamente.');
+  }
   function resumePoint(id){const saved=JSON.parse(localStorage.getItem('locadora-posicoes')||'{}');return Number(saved[id]||0);}
   async function loadOnTv(session,episode,startAt=0){
+    if(preparedId!==episode.id)await prepare(episode);
     const response=await fetch('/balituflix/cast-url?id='+encodeURIComponent(episode.id));
     const data=await response.json();if(!response.ok)throw Error(data.error||'Não foi possível preparar a transmissão.');
-    const info=new chrome.cast.media.MediaInfo(data.url,castMime(episode));
+    const info=new chrome.cast.media.MediaInfo(data.url,'video/mp4');
     info.metadata=new chrome.cast.media.GenericMediaMetadata();info.metadata.title=episode.name||'BalituFlix';
     const request=new chrome.cast.media.LoadRequest(info);request.currentTime=Math.max(0,startAt||0);request.autoplay=true;
     const mediaSession=await session.loadMedia(request);watchProgress(session,mediaSession,episode);return mediaSession;
@@ -40,6 +54,9 @@
       const current=session.getMediaSession?.()||mediaSession;if(!current)return;
       const time=typeof current.getEstimatedTime==='function'?current.getEstimatedTime():current.currentTime;
       saveProgress(episode.id,Number(time));
+      if(current.playerState===chrome.cast.media.PlayerState.IDLE&&current.idleReason===chrome.cast.media.IdleReason.ERROR){
+        clearInterval(progressTimer);toast('A TV não conseguiu reproduzir o vídeo. Confira a conexão e tente novamente.');return;
+      }
       if(current.playerState===chrome.cast.media.PlayerState.IDLE&&current.idleReason===chrome.cast.media.IdleReason.FINISHED)nextEpisode(session,episode);
     };
     progressTimer=setInterval(check,4000);mediaSession.addUpdateListener(check);check();
@@ -60,9 +77,21 @@
     try{
       if(!ready||!context)throw Error('O Google Cast não está disponível neste navegador.');
       if(!playing?.id)throw Error('Abra um vídeo antes de transmitir.');
+      const episode=playing,button=$('#cast-video');
+      if(preparedId!==episode.id){
+        if(preparingId)return;
+        preparingId=episode.id;if(button){button.disabled=true;button.textContent='Preparando vídeo para a TV…';}
+        toast('Preparando vídeo para a TV. Isso pode levar alguns minutos.');
+        try{
+          await prepare(episode,true);preparedId=episode.id;
+          if(button)button.textContent='▣ Conectar à TV';
+          toast('Vídeo pronto. Toque em Conectar à TV.');
+        }finally{preparingId='';if(button){button.disabled=false;if(preparedId!==episode.id)button.textContent='▣ Transmitir para TV';}}
+        return;
+      }
       await context.requestSession();const session=context.getCurrentSession(),video=$('#player');
       const start=video&&Number.isFinite(video.currentTime)&&video.currentTime>0?(window.flixLiveOffset||0)+video.currentTime:resumePoint(playing.id);
-      await loadOnTv(session,playing,start);toast('Transmitindo para a TV.');
+      await loadOnTv(session,episode,start);toast('Vídeo enviado à TV.');
     }catch(error){toast(error.message||'Não foi possível iniciar a transmissão.');}
   }
   const observer=new MutationObserver(addButton);observer.observe(document.documentElement,{childList:true,subtree:true});addButton();
