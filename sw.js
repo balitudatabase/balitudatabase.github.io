@@ -2225,9 +2225,8 @@ async function handle(request) {
   if (path === '/movi' || path.startsWith('/movi/') || PROPRIOS.has(path) || path.startsWith('/consoles/') || path.startsWith('/balitu-musicas/') || path.startsWith('/balitu-online-arte/') || path.startsWith('/balitu-world/') || path.startsWith('/worms-pc/')) return fetch(request);
   // Código comum (etapa 1): igual para todos, vem daqui do GitHub, com ou sem o PC.
   if (request.method === 'GET' && !path.endsWith('.html') && !path.startsWith('/api/')) { const c = await comumFetch(path).catch(() => null); if (c) return c; }
-  // Salvar na conta e "Continuar de onde parou?" (2026-12-12): enquanto a cópia das páginas ainda pede a versão velha
-  // (v=22 / v=19), usa o arquivo novo publicado aqui. Quando a cópia nova chegar (v=23 / v=20) isto deixa de valer sozinho.
-  const novo = {'/jogos.js?v=22': '/jogos-v23.js', '/jogos.css?v=19': '/jogos-v20.css'}[path + url.search];
+  // Progresso e favoritos sincronizados na conta; as páginas antigas continuam recebendo o código atualizado daqui.
+  const novo = {'/jogos.js?v=22': '/jogos-v24.js', '/jogos.js?v=23': '/jogos-v24.js', '/jogos.css?v=19': '/jogos-v20.css'}[path + url.search];
   if (novo) { const r = await fetch(novo).catch(() => null); if (r?.ok) return r; }
   const s = await loadState();
   const isNav = request.mode === 'navigate';
