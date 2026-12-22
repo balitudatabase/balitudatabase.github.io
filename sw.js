@@ -1446,7 +1446,7 @@ async function gameSave(s, path, url, request) {
   };
   // "at" só no envio atrasado (o que ficou no aparelho): o Drive recusa se já tiver um mais novo. Devolve a hora em que ficou salvo.
   const subir = async (data, at) => {
-    const g = gamesCat?.byId.get(id), q = new URLSearchParams({id, nome: g?.n || '', console: g?.c || ''});
+    const cat = gamesCat || await gamesLive().catch(() => null), g = cat?.byId.get(id), q = new URLSearchParams({id, nome: g?.n || '', console: g?.c || ''});
     if (antes) q.set('antes', '1'); if (at) q.set('at', String(at));
     const r = await salvoNoDrive('PUT', key, '?' + q, data);
     if (!r.ok) throw new Error('Drive ' + r.status);
