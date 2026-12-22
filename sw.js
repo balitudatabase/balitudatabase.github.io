@@ -1479,6 +1479,31 @@ async function gameSave(s, path, url, request) {
   if (!out.length) return json({error: 'Não consegui ler a sua conta agora.'}, 503);
   return new Response(out, {headers: {'Content-Type': 'application/octet-stream'}});
 }
+let gameLegacySyncFila = Promise.resolve();
+async function migrarCacheJogosAntigo(s) {
+  const run = async () => {
+    const dono = s?.fb?.user; if (!dono) throw new Error('Entre com a sua conta.');
+    const c = await caches.open('balitu-jogos-saves'), requests = await c.keys(); if (!requests.length) return 0;
+    const cat = await gamesLive(); if (!cat) throw new Error('Não consegui ler a lista de jogos agora.');
+    const map = new Map();
+    for (const g of cat.list) { map.set(await saveKey(g.i, false), {g, antes: false}); map.set(await saveKey(g.i, true), {g, antes: true}); }
+    let migrados = 0;
+    for (const request of requests) {
+      const local = new URL(request.url).pathname, key = local.startsWith('/__save__/') ? local.slice('/__save__/'.length) : '', target = map.get(key);
+      if (!target) continue;
+      const h = await c.match(request); if (!h || h.headers.get('X-User') !== dono) continue;
+      const localAt = Number(h.headers.get('X-At')) || 0, bytes = new Uint8Array(await h.arrayBuffer()); if (!bytes.length) continue;
+      const metaResponse = await salvoNoDrive('GET', key, '/info'), meta = await metaResponse.json().catch(() => ({})), remotoAt = meta.exists ? Number(meta.updatedAt) || 0 : 0;
+      if (localAt > remotoAt) {
+        const q = new URLSearchParams({id: target.g.i, nome: target.g.n || '', console: target.g.c || '', at: String(localAt)}); if (target.antes) q.set('antes', '1');
+        await salvoNoDrive('PUT', key, '?' + q, bytes);
+      }
+      await c.delete(request); migrados++;
+    }
+    return migrados;
+  };
+  const task = gameLegacySyncFila.then(run, run); gameLegacySyncFila = task.catch(() => {}); return task;
+}
 // ---------- Balitu Trap ao vivo na nuvem (progresso salvo no Firestore + cache do aparelho) ----------
 const TRAP_COUNT = 75;
 const trapElapsed = r => r.elapsedMs + (r.resumedAt === null ? 0 : Math.max(0, Date.now() - r.resumedAt));
@@ -1595,6 +1620,7 @@ async function gameLibrary(s, request) {
 }
 async function gamesApi(s, path, url, request) {
   if (!path.startsWith('/api/games') || path.startsWith('/api/games/trap')) return null;
+  if (path === '/api/games/state-migrate') { if (!s.fb?.user) await contaNovaPronta(s); try { return json({ok: true, migrated: await migrarCacheJogosAntigo(s)}); } catch (e) { return json({error: e.message || 'Não consegui migrar os jogos para a nuvem.'}, 503); } }
   if (path === '/api/games/library') { if (!s.fb?.user) await contaNovaPronta(s); return gameLibrary(s, request); }
   if (path === '/api/games/state' || path === '/api/games/state-info') { if (!s.fb?.user) await contaNovaPronta(s); return gameSave(s, path, url, request); }
   const cat = await gamesLive().catch(() => null);
