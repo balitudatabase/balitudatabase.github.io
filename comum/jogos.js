@@ -850,7 +850,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pararFps();
 window.addEventListener('pagehide',pararFps);
 if(!perfilTVEmulacao){
   const abrir=document.createElement('button');abrir.type='button';abrir.id='gx-options-open';abrir.textContent='Opções';
+  abrir.hidden=true;
   $('#exitGame').before(abrir);
+  window.addEventListener('balitu-partida',()=>{abrir.hidden=false});
   abrir.onclick=()=>{
     if(!gameStartedAt||$('#gx-options'))return;
     const emu=window.EJS_emulator,pausado=!!emu?.paused;
