@@ -7,6 +7,7 @@
   var CLIENT_ID = '330955968953-hkm76a032m98apcoidf3jc00m7qm15r7.apps.googleusercontent.com';
   var lastClick = 0, lastShown = 0;
   var fetch0 = window.fetch;
+  var tvWeb = /(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent || '');
 
   // ---------- O PC voltou? ----------
   // O modo nuvem é só uma cópia para quando o PC está desligado. Se o servidor responde,
@@ -177,6 +178,9 @@
       }
     });
     navigator.serviceWorker.ready.then(function (reg) {
+      // Na TV, a sessão existente continua no service worker. Evite iniciar
+      // outra hidratação automática a cada página aberta.
+      if (tvWeb && lerSessaoSalva()) return;
       if (reg && reg.active) reg.active.postMessage({type: 'garantir-sessao', sessao: lerSessaoSalva()});
     }).catch(function () {});
   }
@@ -222,6 +226,10 @@
     if (tipo === 'token') return;
     if (tipo === 'entrar') {
       var salvo = lerSessaoSalva();
+      if (tvWeb && salvo) {
+        if (!document.querySelector('.bn-back')) modal('Sessão indisponível', 'Entre novamente se precisar acessar este conteúdo.', 'Entrar', entrarDeNovo);
+        return;
+      }
       if (salvo && 'serviceWorker' in navigator && !restaurandoTentativa) {
         restaurandoTentativa = true;
         navigator.serviceWorker.ready.then(function (reg) {
