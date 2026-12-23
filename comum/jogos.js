@@ -98,12 +98,20 @@ function voltouParaPagina(){
 // 2026-12-13 Botão "Retroceder": segura o botão e escolhe voltar 5 ou 10 s. TVs guardam fotos a cada 2 s para aliviar o emulador.
 // Na partida a 2 só volta se o amigo aceitar (jogar-junto.js, window.__jjRetroceder).
 const perfilTVEmulacao=/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent||'');
-if(perfilTVEmulacao)document.documentElement.classList.add('gx-tv');
+if(perfilTVEmulacao){
+  document.documentElement.classList.add('gx-tv');
+  const link=document.createElement('link');
+  link.rel='preconnect';link.href='https://cdn.emulatorjs.org';link.crossOrigin='anonymous';
+  document.head.append(link);
+}
 const intervaloFotoRetro=perfilTVEmulacao?4000:1000;
 const maxFotosRetro=perfilTVEmulacao?5:12;
+let retroTVAtivo=true;
+if(perfilTVEmulacao){retroTVAtivo=false;try{retroTVAtivo=localStorage.getItem('balitu-tv-retro')==='1'}catch{}}
 let proximaFotoTV=0,custoFotoTV=0;
 let fotosRetro=[],fotosT=0;
 function tirarFotoRetro(){
+  if(perfilTVEmulacao&&!retroTVAtivo)return;
   if(document.hidden||!gameStartedAt||passoA2())return;
   if(perfilTVEmulacao&&(Date.now()<proximaFotoTV||window.EJS_emulator?.paused))return;
   const inicio=performance.now();
@@ -125,6 +133,7 @@ function retroceder(s){
   retrocederAqui(s);
 }
 function retrocederAqui(s){
+  if(perfilTVEmulacao&&!retroTVAtivo){avisoJogo('Ative Retroceder em Controle da TV para guardar pontos temporários.');return}
   const alvo=Date.now()-s*1000;let i=-1;for(let k=fotosRetro.length-1;k>=0;k--)if(fotosRetro[k].t<=alvo){i=k;break}
   if(i<0)i=0;const f=fotosRetro[i];if(!f){avisoJogo('Ainda não dá para voltar: o jogo acabou de começar.');return}
   try{window.EJS_emulator.gameManager.loadState(f.st);fotosRetro=fotosRetro.slice(0,i+1);fotosRetro[i]={t:Date.now(),st:f.st};
@@ -212,7 +221,19 @@ function vigiarJogo(g){
 
 }
 let retroPadT=0;
-function vigiarRetroNoPad(){clearInterval(retroPadT);const um=()=>{const ok=retroNoPad(document,retroceder),t=document.getElementById('retroceder');if(t){if(ok)t.style.setProperty('display','none','important');else t.style.removeProperty('display')}};um();retroPadT=setInterval(um,perfilTVEmulacao?3500:1500)}
+function vigiarRetroNoPad(){
+  clearInterval(retroPadT);
+  const um=()=>{
+    const t=document.getElementById('retroceder');
+    if(perfilTVEmulacao&&!retroTVAtivo&&!emPartidaA2()){
+      if(t)t.style.setProperty('display','none','important');
+      document.getElementById('gxRetroPad')?.remove();return;
+    }
+    const ok=retroNoPad(document,retroceder);
+    if(t){if(ok)t.style.setProperty('display','none','important');else t.style.removeProperty('display')}
+  };
+  um();retroPadT=setInterval(um,perfilTVEmulacao?3500:1500);
+}
 window.balituMenuRetroceder=menuRetroceder;window.balituRetroNoPad=retroNoPad;window.balituRetrocederAqui=retrocederAqui;
 (function(){const sair=document.getElementById('exitGame');if(!sair||document.getElementById('retroceder'))return;const b=document.createElement('button');b.id='retroceder';b.type='button';b.title='Segure e escolha voltar 5 ou 10 segundos';b.textContent='⏪ Retroceder';b.style.cssText='border:1px solid #ffffff40;border-radius:999px;padding:7px 12px;font:500 13px system-ui,sans-serif;cursor:pointer;background:#ffffff12;color:#e8ecff;white-space:nowrap';sair.before(b);menuRetroceder(b,retroceder)})();
 // ---------- Meus botões (2026-12-13, pedido do Alaor) ----------
@@ -522,16 +543,38 @@ document.addEventListener('click',e=>{if(e.target.closest?.('#telaCheia'))balitu
 document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!document.getElementById('player')?.hidden&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&!document.querySelector('.jj-tv'))balituTelaCheia(document.getElementById('player'))});
 // Um novo carregamento isola o motor anterior e mantém os dados da conta e do aparelho.
 const modoReserva=new URLSearchParams(location.search).get('reserva');
+// O canvas do emulador ocupa uma imagem opaca. Na TV, evite a composição
+// transparente em cada quadro, preservando os contextos dos demais elementos.
+function prepararCanvasTV(){
+  if(!perfilTVEmulacao||HTMLCanvasElement.prototype.__balituCanvasTV)return;
+  const p=HTMLCanvasElement.prototype,original=p.getContext;
+  p.getContext=function(tipo,opcoes){
+    if(!this.classList.contains('ejs_canvas')||!['webgl','webgl2','experimental-webgl'].includes(tipo))
+      return original.apply(this,arguments);
+    const gl=original.call(this,tipo,{...(opcoes||{}),alpha:false});
+    if(gl&&!this.__balituAvisoGL){
+      this.__balituAvisoGL=true;
+      this.addEventListener('webglcontextlost',e=>{
+        e.preventDefault();
+        if(gameStartedAt)avisoJogo('A imagem da TV perdeu a conexão gráfica. Abra Controle da TV para escolher gráficos compatíveis.',true);
+      });
+    }
+    return gl;
+  };
+  p.__balituCanvasTV=true;
+}
 function prepararMotor(g,reserva){
   window.EJS_pathtodata='https://cdn.emulatorjs.org/4.2.3/data/';
   window.EJS_forceLegacyCores=false;
   if(perfilTVEmulacao){
+    prepararCanvasTV();
     window.EJS_threads=false;
     window.EJS_DEBUG_XX=false;
     // Alguns navegadores de TV não disponibilizam WebGL 2.
     try{
+      if(localStorage.getItem('balitu-tv-graficos')==='compatível')window.EJS_forceLegacyCores=true;
       const tela=document.createElement('canvas');tela.width=tela.height=1;
-      const gl=tela.getContext('webgl2');
+      const gl=window.EJS_forceLegacyCores?null:tela.getContext('webgl2');
       if(!gl)window.EJS_forceLegacyCores=true;
       else gl.getExtension('WEBGL_lose_context')?.loseContext();
     }catch{window.EJS_forceLegacyCores=true}
@@ -602,14 +645,36 @@ async function play(full,reserva=selected?.id===modoReserva){if(!selected)return
  $('#player').hidden=false;
  if(full)balituTelaCheia($('#player'));
  registrarRecente(g).catch(()=>{recenteOk=false});
+ // Na TV, consulte o ponto salvo enquanto a migração termina.
+ const vale=()=>currentGame===g&&!$('#player').hidden,info=async extra=>{
+   const r=await fetch(urlSalvo(g,1,extra),{cache:'no-store',signal:AbortSignal.timeout(perfilTVEmulacao?7000:12000)});
+   if(!r.ok)throw Error(r.status);return r.json()
+ };
+ let migracaoTerminou=false,consultaInicial=null;
+ if(perfilTVEmulacao){
+   legacySyncReady.then(()=>{migracaoTerminou=true});
+   consultaInicial=info('').then(d=>({d,completa:migracaoTerminou})).catch(()=>null);
+ }
  let migracaoOk=true;
  if(perfilTVEmulacao)migracaoOk=await Promise.race([legacySyncReady.then(()=>true),new Promise(r=>setTimeout(()=>r(false),4000))]);
  else await legacySyncReady;
  $('#pTitle').textContent=g.name;const playerFav=$('#playerFav'),isFavorite=favs().includes(g.id);playerFav.textContent=isFavorite?'★':'☆';playerFav.classList.toggle('is-favorite',isFavorite);playerFav.setAttribute('aria-label',isFavorite?'Remover dos favoritos':'Adicionar aos favoritos');playerFav.title=isFavorite?'Remover dos favoritos':'Favoritar jogo';$('#player').style.removeProperty('position');$('#player').hidden=false;$('#game').replaceChildren();let saved={},stateData=null,consultaSalvoOk=true;saveBlocked=!migracaoOk;$('#game').textContent='Abrindo o seu jogo salvo…';
  // 2026-12-11: o jogo salvo é baixado aqui antes de o jogo começar. Se não der (internet, login vencido), o jogo abre do início mas NÃO salva por cima do seu progresso.
  // O jogo salvo é procurado antes de o jogo começar. Se não der (internet, login vencido), o jogo abre do início mas NÃO salva por cima do seu progresso.
- const vale=()=>currentGame===g&&!$('#player').hidden,info=async extra=>{const r=await fetch(urlSalvo(g,1,extra),{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error(r.status);return r.json()};
- for(let i=0;i<3;i++){try{saved=await info('');break}catch{saved=null;await new Promise(r=>setTimeout(r,1200))}}
+ if(consultaInicial){
+   const inicial=await consultaInicial;
+   // Se a consulta terminou antes da migração, confira de novo para incluir
+   // qualquer ponto antigo que tenha acabado de chegar à conta.
+   if(inicial&&(inicial.completa||(!migracaoOk&&inicial.d.exists)))saved=inicial.d;
+   else saved=null;
+ }
+ if(!consultaInicial||!saved){
+   for(let i=0;i<(perfilTVEmulacao?2:3);i++){
+     if(!vale())return;
+     try{saved=await info('');break}catch{saved=null;if(i===0||!perfilTVEmulacao)await new Promise(r=>setTimeout(r,perfilTVEmulacao?600:1200))}
+   }
+ }
+ if(!vale())return;
  if(!saved){saved={};consultaSalvoOk=false;saveBlocked=true}
  if(saved.exists){
   falhou.pausar(true);
@@ -752,8 +817,8 @@ if(perfilTVEmulacao){
   teclaMenu.type='button';teclaMenu.id='gx-tv-open';teclaMenu.textContent='Controle da TV';
   teclaMenu.title='Abrir controles da TV';$('#exitGame').before(teclaMenu);
   let painel=null,estavaPausado=false,anterior=null;
-  let ultimoQuadroTV=null,quadrosTV=null,modoLeveTV=false;
-  try{modoLeveTV=localStorage.getItem('balitu-tv-modo-leve')==='1'}catch{}
+  let ultimoQuadroTV=null,quadrosTV=null,modoLeveTV=true,graficosCompatTV=false;
+  try{modoLeveTV=localStorage.getItem('balitu-tv-modo-leve')!=='0';graficosCompatTV=localStorage.getItem('balitu-tv-graficos')==='compatível'}catch{}
   setInterval(()=>{
     if(!gameStartedAt||document.hidden||painel||motor()?.paused){ultimoQuadroTV=null;return}
     try{
@@ -815,6 +880,9 @@ if(perfilTVEmulacao){
     const leve=document.createElement('button');leve.type='button';leve.dataset.tv='leve';
     const nomeLeve=()=>{leve.textContent='Modo leve '+(modoLeveTV?'· ligado':'· desligado');leve.setAttribute('aria-pressed',String(modoLeveTV))};
     nomeLeve();acoes.append(leve);
+    const grafico=document.createElement('button');grafico.type='button';grafico.dataset.tv='graficos';
+    const nomeGrafico=()=>{grafico.textContent='Gráficos compatíveis '+(graficosCompatTV?'· ligados':'· desligados');grafico.setAttribute('aria-pressed',String(graficosCompatTV))};
+    nomeGrafico();acoes.append(grafico);
     const dados=document.createElement('p');dados.setAttribute('role','status');
     dados.textContent='Quadros do emulador/s (estimativa) · '+(quadrosTV??'aguardando medição')+'. O modo leve entra em vigor ao sair e abrir o jogo novamente.';
     acoes.after(dados);
@@ -827,6 +895,11 @@ if(perfilTVEmulacao){
       if(a==='resume'){fechar();return}
       if(a==='leve'){
         try{localStorage.setItem('balitu-tv-modo-leve',modoLeveTV?'0':'1');modoLeveTV=!modoLeveTV;nomeLeve();dados.textContent='Preferência salva. Saia e abra o jogo novamente para aplicar.'}
+        catch{dados.textContent='Não foi possível salvar a preferência neste navegador.'}
+        return;
+      }
+      if(a==='graficos'){
+        try{localStorage.setItem('balitu-tv-graficos',graficosCompatTV?'auto':'compatível');graficosCompatTV=!graficosCompatTV;nomeGrafico();dados.textContent='Preferência salva. Saia e abra o jogo novamente para aplicar.'}
         catch{dados.textContent='Não foi possível salvar a preferência neste navegador.'}
         return;
       }
