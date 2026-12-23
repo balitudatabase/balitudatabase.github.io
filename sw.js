@@ -316,11 +316,6 @@ function organizarRodapeApps(text) {
   return text.replace('</body>', row + '</body>');
 }
 function inicioComEstudio(text, state) {
-  if (!text.includes('id="movi-footer-link"')) {
-    const link = '<div id="movi-footer-link" style="text-align:center;margin:20px 0 4px;font-size:13px"><a href="/movi/" style="color:var(--muted,#9fb0d9)">Movi · Contador de exercícios</a></div>';
-    const footer = '<div style="text-align:center;margin:6px 0 0;font-size:10.5px';
-    text = text.includes(footer) ? text.replace(footer, link + footer) : text.replace('</body>', link + '</body>');
-  }
   // Também atualiza o nome nas cópias antigas da página inicial.
   text = text.replaceAll('<b>Balitu Books</b>', '<b>Gibiteca</b>')
              .replaceAll('<span>Balitu Books</span>', '<span>Gibiteca</span>');
@@ -2275,6 +2270,10 @@ async function handle(request) {
   if (path === '/balituflix/cast-url' || /^\/balituflix\/api\/cast-prepare\/(?:[a-f0-9]{16}|[a-f0-9]{24})$/.test(path)) {
     if (!contaDaPagina(s)?.grants?.includes('balituflix')) return json({error:'Acesso ao BalituFlix necessário.'}, 403);
     return (await pcFetch(s, path + url.search, request)) || offline();
+  }
+  if (/^\/balituflix\/api\/cast-warm\/(?:[a-f0-9]{16}|[a-f0-9]{24})$/.test(path)) {
+    if (!contaDaPagina(s)?.grants?.includes('balituflix')) return json({error:'Acesso ao BalituFlix necessário.'}, 403);
+    return (await pcFetch(s, path, request, 150000)) || offline();
   }
   if (path === '/balito-leitor/video-studio/' || path === '/balito-leitor/video-studio.html' || path.startsWith('/balito-leitor/api/video-studio/')) {
     if (String(s.fb?.email || s.email || '').trim().toLowerCase() !== PC_CONTROL_EMAIL) return json({error: 'O estúdio de vídeo é exclusivo da sua conta.'}, 403);
