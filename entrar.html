@@ -136,6 +136,8 @@ document.getElementById('go').onclick=entrar;
   const raw=localStorage.getItem('bal-nuvem-sessao');
   const sessao=raw?JSON.parse(raw):null;
   if(!sessao?.fb?.refreshToken||!('serviceWorker' in navigator))return;
+  // Na TV, mantenha o login manual nesta tela e evite a restauração automática.
+  if(/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent||''))return;
   const btn=document.getElementById('go');btnHtml=btnHtml||btn.innerHTML;btn.disabled=true;btn.textContent='Restaurando sessão…';
   await navigator.serviceWorker.register('/sw.js',{scope:'/'});
   const sw=(await navigator.serviceWorker.ready).active;
