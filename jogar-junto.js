@@ -332,6 +332,11 @@
   var solo = null;
   if (naPaginaDeJogos && !window.__jjSoloOn) (function () {
     var desligado = false; try { desligado = localStorage.getItem('balitu-jj-solo') === '0'; } catch (e) {}
+    // Na TV, o modo leve usa o relógio do próprio emulador durante o jogo solo.
+    // A partida compartilhada continua disponível pelo fluxo de preparação existente.
+    if (/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent || '')) {
+      try { if (localStorage.getItem('balitu-tv-modo-leve') === '1') desligado = true; } catch (e) {}
+    }
     if (desligado) return;
     window.__jjSoloOn = true;
     var CORES = {snes: 1, nes: 1, segaMD: 1, segaMS: 1, segaGG: 1, gb: 1, gbc: 1, gba: 1};
