@@ -752,6 +752,20 @@ if(perfilTVEmulacao){
   teclaMenu.type='button';teclaMenu.id='gx-tv-open';teclaMenu.textContent='Controle da TV';
   teclaMenu.title='Abrir controles da TV';$('#exitGame').before(teclaMenu);
   let painel=null,estavaPausado=false,anterior=null;
+  let ultimoQuadroTV=null,quadrosTV=null,modoLeveTV=false;
+  try{modoLeveTV=localStorage.getItem('balitu-tv-modo-leve')==='1'}catch{}
+  setInterval(()=>{
+    if(!gameStartedAt||document.hidden||painel||motor()?.paused){ultimoQuadroTV=null;return}
+    try{
+      const n=motor()?.gameManager?.getFrameNum?.(),t=performance.now();
+      if(!Number.isFinite(n)){ultimoQuadroTV=null;return}
+      if(ultimoQuadroTV){
+        const fps=(n-ultimoQuadroTV.n)*1000/(t-ultimoQuadroTV.t);
+        quadrosTV=fps>0&&fps<=240?Math.round(fps):null;
+      }
+      ultimoQuadroTV={n,t};
+    }catch{ultimoQuadroTV=null}
+  },5000);
   const pressionadas=new Map(),mapa={ArrowUp:4,ArrowDown:5,ArrowLeft:6,ArrowRight:7,Enter:8,Red:0,Green:8,Yellow:1,Blue:9,'1':8,'2':0,'3':9,'4':1,'5':3,'6':2};
   const codigos={37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',403:'Red',404:'Green',405:'Yellow',406:'Blue',461:'Back'};
   const nomeTecla=e=>codigos[e.keyCode]||({Red:'Red',Green:'Green',Yellow:'Yellow',Blue:'Blue',GoBack:'Back',BrowserBack:'Back'}[e.key]||e.key);
@@ -797,6 +811,13 @@ if(perfilTVEmulacao){
     painel=document.createElement('div');painel.id='gx-tv-menu';painel.setAttribute('role','dialog');
     painel.setAttribute('aria-modal','true');painel.setAttribute('aria-label','Controle da TV');
     painel.innerHTML='<div class="gx-tv-card"><h2>Controle da TV</h2><p>Use as setas para jogar. OK aperta A. Os números de 1 a 6 também acionam A, B, X, Y, Start e Select. Os botões coloridos funcionam quando disponíveis.</p><div class="gx-tv-actions"><button data-tv="resume">▶ Continuar</button><button data-tv="3">Start</button><button data-tv="2">Select</button><button data-tv="8">A</button><button data-tv="0">B</button><button data-tv="9">X</button><button data-tv="1">Y</button><button data-tv="pixels">Pixels nítidos</button><button data-tv="pad">Botões na tela</button><button data-tv="exit">Sair e salvar</button></div><small>Voltar abre ou fecha este menu.</small></div>';
+    const acoes=painel.querySelector('.gx-tv-actions');
+    const leve=document.createElement('button');leve.type='button';leve.dataset.tv='leve';
+    const nomeLeve=()=>{leve.textContent='Modo leve '+(modoLeveTV?'· ligado':'· desligado');leve.setAttribute('aria-pressed',String(modoLeveTV))};
+    nomeLeve();acoes.append(leve);
+    const dados=document.createElement('p');dados.setAttribute('role','status');
+    dados.textContent='Quadros do emulador/s (estimativa) · '+(quadrosTV??'aguardando medição')+'. O modo leve entra em vigor ao sair e abrir o jogo novamente.';
+    acoes.after(dados);
     player.append(painel);
     const px=painel.querySelector('[data-tv="pixels"]');px.setAttribute('aria-pressed',String(nitido));px.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');
     const pb=painel.querySelector('[data-tv="pad"]');pb.setAttribute('aria-pressed',String(padAtivo));pb.textContent='Botões na tela '+(padAtivo?'· ligados':'· desligados');
@@ -804,6 +825,11 @@ if(perfilTVEmulacao){
       const b=e.target.closest('[data-tv]');if(!b)return;
       const a=b.dataset.tv;
       if(a==='resume'){fechar();return}
+      if(a==='leve'){
+        try{localStorage.setItem('balitu-tv-modo-leve',modoLeveTV?'0':'1');modoLeveTV=!modoLeveTV;nomeLeve();dados.textContent='Preferência salva. Saia e abra o jogo novamente para aplicar.'}
+        catch{dados.textContent='Não foi possível salvar a preferência neste navegador.'}
+        return;
+      }
       if(a==='pixels'){nitido=!nitido;try{localStorage.setItem('balitu-tv-pixels',nitido?'on':'off')}catch{}aplicarImagem();b.setAttribute('aria-pressed',String(nitido));b.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');return}
       if(a==='pad'){padAtivo=!padAtivo;try{localStorage.setItem('balitu-tv-pad',padAtivo?'on':'off')}catch{}atualizarPad();b.setAttribute('aria-pressed',String(padAtivo));b.textContent='Botões na tela '+(padAtivo?'· ligados':'· desligados');return}
       if(a==='exit'){fechar(false);$('#exitGame').click();return}
