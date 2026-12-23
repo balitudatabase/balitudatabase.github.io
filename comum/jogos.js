@@ -893,12 +893,12 @@ if(perfilTVEmulacao){
   function teclaVinculada(e){
     const c=e.keyCode?('c:'+e.keyCode):'';
     if(c&&teclasControle.has(c))return c;
-    const k='k:'+(e.key||e.code||'');
+    const k='k:'+((e.key&&e.key!=='Unidentified'?e.key:e.code)||'');
     return teclasControle.has(k)?k:'';
   }
   function nomeVinculo(t){
     if(!t)return 'Sem botão';
-    const nomes={37:'←',38:'↑',39:'→',40:'↓',13:'OK',403:'Vermelho',404:'Verde',405:'Amarelo',406:'Azul',49:'1',50:'2',51:'3',52:'4',53:'5',54:'6'};
+    const nomes={37:'←',38:'↑',39:'→',40:'↓',13:'OK',173:'Mudo',174:'Volume −',175:'Volume +',403:'Vermelho',404:'Verde',405:'Amarelo',406:'Azul',49:'1',50:'2',51:'3',52:'4',53:'5',54:'6'};
     return t.startsWith('c:')?(nomes[t.slice(2)]||'Tecla '+t.slice(2)):t.slice(2);
   }
   function fecharMapa(){mapeador?.remove();mapeador=null;aguardaAcao=null;painel?.querySelector('[data-tv="mapear"]')?.focus()}
@@ -934,6 +934,7 @@ if(perfilTVEmulacao){
   function vincularTecla(e){
     const t=tokenTecla(e);if(!t||e.repeat)return;
     capturada=t;
+    setTimeout(()=>{if(capturada===t)capturada=''},500);
     for(const [acao,lista] of Object.entries(padroes)){
       if(Number(acao)!==aguardaAcao&&(vinculos[acao]===t||(!Object.prototype.hasOwnProperty.call(vinculos,acao)&&lista.includes(t))))vinculos[acao]=null;
     }
