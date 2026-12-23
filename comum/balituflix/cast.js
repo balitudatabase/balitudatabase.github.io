@@ -29,6 +29,11 @@
   let preparedId='',preparingId='';
   const castId=episode=>episode.telegram?String(episode.telegramId||''):String(episode.id||'');
   const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  async function warm(episode){
+    const response=await fetch('/balituflix/api/cast-warm/'+encodeURIComponent(castId(episode)),{cache:'no-store'});
+    if(!response.ok)throw Error('Não foi possível carregar a reserva inicial. Tente novamente.');
+    const data=await response.json();if(!data.ready)throw Error('Reserva inicial indisponível.');
+  }
   async function prepare(episode,retry=false){
     const id=castId(episode);
     if(!/^(?:[a-f0-9]{16}|[a-f0-9]{24})$/.test(id))throw Error('Vídeo inválido para transmissão.');
@@ -36,7 +41,7 @@
       const response=await fetch('/balituflix/api/cast-prepare/'+encodeURIComponent(id)+(retry&&attempt===0?'?retry=1':''),{cache:'no-store'});
       if(!response.ok)throw Error('O PC não respondeu ao preparar o vídeo.');
       const data=await response.json();
-      if(data.state==='ready')return;
+      if(data.state==='ready'){await warm(episode);return;}
       if(data.state==='unsupported')throw Error('Este vídeo usa um formato que a TV pode não reproduzir.');
       if(data.state==='error'||data.state==='missing')throw Error('Não foi possível preparar este vídeo para a TV.');
       await sleep(5000);
@@ -45,13 +50,26 @@
   }
   function resumePoint(id){const saved=JSON.parse(localStorage.getItem('locadora-posicoes')||'{}');return Number(saved[id]||0);}
   async function loadOnTv(session,episode,startAt=0){
-    if(preparedId!==episode.id)await prepare(episode);
+    if(preparedId!==episode.id)await prepare(episode);else await warm(episode);
     const response=await fetch('/balituflix/cast-url?id='+encodeURIComponent(castId(episode)));
     const data=await response.json();if(!response.ok)throw Error(data.error||'Não foi possível preparar a transmissão.');
     const info=new chrome.cast.media.MediaInfo(data.url,'video/mp4');
     info.metadata=new chrome.cast.media.GenericMediaMetadata();info.metadata.title=episode.name||'BalituFlix';
-    const request=new chrome.cast.media.LoadRequest(info);request.currentTime=Math.max(0,startAt||0);request.autoplay=true;
-    const mediaSession=await session.loadMedia(request);watchProgress(session,mediaSession,episode);return mediaSession;
+    const request=new chrome.cast.media.LoadRequest(info);request.currentTime=Math.max(0,startAt||0);request.autoplay=false;
+    const mediaSession=await session.loadMedia(request);
+    toast('Carregando na TV antes de iniciar…');
+    const button=$('#cast-video'),label=button?.textContent;
+    if(button){button.disabled=true;button.textContent='Carregando na TV…';}
+    try{
+      await sleep(15000);
+      const active=session.getMediaSession?.();
+      if(!active||active.mediaSessionId!==mediaSession.mediaSessionId)throw Error('A conexão com a TV foi encerrada.');
+      if(active.playerState===chrome.cast.media.PlayerState.IDLE&&active.idleReason===chrome.cast.media.IdleReason.ERROR)throw Error('A TV não conseguiu carregar o vídeo.');
+      if(active.playerState!==chrome.cast.media.PlayerState.PLAYING){
+        await new Promise((resolve,reject)=>active.play(null,resolve,reject));
+      }
+    }finally{if(button){button.disabled=false;button.textContent=label||'▣ Conectar à TV';}}
+    watchProgress(session,mediaSession,episode);return mediaSession;
   }
   function watchProgress(session,mediaSession,episode){
     clearInterval(progressTimer);advancing=false;
