@@ -473,12 +473,27 @@ let mbA2=false;setInterval(()=>{const a2=emPartidaA2();if(a2!==mbA2){mbA2=a2;mbD
 // 2026-12-15 (pedido do Alaor): "Meus botões" saiu da barra de cima e foi para dentro do "☰ Menu" do jogo, logo depois de
 // "Configurações do Controle" (mesmo visual dos outros botões do menu). Na partida a 2 o Menu mostra o volume e o botão vai junto.
 function mbNoMenu(){
-  const barra=document.querySelector('#game .ejs_menu_bar');if(!barra||barra.querySelector('#mbMenuBtn'))return;
+  const barra=document.querySelector('#game .ejs_menu_bar');if(!barra)return;
   const modelo=[...barra.querySelectorAll('.ejs_menu_button')].find(x=>/controle|control/i.test(x.textContent))||barra.querySelector('.ejs_menu_button');
-  const b=document.createElement('button');b.type='button';b.id='mbMenuBtn';b.className='ejs_menu_button';b.title='Criar botões que apertam vários de uma vez (ex.: correr + pular)';
-  b.innerHTML='<span aria-hidden="true" style="display:inline-block;font-size:18px;line-height:1;filter:grayscale(1) brightness(2.2)">🎮</span><span class="ejs_menu_text">Meus botões</span>';
-  b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();try{window.EJS_emulator?.menu?.close?.()}catch{}mbPainel()});
-  if(modelo)modelo.after(b);else barra.prepend(b);
+  let b=barra.querySelector('#mbMenuBtn');
+  if(!b){
+    b=document.createElement('button');b.type='button';b.id='mbMenuBtn';b.className='ejs_menu_button';b.title='Criar botões que apertam vários de uma vez (ex.: correr + pular)';
+    b.innerHTML='<span aria-hidden="true" style="display:inline-block;font-size:18px;line-height:1;filter:grayscale(1) brightness(2.2)">🎮</span><span class="ejs_menu_text">Meus botões</span>';
+    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();try{window.EJS_emulator?.menu?.close?.()}catch{}mbPainel()});
+    if(modelo)modelo.after(b);else barra.prepend(b);
+  }
+  let f=barra.querySelector('#gxFpsMenuBtn');
+  if(!f){
+    f=document.createElement('button');f.type='button';f.id='gxFpsMenuBtn';f.className='ejs_menu_button';f.title='Mostrar ou ocultar os quadros por segundo do jogo';
+    f.innerHTML='<span aria-hidden="true" style="display:inline-block;font-size:18px;line-height:1">◉</span><span class="ejs_menu_text"></span>';
+    f.addEventListener('click',e=>{
+      e.preventDefault();e.stopPropagation();
+      try{window.EJS_emulator?.menu?.close?.()}catch{}
+      alternarFps();rotuloFps(f);
+    });
+    b.after(f);
+  }
+  rotuloFps(f.querySelector('.ejs_menu_text'));
 }
 setInterval(()=>{if(!document.getElementById('player')?.hidden)mbNoMenu()},perfilTVEmulacao?2500:1000);
 // Mostra ao lado do nome do jogo quando foi o último salvamento na conta.
@@ -844,28 +859,10 @@ function alternarFps(){
   if(fpsAtivo)iniciarFps();else pararFps();
   return fpsAtivo;
 }
-function rotuloFps(b){b.textContent='FPS '+(fpsAtivo?'· ligado':'· desligado');b.setAttribute('aria-pressed',String(fpsAtivo))}
+function rotuloFps(b){if(!b)return;const label='FPS '+(fpsAtivo?'· ligado':'· desligado');if(b.textContent!==label)b.textContent=label;b.setAttribute('aria-pressed',String(fpsAtivo))}
 window.addEventListener('balitu-partida',iniciarFps);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pararFps();else iniciarFps()});
 window.addEventListener('pagehide',pararFps);
-if(!perfilTVEmulacao){
-  const abrir=document.createElement('button');abrir.type='button';abrir.id='gx-options-open';abrir.textContent='Opções';
-  abrir.hidden=true;
-  $('#exitGame').before(abrir);
-  window.addEventListener('balitu-partida',()=>{abrir.hidden=false});
-  abrir.onclick=()=>{
-    if(!gameStartedAt||$('#gx-options'))return;
-    const emu=window.EJS_emulator,pausado=!!emu?.paused;
-    if(!pausado)try{emu?.pause?.()}catch{}
-    const p=document.createElement('div');p.id='gx-options';p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');
-    p.innerHTML='<div class="gx-options-card"><h2>Opções do jogo</h2><button type="button" data-fps>FPS</button><button type="button" data-close>Continuar</button></div>';
-    const b=p.querySelector('[data-fps]');rotuloFps(b);b.onclick=()=>{alternarFps();rotuloFps(b)};
-    function fechar(){p.remove();document.removeEventListener('keydown',tecla,true);if(!pausado)try{emu?.play?.()}catch{} abrir.focus()}
-    function tecla(e){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();fechar()}}
-    p.querySelector('[data-close]').onclick=fechar;document.addEventListener('keydown',tecla,true);
-    $('#player').append(p);b.focus();
-  };
-}
 /* Navegação e controles para TVs com webOS. */
 if(perfilTVEmulacao){
   const player=$('#player'),jogo=$('#game'),teclaMenu=document.createElement('button');
@@ -989,7 +986,6 @@ if(perfilTVEmulacao){
     painel.setAttribute('aria-modal','true');painel.setAttribute('aria-label','Controle da TV');
     painel.innerHTML='<div class="gx-tv-card"><h2>Controle da TV</h2><p>Use as setas para jogar. OK aperta A. Os números de 1 a 6 também acionam A, B, X, Y, Start e Select. Os botões coloridos funcionam quando disponíveis.</p><div class="gx-tv-actions"><button data-tv="resume">▶ Continuar</button><button data-tv="3">Start</button><button data-tv="2">Select</button><button data-tv="8">A</button><button data-tv="0">B</button><button data-tv="9">X</button><button data-tv="1">Y</button><button data-tv="pixels">Pixels nítidos</button><button data-tv="pad">Botões na tela</button><button data-tv="exit">Sair e salvar</button></div><small>Voltar abre ou fecha este menu.</small></div>';
     const acoes=painel.querySelector('.gx-tv-actions');
-    const fps=document.createElement('button');fps.type='button';fps.dataset.tv='fps';rotuloFps(fps);acoes.append(fps);
     const mapear=document.createElement('button');mapear.type='button';mapear.dataset.tv='mapear';mapear.textContent='Mapear controle';acoes.append(mapear);
     const leve=document.createElement('button');leve.type='button';leve.dataset.tv='leve';
     const nomeLeve=()=>{leve.textContent='Modo leve '+(modoLeveTV?'· ligado':'· desligado');leve.setAttribute('aria-pressed',String(modoLeveTV))};
@@ -1010,7 +1006,6 @@ if(perfilTVEmulacao){
       const b=e.target.closest('[data-tv]');if(!b)return;
       const a=b.dataset.tv;
       if(a==='resume'){fechar();return}
-      if(a==='fps'){alternarFps();rotuloFps(fps);return}
       if(a==='mapear'){abrirMapa();return}
       if(a==='leve'){
         try{localStorage.setItem('balitu-tv-modo-leve',modoLeveTV?'0':'1');modoLeveTV=!modoLeveTV;nomeLeve();dados.textContent='Preferência salva. Saia e abra o jogo novamente para aplicar.'}
