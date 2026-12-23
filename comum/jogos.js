@@ -493,7 +493,7 @@ function mbNoMenu(){
     });
     b.after(f);
   }
-  rotuloFps(f.querySelector('.ejs_menu_text'));
+  rotuloFps(f);
 }
 setInterval(()=>{if(!document.getElementById('player')?.hidden)mbNoMenu()},perfilTVEmulacao?2500:1000);
 // Mostra ao lado do nome do jogo quando foi o último salvamento na conta.
@@ -859,7 +859,7 @@ function alternarFps(){
   if(fpsAtivo)iniciarFps();else pararFps();
   return fpsAtivo;
 }
-function rotuloFps(b){if(!b)return;const label='FPS '+(fpsAtivo?'· ligado':'· desligado');if(b.textContent!==label)b.textContent=label;b.setAttribute('aria-pressed',String(fpsAtivo))}
+function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text')||b,label='FPS '+(fpsAtivo?'· ligado':'· desligado');if(alvo.textContent!==label)alvo.textContent=label;b.setAttribute('aria-pressed',String(fpsAtivo))}
 window.addEventListener('balitu-partida',iniciarFps);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pararFps();else iniciarFps()});
 window.addEventListener('pagehide',pararFps);
