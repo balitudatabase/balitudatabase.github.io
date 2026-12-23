@@ -920,7 +920,7 @@ if(perfilTVEmulacao){
   function abrirMapa(){
     soltar();mapeador=document.createElement('div');mapeador.id='gx-tv-map';mapeador.setAttribute('role','dialog');
     mapeador.setAttribute('aria-modal','true');mapeador.setAttribute('aria-label','Mapear controle da TV');
-    mapeador.innerHTML='<div class="gx-tv-card"><h2>Mapear controle da TV</h2><p role="status"></p><div class="gx-map-lista"></div><div class="gx-map-acoes"><button type="button" data-mapa="reset">Restaurar padrão</button><button type="button" data-mapa="cancelar">Cancelar captura</button><button type="button" data-mapa="fechar">Concluir</button></div></div>';
+    mapeador.innerHTML='<div class="gx-tv-card"><h2>Mapear controle da TV</h2><p role="status"></p><small>O webOS reserva volume, mudo e energia para a própria TV. Use setas, OK, cores ou outras teclas que o navegador receba.</small><div class="gx-map-lista"></div><div class="gx-map-acoes"><button type="button" data-mapa="reset">Restaurar padrão</button><button type="button" data-mapa="cancelar">Cancelar captura</button><button type="button" data-mapa="fechar">Concluir</button></div></div>';
     player.append(mapeador);desenharMapa();mapeador.querySelector('button')?.focus();
     mapeador.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
