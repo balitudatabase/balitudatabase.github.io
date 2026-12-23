@@ -288,3 +288,9 @@ body.mj-aberto{overflow:hidden}
 #gx-tv-pad button{pointer-events:auto;touch-action:none;user-select:none;background:#132d4cbf;color:white;border:2px solid #9eeaffb8;border-radius:50%;min-width:clamp(44px,4vw,82px);height:clamp(44px,4vw,82px);font:700 clamp(18px,1.7vw,34px) system-ui}
 #gx-tv-pad .gx-tv-pad-centro button{border-radius:18px;height:auto;padding:6px 10px;font-size:clamp(13px,1.1vw,21px)}
 #gx-tv-pad button.ativo{background:#1e92aaed;color:white}
+/* Durante o jogo, reduza a pintura de elementos decorativos na TV. */
+.gx-tv body:has(#player:not([hidden])) #home,
+.gx-tv body:has(#player:not([hidden])) #lib{display:none!important}
+.gx-tv #player .gx-load-pad{filter:none;animation-duration:2.5s}
+.gx-tv #player .gx-load-star{animation:none}
+.gx-tv #player .gx-load-track i{transition:none}
