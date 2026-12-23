@@ -811,26 +811,67 @@ function escolherMulti(){let f=$('#multiEscolha');if(f)f.remove();f=document.cre
  f.addEventListener('click',async e=>{if(e.target===f||e.target.closest('.mp-fechar')){fechar();return}const o=e.target.closest('[data-grupo]');if(!o)return;o.querySelector('small').textContent='abrindo…';const l=await carregarMulti();fechar();if(!l.some(x=>grupoMulti(x)===o.dataset.grupo)){alert('Não achei jogos de 2 desse videogame agora. Veja se o PC está ligado e tente de novo.');return}verMulti('',o.dataset.grupo)});
  carregarMulti().then(l=>{for(const k of Object.keys(MULTI_GRUPOS)){const el=f.querySelector('[data-conta="'+k+'"]');if(el){const n=l.filter(x=>grupoMulti(x)===k).length;el.textContent=n+(n===1?' jogo':' jogos')}}})}
 
+// O medidor só trabalha enquanto estiver ligado e houver um jogo aberto.
+let fpsAtivo=false,fpsQuadro=0,fpsElemento=null,fpsInicio=0,fpsBase=null,fpsPinturas=0;
+try{fpsAtivo=localStorage.getItem('balitu-games-fps')==='1'}catch{}
+function pararFps(){
+  if(fpsQuadro)cancelAnimationFrame(fpsQuadro);
+  fpsQuadro=0;fpsInicio=0;fpsBase=null;fpsPinturas=0;
+  fpsElemento?.remove();fpsElemento=null;
+}
+function iniciarFps(){
+  if(!fpsAtivo||!gameStartedAt||fpsQuadro||document.hidden)return;
+  fpsElemento=document.createElement('div');fpsElemento.id='gx-fps';fpsElemento.textContent='FPS · medindo…';
+  $('#player').append(fpsElemento);
+  function medir(t){
+    if(!fpsAtivo||!gameStartedAt||document.hidden){pararFps();return}
+    if(!fpsInicio){fpsInicio=t;fpsBase=window.EJS_emulator?.gameManager?.getFrameNum?.()??null}
+    fpsPinturas++;
+    if(t-fpsInicio>=1000){
+      let n=null;try{n=window.EJS_emulator?.gameManager?.getFrameNum?.()??null}catch{}
+      const ms=t-fpsInicio,valor=Number.isFinite(n)&&Number.isFinite(fpsBase)?(n-fpsBase)*1000/ms:null;
+      const tela=Math.round(fpsPinturas*1000/ms);
+      fpsElemento.textContent='Jogo '+(valor!==null&&valor>=0&&valor<=240?Math.round(valor):'—')+' FPS · Navegador '+tela+' Hz';
+      fpsInicio=t;fpsBase=n;fpsPinturas=0;
+    }
+    fpsQuadro=requestAnimationFrame(medir);
+  }
+  fpsQuadro=requestAnimationFrame(medir);
+}
+function alternarFps(){
+  fpsAtivo=!fpsAtivo;
+  try{localStorage.setItem('balitu-games-fps',fpsAtivo?'1':'0')}catch{}
+  if(fpsAtivo)iniciarFps();else pararFps();
+  return fpsAtivo;
+}
+function rotuloFps(b){b.textContent='FPS '+(fpsAtivo?'· ligado':'· desligado');b.setAttribute('aria-pressed',String(fpsAtivo))}
+window.addEventListener('balitu-partida',iniciarFps);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pararFps();else iniciarFps()});
+window.addEventListener('pagehide',pararFps);
+if(!perfilTVEmulacao){
+  const abrir=document.createElement('button');abrir.type='button';abrir.id='gx-options-open';abrir.textContent='Opções';
+  $('#exitGame').before(abrir);
+  abrir.onclick=()=>{
+    if(!gameStartedAt||$('#gx-options'))return;
+    const emu=window.EJS_emulator,pausado=!!emu?.paused;
+    if(!pausado)try{emu?.pause?.()}catch{}
+    const p=document.createElement('div');p.id='gx-options';p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');
+    p.innerHTML='<div class="gx-options-card"><h2>Opções do jogo</h2><button type="button" data-fps>FPS</button><button type="button" data-close>Continuar</button></div>';
+    const b=p.querySelector('[data-fps]');rotuloFps(b);b.onclick=()=>{alternarFps();rotuloFps(b)};
+    function fechar(){p.remove();document.removeEventListener('keydown',tecla,true);if(!pausado)try{emu?.play?.()}catch{} abrir.focus()}
+    function tecla(e){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();fechar()}}
+    p.querySelector('[data-close]').onclick=fechar;document.addEventListener('keydown',tecla,true);
+    $('#player').append(p);b.focus();
+  };
+}
 /* Navegação e controles para TVs com webOS. */
 if(perfilTVEmulacao){
   const player=$('#player'),jogo=$('#game'),teclaMenu=document.createElement('button');
   teclaMenu.type='button';teclaMenu.id='gx-tv-open';teclaMenu.textContent='Controle da TV';
   teclaMenu.title='Abrir controles da TV';$('#exitGame').before(teclaMenu);
   let painel=null,estavaPausado=false,anterior=null;
-  let ultimoQuadroTV=null,quadrosTV=null,modoLeveTV=true,graficosCompatTV=false;
+  let modoLeveTV=true,graficosCompatTV=false;
   try{modoLeveTV=localStorage.getItem('balitu-tv-modo-leve')!=='0';graficosCompatTV=localStorage.getItem('balitu-tv-graficos')==='compatível'}catch{}
-  setInterval(()=>{
-    if(!gameStartedAt||document.hidden||painel||motor()?.paused){ultimoQuadroTV=null;return}
-    try{
-      const n=motor()?.gameManager?.getFrameNum?.(),t=performance.now();
-      if(!Number.isFinite(n)){ultimoQuadroTV=null;return}
-      if(ultimoQuadroTV){
-        const fps=(n-ultimoQuadroTV.n)*1000/(t-ultimoQuadroTV.t);
-        quadrosTV=fps>0&&fps<=240?Math.round(fps):null;
-      }
-      ultimoQuadroTV={n,t};
-    }catch{ultimoQuadroTV=null}
-  },5000);
   const pressionadas=new Map(),mapa={ArrowUp:4,ArrowDown:5,ArrowLeft:6,ArrowRight:7,Enter:8,Red:0,Green:8,Yellow:1,Blue:9,'1':8,'2':0,'3':9,'4':1,'5':3,'6':2};
   const codigos={37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',403:'Red',404:'Green',405:'Yellow',406:'Blue',461:'Back'};
   const nomeTecla=e=>codigos[e.keyCode]||({Red:'Red',Green:'Green',Yellow:'Yellow',Blue:'Blue',GoBack:'Back',BrowserBack:'Back'}[e.key]||e.key);
