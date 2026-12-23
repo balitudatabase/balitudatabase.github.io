@@ -335,7 +335,7 @@
     // Na TV, o modo leve usa o relógio do próprio emulador durante o jogo solo.
     // A partida compartilhada continua disponível pelo fluxo de preparação existente.
     if (/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent || '')) {
-      try { if (localStorage.getItem('balitu-tv-modo-leve') === '1') desligado = true; } catch (e) {}
+      try { if (localStorage.getItem('balitu-tv-modo-leve') !== '0') desligado = true; } catch (e) {}
     }
     if (desligado) return;
     window.__jjSoloOn = true;
