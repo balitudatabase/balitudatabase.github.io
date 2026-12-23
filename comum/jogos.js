@@ -872,13 +872,81 @@ if(perfilTVEmulacao){
   let painel=null,estavaPausado=false,anterior=null;
   let modoLeveTV=true,graficosCompatTV=false;
   try{modoLeveTV=localStorage.getItem('balitu-tv-modo-leve')!=='0';graficosCompatTV=localStorage.getItem('balitu-tv-graficos')==='compatível'}catch{}
-  const pressionadas=new Map(),mapa={ArrowUp:4,ArrowDown:5,ArrowLeft:6,ArrowRight:7,Enter:8,Red:0,Green:8,Yellow:1,Blue:9,'1':8,'2':0,'3':9,'4':1,'5':3,'6':2};
+  const pressionadas=new Map(),acoesControle=[[4,'Cima'],[5,'Baixo'],[6,'Esquerda'],[7,'Direita'],[8,'A'],[0,'B'],[9,'X'],[1,'Y'],[10,'L'],[11,'R'],[3,'Start'],[2,'Select']];
+  const padroes={4:['c:38','k:ArrowUp'],5:['c:40','k:ArrowDown'],6:['c:37','k:ArrowLeft'],7:['c:39','k:ArrowRight'],
+    8:['c:13','k:Enter','c:404','k:Green','c:49','k:1'],0:['c:403','k:Red','c:50','k:2'],
+    9:['c:406','k:Blue','c:51','k:3'],1:['c:405','k:Yellow','c:52','k:4'],3:['c:53','k:5'],2:['c:54','k:6'],10:[],11:[]};
+  let vinculos={},teclasControle=new Map(),mapeador=null,aguardaAcao=null,capturada='';
+  try{vinculos=JSON.parse(localStorage.getItem('balitu-tv-teclas')||'{}')||{}}catch{}
+  function atualizarVinculos(){
+    teclasControle=new Map();
+    for(const [acao,lista] of Object.entries(padroes)){
+      if(Object.prototype.hasOwnProperty.call(vinculos,acao))continue;
+      for(const tecla of lista)teclasControle.set(tecla,Number(acao));
+    }
+    for(const [acao,tecla] of Object.entries(vinculos)){
+      if(Object.prototype.hasOwnProperty.call(padroes,acao)&&typeof tecla==='string')teclasControle.set(tecla,Number(acao));
+    }
+  }
+  atualizarVinculos();
+  const tokenTecla=e=>e.keyCode?('c:'+e.keyCode):(e.key&&e.key!=='Unidentified'?('k:'+e.key):e.code&&e.code!=='Unidentified'?('k:'+e.code):'');
+  function teclaVinculada(e){
+    const c=e.keyCode?('c:'+e.keyCode):'';
+    if(c&&teclasControle.has(c))return c;
+    const k='k:'+(e.key||e.code||'');
+    return teclasControle.has(k)?k:'';
+  }
+  function nomeVinculo(t){
+    if(!t)return 'Sem botão';
+    const nomes={37:'←',38:'↑',39:'→',40:'↓',13:'OK',403:'Vermelho',404:'Verde',405:'Amarelo',406:'Azul',49:'1',50:'2',51:'3',52:'4',53:'5',54:'6'};
+    return t.startsWith('c:')?(nomes[t.slice(2)]||'Tecla '+t.slice(2)):t.slice(2);
+  }
+  function fecharMapa(){mapeador?.remove();mapeador=null;aguardaAcao=null;painel?.querySelector('[data-tv="mapear"]')?.focus()}
+  function desenharMapa(){
+    if(!mapeador)return;
+    const lista=mapeador.querySelector('.gx-map-lista');
+    lista.replaceChildren();
+    for(const [acao,nome] of acoesControle){
+      const b=document.createElement('button');b.type='button';b.dataset.acao=String(acao);
+      const tecla=Object.prototype.hasOwnProperty.call(vinculos,acao)?vinculos[acao]:padroes[acao][0];
+      b.textContent=nome+' · '+nomeVinculo(tecla);lista.append(b);
+    }
+    mapeador.querySelector('[role="status"]').textContent=aguardaAcao===null?
+      'Escolha a ação do jogo e pressione o botão da TV. Só são capturadas teclas enviadas pelo navegador.':
+      'Pressione agora o botão da TV para '+acoesControle.find(([a])=>a===aguardaAcao)?.[1]+'. Voltar cancela.';
+  }
+  function abrirMapa(){
+    soltar();mapeador=document.createElement('div');mapeador.id='gx-tv-map';mapeador.setAttribute('role','dialog');
+    mapeador.setAttribute('aria-modal','true');mapeador.setAttribute('aria-label','Mapear controle da TV');
+    mapeador.innerHTML='<div class="gx-tv-card"><h2>Mapear controle da TV</h2><p role="status"></p><div class="gx-map-lista"></div><div class="gx-map-acoes"><button type="button" data-mapa="reset">Restaurar padrão</button><button type="button" data-mapa="cancelar">Cancelar captura</button><button type="button" data-mapa="fechar">Concluir</button></div></div>';
+    player.append(mapeador);desenharMapa();mapeador.querySelector('button')?.focus();
+    mapeador.addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.acao!==undefined){aguardaAcao=Number(b.dataset.acao);desenharMapa();mapeador.querySelector('[data-mapa="cancelar"]')?.focus();return}
+      if(b.dataset.mapa==='fechar'){fecharMapa();return}
+      if(b.dataset.mapa==='cancelar'){aguardaAcao=null;desenharMapa();mapeador.querySelector('button')?.focus();return}
+      if(b.dataset.mapa==='reset'){
+        vinculos={};try{localStorage.removeItem('balitu-tv-teclas')}catch{}
+        atualizarVinculos();aguardaAcao=null;desenharMapa();mapeador.querySelector('[data-mapa="reset"]')?.focus();
+      }
+    });
+  }
+  function vincularTecla(e){
+    const t=tokenTecla(e);if(!t||e.repeat)return;
+    capturada=t;
+    for(const [acao,lista] of Object.entries(padroes)){
+      if(Number(acao)!==aguardaAcao&&(vinculos[acao]===t||(!Object.prototype.hasOwnProperty.call(vinculos,acao)&&lista.includes(t))))vinculos[acao]=null;
+    }
+    vinculos[aguardaAcao]=t;aguardaAcao=null;
+    try{localStorage.setItem('balitu-tv-teclas',JSON.stringify(vinculos))}catch{}
+    atualizarVinculos();desenharMapa();mapeador.querySelector('button')?.focus();
+  }
   const codigos={37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',403:'Red',404:'Green',405:'Yellow',406:'Blue',461:'Back'};
-  const nomeTecla=e=>codigos[e.keyCode]||({Red:'Red',Green:'Green',Yellow:'Yellow',Blue:'Blue',GoBack:'Back',BrowserBack:'Back'}[e.key]||e.key);
+  const nomeTecla=e=>codigos[e.keyCode]||((e.key==='GoBack'||e.key==='BrowserBack')?'Back':e.key);
   const consumir=e=>{e.preventDefault();e.stopImmediatePropagation()};
   const motor=()=>window.EJS_emulator;
   const enviar=(k,v)=>{try{motor()?.gameManager?.simulateInput(0,k,v)}catch{}};
-  const soltar=()=>{for(const k of pressionadas.values())enviar(k,0);pressionadas.clear()};
+  const soltar=()=>{for(const k of new Set(pressionadas.values()))enviar(k,0);pressionadas.clear();capturada=''};
   const focarJogo=()=>{jogo.tabIndex=-1;jogo.focus({preventScroll:true})};
   let nitido=true,padAtivo=false,pad=null;
   try{nitido=localStorage.getItem('balitu-tv-pixels')!=='off';padAtivo=localStorage.getItem('balitu-tv-pad')==='on'}catch{}
@@ -918,6 +986,8 @@ if(perfilTVEmulacao){
     painel.setAttribute('aria-modal','true');painel.setAttribute('aria-label','Controle da TV');
     painel.innerHTML='<div class="gx-tv-card"><h2>Controle da TV</h2><p>Use as setas para jogar. OK aperta A. Os números de 1 a 6 também acionam A, B, X, Y, Start e Select. Os botões coloridos funcionam quando disponíveis.</p><div class="gx-tv-actions"><button data-tv="resume">▶ Continuar</button><button data-tv="3">Start</button><button data-tv="2">Select</button><button data-tv="8">A</button><button data-tv="0">B</button><button data-tv="9">X</button><button data-tv="1">Y</button><button data-tv="pixels">Pixels nítidos</button><button data-tv="pad">Botões na tela</button><button data-tv="exit">Sair e salvar</button></div><small>Voltar abre ou fecha este menu.</small></div>';
     const acoes=painel.querySelector('.gx-tv-actions');
+    const fps=document.createElement('button');fps.type='button';fps.dataset.tv='fps';rotuloFps(fps);acoes.append(fps);
+    const mapear=document.createElement('button');mapear.type='button';mapear.dataset.tv='mapear';mapear.textContent='Mapear controle';acoes.append(mapear);
     const leve=document.createElement('button');leve.type='button';leve.dataset.tv='leve';
     const nomeLeve=()=>{leve.textContent='Modo leve '+(modoLeveTV?'· ligado':'· desligado');leve.setAttribute('aria-pressed',String(modoLeveTV))};
     nomeLeve();acoes.append(leve);
@@ -928,7 +998,7 @@ if(perfilTVEmulacao){
     const nomeRetro=()=>{retro.textContent='Retroceder '+(retroTVAtivo?'· ligado':'· desligado');retro.setAttribute('aria-pressed',String(retroTVAtivo))};
     nomeRetro();acoes.append(retro);
     const dados=document.createElement('p');dados.setAttribute('role','status');
-    dados.textContent='Quadros do emulador/s (estimativa) · '+(quadrosTV??'aguardando medição')+'. O modo leve entra em vigor ao sair e abrir o jogo novamente.';
+    dados.textContent='O modo leve e os gráficos compatíveis entram em vigor ao abrir o jogo novamente.';
     acoes.after(dados);
     player.append(painel);
     const px=painel.querySelector('[data-tv="pixels"]');px.setAttribute('aria-pressed',String(nitido));px.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');
@@ -937,6 +1007,8 @@ if(perfilTVEmulacao){
       const b=e.target.closest('[data-tv]');if(!b)return;
       const a=b.dataset.tv;
       if(a==='resume'){fechar();return}
+      if(a==='fps'){alternarFps();rotuloFps(fps);return}
+      if(a==='mapear'){abrirMapa();return}
       if(a==='leve'){
         try{localStorage.setItem('balitu-tv-modo-leve',modoLeveTV?'0':'1');modoLeveTV=!modoLeveTV;nomeLeve();dados.textContent='Preferência salva. Saia e abra o jogo novamente para aplicar.'}
         catch{dados.textContent='Não foi possível salvar a preferência neste navegador.'}
@@ -1001,14 +1073,11 @@ if(perfilTVEmulacao){
     }
     if(destino){consumir(e);destino.focus({preventScroll:true});destino.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'})}
   }
-  document.addEventListener('keydown',e=>{
-    const k=nomeTecla(e);
-    if(painel){
-      if(k==='Back'||k==='Escape'){consumir(e);fechar();return}
+  function navegarPainel(e,k,raiz){
       if(k==='Enter'){consumir(e);if(!e.repeat)document.activeElement?.click();return}
       if(k?.startsWith('Arrow')){
         consumir(e);
-        const bs=[...painel.querySelectorAll('button')],atual=document.activeElement,r=atual?.getBoundingClientRect();
+        const bs=[...raiz.querySelectorAll('button')],atual=document.activeElement,r=atual?.getBoundingClientRect();
         if(!bs.includes(atual)||!r){bs[0]?.focus();return}
         const dx=k==='ArrowRight'?1:k==='ArrowLeft'?-1:0,dy=k==='ArrowDown'?1:k==='ArrowUp'?-1:0;
         let destino=null,nota=Infinity;
@@ -1020,8 +1089,24 @@ if(perfilTVEmulacao){
           const custo=frente+lado*3;
           if(custo<nota){nota=custo;destino=b}
         }
-        destino?.focus();return;
+        destino?.focus({preventScroll:true});destino?.scrollIntoView({block:'nearest'});return;
       }
+  }
+  window.addEventListener('keydown',e=>{
+    const k=nomeTecla(e);
+    if(capturada&&tokenTecla(e)===capturada){consumir(e);return}
+    if(mapeador){
+      if(k==='Back'||k==='Escape'){
+        consumir(e);
+        if(aguardaAcao!==null){aguardaAcao=null;desenharMapa();mapeador.querySelector('button')?.focus()}else fecharMapa();
+        return;
+      }
+      if(aguardaAcao!==null){consumir(e);vincularTecla(e);return}
+      navegarPainel(e,k,mapeador);return;
+    }
+    if(painel){
+      if(k==='Back'||k==='Escape'){consumir(e);fechar();return}
+      navegarPainel(e,k,painel);
       return;
     }
     if(player.hidden){if(typeof k==='string')navegarPagina(e,k);return}
@@ -1029,13 +1114,21 @@ if(perfilTVEmulacao){
     if(k==='Back'||k==='Escape'){consumir(e);if(!e.repeat)abrir();return}
     // Mantém os botões da barra acessíveis quando recebem foco pelo controle.
     if(e.target?.closest?.('.gx-player-top')){if(typeof k==='string')navegarPagina(e,k);return}
-    if(!Object.prototype.hasOwnProperty.call(mapa,k)||!motor()?.gameManager)return;
+    const tecla=teclaVinculada(e);
+    if(!tecla||!motor()?.gameManager)return;
     consumir(e);
-    if(!pressionadas.has(k)){const n=mapa[k];pressionadas.set(k,n);enviar(n,1)}
+    if(!pressionadas.has(tecla)){
+      const n=teclasControle.get(tecla),jaPressionada=[...pressionadas.values()].includes(n);
+      pressionadas.set(tecla,n);if(!jaPressionada)enviar(n,1);
+    }
   },true);
-  document.addEventListener('keyup',e=>{
-    const k=nomeTecla(e);
-    if(pressionadas.has(k)){consumir(e);enviar(pressionadas.get(k),0);pressionadas.delete(k)}
+  window.addEventListener('keyup',e=>{
+    const k=nomeTecla(e),t=teclaVinculada(e)||tokenTecla(e);
+    if(capturada&&tokenTecla(e)===capturada){consumir(e);capturada='';return}
+    if(pressionadas.has(t)){
+      consumir(e);const n=pressionadas.get(t);pressionadas.delete(t);
+      if(![...pressionadas.values()].includes(n))enviar(n,0);
+    }
     else if(painel&&['Enter','Back','Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))consumir(e);
   },true);
 }
