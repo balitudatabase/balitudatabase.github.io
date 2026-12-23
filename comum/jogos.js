@@ -825,7 +825,7 @@ function iniciarFps(){
   $('#player').append(fpsElemento);
   function medir(t){
     if(!fpsAtivo||!gameStartedAt||document.hidden){pararFps();return}
-    if(!fpsInicio){fpsInicio=t;fpsBase=window.EJS_emulator?.gameManager?.getFrameNum?.()??null}
+    if(!fpsInicio){fpsInicio=t;try{fpsBase=window.EJS_emulator?.gameManager?.getFrameNum?.()??null}catch{fpsBase=null}}
     fpsPinturas++;
     if(t-fpsInicio>=1000){
       let n=null;try{n=window.EJS_emulator?.gameManager?.getFrameNum?.()??null}catch{}
