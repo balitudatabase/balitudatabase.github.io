@@ -180,7 +180,7 @@
     navigator.serviceWorker.ready.then(function (reg) {
       // Na TV, a sessão existente continua no service worker. Evite iniciar
       // outra hidratação automática a cada página aberta.
-      if (tvWeb && lerSessaoSalva()) return;
+      if (tvWeb) return;
       if (reg && reg.active) reg.active.postMessage({type: 'garantir-sessao', sessao: lerSessaoSalva()});
     }).catch(function () {});
   }
