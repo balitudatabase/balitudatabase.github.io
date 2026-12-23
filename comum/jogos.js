@@ -633,7 +633,7 @@ function acompanharInicio(g,reserva){
     else if(ultimoPct!==-1||!track.classList.contains('indefinido'))progresso(null);
     retry.hidden=!falha&&Date.now()-inicio<15000;
   }
-  const timer=setInterval(atualizar,250);
+  const timer=setInterval(atualizar,perfilTVEmulacao?750:250);
   function fechar(){clearInterval(timer);tela.remove()}
   function erro(msg){falha=msg;atualizar();avisarProblemaJogo('erro',msg)}
   erro.etapa=msg=>{etapa=msg;atualizar()};
@@ -883,6 +883,9 @@ if(perfilTVEmulacao){
     const grafico=document.createElement('button');grafico.type='button';grafico.dataset.tv='graficos';
     const nomeGrafico=()=>{grafico.textContent='Gráficos compatíveis '+(graficosCompatTV?'· ligados':'· desligados');grafico.setAttribute('aria-pressed',String(graficosCompatTV))};
     nomeGrafico();acoes.append(grafico);
+    const retro=document.createElement('button');retro.type='button';retro.dataset.tv='retro';
+    const nomeRetro=()=>{retro.textContent='Retroceder '+(retroTVAtivo?'· ligado':'· desligado');retro.setAttribute('aria-pressed',String(retroTVAtivo))};
+    nomeRetro();acoes.append(retro);
     const dados=document.createElement('p');dados.setAttribute('role','status');
     dados.textContent='Quadros do emulador/s (estimativa) · '+(quadrosTV??'aguardando medição')+'. O modo leve entra em vigor ao sair e abrir o jogo novamente.';
     acoes.after(dados);
@@ -901,6 +904,16 @@ if(perfilTVEmulacao){
       if(a==='graficos'){
         try{localStorage.setItem('balitu-tv-graficos',graficosCompatTV?'auto':'compatível');graficosCompatTV=!graficosCompatTV;nomeGrafico();dados.textContent='Preferência salva. Saia e abra o jogo novamente para aplicar.'}
         catch{dados.textContent='Não foi possível salvar a preferência neste navegador.'}
+        return;
+      }
+      if(a==='retro'){
+        try{
+          localStorage.setItem('balitu-tv-retro',retroTVAtivo?'0':'1');
+          retroTVAtivo=!retroTVAtivo;
+          if(!retroTVAtivo)fotosRetro=[];
+          nomeRetro();vigiarRetroNoPad();
+          dados.textContent=retroTVAtivo?'Retroceder ligado. Os pontos temporários serão guardados ao continuar.':'Retroceder desligado para poupar memória. Os salvamentos da conta continuam ativos.';
+        }catch{dados.textContent='Não foi possível salvar a preferência neste navegador.'}
         return;
       }
       if(a==='pixels'){nitido=!nitido;try{localStorage.setItem('balitu-tv-pixels',nitido?'on':'off')}catch{}aplicarImagem();b.setAttribute('aria-pressed',String(nitido));b.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');return}
@@ -953,8 +966,20 @@ if(perfilTVEmulacao){
       if(k==='Back'||k==='Escape'){consumir(e);fechar();return}
       if(k==='Enter'){consumir(e);if(!e.repeat)document.activeElement?.click();return}
       if(k?.startsWith('Arrow')){
-        consumir(e);const bs=[...painel.querySelectorAll('button')],i=bs.indexOf(document.activeElement);
-        const passo=k==='ArrowUp'||k==='ArrowLeft'?-1:1;bs[(i+passo+bs.length)%bs.length]?.focus();return;
+        consumir(e);
+        const bs=[...painel.querySelectorAll('button')],atual=document.activeElement,r=atual?.getBoundingClientRect();
+        if(!bs.includes(atual)||!r){bs[0]?.focus();return}
+        const dx=k==='ArrowRight'?1:k==='ArrowLeft'?-1:0,dy=k==='ArrowDown'?1:k==='ArrowUp'?-1:0;
+        let destino=null,nota=Infinity;
+        for(const b of bs){
+          if(b===atual)continue;
+          const s=b.getBoundingClientRect(),vx=(s.left+s.right-r.left-r.right)/2,vy=(s.top+s.bottom-r.top-r.bottom)/2;
+          const frente=vx*dx+vy*dy,lado=Math.abs(vx*dy-vy*dx);
+          if(frente<4)continue;
+          const custo=frente+lado*3;
+          if(custo<nota){nota=custo;destino=b}
+        }
+        destino?.focus();return;
       }
       return;
     }
