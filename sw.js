@@ -297,7 +297,7 @@ function rewrite(text, type) {
   if (BASE && /css/.test(type)) return text.replace(ROOT_IN_CSS, '$1' + BASE + '/');
   if (BASE && /html|javascript|json/.test(type)) text = text.replace(ROOT_IN_QUOTES, '$1' + BASE + '/');
   if (/html/.test(type)) {
-    const inject = '<script src="/offline.js?v=servidor-20261214b"></script>';
+    const inject = '<script src="/offline.js?v=tv-sessao-20261222"></script>';
     text = /<head[^>]*>/i.test(text) ? text.replace(/<head[^>]*>/i, m => m + inject) : inject + text;
   }
   return text;
