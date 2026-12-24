@@ -1461,6 +1461,11 @@
     document.addEventListener('pointerdown', fora, true); window.addEventListener('blur', saiu);
     if (document.documentElement.classList.contains('gx-tv')) cx.querySelector('input').focus();
   }
+  window.balituAbrirMenuCompartilhado = function (botao) {
+    if (!partida) return false;
+    menuVolume(partida, window.EJS_emulator, botao);
+    return true;
+  };
   function volumeDoJogo(p, normal) {
     var v = p.voz, alvo = normal ? 1 : (v.jogoOn ? ganhoDoJogo() : 0);   // o volume do celular nem sempre controla o jogo
     if (v.volAtual === alvo) return; v.volAtual = alvo;
