@@ -1003,7 +1003,7 @@ if(perfilTVEmulacao){
     if(mostrarExtras)for(const k of [8,0,9,1,10,11,12,13,14,15,2,3])if(!ids.includes(k))ids.push(k);
     return [...direcionais,...ids.map(k=>[k,nomes[k]])];
   }
-  function nomeAcao(k){return [...direcionais,...Object.entries(botoesBase).map(([n,v])=>[Number(n),v])].find(([n])=>n===k)?.[1]||String(k)}
+  function nomeAcao(k){return acoesDoJogo().find(([n])=>n===k)?.[1]||[...direcionais,...Object.entries(botoesBase).map(([n,v])=>[Number(n),v])].find(([n])=>n===k)?.[1]||String(k)}
   function tokensEvento(e){
     const t=[];
     if(e.keyCode&&e.keyCode!==229)t.push('c:'+e.keyCode);
@@ -1195,7 +1195,7 @@ if(perfilTVEmulacao){
   const consumir=e=>{e.preventDefault();e.stopImmediatePropagation()};
   const motor=()=>window.EJS_emulator;
   const enviar=(k,v)=>{try{motor()?.gameManager?.simulateInput(0,k,v)}catch{}};
-  const soltar=()=>{for(const k of new Set(pressionadas.values()))enviar(k,0);pressionadas.clear();capturada=''};
+  const soltar=()=>{for(const k of ativas)enviar(k,0);ativas.clear();pressionadas.clear();capturada=[]};
   const focarJogo=()=>{jogo.tabIndex=-1;jogo.focus({preventScroll:true})};
   let nitido=true,padAtivo=false,pad=null;
   try{nitido=localStorage.getItem('balitu-tv-pixels')!=='off';padAtivo=localStorage.getItem('balitu-tv-pad')==='on'}catch{}
@@ -1287,7 +1287,7 @@ if(perfilTVEmulacao){
     painel.querySelector('button').focus();
   }
   teclaMenu.onclick=abrir;
-  window.addEventListener('balitu-tv-jogando',()=>{aplicarImagem();atualizarPad()});
+  window.addEventListener('balitu-tv-jogando',()=>{soltar();carregarPerfil();aplicarImagem();atualizarPad()});
   window.addEventListener('blur',()=>{soltar();if(pad)for(const b of pad.querySelectorAll('.ativo')){const e=new Event('pointercancel');b.dispatchEvent(e)}});
   window.addEventListener('pagehide',soltar);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)soltar()});
@@ -1330,7 +1330,7 @@ if(perfilTVEmulacao){
       if(k==='Enter'){consumir(e);if(!e.repeat)document.activeElement?.click();return}
       if(k?.startsWith('Arrow')){
         consumir(e);
-        const bs=[...raiz.querySelectorAll('button,input[type="range"]')],atual=document.activeElement,r=atual?.getBoundingClientRect();
+        const bs=[...raiz.querySelectorAll('button:not([disabled]):not([hidden]),input[type="range"]')],atual=document.activeElement,r=atual?.getBoundingClientRect();
         if(!bs.includes(atual)||!r){bs[0]?.focus();return}
         const dx=k==='ArrowRight'?1:k==='ArrowLeft'?-1:0,dy=k==='ArrowDown'?1:k==='ArrowUp'?-1:0;
         let destino=null,nota=Infinity;
@@ -1346,8 +1346,8 @@ if(perfilTVEmulacao){
       }
   }
   window.addEventListener('keydown',e=>{
-    const k=nomeTecla(e);
-    if(capturada&&tokenTecla(e)===capturada){consumir(e);return}
+    const k=nomeTecla(e),tokens=tokensEvento(e);
+    if(capturada.some(t=>tokens.includes(t))){consumir(e);return}
     const volume=document.getElementById('jj-volume');
     if(volume){
       if(k==='Back'||k==='Escape'){consumir(e);volume.fechar?.();document.querySelector('.jj-menu-ejs')?.focus();return}
@@ -1356,7 +1356,14 @@ if(perfilTVEmulacao){
     if(mapeador){
       if(k==='Back'||k==='Escape'){
         consumir(e);
-        if(aguardaAcao!==null){aguardaAcao=null;desenharMapa();mapeador.querySelector('button')?.focus()}else fecharMapa();
+        if(modoTeste){modoTeste=false;teclasTeste.clear();desenharMapa();mapeador.querySelector('[data-mapa="teste"]')?.focus()}
+        else if(aguardaAcao!==null||conflito){aguardaAcao=null;guia=null;conflito=null;mensagemMapa='Captura cancelada.';desenharMapa();mapeador.querySelector('[data-mapa="guia"]')?.focus()}
+        else fecharMapa();
+        return;
+      }
+      if(modoTeste){
+        consumir(e);if(!e.repeat&&tokens.length){teclasTeste.set(tokens[0],tokens);atualizarTeste();
+          mapeador.querySelector('[role="status"]').textContent='Tecla: '+nomeVinculo(tokens[0])+'. Voltar encerra o teste.'}
         return;
       }
       if(aguardaAcao!==null){consumir(e);vincularTecla(e);return}
@@ -1364,29 +1371,25 @@ if(perfilTVEmulacao){
     }
     if(painel){
       if(k==='Back'||k==='Escape'){consumir(e);fechar();return}
-      navegarPainel(e,k,painel);
-      return;
+      navegarPainel(e,k,painel);return;
     }
     if(player.hidden){if(typeof k==='string')navegarPagina(e,k);return}
     if(!gameStartedAt){if(typeof k==='string')navegarPagina(e,k);return}
     if(k==='Back'||k==='Escape'){consumir(e);if(!e.repeat)abrir();return}
-    // Mantém os botões da barra acessíveis quando recebem foco pelo controle.
     if(e.target?.closest?.('.gx-player-top')){if(typeof k==='string')navegarPagina(e,k);return}
-    const tecla=teclaVinculada(e);
+    const tecla=tokenVinculado(e);
     if(!tecla||!motor()?.gameManager)return;
     consumir(e);
-    if(!pressionadas.has(tecla)){
-      const n=teclasControle.get(tecla),jaPressionada=[...pressionadas.values()].includes(n);
-      pressionadas.set(tecla,n);if(!jaPressionada)enviar(n,1);
-    }
+    if(!pressionadas.has(tecla)){pressionadas.set(tecla,tokens);atualizarEntradas()}
   },true);
   window.addEventListener('keyup',e=>{
-    const k=nomeTecla(e),t=teclaVinculada(e)||tokenTecla(e);
-    if(capturada&&tokenTecla(e)===capturada){consumir(e);capturada='';return}
-    if(pressionadas.has(t)){
-      consumir(e);const n=pressionadas.get(t);pressionadas.delete(t);
-      if(![...pressionadas.values()].includes(n))enviar(n,0);
+    const k=nomeTecla(e),tokens=tokensEvento(e);
+    if(capturada.some(t=>tokens.includes(t))){consumir(e);capturada=[];return}
+    if(mapeador&&modoTeste){
+      consumir(e);const t=teclaPressionada(tokens,teclasTeste);if(t)teclasTeste.delete(t);atualizarTeste();return;
     }
+    const t=teclaPressionada(tokens,pressionadas);
+    if(t){consumir(e);pressionadas.delete(t);atualizarEntradas()}
     else if(painel&&['Enter','Back','Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))consumir(e);
   },true);
 }
