@@ -338,3 +338,8 @@ body.mj-aberto{overflow:hidden}
 #player.gx-avancado #game .ejs_small_screen .ejs_menu_bar{transform:translate(-50%,0)!important;width:min(100%,680px)!important;max-height:min(42%,260px)!important}
 #player.gx-avancado #game .ejs_menu_bar .ejs_menu_button:focus{outline:3px solid #58e7ff!important;outline-offset:1px}
 #gxMenuJogoPainel [data-avancado][aria-pressed="true"]{background:#12694d;border-color:#66ffc4;color:#fff}
+
+#gx-tv-travas{position:absolute;left:10px;top:58px;z-index:36;pointer-events:none;max-width:65%;padding:6px 10px;border-radius:9px;background:#15243ded;color:#ffe27a;border:1px solid #ae914c;font:700 14px/1.3 system-ui,sans-serif}
+#gx-tv-menu .gx-tv-travas-area{border:1px solid #487caa;border-radius:12px;padding:14px;margin:12px 0}
+#gx-tv-menu .gx-tv-travas-area[hidden],#gx-tv-menu [hidden]{display:none!important}
+#gx-tv-menu .gx-tv-travas-area button[aria-pressed="true"]{background:#12694d;border-color:#66ffc4;color:#fff}
