@@ -306,3 +306,13 @@ body.mj-aberto{overflow:hidden}
 /* Reduz a pintura da interface durante a partida no modo leve da TV. */
 .gx-tv-leve #player .gx-player-top{background:#0b1220!important;box-shadow:none!important;filter:none!important;backdrop-filter:none!important}
 .gx-tv-leve #player .gx-player-top button{box-shadow:none!important;text-shadow:none!important;transition:none!important}
+
+#player .gx-player-top>#menuJogo{order:3;display:inline-flex!important;align-items:center;justify-content:center;background:#ffd54a!important;color:#241500!important;border:0!important;border-radius:999px!important;font-weight:800!important;touch-action:manipulation}
+#gxMenuJogoPainel{position:absolute;top:calc(100% + 4px);right:8px;z-index:1000;width:min(320px,calc(100vw - 16px));box-sizing:border-box;padding:14px;border:1px solid #526480;border-radius:14px;background:#101a2d;color:#eef4ff;box-shadow:0 8px 22px #0008;font:600 15px/1.35 system-ui,sans-serif}
+#gxMenuJogoPainel .gx-menu-titulo,#gxMenuJogoPainel .gx-volume-controle,#gxMenuJogoPainel .gx-menu-acoes{display:flex;align-items:center;gap:8px}
+#gxMenuJogoPainel .gx-menu-titulo{justify-content:space-between;margin-bottom:12px}
+#gxMenuJogoPainel label{display:flex;justify-content:space-between;margin-bottom:6px}
+#gxMenuJogoPainel input{flex:1;min-width:0;accent-color:#ffd54a;touch-action:pan-y}
+#gxMenuJogoPainel button{min-width:38px;min-height:38px;padding:6px 10px;border:1px solid #546786;border-radius:9px;background:#243653;color:#fff;font:700 15px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#gxMenuJogoPainel .gx-menu-acoes{margin-top:10px}
+#gxMenuJogoPainel [hidden]{display:none!important}
