@@ -1052,7 +1052,8 @@ if(perfilTVEmulacao){
     if(Array.isArray(t))return t.map(nomeVinculo).join(' + ');
     if(!t)return 'Sem bot\u00e3o';
     const nomes={37:'\u2190',38:'\u2191',39:'\u2192',40:'\u2193',13:'OK',173:'Mudo',174:'Volume \u2212',175:'Volume +',403:'Vermelho',404:'Verde',405:'Amarelo',406:'Azul',49:'1',50:'2',51:'3',52:'4',53:'5',54:'6'};
-    return t.startsWith('c:')?(nomes[t.slice(2)]||'Tecla '+t.slice(2)):t.slice(2);
+    const teclas={Enter:'OK',ArrowLeft:'\u2190',ArrowUp:'\u2191',ArrowRight:'\u2192',ArrowDown:'\u2193',Red:'Vermelho',Green:'Verde',Yellow:'Amarelo',Blue:'Azul'};
+    return t.startsWith('c:')?(nomes[t.slice(2)]||'Tecla '+t.slice(2)):(teclas[t.slice(2)]||t.slice(2));
   }
   function fecharMapa(){
     mapeador?.remove();mapeador=null;aguardaAcao=null;modoTeste=false;teclasTeste.clear();
@@ -1064,7 +1065,7 @@ if(perfilTVEmulacao){
     for(const [acao,nome] of acoesDoJogo()){
       const b=document.createElement('button');b.type='button';b.dataset.acao=String(acao);
       const t=vinculoDe(acao);
-      b.textContent=nome+' \u00b7 '+nomeVinculo(t);
+      b.textContent=nome+' \u00b7 '+(t&&!Array.isArray(t)&&normalizarToken(t)===modificador?'Tecla reservada':nomeVinculo(t));
       b.classList.toggle('gx-map-pressionado',modoTeste&&acaoTeste().has(acao));
       lista.append(b);
     }
@@ -1081,6 +1082,8 @@ if(perfilTVEmulacao){
     camada.setAttribute('aria-pressed',String(camadaMapa));
     mapeador.querySelector('[data-mapa="confirmar"]').hidden=!conflito;
     mapeador.querySelector('[data-mapa="pular"]').hidden=!guia||!aguardaAcao;
+    mapeador.querySelector('[data-mapa="cancelar"]').hidden=aguardaAcao===null&&!conflito;
+    mapeador.querySelector('[data-mapa="remover-modificador"]').disabled=!modificador;
     mapeador.querySelector('[data-mapa="teste"]').textContent=modoTeste?'Voltar ao mapa':'Testar bot\u00f5es';
     mapeador.querySelector('[data-mapa="extras"]').textContent=mostrarExtras?'Ocultar extras':'Mais bot\u00f5es';
     mapeador.classList.toggle('gx-map-testando',modoTeste);
@@ -1103,7 +1106,7 @@ if(perfilTVEmulacao){
     soltar();aguardaAcao=null;modoTeste=false;camadaMapa=false;guia=null;conflito=null;mensagemMapa='';mostrarExtras=false;
     mapeador=document.createElement('div');mapeador.id='gx-tv-map';mapeador.setAttribute('role','dialog');
     mapeador.setAttribute('aria-modal','true');mapeador.setAttribute('aria-label','Mapear controle da TV');
-    mapeador.innerHTML='<div class="gx-tv-card"><h2>Mapear controle da TV</h2><p role="status"></p><small>Use as setas, OK e cores que o navegador reconhecer. Voltar permanece reservado. Para combina\u00e7\u00f5es, escolha uma tecla extra e segure-a junto da outra.</small><div class="gx-map-acoes"><button type="button" data-mapa="guia">Configura\u00e7\u00e3o guiada</button><button type="button" data-mapa="teste">Testar bot\u00f5es</button><button type="button" data-mapa="modificador">Tecla de combina\u00e7\u00e3o</button><button type="button" data-mapa="camada">Bot\u00e3o simples</button></div><div class="gx-map-lista"></div><div class="gx-map-acoes"><button type="button" data-mapa="confirmar" hidden>Usar aqui</button><button type="button" data-mapa="pular" hidden>Pular</button><button type="button" data-mapa="extras">Mais bot\u00f5es</button><button type="button" data-mapa="limpar">Limpar a\u00e7\u00e3o</button><button type="button" data-mapa="reset">Restaurar padr\u00e3o</button><button type="button" data-mapa="cancelar">Cancelar captura</button><button type="button" data-mapa="fechar">Concluir</button></div><p class="gx-map-ajuda"></p></div>';
+    mapeador.innerHTML='<div class="gx-tv-card"><h2>Mapear controle da TV</h2><p role="status"></p><small>Use as setas, OK e cores que o navegador reconhecer. Voltar permanece reservado. Para combina\u00e7\u00f5es, escolha uma tecla extra e segure-a junto da outra.</small><div class="gx-map-acoes"><button type="button" data-mapa="guia">Configura\u00e7\u00e3o guiada</button><button type="button" data-mapa="teste">Testar bot\u00f5es</button><button type="button" data-mapa="modificador">Tecla de combina\u00e7\u00e3o</button><button type="button" data-mapa="camada">Bot\u00e3o simples</button><button type="button" data-mapa="confirmar" hidden>Usar aqui</button><button type="button" data-mapa="pular" hidden>Pular</button><button type="button" data-mapa="cancelar" hidden>Cancelar captura</button></div><div class="gx-map-lista"></div><div class="gx-map-acoes"><button type="button" data-mapa="remover-modificador">Remover combina\u00e7\u00e3o</button><button type="button" data-mapa="extras">Mais bot\u00f5es</button><button type="button" data-mapa="limpar">Limpar a\u00e7\u00e3o</button><button type="button" data-mapa="reset">Restaurar padr\u00e3o</button><button type="button" data-mapa="fechar">Concluir</button></div><p class="gx-map-ajuda"></p></div>';
     player.append(mapeador);desenharMapa();mapeador.querySelector('button')?.focus();
     mapeador.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
@@ -1123,6 +1126,10 @@ if(perfilTVEmulacao){
         guia=acoesDoJogo().map(([k])=>k);indiceGuia=0;aguardaAcao=guia[0];conflito=null;mensagemMapa='';
       }else if(a==='modificador'){
         guia=null;conflito=null;aguardaAcao='modificador';mensagemMapa='';
+      }else if(a==='remover-modificador'){
+        for(const [k,v] of Object.entries(vinculos))if(Array.isArray(v))vinculos[k]=null;
+        modificador='';camadaMapa=false;aguardaAcao=null;guia=null;conflito=null;
+        mensagemMapa='Combina\u00e7\u00f5es removidas. As a\u00e7\u00f5es correspondentes ficaram sem bot\u00e3o.';salvarPerfil();
       }else if(a==='camada'){
         camadaMapa=!camadaMapa;guia=null;aguardaAcao=null;conflito=null;mensagemMapa='';
       }else if(a==='confirmar'&&conflito){
@@ -1162,6 +1169,9 @@ if(perfilTVEmulacao){
     const tokens=tokensEvento(e),t=normalizarToken(tokens[0]);if(!t)return;
     capturada=tokens;setTimeout(()=>{if(capturada===tokens)capturada=[]},1500);
     if(aguardaAcao==='modificador'){
+      if(Object.values(vinculos).some(v=>Array.isArray(v)&&normalizarToken(v[1])===t)){
+        mensagemMapa='Essa tecla j\u00e1 \u00e9 usada em uma combina\u00e7\u00e3o. Escolha outra.';desenharMapa();return;
+      }
       modificador=t;
       for(const [a,v] of Object.entries(vinculos))if(Array.isArray(v))vinculos[a]=[t,v[1]];
       aguardaAcao=null;mensagemMapa='Tecla de combina\u00e7\u00e3o salva. Ative a atribui\u00e7\u00e3o por combina\u00e7\u00e3o para us\u00e1-la.';
