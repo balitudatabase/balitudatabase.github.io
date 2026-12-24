@@ -331,3 +331,10 @@ body.mj-aberto{overflow:hidden}
 
 .gx-tv-jogo-ativo #game canvas,.gx-tv-jogo-ativo #gx-tv-pad{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}
 .gx-tv-jogo-ativo #game{-webkit-touch-callout:none}
+
+/* Barra do emulador fixada enquanto a opção Avançado estiver ligada. */
+#player.gx-avancado #game .ejs_menu_bar{opacity:1!important;pointer-events:auto!important;transition:none!important;flex-wrap:wrap!important;box-sizing:border-box!important;max-height:42%!important;overflow-y:auto!important}
+#player.gx-avancado #game .ejs_big_screen .ejs_menu_bar{transform:translateY(0)!important}
+#player.gx-avancado #game .ejs_small_screen .ejs_menu_bar{transform:translate(-50%,0)!important;width:min(100%,680px)!important;max-height:min(42%,260px)!important}
+#player.gx-avancado #game .ejs_menu_bar .ejs_menu_button:focus{outline:3px solid #58e7ff!important;outline-offset:1px}
+#gxMenuJogoPainel [data-avancado][aria-pressed="true"]{background:#12694d;border-color:#66ffc4;color:#fff}
