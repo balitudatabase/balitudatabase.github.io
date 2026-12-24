@@ -1,10 +1,11 @@
 // Gestos opcionais do controle da TV. Cada origem conserva seus proprios botoes.
 window.criarGestosTV=function({player,acoes,padrao,pulsar,atualizar,abrirMenu,navegar,consumir}){
-  const fontes={ok:'OK',cima:'↑',baixo:'↓',esquerda:'←',direita:'→'};
+  const fontes={ok:'OK',cima:'↑',baixo:'↓',esquerda:'←',direita:'→',
+    'cima+ok':'↑ + OK','baixo+ok':'↓ + OK','esquerda+ok':'← + OK','direita+ok':'→ + OK'};
   const modos={toque:'Toque',alternar:'Segurar / soltar',enquanto:'Enquanto aperto'};
   const janela=240,chave='balitu-tv-gestos-v1';
-  const fixos=new Set(),momentaneos=new Map(),estados=new Map(),capturas=new Map();
-  let dados={},perfil='',cfg={ativo:false,mapa:{}},caixa=null,retorno=null,etapa='',fonteAtual='',vezes=1,rascunho=null;
+  const fixos=new Set(),momentaneos=new Map(),estados=new Map(),capturas=new Map(),direcoesFisicas=new Map();
+  let dados={},perfil='',cfg={ativo:false,mapa:{}},caixa=null,retorno=null,etapa='',fonteAtual='',vezes=1,rascunho=null,ultimoFoco='';
   try{dados=JSON.parse(localStorage.getItem(chave)||'{}')||{}}catch{}
   function salvar(){
     if(!perfil)return;
@@ -13,13 +14,13 @@ window.criarGestosTV=function({player,acoes,padrao,pulsar,atualizar,abrirMenu,na
   }
   function limpar(preservar=false){
     for(const s of estados.values()){clearTimeout(s.espera);clearTimeout(s.segurou)}
-    estados.clear();capturas.clear();momentaneos.clear();if(!preservar)fixos.clear();
+    estados.clear();capturas.clear();direcoesFisicas.clear();momentaneos.clear();if(!preservar)fixos.clear();
   }
   function carregar(core){
     limpar();perfil=String(core||'geral').toLowerCase();
     const antigo=dados[perfil],mapa={};
     for(const [k,v] of Object.entries(antigo?.mapa||{})){
-      if(!/^(ok|cima|baixo|esquerda|direita):[1-4]$/.test(k)||!Object.hasOwn(modos,v?.modo))continue;
+      if(!/^(ok|cima|baixo|esquerda|direita|(?:cima|baixo|esquerda|direita)\+ok):[1-4]$/.test(k)||!Object.hasOwn(modos,v?.modo))continue;
       const a=[...new Set((Array.isArray(v.acoes)?v.acoes:[]).filter(n=>Number.isInteger(n)&&n>=0&&n<16))];
       if(a.length)mapa[k]={modo:v.modo,acoes:a};
     }
@@ -33,7 +34,7 @@ window.criarGestosTV=function({player,acoes,padrao,pulsar,atualizar,abrirMenu,na
   function executar(f,n,tokens,segurando){
     if(f==='ok'&&n===5){abrirMenu();return}
     const regra=cfg.mapa[f+':'+n];
-    const acaoPadrao=n===1?padrao(tokens):null;
+    const acaoPadrao=n===1&&!f.includes('+')?padrao(tokens):null;
     const a=regra?.acoes||(acaoPadrao!==null&&acaoPadrao!==undefined?[acaoPadrao]:[]);
     const modo=regra?.modo||(segurando?'enquanto':'toque');
     if(!a.length)return;
@@ -52,9 +53,16 @@ window.criarGestosTV=function({player,acoes,padrao,pulsar,atualizar,abrirMenu,na
   }
   function processar(f,fase,origem,tokens=[]){
     if(!f)return false;
+    if(f!=='ok'&&!f.includes('+')){
+      if(fase==='down'){if(!direcoesFisicas.has(origem))direcoesFisicas.set(origem,f)}
+      else {
+        direcoesFisicas.delete(origem);
+        if(![...direcoesFisicas.values()].includes(f)&&momentaneos.delete(f+'+ok'))atualizar();
+      }
+    }
     if(fase!=='down'){
       const c=capturas.get(origem);if(!c)return false;
-      capturas.delete(origem);if(c.duplicado)return c.consumir;
+      capturas.delete(origem);f=c.fonte||f;if(c.duplicado)return c.consumir;
       const s=estados.get(f);if(!s||s.dono!==origem)return c.consumir;
       clearTimeout(s.segurou);s.baixo=false;
       if(fase==='cancelar'){
@@ -76,19 +84,24 @@ window.criarGestosTV=function({player,acoes,padrao,pulsar,atualizar,abrirMenu,na
       s.espera=setTimeout(()=>concluir(f,s),janela);
       return true;
     }
+    if(f==='ok'&&cfg.ativo){
+      const direcoes=[...direcoesFisicas.values()].reverse();
+      const d=direcoes.find(d=>Object.keys(cfg.mapa).some(k=>k.startsWith(d+'+ok:')));
+      if(d)f=d+'+ok';
+    }
     const regras=cfg.ativo?Object.keys(cfg.mapa).filter(k=>k.startsWith(f+':')):[];
     const ativo=regras.length>0;
     if(!ativo&&f!=='ok')return false;
     let s=estados.get(f);
     if(s?.baixo){
-      if(s.dono!==origem)capturas.set(origem,{duplicado:true,consumir:!s.passivo});
+      if(s.dono!==origem)capturas.set(origem,{fonte:f,duplicado:true,consumir:!s.passivo});
       return !s.passivo;
     }
     if(!s){s={toques:0,baixo:false,ultimo:0,espera:0,segurou:0};estados.set(f,s)}
     clearTimeout(s.espera);clearTimeout(s.segurou);
     s.baixo=true;s.dono=origem;s.tokens=tokens;s.resolvido=false;s.passivo=!ativo;
     s.max=Math.max(f==='ok'?5:1,...regras.map(k=>Number(k.split(':')[1])));
-    capturas.set(origem,{consumir:ativo,duplicado:false});
+    capturas.set(origem,{fonte:f,consumir:ativo,duplicado:false});
     if(!ativo)return false;
     if(s.max===1){s.toques=0;concluir(f,s,true);return true}
     s.segurou=setTimeout(()=>{
@@ -101,7 +114,7 @@ window.criarGestosTV=function({player,acoes,padrao,pulsar,atualizar,abrirMenu,na
   function botao(texto,acao,ativo){
     const b=document.createElement('button');b.type='button';b.textContent=texto;
     if(ativo!==undefined)b.setAttribute('aria-pressed',String(ativo));
-    b.onclick=acao;return b;
+    b.dataset.foco=texto;b.onclick=()=>{ultimoFoco=texto;acao()};return b;
   }
   function grupo(titulo){const g=document.createElement('div');g.className='gx-gestos-grupo';if(titulo){const h=document.createElement('h3');h.textContent=titulo;caixa.append(h)}caixa.append(g);return g}
   function texto(t){const p=document.createElement('p');p.textContent=t;caixa.append(p)}
@@ -109,13 +122,13 @@ window.criarGestosTV=function({player,acoes,padrao,pulsar,atualizar,abrirMenu,na
     if(!caixa)return;
     caixa.replaceChildren();const h=document.createElement('h2');h.textContent='Gestos do controle';caixa.append(h);
     if(etapa==='inicio'){
-      texto('Escolha uma tecla e quantos toques rápidos vão executar cada ação. Cinco toques em OK abrem esta tela.');
+      texto('Escolha uma tecla ou segure uma direção e aperte OK. Configure a quantidade de toques e a ação. Cinco toques só em OK abrem esta tela.');
       const g=grupo();
       g.append(botao(cfg.ativo?'Gestos ligados':'Gestos desligados',()=>{cfg.ativo=!cfg.ativo;limpar();salvar();atualizar();render()},cfg.ativo));
       for(const [f,n] of Object.entries(fontes))g.append(botao(n+' · '+Object.keys(cfg.mapa).filter(k=>k.startsWith(f+':')).length+' gestos',()=>{fonteAtual=f;etapa='vezes';render()}));
       g.append(botao('Soltar gestos segurados',()=>{limpar();atualizar()}),botao('Fechar',fechar));
     }else if(etapa==='vezes'){
-      texto('Escolha quantas vezes apertar '+fontes[fonteAtual]+' rapidamente.');const g=grupo();
+      texto(fonteAtual.includes('+')?'Segure a direção e aperte OK a quantidade escolhida.':'Escolha quantas vezes apertar '+fontes[fonteAtual]+' rapidamente.');const g=grupo();
       for(let n=1;n<=4;n++)g.append(botao(n+' toque'+(n>1?'s':'')+(cfg.mapa[fonteAtual+':'+n]?' · configurado':''),()=>{
         vezes=n;const r=cfg.mapa[fonteAtual+':'+n];rascunho=r?{modo:r.modo,acoes:[...r.acoes]}:{modo:'toque',acoes:[]};etapa='editar';render();
       }));
@@ -133,13 +146,14 @@ window.criarGestosTV=function({player,acoes,padrao,pulsar,atualizar,abrirMenu,na
         limpar();salvar();atualizar();etapa='vezes';render();
       }),botao('Apagar gesto',()=>{delete cfg.mapa[fonteAtual+':'+vezes];limpar();salvar();atualizar();etapa='vezes';render()}),botao('Voltar',voltar));
     }
-    caixa.querySelector('button')?.focus({preventScroll:true});
+    const foco=[...caixa.querySelectorAll('button')].find(b=>b.dataset.foco===ultimoFoco)||caixa.querySelector('button');
+    foco?.focus({preventScroll:true});
   }
   function voltar(){if(etapa==='editar'){etapa='vezes';render()}else if(etapa==='vezes'){etapa='inicio';render()}else fechar()}
   function fechar(){if(!caixa)return;caixa.remove();caixa=null;const fn=retorno;retorno=null;fn?.()}
   function abrir(aoFechar){
     if(caixa)return;
-    retorno=aoFechar;etapa='inicio';caixa=document.createElement('section');caixa.id='gx-tv-gestos';
+    retorno=aoFechar;etapa='inicio';ultimoFoco='';caixa=document.createElement('section');caixa.id='gx-tv-gestos';
     caixa.setAttribute('role','dialog');caixa.setAttribute('aria-modal','true');caixa.setAttribute('aria-label','Gestos do controle');
     player.append(caixa);render();
   }
