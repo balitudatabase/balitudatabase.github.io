@@ -976,8 +976,8 @@ if(perfilTVEmulacao){
   teclaMenu.type='button';teclaMenu.id='gx-tv-open';teclaMenu.textContent='Controle da TV';
   teclaMenu.title='Abrir controles da TV';$('#exitGame').before(teclaMenu);
   let painel=null,estavaPausado=false,anterior=null;
-  const pressionadas=new Map(),acoesPorTecla=new Map(),ativas=new Set(),travadas=new Set(),ponteirosPad=new Map(),pulsos=new Map(),toquesNumericos=new Map();
-  let contadorPulso=0,avisoTravas=null;
+  const pressionadas=new Map(),acoesPorTecla=new Map(),ativas=new Set(),ponteirosPad=new Map(),ponteirosJogo=new Map(),pulsos=new Map();
+  let contadorPulso=0;
   const direcionais=[[4,'Cima'],[5,'Baixo'],[6,'Esquerda'],[7,'Direita']];
   const naLGTv=/(?:web0s|webos|netcast|lg browser)/i.test(navigator.userAgent||'');
   const botoesBase={0:'B',1:'Y',2:'Select',3:'Start',8:'A',9:'X',10:'L',11:'R',12:'L2',13:'R2',14:'L3',15:'R3'};
@@ -1262,36 +1262,16 @@ if(perfilTVEmulacao){
     for(const t of tokens){const n=teclasControle.get(normalizarToken(t));if(n!==undefined)return n}
     return null;
   }
-  function atualizarAvisoTravas(){
-    if(!travadas.size){avisoTravas?.remove();avisoTravas=null;return}
-    if(!avisoTravas){avisoTravas=document.createElement('div');avisoTravas.id='gx-tv-travas';player.append(avisoTravas)}
-    avisoTravas.textContent='Segurando: '+[...travadas].map(nomeAcao).join(' + ');
-  }
+  function modificadorAtivo(){return !!modificador&&(pressionadas.has(modificador)||[...ponteirosJogo.values()].some(p=>p.modificador))}
   function atualizarEntradas(){
     // Cada origem mantem seus botoes ate a propria soltura.
-    const novas=new Set(travadas);
+    const novas=new Set();
     for(const n of acoesPorTecla.values())if(n!==null)novas.add(n);
     for(const p of ponteirosPad.values())novas.add(p.acao);
+    for(const p of ponteirosJogo.values())if(p.acao!==null)novas.add(p.acao);
     for(const n of pulsos.values())novas.add(n);
     for(const k of ativas)if(!novas.has(k)){enviar(k,0);ativas.delete(k)}
     for(const k of novas)if(!ativas.has(k)){enviar(k,1);ativas.add(k)}
-  }
-  function terminarToqueNumero(t,item){
-    if(toquesNumericos.get(t)!==item)return;
-    clearTimeout(item.timer);toquesNumericos.delete(t);pulsos.delete(item.id);atualizarEntradas();
-  }
-  function iniciarToqueNumero(t,tokens,acao){
-    if(toquesNumericos.has(t))return;
-    const item={id:++contadorPulso,tokens,inicio:performance.now(),timer:0};
-    toquesNumericos.set(t,item);pulsos.set(item.id,acao);atualizarEntradas();
-    item.timer=setTimeout(()=>terminarToqueNumero(t,item),140);
-  }
-  function soltarToqueNumero(tokens){
-    const t=teclaPressionada(tokens,toquesNumericos);if(!t)return false;
-    const item=toquesNumericos.get(t);clearTimeout(item.timer);
-    const restante=Math.max(0,35-(performance.now()-item.inicio));
-    if(restante)item.timer=setTimeout(()=>terminarToqueNumero(t,item),restante);else terminarToqueNumero(t,item);
-    return true;
   }
   function pulsarTV(k,duracao=140){
     const id=++contadorPulso;pulsos.set(id,k);atualizarEntradas();
@@ -1311,14 +1291,11 @@ if(perfilTVEmulacao){
     for(let i=0;i<24;i++)if(controles[i]?.value===codigo)return true;
     return false;
   }
-  const soltar=(preservarTravas=false)=>{
-    pressionadas.clear();acoesPorTecla.clear();
-    for(const p of toquesNumericos.values())clearTimeout(p.timer);
-    toquesNumericos.clear();pulsos.clear();
+  const soltar=()=>{
+    pressionadas.clear();acoesPorTecla.clear();ponteirosJogo.clear();pulsos.clear();
     for(const p of ponteirosPad.values())p.botao.classList.remove('ativo');
     ponteirosPad.clear();
-    if(!preservarTravas)travadas.clear();
-    atualizarEntradas();atualizarAvisoTravas();capturada=[];
+    atualizarEntradas();capturada=[];
   };
   const focarJogo=()=>{jogo.tabIndex=-1;jogo.focus({preventScroll:true})};
   let nitido=true,padAtivo=false,pad=null;
@@ -1360,13 +1337,12 @@ if(perfilTVEmulacao){
     if(!painel)return;
     painel.remove();painel=null;
     if(retomar&&!estavaPausado){try{motor()?.play?.()}catch{}}
-    if(retomar)for(const k of travadas)enviar(k,1);
     if(retomar)focarJogo();
     else if(anterior?.isConnected)anterior.focus({preventScroll:true});
   }
   function abrir(){
     if(painel||!gameStartedAt)return;
-    soltar(true);anterior=document.activeElement;estavaPausado=!!motor()?.paused;
+    soltar();anterior=document.activeElement;estavaPausado=!!motor()?.paused;
     if(!estavaPausado)try{motor()?.pause?.()}catch{}
     painel=document.createElement('div');painel.id='gx-tv-menu';painel.setAttribute('role','dialog');
     painel.setAttribute('aria-modal','true');painel.setAttribute('aria-label','Controle da TV');
@@ -1375,7 +1351,6 @@ if(perfilTVEmulacao){
     const fps=document.createElement('button');fps.type='button';fps.dataset.tv='fps';rotuloFps(fps);
     acoes.querySelector('[data-tv="resume"]').after(fps);
     const mapear=document.createElement('button');mapear.type='button';mapear.dataset.tv='mapear';mapear.textContent='Mapear controle';fps.after(mapear);
-    const segurar=document.createElement('button');segurar.type='button';segurar.dataset.tv='travas';segurar.textContent='Segurar botões';mapear.after(segurar);
     const leve=document.createElement('button');leve.type='button';leve.dataset.tv='leve';
     const nomeLeve=()=>{leve.textContent='Modo leve '+(modoLeveTV?'· ligado':'· desligado');leve.setAttribute('aria-pressed',String(modoLeveTV))};
     nomeLeve();acoes.append(leve);
@@ -1388,37 +1363,15 @@ if(perfilTVEmulacao){
     const dados=document.createElement('p');dados.setAttribute('role','status');
     dados.textContent='O modo leve e os gráficos compatíveis entram em vigor ao abrir o jogo novamente.';
     acoes.after(dados);
-    const area=document.createElement('section');area.className='gx-tv-travas-area';area.hidden=true;
-    area.innerHTML='<h3>Segurar bot\u00f5es</h3><p>Ative os bot\u00f5es que devem continuar pressionados ao voltar ao jogo. Voc\u00ea pode segurar v\u00e1rios juntos.</p><div class="gx-tv-actions"></div><div class="gx-tv-actions"><button type="button" data-tv="soltar-travas">Soltar todos</button><button type="button" data-tv="travas-fechar">Fechar esta lista</button></div>';
-    const listaTravas=area.querySelector('.gx-tv-actions');
-    for(const [k,nome] of acoesDoJogo()){
-      const b=document.createElement('button');b.type='button';b.dataset.trava=String(k);b.textContent=nome;listaTravas.append(b);
-    }
-    const atualizarBotoesTrava=()=>{
-      for(const b of listaTravas.querySelectorAll('[data-trava]')){
-        const ligado=travadas.has(Number(b.dataset.trava));
-        b.setAttribute('aria-pressed',String(ligado));b.classList.toggle('gx-travado',ligado);
-      }
-      segurar.textContent='Segurar bot\u00f5es'+(travadas.size?' \u00b7 '+travadas.size+' ativo(s)':'');
-    };
-    atualizarBotoesTrava();dados.after(area);
     player.append(painel);
     const px=painel.querySelector('[data-tv="pixels"]');px.setAttribute('aria-pressed',String(nitido));px.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');
     const pb=painel.querySelector('[data-tv="pad"]');pb.setAttribute('aria-pressed',String(padAtivo));pb.textContent='Botões na tela '+(padAtivo?'· ligados':'· desligados');
     painel.addEventListener('click',e=>{
-      const trava=e.target.closest('[data-trava]');
-      if(trava){
-        const k=Number(trava.dataset.trava);if(travadas.has(k))travadas.delete(k);else travadas.add(k);
-        atualizarEntradas();atualizarAvisoTravas();atualizarBotoesTrava();return;
-      }
       const b=e.target.closest('[data-tv]');if(!b)return;
       const a=b.dataset.tv;
       if(a==='resume'){fechar();return}
       if(a==='fps'){alternarFps();rotuloFps(b);fechar();return}
       if(a==='mapear'){abrirMapa();return}
-      if(a==='travas'){area.hidden=!area.hidden;if(!area.hidden)listaTravas.querySelector('button')?.focus();return}
-      if(a==='travas-fechar'){area.hidden=true;segurar.focus();return}
-      if(a==='soltar-travas'){travadas.clear();atualizarEntradas();atualizarAvisoTravas();atualizarBotoesTrava();return}
       if(a==='leve'){
         try{localStorage.setItem('balitu-tv-modo-leve',modoLeveTV?'0':'1');modoLeveTV=!modoLeveTV;nomeLeve();dados.textContent='Preferência salva. Saia e abra o jogo novamente para aplicar.'}
         catch{dados.textContent='Não foi possível salvar a preferência neste navegador.'}
@@ -1449,13 +1402,36 @@ if(perfilTVEmulacao){
   teclaMenu.onclick=abrir;
   window.addEventListener('balitu-tv-jogando',()=>{soltar();player.classList.add('gx-tv-jogo-ativo');carregarPerfil();aplicarImagem();atualizarPad()});
   const jogoEmFoco=()=>!!gameStartedAt&&!player.hidden&&!painel&&!mapeador&&!document.getElementById('jj-volume')&&!document.getElementById('gxMenuJogoPainel');
+  // O OK do controle pode chegar como ponteiro no navegador da TV.
+  // Cada ponteiro e cada tecla mantem sua propria acao ate a soltura.
+  const coresDigitaisTV=/^(nes|snes|gb|gbc|gba|segaMD|segaMS|segaGG|atari2600)$/i;
+  if(window.PointerEvent){
+    document.addEventListener('pointerdown',e=>{
+      if(!jogoEmFoco()||!motor()?.gameManager||e.button!==0||e.pointerType==='touch'||!coresDigitaisTV.test(currentGame?.core||'')||!jogo.contains(e.target)||!e.target.closest?.('canvas'))return;
+      const tokens=['c:13','k:Enter'];
+      const ehMod=!!modificador&&tokens.some(t=>normalizarToken(t)===modificador);
+      const acao=acaoDaTecla(tokens,modificadorAtivo());
+      if(!ehMod&&acao===null)return;
+      if(!ponteirosJogo.has(e.pointerId)){ponteirosJogo.set(e.pointerId,{acao,modificador:ehMod});atualizarEntradas()}
+      e.preventDefault();e.stopImmediatePropagation();
+    },true);
+    const soltarPonteiro=e=>{
+      if(!ponteirosJogo.delete(e.pointerId))return;
+      atualizarEntradas();e.preventDefault();e.stopImmediatePropagation();
+    };
+    window.addEventListener('pointerup',soltarPonteiro,true);
+    window.addEventListener('pointercancel',soltarPonteiro,true);
+    window.addEventListener('lostpointercapture',soltarPonteiro,true);
+  }
   document.addEventListener('contextmenu',e=>{
     if(jogoEmFoco()&&(player.contains(e.target)||e.target===document.body)){e.preventDefault();e.stopImmediatePropagation()}
   },true);
   for(const tipo of ['selectstart','dragstart'])document.addEventListener(tipo,e=>{
     if(jogoEmFoco()&&jogo.contains(e.target)){e.preventDefault();e.stopImmediatePropagation()}
   },true);
-  window.addEventListener('blur',()=>soltar());
+  let perdaFocoTimer=0;
+  window.addEventListener('blur',()=>{clearTimeout(perdaFocoTimer);perdaFocoTimer=setTimeout(()=>{if(document.hidden||!document.hasFocus())soltar()},100)});
+  window.addEventListener('focus',()=>clearTimeout(perdaFocoTimer));
   window.addEventListener('pagehide',()=>soltar());
   document.addEventListener('visibilitychange',()=>{if(document.hidden)soltar()});
   function navegarPagina(e,k){
@@ -1544,19 +1520,15 @@ if(perfilTVEmulacao){
     if(player.hidden){if(typeof k==='string')navegarPagina(e,k);return}
     if(!gameStartedAt){if(typeof k==='string')navegarPagina(e,k);return}
     if(k==='Back'||k==='Escape'){consumir(e);if(!e.repeat)abrir();return}
-    if(e.target?.closest?.('.gx-player-top')){if(typeof k==='string')navegarPagina(e,k);return}
+    if(!acoesPorTecla.size&&!ponteirosJogo.size&&e.target?.closest?.('.gx-player-top')){if(typeof k==='string')navegarPagina(e,k);return}
     const tecla=tokenVinculado(e);
     if(!tecla||!motor()?.gameManager){
       if(teclaNativaDoJogo(e))consumir(e);
       return;
     }
     consumir(e);
-    if(naLGTv&&tokens.some(numeroDaTv)&&tecla!==modificador){
-      if(!e.repeat){const acao=acaoDaTecla(tokens,!!modificador&&pressionadas.has(modificador));if(acao!==null)iniciarToqueNumero(tecla,tokens,acao)}
-      return;
-    }
     if(!pressionadas.has(tecla)){
-      const mod=!!modificador&&pressionadas.has(modificador);
+      const mod=modificadorAtivo();
       pressionadas.set(tecla,tokens);
       acoesPorTecla.set(tecla,acaoDaTecla(tokens,mod));
       atualizarEntradas();
@@ -1568,10 +1540,9 @@ if(perfilTVEmulacao){
     if(mapeador&&modoTeste){
       consumir(e);const t=teclaPressionada(tokens,teclasTeste);if(t)teclasTeste.delete(t);atualizarTeste();return;
     }
-    if(soltarToqueNumero(tokens)){consumir(e);return}
     const t=teclaPressionada(tokens,pressionadas);
     if(t){consumir(e);pressionadas.delete(t);acoesPorTecla.delete(t);atualizarEntradas()}
-    else if(gameStartedAt&&!painel&&!mapeador&&naLGTv&&tokens.some(numeroDaTv)&&tokenVinculado(e))consumir(e);
+    else if(gameStartedAt&&!painel&&!mapeador&&!e.target?.closest?.('.gx-player-top')&&tokenVinculado(e))consumir(e);
     else if(gameStartedAt&&!painel&&!mapeador&&!e.target?.closest?.('.gx-player-top')&&teclaNativaDoJogo(e))consumir(e);
     else if(painel&&['Enter','Back','Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))consumir(e);
   },true);
