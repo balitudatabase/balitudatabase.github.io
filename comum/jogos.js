@@ -859,6 +859,8 @@ function alternarFps(){
   if(fpsAtivo)iniciarFps();else pararFps();
   return fpsAtivo;
 }
+window.balituFpsAtivo=()=>fpsAtivo;
+window.balituAlternarFps=alternarFps;
 function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text')||b,label='FPS '+(fpsAtivo?'· ligado':'· desligado');if(alvo.textContent!==label)alvo.textContent=label;b.setAttribute('aria-pressed',String(fpsAtivo))}
 window.addEventListener('balitu-partida',iniciarFps);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pararFps();else iniciarFps()});
