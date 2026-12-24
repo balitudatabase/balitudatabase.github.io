@@ -64,7 +64,8 @@ window.BalituControles=(()=>{
     }
     if(c==='arcade')Object.assign(p,{0:'BUTTON_1',8:'BUTTON_2',1:'BUTTON_3',9:'BUTTON_4',10:'LEFT_TOP_SHOULDER',11:'RIGHT_TOP_SHOULDER'});
     const ids=new Set([...itens(core,true).map(x=>x.id),24,25,26,27,28,29]);
-    return Object.fromEntries(Array.from({length:4},(_,j)=>[j,Object.fromEntries([...ids].map(id=>[id,{value:teclas[id]||'',...(p[id]?{value2:p[id]}:{})}]))]));
+    const primeiro=Object.fromEntries([...ids].map(id=>[id,{value:teclas[id]||'',...(p[id]?{value2:p[id]}:{})}]));
+    return {0:primeiro,1:{},2:{},3:{}};
   }
   function ajustarMenu(emu,core){
     // O EmulatorJS guarda os controles por jogo. Atualize apenas jogadores
