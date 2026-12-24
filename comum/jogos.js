@@ -1214,6 +1214,12 @@ if(perfilTVEmulacao){
   const consumir=e=>{e.preventDefault();e.stopImmediatePropagation()};
   const motor=()=>window.EJS_emulator;
   const enviar=(k,v)=>{try{motor()?.gameManager?.simulateInput(0,k,v)}catch{}};
+  function teclaNativaDoJogo(e){
+    const controles=motor()?.controls?.[0],codigo=e.keyCode;
+    if(!controles||!codigo)return false;
+    for(let i=0;i<24;i++)if(controles[i]?.value===codigo)return true;
+    return false;
+  }
   const soltar=()=>{for(const k of ativas)enviar(k,0);ativas.clear();pressionadas.clear();capturada=[]};
   const focarJogo=()=>{jogo.tabIndex=-1;jogo.focus({preventScroll:true})};
   let nitido=true,padAtivo=false,pad=null;
@@ -1397,7 +1403,10 @@ if(perfilTVEmulacao){
     if(k==='Back'||k==='Escape'){consumir(e);if(!e.repeat)abrir();return}
     if(e.target?.closest?.('.gx-player-top')){if(typeof k==='string')navegarPagina(e,k);return}
     const tecla=tokenVinculado(e);
-    if(!tecla||!motor()?.gameManager)return;
+    if(!tecla||!motor()?.gameManager){
+      if(teclaNativaDoJogo(e))consumir(e);
+      return;
+    }
     consumir(e);
     if(!pressionadas.has(tecla)){pressionadas.set(tecla,tokens);atualizarEntradas()}
   },true);
@@ -1409,6 +1418,7 @@ if(perfilTVEmulacao){
     }
     const t=teclaPressionada(tokens,pressionadas);
     if(t){consumir(e);pressionadas.delete(t);atualizarEntradas()}
+    else if(gameStartedAt&&!painel&&!mapeador&&!e.target?.closest?.('.gx-player-top')&&teclaNativaDoJogo(e))consumir(e);
     else if(painel&&['Enter','Back','Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))consumir(e);
   },true);
 }
