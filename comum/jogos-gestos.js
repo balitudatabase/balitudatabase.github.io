@@ -20,7 +20,7 @@ window.criarGestosTV=function({player,acoes,padrao,pulsar,atualizar,abrirMenu,na
     limpar();perfil=String(core||'geral').toLowerCase();
     const antigo=dados[perfil],mapa={};
     for(const [k,v] of Object.entries(antigo?.mapa||{})){
-      if(!/^(ok|cima|baixo|esquerda|direita|(?:cima|baixo|esquerda|direita)\+ok):[1-4]$/.test(k)||!Object.hasOwn(modos,v?.modo))continue;
+      if(!/^(ok|cima|baixo|esquerda|direita|(?:cima|baixo|esquerda|direita)\+ok):[1-4]$/.test(k)||!Object.prototype.hasOwnProperty.call(modos,v?.modo))continue;
       const a=[...new Set((Array.isArray(v.acoes)?v.acoes:[]).filter(n=>Number.isInteger(n)&&n>=0&&n<16))];
       if(a.length)mapa[k]={modo:v.modo,acoes:a};
     }
@@ -120,7 +120,7 @@ window.criarGestosTV=function({player,acoes,padrao,pulsar,atualizar,abrirMenu,na
   function texto(t){const p=document.createElement('p');p.textContent=t;caixa.append(p)}
   function render(){
     if(!caixa)return;
-    caixa.replaceChildren();const h=document.createElement('h2');h.textContent='Gestos do controle';caixa.append(h);
+    const pos=caixa.scrollTop;caixa.replaceChildren();const h=document.createElement('h2');h.textContent='Gestos do controle';caixa.append(h);
     if(etapa==='inicio'){
       texto('Escolha uma tecla ou segure uma direção e aperte OK. Configure a quantidade de toques e a ação. Cinco toques só em OK abrem esta tela.');
       const g=grupo();
@@ -137,6 +137,7 @@ window.criarGestosTV=function({player,acoes,padrao,pulsar,atualizar,abrirMenu,na
       texto(fontes[fonteAtual]+' · '+vezes+' toque(s). Escolha o comportamento e um ou mais botões do jogo.');
       const m=grupo('Comportamento');
       for(const [id,n] of Object.entries(modos))m.append(botao(n,()=>{rascunho.modo=id;render()},rascunho.modo===id));
+      texto('Segurar / soltar alterna a trava a cada gesto. Enquanto aperto solta quando você solta a tecla ou a direção.');
       const g=grupo('Botões do jogo');
       for(const [k,n] of acoes())g.append(botao(n,()=>{const a=rascunho.acoes;if(a.includes(k))rascunho.acoes=a.filter(x=>x!==k);else a.push(k);render()},rascunho.acoes.includes(k)));
       const a=grupo();
@@ -147,7 +148,7 @@ window.criarGestosTV=function({player,acoes,padrao,pulsar,atualizar,abrirMenu,na
       }),botao('Apagar gesto',()=>{delete cfg.mapa[fonteAtual+':'+vezes];limpar();salvar();atualizar();etapa='vezes';render()}),botao('Voltar',voltar));
     }
     const foco=[...caixa.querySelectorAll('button')].find(b=>b.dataset.foco===ultimoFoco)||caixa.querySelector('button');
-    foco?.focus({preventScroll:true});
+    caixa.scrollTop=pos;foco?.focus({preventScroll:true});foco?.scrollIntoView({block:'nearest'});
   }
   function voltar(){if(etapa==='editar'){etapa='vezes';render()}else if(etapa==='vezes'){etapa='inicio';render()}else fechar()}
   function fechar(){if(!caixa)return;caixa.remove();caixa=null;const fn=retorno;retorno=null;fn?.()}
@@ -155,7 +156,8 @@ window.criarGestosTV=function({player,acoes,padrao,pulsar,atualizar,abrirMenu,na
     if(caixa)return;
     retorno=aoFechar;etapa='inicio';ultimoFoco='';caixa=document.createElement('section');caixa.id='gx-tv-gestos';
     caixa.setAttribute('role','dialog');caixa.setAttribute('aria-modal','true');caixa.setAttribute('aria-label','Gestos do controle');
-    player.append(caixa);render();
+    const tela=document.fullscreenElement||document.webkitFullscreenElement;
+    (tela&&player.contains(tela)?tela:player).append(caixa);render();
   }
   function tecla(e,k){
     if(!caixa)return false;
