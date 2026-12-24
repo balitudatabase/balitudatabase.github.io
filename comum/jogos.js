@@ -1362,7 +1362,7 @@ if(perfilTVEmulacao){
   const soltar=(preservarTravas=false)=>{
     pressionadas.clear();acoesPorTecla.clear();ponteirosJogo.clear();pulsos.clear();
     for(const p of ponteirosPad.values())p.botao.classList.remove('ativo');
-    ponteirosPad.clear();
+    ponteirosPad.clear();teclasTeste.clear();ponteirosTeste.clear();if(modoTeste)atualizarTeste();
     if(!preservarTravas)travadas.clear();
     atualizarEntradas();atualizarAvisoTravas();capturada=[];
   };
@@ -1565,7 +1565,7 @@ if(perfilTVEmulacao){
     if(destino){consumir(e);destino.focus({preventScroll:true});destino.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'})}
   }
   function navegarPainel(e,k,raiz){
-      if(raiz.id==='jj-volume'&&document.activeElement?.matches('input[type="range"]')&&(k==='ArrowLeft'||k==='ArrowRight')){
+      if(document.activeElement?.matches('input[type="range"]')&&(k==='ArrowLeft'||k==='ArrowRight')){
         e.stopImmediatePropagation();return;
       }
       if(k==='Enter'){consumir(e);if(!e.repeat)document.activeElement?.click();return}
@@ -1602,7 +1602,7 @@ if(perfilTVEmulacao){
     const antes=painelNativoAvancado();
     requestAnimationFrame(()=>{
       const depois=painelNativoAvancado();
-      if(depois&&depois!==antes)focarPainelNativo(depois);
+      if(depois&&(depois!==antes||!document.activeElement?.getClientRects().length))focarPainelNativo(depois);
       else if(antes&&!depois)window.balituFocarBarraAvancada?.();
     });
   },true);
@@ -1610,6 +1610,8 @@ if(perfilTVEmulacao){
     const k=nomeTecla(e),tokens=tokensEvento(e);
     if(jogoEmFoco()&&(k==='ContextMenu'||k==='Apps'||e.keyCode===93||(e.shiftKey&&k==='F10'))){consumir(e);return}
     if(capturada.some(t=>tokens.includes(t))){consumir(e);return}
+    const capturaNativa=motor()?.controlPopup?.parentElement?.parentElement;
+    if(capturaNativa&&!capturaNativa.hasAttribute('hidden')&&capturaNativa.getClientRects().length)return;
     const nativo=painelNativoAvancado();
     if(nativo&&!painel&&!mapeador){
       if(k==='Back'||k==='Escape'){

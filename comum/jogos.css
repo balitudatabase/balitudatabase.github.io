@@ -346,3 +346,5 @@ body.mj-aberto{overflow:hidden}
 
 #gx-tv-map .gx-map-ponteiro-teste{padding:14px;border:1px dashed #58e7ff;border-radius:10px;margin:8px 0 14px;touch-action:none;color:#bbcee7}
 #gx-tv-map .gx-map-ponteiro-teste[hidden]{display:none!important}
+
+#player.gx-avancado #game.ejs_big_screen .ejs_menu_bar .ejs_menu_button .ejs_menu_text{display:inline!important;position:static!important;opacity:1!important;transform:none!important;background:transparent!important;box-shadow:none!important;color:inherit!important;padding:0!important;margin:0 0 0 5px!important;font-size:12px!important}
