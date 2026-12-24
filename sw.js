@@ -606,9 +606,14 @@ async function tempoMaster(s, url) {
       return json({user: selected, period, updatedAt: data.updatedAt, groups: data.groups}, 200, {'Cache-Control': 'no-store'});
     }
     const summaries = await Promise.all(users.map(async user => {
-      const data = await tempoLerPeriodoUsuario(user, period), groups = data.groups;
-      const jogos = tempoTotalGrupo(groups.jogos), leituras = tempoTotalGrupo(groups.leituras), atividades = tempoTotalGrupo(groups.atividades);
-      return {user, updatedAt: data.updatedAt, games:groups.jogos, playing:period==='hoje'?data.playing:null, jogos, leituras, atividades, total: jogos + leituras + atividades};
+      // Uma falha isolada de leitura não pode derrubar o painel de todas as contas.
+      try {
+        const data = await tempoLerPeriodoUsuario(user, period), groups = data.groups || tempoGruposVazios();
+        const jogos = tempoTotalGrupo(groups.jogos), leituras = tempoTotalGrupo(groups.leituras), atividades = tempoTotalGrupo(groups.atividades);
+        return {user, updatedAt:data.updatedAt, games:groups.jogos || {}, playing:period==='hoje'?data.playing:null, jogos, leituras, atividades, total:jogos+leituras+atividades};
+      } catch {
+        return {user, updatedAt:null, games:{}, playing:null, jogos:0, leituras:0, atividades:0, total:0, indisponivel:true};
+      }
     }));
     return json({period, users: summaries}, 200, {'Cache-Control': 'no-store'});
   } catch { return json({error: 'Não foi possível carregar seu status agora.'}, 503, {'Cache-Control': 'no-store'}); }
