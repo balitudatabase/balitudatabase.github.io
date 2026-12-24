@@ -51,7 +51,7 @@ window.BalituControles=(()=>{
   function listar(core,extras=false){return itens(core,extras).map(x=>[x.id,x.nome])}
   function nome(core,id){return itens(core,true).find(x=>x.id===Number(id))?.nome||String(id)}
   function tv(core){const p=perfis[chave(core)];return {direcoes:p.mov||[4,5,6,7],acoes:p.tv}}
-  const teclas={0:'x',1:'s',2:'v',3:'enter',4:'up arrow',5:'down arrow',6:'left arrow',7:'right arrow',8:'z',9:'a',10:'q',11:'e',12:'tab',13:'r',14:'',15:'',16:'h',17:'f',18:'g',19:'t',20:'l',21:'j',22:'k',23:'i',24:'1',25:'2',26:'3',27:'4',28:'5',29:'6'};
+  const teclas={0:'x',1:'s',2:'v',3:'enter',4:'up arrow',5:'down arrow',6:'left arrow',7:'right arrow',8:'z',9:'a',10:'q',11:'e',12:'tab',13:'r',14:'',15:'',16:'h',17:'f',18:'g',19:'t',20:'l',21:'j',22:'k',23:'i',24:'1',25:'2',26:'3',27:'',28:'',29:''};
   const pad={0:'BUTTON_2',1:'BUTTON_4',2:'SELECT',3:'START',4:'DPAD_UP',5:'DPAD_DOWN',6:'DPAD_LEFT',7:'DPAD_RIGHT',8:'BUTTON_1',9:'BUTTON_3',10:'LEFT_TOP_SHOULDER',11:'RIGHT_TOP_SHOULDER',12:'LEFT_BOTTOM_SHOULDER',13:'RIGHT_BOTTOM_SHOULDER',14:'LEFT_STICK',15:'RIGHT_STICK',16:'LEFT_STICK_X:+1',17:'LEFT_STICK_X:-1',18:'LEFT_STICK_Y:+1',19:'LEFT_STICK_Y:-1',20:'RIGHT_STICK_X:+1',21:'RIGHT_STICK_X:-1',22:'RIGHT_STICK_Y:+1',23:'RIGHT_STICK_Y:-1'};
   function controlesPadrao(core){
     const c=chave(core),p={...pad};
@@ -67,6 +67,24 @@ window.BalituControles=(()=>{
     return Object.fromEntries(Array.from({length:4},(_,j)=>[j,Object.fromEntries([...ids].map(id=>[id,{value:teclas[id]||'',...(p[id]?{value2:p[id]}:{})}]))]));
   }
   function ajustarMenu(emu,core){
+    // O EmulatorJS guarda os controles por jogo. Atualize apenas jogadores
+    // que ainda usam integralmente os valores originais do EmulatorJS.
+    if(emu?.controls&&emu?.defaultControllers&&typeof emu.keyLookup==='function'){
+      let alterado=false;
+      for(let jogador=0;jogador<4;jogador++){
+        const atuais=emu.controls[jogador],novos=emu.defaultControllers[jogador];
+        if(!atuais||!novos)continue;
+        const entradas=Object.entries(atuais).filter(([id])=>Number(id)<24);
+        if(!entradas.length||!entradas.every(([id,v])=>v&&Number(id) in pad&&
+          String(emu.keyLookup(v.value))===String(emu.keyLookup(teclas[id]))&&v.value2===pad[id]))continue;
+        for(const id of Object.keys(atuais))if(Number(id)<24)delete atuais[id];
+        for(const [id,v] of Object.entries(novos))if(Number(id)<24){
+          atuais[id]={...v};if(typeof v.value==='string')atuais[id].value=Number(emu.keyLookup(v.value));
+        }
+        alterado=true;
+      }
+      if(alterado){emu.checkGamepadInputs?.();emu.saveSettings?.()}
+    }
     const menu=emu?.controlMenu;if(!menu)return;
     const nomes=new Map(listar(core,true));
     for(const linha of menu.querySelectorAll('.ejs_control_bar[data-id]')){
