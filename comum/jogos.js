@@ -1150,7 +1150,7 @@ if(perfilTVEmulacao){
     return t.startsWith('c:')?(nomes[t.slice(2)]||'Tecla '+t.slice(2)):(teclas[t.slice(2)]||t.slice(2));
   }
   function fecharMapa(){
-    mapeador?.remove();mapeador=null;aguardaAcao=null;modoTeste=false;teclasTeste.clear();
+    mapeador?.remove();mapeador=null;aguardaAcao=null;modoTeste=false;teclasTeste.clear();ponteirosTeste.clear();
     guia=null;conflito=null;capturada=[];painel?.querySelector('[data-tv="mapear"]')?.focus();
   }
   function desenharMapa(){
@@ -1169,6 +1169,7 @@ if(perfilTVEmulacao){
     else if(aguardaAcao==='modificador')status.textContent='Pressione o bot\u00e3o que vai segurar para fazer combina\u00e7\u00f5es. Voltar cancela.';
     else if(aguardaAcao!==null)status.textContent=(guia?'Etapa '+(indiceGuia+1)+' de '+guia.length+'. ':'')+'Pressione o bot\u00e3o para '+nomeAcao(aguardaAcao)+(camadaMapa?' junto da tecla de combina\u00e7\u00e3o.':'.')+' Voltar cancela.';
     else status.textContent=mensagemMapa||'Escolha uma a\u00e7\u00e3o ou inicie a configura\u00e7\u00e3o guiada.';
+    const areaTeste=mapeador.querySelector('.gx-map-ponteiro-teste');if(areaTeste)areaTeste.hidden=!modoTeste;
     const combo=mapeador.querySelector('[data-mapa="modificador"]');
     combo.textContent='Tecla de combina\u00e7\u00e3o \u00b7 '+(modificador?nomeVinculo(modificador):'nenhuma');
     const camada=mapeador.querySelector('[data-mapa="camada"]');
@@ -1185,9 +1186,10 @@ if(perfilTVEmulacao){
     mapeador.querySelector('[data-mapa="extras"]').textContent=mostrarExtras?'Ocultar extras':'Mais bot\u00f5es';
     mapeador.classList.toggle('gx-map-testando',modoTeste);
   }
+  function fontesTeste(){return [...teclasTeste.values(),...ponteirosTeste.values()]}
   function acaoTeste(){
-    const r=new Set(),mod=!!modificador&&[...teclasTeste.values()].some(t=>t.includes(modificador));
-    for(const tokens of teclasTeste.values())for(const t of tokens){
+    const fontes=fontesTeste(),r=new Set(),mod=!!modificador&&fontes.some(t=>t.includes(modificador));
+    for(const tokens of fontes)for(const t of tokens){
       if(normalizarToken(t)===modificador)continue;
       const a=(mod?teclasCombinadas:teclasControle).get(normalizarToken(t));
       if(a!==undefined){r.add(a);break}
@@ -1198,6 +1200,9 @@ if(perfilTVEmulacao){
     if(!mapeador||!modoTeste)return;
     const ativos=acaoTeste();
     for(const b of mapeador.querySelectorAll('[data-acao]'))b.classList.toggle('gx-map-pressionado',ativos.has(Number(b.dataset.acao)));
+    const nomes=new Map();
+    for(const t of fontesTeste()){const n=normalizarToken(t[0]);if(n)nomes.set(n,nomeVinculo(n))}
+    mapeador.querySelector('[role="status"]').textContent=nomes.size+' bot\u00e3o(\u00f5es) recebido(s) agora'+(nomes.size?' \u00b7 '+[...nomes.values()].join(' + '):'')+'. Voltar encerra o teste.';
   }
   function abrirMapa(){
     soltar(true);aguardaAcao=null;modoTeste=false;camadaMapa=false;guia=null;conflito=null;mensagemMapa='';mostrarExtras=false;restauroPendente=false;
@@ -1205,6 +1210,17 @@ if(perfilTVEmulacao){
     mapeador.setAttribute('aria-modal','true');mapeador.setAttribute('aria-label','Mapear controle da TV');
     mapeador.innerHTML='<div class="gx-tv-card"><h2>Mapear controle da TV</h2><p role="status"></p><small>Use as setas, OK e cores que o navegador reconhecer. Voltar permanece reservado. Na LG, os n\u00fameros funcionam com toque r\u00e1pido. Segur\u00e1-los pode abrir atalhos da TV. Para combina\u00e7\u00f5es, escolha uma tecla extra e segure-a junto da outra.</small><div class="gx-map-acoes"><button type="button" data-mapa="guia">Configura\u00e7\u00e3o guiada</button><button type="button" data-mapa="teste">Testar bot\u00f5es</button><button type="button" data-mapa="modificador">Tecla de combina\u00e7\u00e3o</button><button type="button" data-mapa="camada">Bot\u00e3o simples</button><button type="button" data-mapa="confirmar" hidden>Usar aqui</button><button type="button" data-mapa="pular" hidden>Pular</button><button type="button" data-mapa="cancelar" hidden>Cancelar captura</button></div><div class="gx-map-lista"></div><div class="gx-map-acoes"><button type="button" data-mapa="remover-modificador">Remover combina\u00e7\u00e3o</button><button type="button" data-mapa="extras">Mais bot\u00f5es</button><button type="button" data-mapa="limpar">Limpar a\u00e7\u00e3o</button><button type="button" data-mapa="restaurar-antes" hidden>Restaurar mapa anterior</button><button type="button" data-mapa="reset">Restaurar padr\u00e3o</button><button type="button" data-mapa="fechar">Concluir</button></div><p class="gx-map-ajuda"></p></div>';
     mapeador.querySelector('h2').textContent='Mapear controle · '+String(currentGame?.console||currentGame?.core||'jogo');
+    const areaTeste=document.createElement('div');areaTeste.className='gx-map-ponteiro-teste';areaTeste.hidden=true;
+    areaTeste.textContent='\u00c1rea para testar o OK pelo ponteiro da TV';
+    mapeador.querySelector('[role="status"]').after(areaTeste);
+    areaTeste.addEventListener('pointerdown',e=>{
+      if(!modoTeste||e.pointerType==='touch'||e.button!==0)return;
+      e.preventDefault();e.stopPropagation();
+      ponteirosTeste.set(e.pointerId,['c:13','k:Enter']);try{areaTeste.setPointerCapture(e.pointerId)}catch{}
+      atualizarTeste();
+    });
+    const soltarTeste=e=>{if(ponteirosTeste.delete(e.pointerId))atualizarTeste()};
+    for(const tipo of ['pointerup','pointercancel','lostpointercapture'])areaTeste.addEventListener(tipo,soltarTeste);
     player.append(mapeador);desenharMapa();mapeador.querySelector('button')?.focus();
     mapeador.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
@@ -1216,7 +1232,7 @@ if(perfilTVEmulacao){
       const a=b.dataset.mapa;
       if(a==='fechar'){fecharMapa();return}
       if(a==='teste'){
-        modoTeste=!modoTeste;teclasTeste.clear();aguardaAcao=null;guia=null;conflito=null;mensagemMapa='';
+        modoTeste=!modoTeste;teclasTeste.clear();ponteirosTeste.clear();aguardaAcao=null;guia=null;conflito=null;mensagemMapa='';
         desenharMapa();b.focus();return;
       }
       if(modoTeste)return;
@@ -1579,14 +1595,13 @@ if(perfilTVEmulacao){
     if(mapeador){
       if(k==='Back'||k==='Escape'){
         consumir(e);
-        if(modoTeste){modoTeste=false;teclasTeste.clear();desenharMapa();mapeador.querySelector('[data-mapa="teste"]')?.focus()}
+        if(modoTeste){modoTeste=false;teclasTeste.clear();ponteirosTeste.clear();desenharMapa();mapeador.querySelector('[data-mapa="teste"]')?.focus()}
         else if(aguardaAcao!==null||conflito){aguardaAcao=null;guia=null;conflito=null;mensagemMapa='Captura cancelada.';desenharMapa();mapeador.querySelector('[data-mapa="guia"]')?.focus()}
         else fecharMapa();
         return;
       }
       if(modoTeste){
-        consumir(e);if(!e.repeat&&tokens.length){teclasTeste.set(tokens[0],tokens);atualizarTeste();
-          mapeador.querySelector('[role="status"]').textContent='Tecla: '+nomeVinculo(tokens[0])+'. Voltar encerra o teste.'}
+        consumir(e);if(!e.repeat&&tokens.length){teclasTeste.set(normalizarToken(tokens[0]),tokens);atualizarTeste()}
         return;
       }
       if(aguardaAcao!==null){consumir(e);vincularTecla(e);return}
