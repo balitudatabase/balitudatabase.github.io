@@ -27,7 +27,7 @@ const PROPRIOS = new Set(['/sw.js', '/portal-busca.js', '/portal-search-core.js'
 let comumLista = null, comumLidaEm = 0, comumLendo = null;
 function comum() {
   if (comumLista && Date.now() - comumLidaEm < 120000) return Promise.resolve(comumLista);
-  if (!comumLendo) comumLendo = fetch('/comum/lista.json?rev=tv-fps-menu-20261224', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => {
+  if (!comumLendo) comumLendo = fetch('/comum/lista.json?rev=tv-audio-performance-20261224', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => {
     if (j?.arquivos) { comumLista = j.arquivos; comumLidaEm = Date.now(); }
     return comumLista || {};
   }, () => comumLista || {}).finally(() => { comumLendo = null; });
@@ -832,7 +832,7 @@ async function paginaReader(s, url) {
   if (cria) html = html.replace('</header>', '<a class="video-studio-link" href="/balito-leitor/video-studio/">🎬 Criar vídeo com IA</a></header>').replace('</head>', '<style>.video-studio-link{display:inline-flex;align-items:center;margin:8px 12px;padding:9px 14px;border:1px solid #58d8ff;border-radius:12px;color:#dff8ff;text-decoration:none;font-weight:700;background:linear-gradient(120deg,#102344,#25133d)}.video-studio-link:focus-visible{outline:2px solid #fff;outline-offset:3px}</style></head>');
   if (!cria) html = html.replace('</head>', '<style>#start,#voicePicker,#dramaSetup,#productionPanel,#newReading,#retry{display:none!important}</style></head>').replace('<h2>Audiolivros e suas leituras</h2>', '<h2>Biblioteca de audiolivros</h2>');
   const tema = conta.tema === 'neon' ? 'meianoite' : (conta.tema || 'meianoite');
-  html = html.replace(/<head([^>]*)>/i, h => h + '<script>document.documentElement.dataset.tema=' + JSON.stringify(tema) + '</script>').replace('</body>', '<script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script><script src="/jogar-junto.js?v=52" defer></script></body>');
+  html = html.replace(/<head([^>]*)>/i, h => h + '<script>document.documentElement.dataset.tema=' + JSON.stringify(tema) + '</script>').replace('</body>', '<script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script><script src="/jogar-junto.js?v=53" defer></script></body>');
   html = mol.withNavigation(html, {user: conta.user, role: conta.role, auto: !!conta.auto}, conta.grants, url.pathname);
   return new Response(rewrite(html, 'text/html'), {headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Balitu-Pagina': 'modelo'}});
 }
