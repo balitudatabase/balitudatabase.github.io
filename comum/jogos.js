@@ -1081,7 +1081,7 @@ if(perfilTVEmulacao){
     camada.disabled=!modificador;camada.textContent='Atribuir por '+(camadaMapa?'combina\u00e7\u00e3o':'bot\u00e3o simples');
     camada.setAttribute('aria-pressed',String(camadaMapa));
     mapeador.querySelector('[data-mapa="confirmar"]').hidden=!conflito;
-    mapeador.querySelector('[data-mapa="pular"]').hidden=!guia||!aguardaAcao;
+    mapeador.querySelector('[data-mapa="pular"]').hidden=!guia||aguardaAcao===null;
     mapeador.querySelector('[data-mapa="cancelar"]').hidden=aguardaAcao===null&&!conflito;
     mapeador.querySelector('[data-mapa="remover-modificador"]').disabled=!modificador;
     mapeador.querySelector('[data-mapa="teste"]').textContent=modoTeste?'Voltar ao mapa':'Testar bot\u00f5es';
@@ -1107,6 +1107,7 @@ if(perfilTVEmulacao){
     mapeador=document.createElement('div');mapeador.id='gx-tv-map';mapeador.setAttribute('role','dialog');
     mapeador.setAttribute('aria-modal','true');mapeador.setAttribute('aria-label','Mapear controle da TV');
     mapeador.innerHTML='<div class="gx-tv-card"><h2>Mapear controle da TV</h2><p role="status"></p><small>Use as setas, OK e cores que o navegador reconhecer. Voltar permanece reservado. Para combina\u00e7\u00f5es, escolha uma tecla extra e segure-a junto da outra.</small><div class="gx-map-acoes"><button type="button" data-mapa="guia">Configura\u00e7\u00e3o guiada</button><button type="button" data-mapa="teste">Testar bot\u00f5es</button><button type="button" data-mapa="modificador">Tecla de combina\u00e7\u00e3o</button><button type="button" data-mapa="camada">Bot\u00e3o simples</button><button type="button" data-mapa="confirmar" hidden>Usar aqui</button><button type="button" data-mapa="pular" hidden>Pular</button><button type="button" data-mapa="cancelar" hidden>Cancelar captura</button></div><div class="gx-map-lista"></div><div class="gx-map-acoes"><button type="button" data-mapa="remover-modificador">Remover combina\u00e7\u00e3o</button><button type="button" data-mapa="extras">Mais bot\u00f5es</button><button type="button" data-mapa="limpar">Limpar a\u00e7\u00e3o</button><button type="button" data-mapa="reset">Restaurar padr\u00e3o</button><button type="button" data-mapa="fechar">Concluir</button></div><p class="gx-map-ajuda"></p></div>';
+    mapeador.querySelector('h2').textContent='Mapear controle · '+String(currentGame?.console||currentGame?.core||'jogo');
     player.append(mapeador);desenharMapa();mapeador.querySelector('button')?.focus();
     mapeador.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
