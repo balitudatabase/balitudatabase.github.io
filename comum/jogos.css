@@ -343,3 +343,6 @@ body.mj-aberto{overflow:hidden}
 #gx-tv-menu .gx-tv-travas-area{border:1px solid #487caa;border-radius:12px;padding:14px;margin:12px 0}
 #gx-tv-menu .gx-tv-travas-area[hidden],#gx-tv-menu [hidden]{display:none!important}
 #gx-tv-menu .gx-tv-travas-area button[aria-pressed="true"]{background:#12694d;border-color:#66ffc4;color:#fff}
+
+#gx-tv-map .gx-map-ponteiro-teste{padding:14px;border:1px dashed #58e7ff;border-radius:10px;margin:8px 0 14px;touch-action:none;color:#bbcee7}
+#gx-tv-map .gx-map-ponteiro-teste[hidden]{display:none!important}
