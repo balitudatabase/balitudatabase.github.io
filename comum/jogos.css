@@ -302,3 +302,7 @@ body.mj-aberto{overflow:hidden}
 #gx-tv-map .gx-map-lista,#gx-tv-map .gx-map-acoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 #gx-tv-map [role="status"]{color:#bce9f7}
 @media(max-width:520px){#gx-tv-map .gx-map-lista,#gx-tv-map .gx-map-acoes{grid-template-columns:repeat(2,minmax(0,1fr))}#gx-fps{top:90px;font-size:12px}}
+
+/* Reduz a pintura da interface durante a partida no modo leve da TV. */
+.gx-tv-leve #player .gx-player-top{background:#0b1220!important;box-shadow:none!important;filter:none!important;backdrop-filter:none!important}
+.gx-tv-leve #player .gx-player-top button{box-shadow:none!important;text-shadow:none!important;transition:none!important}
