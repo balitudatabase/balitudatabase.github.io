@@ -1408,6 +1408,25 @@
       mb.onclick = function (e) { e.stopPropagation(); cx.fechar(); window.balituMeusBotoes(); };
       cx.appendChild(mb);
     }
+    if (!a && typeof window.balituAlternarFps === 'function') {
+      var linha = document.createElement('div');
+      linha.className = 'jj-vol-acoes';
+      linha.style.cssText = 'display:flex;gap:8px;margin-top:10px';
+      var meus = cx.querySelector('.jj-vol-mb');
+      if (meus) { meus.style.cssText += ';flex:1;width:auto;margin-top:0'; linha.appendChild(meus); }
+      var fps = document.createElement('button'); fps.type = 'button'; fps.className = 'jj-vol-fps';
+      function atualizarFps() {
+        var ativo = !!window.balituFpsAtivo();
+        fps.textContent = 'FPS · ' + (ativo ? 'ligado' : 'desligado');
+        fps.setAttribute('aria-pressed', String(ativo));
+      }
+      fps.style.cssText = 'flex:1;min-height:40px;border:1px solid #ffb02e;border-radius:999px;background:#19223b;color:#fff;font:800 14px system-ui,sans-serif;cursor:pointer';
+      fps.onclick = function (e) {
+        e.stopPropagation(); window.balituAlternarFps(); atualizarFps(); cx.fechar();
+        if (document.documentElement.classList.contains('gx-tv')) botao.focus();
+      };
+      atualizarFps(); linha.appendChild(fps); cx.appendChild(linha);
+    }
     document.querySelectorAll('.jj-aviso').forEach(function (a) { a.remove(); });
     (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(cx);
     var b = botao.getBoundingClientRect(); cx.style.top = Math.round(b.bottom + 8) + 'px';
@@ -1427,6 +1446,7 @@
       p.voz.volAtual = null; volumeDoJogo(p);
     };
     document.addEventListener('pointerdown', fora, true); window.addEventListener('blur', saiu);
+    if (document.documentElement.classList.contains('gx-tv')) cx.querySelector('input').focus();
   }
   function volumeDoJogo(p, normal) {
     var v = p.voz, alvo = normal ? 1 : (v.jogoOn ? ganhoDoJogo() : 0);   // o volume do celular nem sempre controla o jogo
