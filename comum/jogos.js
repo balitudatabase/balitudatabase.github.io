@@ -976,6 +976,10 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
         b.style.cssText='display:block;width:100%;margin-top:10px;min-height:40px;border:1px solid #ffb02e;border-radius:999px;background:#19223b;color:#fff;font:800 14px system-ui,sans-serif;cursor:pointer';
         b.onclick=e=>{e.stopPropagation();volume.fechar?.();alternarAvancado()};
         volume.append(b);
+        if(avancado){
+          const acesso=document.createElement('button');acesso.type='button';acesso.textContent='Abrir barra avan\u00e7ada';acesso.style.cssText=b.style.cssText;
+          acesso.onclick=e=>{e.stopPropagation();volume.fechar?.();focarBarraAvancada()};volume.append(acesso);
+        }
       }
       return;
     }
@@ -1420,6 +1424,9 @@ if(perfilTVEmulacao){
     const mapear=document.createElement('button');mapear.type='button';mapear.dataset.tv='mapear';mapear.textContent='Mapear controle';fps.after(mapear);
     const segurar=document.createElement('button');segurar.type='button';segurar.dataset.tv='travas';segurar.textContent='Segurar bot\u00f5es';mapear.after(segurar);
     const av=document.createElement('button');av.type='button';av.dataset.tv='avancado';av.textContent='Avan\u00e7ado';av.setAttribute('aria-pressed',String(!!window.balituAvancadoAtivo?.()));segurar.after(av);
+    if(window.balituAvancadoAtivo?.()){
+      const barra=document.createElement('button');barra.type='button';barra.dataset.tv='barra-avancada';barra.textContent='Abrir barra avan\u00e7ada';av.after(barra);
+    }
     const leve=document.createElement('button');leve.type='button';leve.dataset.tv='leve';
     const nomeLeve=()=>{leve.textContent='Modo leve '+(modoLeveTV?'· ligado':'· desligado');leve.setAttribute('aria-pressed',String(modoLeveTV))};
     nomeLeve();acoes.append(leve);
@@ -1462,6 +1469,7 @@ if(perfilTVEmulacao){
       if(a==='fechar-travas'){area.hidden=true;atualizarTravas();segurar.focus();return}
       if(a==='soltar-travas'){travadas.clear();atualizarTravas();return}
       if(a==='avancado'){fechar();window.balituAlternarAvancado?.();return}
+      if(a==='barra-avancada'){fechar();window.balituFocarBarraAvancada?.();return}
       if(a==='leve'){
         try{localStorage.setItem('balitu-tv-modo-leve',modoLeveTV?'0':'1');modoLeveTV=!modoLeveTV;nomeLeve();dados.textContent='Preferência salva. Saia e abra o jogo novamente para aplicar.'}
         catch{dados.textContent='Não foi possível salvar a preferência neste navegador.'}
@@ -1563,7 +1571,8 @@ if(perfilTVEmulacao){
       if(k==='Enter'){consumir(e);if(!e.repeat)document.activeElement?.click();return}
       if(k?.startsWith('Arrow')){
         consumir(e);
-        const bs=[...raiz.querySelectorAll('button:not([disabled]):not([hidden]),input[type="range"]')].filter(b=>!b.closest('[hidden]')&&b.getClientRects().length),atual=document.activeElement,r=atual?.getBoundingClientRect();
+        const bs=[...raiz.querySelectorAll('button:not([disabled]):not([hidden]),input:not([type="hidden"]):not([disabled]),select:not([disabled]),a.ejs_button,.ejs_settings_main_bar,.ejs_option_row')].filter(b=>!b.closest('[hidden]')&&b.getClientRects().length),atual=document.activeElement,r=atual?.getBoundingClientRect();
+        for(const b of bs)if(!b.matches('button,input,select,a[href]')&&!b.hasAttribute('tabindex'))b.tabIndex=-1;
         if(!bs.includes(atual)||!r){bs[0]?.focus();return}
         const dx=k==='ArrowRight'?1:k==='ArrowLeft'?-1:0,dy=k==='ArrowDown'?1:k==='ArrowUp'?-1:0;
         let destino=null,nota=Infinity;
@@ -1578,10 +1587,40 @@ if(perfilTVEmulacao){
         destino?.focus({preventScroll:true});destino?.scrollIntoView({block:'nearest'});return;
       }
   }
+  function painelNativoAvancado(){
+    if(!window.balituAvancadoAtivo?.())return null;
+    const emu=motor();if(!emu)return null;
+    if(emu.settingsMenuOpen)return emu.settingsMenu;
+    return [emu.currentPopup,emu.controlMenu,emu.cheatMenu,emu.netplayMenu].find(el=>el?.getClientRects().length&&getComputedStyle(el).display!=='none')||null;
+  }
+  function focarPainelNativo(raiz){
+    const b=[...raiz.querySelectorAll('button:not([disabled]),input:not([type="hidden"]):not([disabled]),a.ejs_button,.ejs_settings_main_bar,.ejs_option_row')].find(el=>!el.closest('[hidden]')&&el.getClientRects().length);
+    if(b){if(!b.matches('button,input,a[href]'))b.tabIndex=-1;b.focus({preventScroll:true})}
+  }
+  document.addEventListener('click',e=>{
+    if(!window.balituAvancadoAtivo?.()||!e.target.closest?.('.ejs_menu_bar,.ejs_popup_container,.ejs_settings_parent'))return;
+    const antes=painelNativoAvancado();
+    requestAnimationFrame(()=>{
+      const depois=painelNativoAvancado();
+      if(depois&&depois!==antes)focarPainelNativo(depois);
+      else if(antes&&!depois)window.balituFocarBarraAvancada?.();
+    });
+  },true);
   window.addEventListener('keydown',e=>{
     const k=nomeTecla(e),tokens=tokensEvento(e);
     if(jogoEmFoco()&&(k==='ContextMenu'||k==='Apps'||e.keyCode===93||(e.shiftKey&&k==='F10'))){consumir(e);return}
     if(capturada.some(t=>tokens.includes(t))){consumir(e);return}
+    const nativo=painelNativoAvancado();
+    if(nativo&&!painel&&!mapeador){
+      if(k==='Back'||k==='Escape'){
+        consumir(e);const emu=motor();
+        if(emu.settingsMenuOpen)emu.closeSettingsMenu?.();
+        else if(emu.currentPopup)emu.closePopup?.();
+        else [...nativo.querySelectorAll('a.ejs_button')].at(-1)?.click();
+        requestAnimationFrame(()=>window.balituFocarBarraAvancada?.());return;
+      }
+      navegarPainel(e,k,nativo);return;
+    }
     const barraAvancada=e.target?.closest?.('#player.gx-avancado .ejs_menu_bar');
     if(barraAvancada&&!painel&&!mapeador){
       if(k==='Back'||k==='Escape'){consumir(e);focarJogo();return}
