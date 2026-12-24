@@ -1024,7 +1024,7 @@ placa();setInterval(()=>{if(!document.hidden)placa();},5000);
 // ---------- Tela, mouse e teclado do PC ao vivo ----------
 // A página e as imagens vêm do programa Balitu PC Control do computador, que ainda pede a senha dele.
 // O PC só aceita com o login do Firebase desta conta (nunca com link temporário).
-const PC_TELA = /^\/pc\/tela\/(?:(?:placa|placa\.js|manifest\.webmanifest|icone-(?:192|512)\.png)|api\/(?:estado|entrar|sair|tela|comando|trocar-senha))?$/;
+const PC_TELA = /^\/pc\/tela\/(?:(?:placa|placa\.js|manifest\.webmanifest|icone-(?:192|512)\.png)|api\/(?:estado|entrar|sair|tela|audio|comando|trocar-senha))?$/;
 let telaCaiu = false;
 async function pcTela(s, path, url, request) {
   if (path === '/pc/tela') return Response.redirect('/pc/tela/', 302);
@@ -1033,7 +1033,7 @@ async function pcTela(s, path, url, request) {
   const pc = await getPcSession(s), tok = pc && await fbToken().catch(() => null);
   let r = null;
   if (tok) {
-    const headers = {'X-Balitu-Cloud-Auth': tok}, init = {method: request.method, headers, signal: AbortSignal.timeout(dentro === '/pc/api/tela' ? 20000 : 12000)};
+    const headers = {'X-Balitu-Cloud-Auth': tok}, init = {method: request.method, headers, signal: dentro === '/pc/api/audio' ? request.signal : AbortSignal.timeout(dentro === '/pc/api/tela' ? 20000 : 12000)};
     for (const k of ['Content-Type', 'X-Token']) { const v = request.headers.get(k); if (v) headers[k] = v; }
     // Endereço sempre igual para a imagem: assim o navegador não pede licença (CORS) ao PC a cada quadro.
     // (Sem "cache: no-store" no pedido: ele faria o navegador esquecer a licença.) Depois de uma queda, pede a imagem inteira de novo.
