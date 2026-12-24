@@ -325,3 +325,5 @@ body.mj-aberto{overflow:hidden}
 #gx-tv-map .gx-map-testando{border-color:#54e4a6}
 #gx-tv-map .gx-map-lista button{text-align:left;min-height:46px}
 #gx-tv-map .gx-map-ajuda:empty{display:none}
+
+#gx-tv-map [role="status"]{position:sticky;top:0;z-index:2;background:#101d33;padding:8px 0;margin:0 0 8px}
