@@ -8,14 +8,14 @@ window.BalituControles=(()=>{
   const stick=(id,nome,extra=false)=>[b(id+3,nome+' ↑','analogo',extra),b(id+2,nome+' ↓','analogo',extra),b(id+1,nome+' ←','analogo',extra),b(id,nome+' →','analogo',extra)];
   const cpad=[b(23,'C ↑'),b(22,'C ↓'),b(21,'C ←'),b(20,'C →')];
   const sega=[b(1,'A'),b(0,'B'),b(8,'C'),b(10,'X'),b(9,'Y'),b(11,'Z'),...centro('Start','Mode')];
-  const arcade=[...Array.from({length:6},(_,i)=>b([0,8,1,9,10,11][i],'Botão '+(i+1))),...centro('Start','Moeda'),b(12,'Botão 7','acoes',true),b(13,'Botão 8','acoes',true)];
+  const arcade=[...Array.from({length:6},(_,i)=>b([0,8,1,9,10,11][i],'Botão '+(i+1))),...centro('Start','Moeda'),b(12,'L2','ombros',true),b(13,'R2','ombros',true)];
   const psx=[b(0,'×'),b(1,'□'),b(8,'○'),b(9,'△'),...ombros('L1','R1'),b(12,'L2','ombros'),b(13,'R2','ombros'),b(14,'L3','ombros'),b(15,'R3','ombros'),...centro(),...stick(16,'Analógico E',true),...stick(20,'Analógico D',true)];
   const perfis={
     nes:{itens:[...ab,...centro(),b(10,'Trocar disco','centro',true),b(11,'Inserir/ejetar disco','centro',true)],tv:[8,0,null,null,3,2]},
     gb:{itens:[...ab,...centro()],tv:[8,0,null,null,3,2]},
     gba:{itens:[...ab,...ombros(),...centro()],tv:[8,0,10,11,3,2]},
     snes:{itens:[...ab,b(9,'X'),b(1,'Y'),...ombros(),...centro()],tv:[8,0,9,1,3,2]},
-    segams:{itens:[b(0,'1'),b(8,'2')],tv:[8,0]},
+    segams:{itens:[b(0,'1 / Start'),b(8,'2')],tv:[0,8]},
     segagg:{itens:[b(0,'1'),b(8,'2'),...centro('Start',null)],tv:[8,0,null,null,3]},
     segamd:{itens:sega,tv:[1,0,8,10,3,2]},
     segacd:{itens:sega,tv:[1,0,8,10,3,2]},
@@ -30,10 +30,10 @@ window.BalituControles=(()=>{
     lynx:{itens:[...ab,b(10,'Option 1','ombros'),b(11,'Option 2','ombros'),...centro('Start',null)],tv:[8,0,10,11,3]},
     pce:{itens:[b(8,'I'),b(0,'II'),...centro('Run','Select')],tv:[8,0,null,null,3,2]},
     ngp:{itens:[b(0,'A'),b(8,'B'),...centro('Option',null)],tv:[0,8,null,null,3]},
-    ws:{itens:[...ab,...centro('Start',null),b(13,'Y ↑'),b(12,'Y ↓'),b(10,'Y ←'),b(11,'Y →')],tv:[8,0,3]},
-    jaguar:{itens:[...ab,b(1,'C'),...centro('Option','Pause')],tv:[8,0,1,2,3]},
+    ws:{itens:[...ab,...centro('Start',null),b(13,'Y ↑','analogo'),b(12,'Y ↓','analogo'),b(10,'Y ←','analogo'),b(11,'Y →','analogo')],tv:[8,0,3]},
+    jaguar:{itens:[...ab,b(1,'C'),b(2,'Pausa','centro'),b(3,'Option','centro')],tv:[8,0,1,null,3,2]},
     vb:{itens:[...ab,...ombros(),...centro(),b(19,'Direcional D ↑'),b(18,'Direcional D ↓'),b(17,'Direcional D ←'),b(16,'Direcional D →')],tv:[8,0,10,11,3,2]},
-    '3do':{itens:[b(1,'A'),b(0,'B'),b(8,'C'),...ombros(),...centro('Pausa','X')],tv:[1,0,8,10,3,2]},
+    '3do':{itens:[b(1,'A'),b(0,'B'),b(8,'C'),...ombros(),...centro('P','X')],tv:[1,0,8,10,3,2]},
     pcfx:{itens:[b(8,'I'),b(0,'II'),b(9,'III'),b(1,'IV'),b(10,'V'),b(11,'VI'),...centro('Run','Select'),b(12,'Mode 1'),b(13,'Mode 2')],tv:[8,0,9,1,3,2]},
     coleco:{itens:[b(8,'Botão esquerdo'),b(0,'Botão direito'),...[9,1,11,10,13,12,15,14,2,3].map((id,i)=>b(id,['1','2','3','4','5','6','7','8','*','#'][i],'centro'))],tv:[8,0,9,1]},
     arcade:{itens:arcade,tv:[0,8,1,9,3,2]},
