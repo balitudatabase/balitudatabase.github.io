@@ -98,7 +98,9 @@ function voltouParaPagina(){
 // 2026-12-13 Botão "Retroceder": segura o botão e escolhe voltar 5 ou 10 s. TVs guardam fotos a cada 2 s para aliviar o emulador.
 // Na partida a 2 só volta se o amigo aceitar (jogar-junto.js, window.__jjRetroceder).
 const perfilTVEmulacao=/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent||'');
+let modoLeveTV=true,graficosCompatTV=false;
 if(perfilTVEmulacao){
+  try{modoLeveTV=localStorage.getItem('balitu-tv-modo-leve')!=='0';graficosCompatTV=localStorage.getItem('balitu-tv-graficos')==='compatível'}catch{}
   document.documentElement.classList.add('gx-tv');
   const link=document.createElement('link');
   link.rel='preconnect';link.href='https://cdn.emulatorjs.org';link.crossOrigin='anonymous';
@@ -495,7 +497,7 @@ function mbNoMenu(){
   }
   rotuloFps(f);
 }
-setInterval(()=>{if(!document.getElementById('player')?.hidden)mbNoMenu()},perfilTVEmulacao?2500:1000);
+setInterval(()=>{if(!document.getElementById('player')?.hidden)mbNoMenu()},perfilTVEmulacao?6000:1000);
 // Mostra ao lado do nome do jogo quando foi o último salvamento na conta.
 function salvoNaConta(ok,em){
   lastCloudSave=ok?Date.now():Date.now()-40000;
@@ -566,7 +568,12 @@ function prepararCanvasTV(){
   p.getContext=function(tipo,opcoes){
     if(!this.classList.contains('ejs_canvas')||!['webgl','webgl2','experimental-webgl'].includes(tipo))
       return original.apply(this,arguments);
-    const gl=original.call(this,tipo,{...(opcoes||{}),alpha:false});
+    const ajustes={...(opcoes||{}),alpha:false};
+    if(modoLeveTV&&/^(nes|snes|gb|gbc|gba|segaMD|segaMS|segaGG)$/i.test(window.EJS_core||'')){
+      ajustes.antialias=false;
+      ajustes.powerPreference='high-performance';
+    }
+    const gl=original.call(this,tipo,ajustes);
     if(gl&&!this.__balituAvisoGL){
       this.__balituAvisoGL=true;
       this.addEventListener('webglcontextlost',e=>{
@@ -578,10 +585,41 @@ function prepararCanvasTV(){
   };
   p.__balituCanvasTV=true;
 }
+// Ajustes de áudio aplicados antes de o núcleo escrever a configuração do RetroArch.
+function configurarAudioTV(K){
+  if(!perfilTVEmulacao||!modoLeveTV||!K?.prototype?.getRetroArchCfg||K.prototype.__balituAudioTV)return;
+  const original=K.prototype.getRetroArchCfg;
+  K.prototype.getRetroArchCfg=function(){
+    let cfg=original.apply(this,arguments);
+    const definir=(nome,valor)=>{
+      const linha=nome+' = '+valor, re=new RegExp('^'+nome+'\\s*=.*$','m');
+      cfg=re.test(cfg)?cfg.replace(re,linha):cfg+'\n'+linha+'\n';
+    };
+    definir('audio_latency',128);
+    definir('audio_resampler_quality',2);
+    return cfg;
+  };
+  K.prototype.__balituAudioTV=true;
+}
+window.balituConfigurarAudioTV=configurarAudioTV;
+function prepararAudioTV(){
+  if(!perfilTVEmulacao||!modoLeveTV)return;
+  const d=Object.getOwnPropertyDescriptor(window,'EJS_GameManager');
+  if(window.EJS_GameManager){configurarAudioTV(window.EJS_GameManager);return}
+  if(d&&!d.configurable)return;
+  if(d?.set){
+    Object.defineProperty(window,'EJS_GameManager',{...d,set(K){d.set.call(window,K);configurarAudioTV(K)}});
+  }else if(!d){
+    let valor;
+    Object.defineProperty(window,'EJS_GameManager',{configurable:true,get(){return valor},set(K){valor=K;configurarAudioTV(K)}});
+  }
+}
 function prepararMotor(g,reserva){
   window.EJS_pathtodata='https://cdn.emulatorjs.org/4.2.3/data/';
   window.EJS_forceLegacyCores=false;
   if(perfilTVEmulacao){
+    document.documentElement.classList.toggle('gx-tv-leve',modoLeveTV);
+    prepararAudioTV();
     prepararCanvasTV();
     window.EJS_threads=false;
     window.EJS_DEBUG_XX=false;
@@ -871,8 +909,6 @@ if(perfilTVEmulacao){
   teclaMenu.type='button';teclaMenu.id='gx-tv-open';teclaMenu.textContent='Controle da TV';
   teclaMenu.title='Abrir controles da TV';$('#exitGame').before(teclaMenu);
   let painel=null,estavaPausado=false,anterior=null;
-  let modoLeveTV=true,graficosCompatTV=false;
-  try{modoLeveTV=localStorage.getItem('balitu-tv-modo-leve')!=='0';graficosCompatTV=localStorage.getItem('balitu-tv-graficos')==='compatível'}catch{}
   const pressionadas=new Map(),acoesControle=[[4,'Cima'],[5,'Baixo'],[6,'Esquerda'],[7,'Direita'],[8,'A'],[0,'B'],[9,'X'],[1,'Y'],[10,'L'],[11,'R'],[3,'Start'],[2,'Select']];
   const padroes={4:['c:38','k:ArrowUp'],5:['c:40','k:ArrowDown'],6:['c:37','k:ArrowLeft'],7:['c:39','k:ArrowRight'],
     8:['c:13','k:Enter','c:404','k:Green','c:49','k:1'],0:['c:403','k:Red','c:50','k:2'],
