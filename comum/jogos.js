@@ -979,11 +979,15 @@ if(perfilTVEmulacao){
   const pressionadas=new Map(),acoesPorTecla=new Map(),ativas=new Set(),travadas=new Set(),ponteirosPad=new Map(),pulsos=new Map();
   let contadorPulso=0,avisoTravas=null;
   const direcionais=[[4,'Cima'],[5,'Baixo'],[6,'Esquerda'],[7,'Direita']];
+  const naLGTv=/(?:web0s|webos|netcast|lg browser)/i.test(navigator.userAgent||'');
   const botoesBase={0:'B',1:'Y',2:'Select',3:'Start',8:'A',9:'X',10:'L',11:'R',12:'L2',13:'R2',14:'L3',15:'R3'};
   const padroes={4:['c:38','k:ArrowUp'],5:['c:40','k:ArrowDown'],6:['c:37','k:ArrowLeft'],7:['c:39','k:ArrowRight'],
-    8:['c:13','k:Enter','c:404','k:Green','c:49','k:1'],0:['c:403','k:Red','c:50','k:2'],
-    9:['c:406','k:Blue','c:51','k:3'],1:['c:405','k:Yellow','c:52','k:4'],3:['c:53','k:5'],2:['c:54','k:6'],
+    8:['c:13','k:Enter','c:404','k:Green'],0:['c:403','k:Red'],
+    9:['c:406','k:Blue'],1:['c:405','k:Yellow'],3:[],2:[],
     10:[],11:[],12:[],13:[],14:[],15:[]};
+  if(!naLGTv){
+    for(const [acao,n] of [[8,1],[0,2],[9,3],[1,4],[3,5],[2,6]])padroes[acao].push('c:'+(48+n),'k:'+n);
+  }
   let vinculos={},modificador='',perfis={},legado={},teclasControle=new Map(),teclasCombinadas=new Map();
   let mapeador=null,aguardaAcao=null,capturada=[],modoTeste=false,camadaMapa=false,guia=null,indiceGuia=0,conflito=null,mensagemMapa='';
   let mostrarExtras=false,teclasTeste=new Map(),perfilAtual='';
@@ -1010,7 +1014,7 @@ if(perfilTVEmulacao){
     const nomes={'c:13':'k:Enter','c:37':'k:ArrowLeft','c:38':'k:ArrowUp','c:39':'k:ArrowRight','c:40':'k:ArrowDown',
       'c:403':'k:Red','c:404':'k:Green','c:405':'k:Yellow','c:406':'k:Blue',
       'k:ColorF0Red':'k:Red','k:ColorF1Green':'k:Green','k:ColorF2Yellow':'k:Yellow','k:ColorF3Blue':'k:Blue',
-      'k:Digit1':'k:1','k:Digit2':'k:2','k:Digit3':'k:3','k:Digit4':'k:4','k:Digit5':'k:5','k:Digit6':'k:6'};
+      'k:Digit0':'k:0','k:Digit1':'k:1','k:Digit2':'k:2','k:Digit3':'k:3','k:Digit4':'k:4','k:Digit5':'k:5','k:Digit6':'k:6','k:Digit7':'k:7','k:Digit8':'k:8','k:Digit9':'k:9'};
     return nomes[t]||t;
   }
   function tokensEvento(e){
@@ -1035,12 +1039,52 @@ if(perfilTVEmulacao){
       }
     }
   }
+  function numeroDaTv(t){
+    return typeof t==='string'&&/^(?:c:(?:4[89]|5[0-7]|9[6-9]|10[0-5])|k:(?:[0-9]|Digit[0-9]|Numpad[0-9]))$/.test(t);
+  }
+  function ajustarNumerosDaTv(){
+    if(!naLGTv||!currentGame)return false;
+    const antigo={vinculos:{...vinculos},modificador};
+    const alterados=Object.entries(vinculos).filter(([,v])=>Array.isArray(v)?v.some(numeroDaTv):numeroDaTv(v));
+    if(!alterados.length&&!numeroDaTv(modificador))return false;
+    const ocupados=new Set(),combos=new Set();
+    for(const a of Object.keys(padroes)){
+      const v=vinculoDe(a);
+      if(Array.isArray(v)){if(!numeroDaTv(v[1]))combos.add(normalizarToken(v[1]));continue}
+      if(typeof v!=='string'||numeroDaTv(v))continue;
+      const ts=Object.prototype.hasOwnProperty.call(vinculos,a)?[v]:padroes[a];
+      for(const t of ts)ocupados.add(normalizarToken(t));
+    }
+    if(numeroDaTv(modificador)){
+      modificador=['k:Blue','k:Yellow','k:Red','k:Green','k:Enter'].find(t=>!ocupados.has(t)&&!combos.has(t))||'';
+      for(const [a,v] of Object.entries(vinculos))if(Array.isArray(v))vinculos[a]=modificador?[modificador,v[1]]:null;
+    }
+    for(const [a,v] of alterados){
+      if(Array.isArray(v)){
+        if(!numeroDaTv(v[1])){vinculos[a]=modificador?[modificador,v[1]]:null;continue}
+        const t=(padroes[a]||[]).map(normalizarToken).find(k=>k!==modificador&&!combos.has(k)&&!numeroDaTv(k));
+        vinculos[a]=modificador&&t?[modificador,t]:null;if(t)combos.add(t);
+      }else{
+        const t=(padroes[a]||[]).map(normalizarToken).find(k=>k!==modificador&&!ocupados.has(k)&&!numeroDaTv(k));
+        vinculos[a]=t||null;if(t)ocupados.add(t);
+      }
+    }
+    try{
+      const chave='balitu-tv-perfis-controle-antes-numeros';
+      const backup=JSON.parse(localStorage.getItem(chave)||'{}')||{};
+      if(!backup[perfilAtual]){backup[perfilAtual]=antigo;localStorage.setItem(chave,JSON.stringify(backup))}
+    }catch{}
+    return true;
+  }
   function carregarPerfil(){
     perfilAtual=String(currentGame?.core||'geral').toLowerCase();
     const p=perfis[perfilAtual];
     vinculos={...(p?.vinculos&&typeof p.vinculos==='object'?p.vinculos:legado)};
     modificador=typeof p?.modificador==='string'?normalizarToken(p.modificador):'';
-    atualizarVinculos();
+    if(ajustarNumerosDaTv()){
+      salvarPerfil();
+      avisoJogo('A LG reserva a press\u00e3o longa dos n\u00fameros. Revise Controle da TV \u2192 Mapear controle.');
+    }else atualizarVinculos();
   }
   function salvarPerfil(){
     perfis[perfilAtual]={vinculos:{...vinculos},modificador};
@@ -1107,7 +1151,7 @@ if(perfilTVEmulacao){
     soltar();aguardaAcao=null;modoTeste=false;camadaMapa=false;guia=null;conflito=null;mensagemMapa='';mostrarExtras=false;
     mapeador=document.createElement('div');mapeador.id='gx-tv-map';mapeador.setAttribute('role','dialog');
     mapeador.setAttribute('aria-modal','true');mapeador.setAttribute('aria-label','Mapear controle da TV');
-    mapeador.innerHTML='<div class="gx-tv-card"><h2>Mapear controle da TV</h2><p role="status"></p><small>Use as setas, OK e cores que o navegador reconhecer. Voltar permanece reservado. Para combina\u00e7\u00f5es, escolha uma tecla extra e segure-a junto da outra.</small><div class="gx-map-acoes"><button type="button" data-mapa="guia">Configura\u00e7\u00e3o guiada</button><button type="button" data-mapa="teste">Testar bot\u00f5es</button><button type="button" data-mapa="modificador">Tecla de combina\u00e7\u00e3o</button><button type="button" data-mapa="camada">Bot\u00e3o simples</button><button type="button" data-mapa="confirmar" hidden>Usar aqui</button><button type="button" data-mapa="pular" hidden>Pular</button><button type="button" data-mapa="cancelar" hidden>Cancelar captura</button></div><div class="gx-map-lista"></div><div class="gx-map-acoes"><button type="button" data-mapa="remover-modificador">Remover combina\u00e7\u00e3o</button><button type="button" data-mapa="extras">Mais bot\u00f5es</button><button type="button" data-mapa="limpar">Limpar a\u00e7\u00e3o</button><button type="button" data-mapa="reset">Restaurar padr\u00e3o</button><button type="button" data-mapa="fechar">Concluir</button></div><p class="gx-map-ajuda"></p></div>';
+    mapeador.innerHTML='<div class="gx-tv-card"><h2>Mapear controle da TV</h2><p role="status"></p><small>Use as setas, OK e cores que o navegador reconhecer. Voltar permanece reservado. Na LG, evite segurar n\u00fameros. Para combina\u00e7\u00f5es, escolha uma tecla extra e segure-a junto da outra.</small><div class="gx-map-acoes"><button type="button" data-mapa="guia">Configura\u00e7\u00e3o guiada</button><button type="button" data-mapa="teste">Testar bot\u00f5es</button><button type="button" data-mapa="modificador">Tecla de combina\u00e7\u00e3o</button><button type="button" data-mapa="camada">Bot\u00e3o simples</button><button type="button" data-mapa="confirmar" hidden>Usar aqui</button><button type="button" data-mapa="pular" hidden>Pular</button><button type="button" data-mapa="cancelar" hidden>Cancelar captura</button></div><div class="gx-map-lista"></div><div class="gx-map-acoes"><button type="button" data-mapa="remover-modificador">Remover combina\u00e7\u00e3o</button><button type="button" data-mapa="extras">Mais bot\u00f5es</button><button type="button" data-mapa="limpar">Limpar a\u00e7\u00e3o</button><button type="button" data-mapa="reset">Restaurar padr\u00e3o</button><button type="button" data-mapa="fechar">Concluir</button></div><p class="gx-map-ajuda"></p></div>';
     mapeador.querySelector('h2').textContent='Mapear controle · '+String(currentGame?.console||currentGame?.core||'jogo');
     player.append(mapeador);desenharMapa();mapeador.querySelector('button')?.focus();
     mapeador.addEventListener('click',e=>{
@@ -1170,6 +1214,10 @@ if(perfilTVEmulacao){
     if(e.repeat)return;
     const tokens=tokensEvento(e),t=normalizarToken(tokens[0]);if(!t)return;
     capturada=tokens;setTimeout(()=>{if(capturada===tokens)capturada=[]},1500);
+    if(naLGTv&&tokens.some(numeroDaTv)){
+      mensagemMapa='A LG usa a press\u00e3o longa dos n\u00fameros para atalhos. Escolha uma cor, OK ou uma seta.';
+      desenharMapa();mapeador.querySelector('[role="status"]').textContent=mensagemMapa;return;
+    }
     if(aguardaAcao==='modificador'){
       if(Object.values(vinculos).some(v=>Array.isArray(v)&&normalizarToken(v[1])===t)){
         mensagemMapa='Essa tecla j\u00e1 \u00e9 usada em uma combina\u00e7\u00e3o. Escolha outra.';desenharMapa();return;
@@ -1370,7 +1418,14 @@ if(perfilTVEmulacao){
     painel.querySelector('button').focus();
   }
   teclaMenu.onclick=abrir;
-  window.addEventListener('balitu-tv-jogando',()=>{soltar();carregarPerfil();aplicarImagem();atualizarPad()});
+  window.addEventListener('balitu-tv-jogando',()=>{soltar();player.classList.add('gx-tv-jogo-ativo');carregarPerfil();aplicarImagem();atualizarPad()});
+  const jogoEmFoco=()=>!!gameStartedAt&&!player.hidden&&!painel&&!mapeador&&!document.getElementById('jj-volume')&&!document.getElementById('gxMenuJogoPainel');
+  document.addEventListener('contextmenu',e=>{
+    if(jogoEmFoco()&&(player.contains(e.target)||e.target===document.body)){e.preventDefault();e.stopImmediatePropagation()}
+  },true);
+  for(const tipo of ['selectstart','dragstart'])document.addEventListener(tipo,e=>{
+    if(jogoEmFoco()&&jogo.contains(e.target)){e.preventDefault();e.stopImmediatePropagation()}
+  },true);
   window.addEventListener('blur',()=>soltar());
   window.addEventListener('pagehide',()=>soltar());
   document.addEventListener('visibilitychange',()=>{if(document.hidden)soltar()});
@@ -1430,6 +1485,7 @@ if(perfilTVEmulacao){
   }
   window.addEventListener('keydown',e=>{
     const k=nomeTecla(e),tokens=tokensEvento(e);
+    if(jogoEmFoco()&&(k==='ContextMenu'||k==='Apps'||e.keyCode===93||(e.shiftKey&&k==='F10'))){consumir(e);return}
     if(capturada.some(t=>tokens.includes(t))){consumir(e);return}
     const volume=document.getElementById('jj-volume');
     if(volume){

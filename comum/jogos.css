@@ -332,3 +332,6 @@ body.mj-aberto{overflow:hidden}
 #gx-tv-menu .gx-tv-travas-area{border:1px solid #487caa;border-radius:12px;padding:14px;margin:12px 0}
 #gx-tv-menu .gx-tv-travas-area[hidden]{display:none!important}
 #gx-tv-menu .gx-tv-travas-area button.gx-travado{background:#12694d;border-color:#66ffc4;color:#fff}
+
+.gx-tv-jogo-ativo #game canvas,.gx-tv-jogo-ativo #gx-tv-pad{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}
+.gx-tv-jogo-ativo #game{-webkit-touch-callout:none}
