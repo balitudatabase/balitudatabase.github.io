@@ -243,7 +243,7 @@ window.balituMenuRetroceder=menuRetroceder;window.balituRetroNoPad=retroNoPad;wi
 // Mario correr, pular e voar) ou em turbo (aperta e solta rápido). Ficam onde a pessoa arrastar, guardados por
 // videogame neste aparelho. Na partida a 2 o botão vai para o jogo da partida (que manda para o amigo).
 const MB_TECLAS=[['↑',4],['↓',5],['←',6],['→',7],['A',8],['B',0],['X',9],['Y',1],['L',10],['R',11],['Start',3],['Select',2]];
-const MB_NOME=Object.fromEntries(mbTeclas().map(([v,n])=>[v,n]));
+const MB_NOME=Object.fromEntries(MB_TECLAS.map(([n,v])=>[v,n]));
 const MB_PRONTOS=[{nome:'Voar →',teclas:[1,7],modo:'travar'},{nome:'Voar ←',teclas:[1,6],modo:'travar'},{nome:'Correr + pular',teclas:[1,0]},{nome:'Correr →',teclas:[1,7]},{nome:'Correr ←',teclas:[1,6]},{nome:'Correr + pular →',teclas:[1,0,7]},{nome:'Turbo B',teclas:[0],modo:'turbo'}];
 function mbTeclas(){return window.BalituControles?.listar(mbCore(),true)||MB_TECLAS.map(([n,k])=>[k,n])}
 function mbNomeBotao(k){return window.BalituControles?.nome(mbCore(),k)||MB_NOME[k]||String(k)}
