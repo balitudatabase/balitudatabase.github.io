@@ -316,3 +316,12 @@ body.mj-aberto{overflow:hidden}
 #gxMenuJogoPainel button{min-width:38px;min-height:38px;padding:6px 10px;border:1px solid #546786;border-radius:9px;background:#243653;color:#fff;font:700 15px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 #gxMenuJogoPainel .gx-menu-acoes{margin-top:10px}
 #gxMenuJogoPainel [hidden]{display:none!important}
+
+#gx-tv-map .gx-tv-card{max-width:min(720px,100%);width:100%}
+#gx-tv-map .gx-map-acoes{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+#gx-tv-map button[hidden]{display:none!important}
+#gx-tv-map button:disabled{opacity:.45;cursor:default}
+#gx-tv-map .gx-map-pressionado{background:#12694d!important;border-color:#66ffc4!important;color:#fff!important}
+#gx-tv-map .gx-map-testando{border-color:#54e4a6}
+#gx-tv-map .gx-map-lista button{text-align:left;min-height:46px}
+#gx-tv-map .gx-map-ajuda:empty{display:none}
