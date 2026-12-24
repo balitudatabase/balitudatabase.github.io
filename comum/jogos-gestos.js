@@ -18,10 +18,10 @@ window.criarGestosTV=function({player,acoes,padrao,pulsar,atualizar,abrirMenu,na
   }
   function carregar(core){
     limpar();perfil=String(core||'geral').toLowerCase();
-    const antigo=dados[perfil],mapa={};
+    const antigo=dados[perfil],mapa={},permitidos=new Set(acoes().map(([id])=>id));
     for(const [k,v] of Object.entries(antigo?.mapa||{})){
       if(!/^(ok|cima|baixo|esquerda|direita|(?:cima|baixo|esquerda|direita)\+ok):[1-4]$/.test(k)||!Object.prototype.hasOwnProperty.call(modos,v?.modo))continue;
-      const a=[...new Set((Array.isArray(v.acoes)?v.acoes:[]).filter(n=>Number.isInteger(n)&&n>=0&&n<16))];
+      const a=[...new Set((Array.isArray(v.acoes)?v.acoes:[]).filter(n=>Number.isInteger(n)&&n>=0&&n<24&&permitidos.has(n)))];
       if(a.length)mapa[k]={modo:v.modo,acoes:a};
     }
     cfg={ativo:!!antigo?.ativo,mapa};atualizar();
