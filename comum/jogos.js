@@ -243,8 +243,18 @@ window.balituMenuRetroceder=menuRetroceder;window.balituRetroNoPad=retroNoPad;wi
 // Mario correr, pular e voar) ou em turbo (aperta e solta rápido). Ficam onde a pessoa arrastar, guardados por
 // videogame neste aparelho. Na partida a 2 o botão vai para o jogo da partida (que manda para o amigo).
 const MB_TECLAS=[['↑',4],['↓',5],['←',6],['→',7],['A',8],['B',0],['X',9],['Y',1],['L',10],['R',11],['Start',3],['Select',2]];
-const MB_NOME=Object.fromEntries(MB_TECLAS.map(([n,v])=>[v,n]));
+const MB_NOME=Object.fromEntries(mbTeclas().map(([v,n])=>[v,n]));
 const MB_PRONTOS=[{nome:'Voar →',teclas:[1,7],modo:'travar'},{nome:'Voar ←',teclas:[1,6],modo:'travar'},{nome:'Correr + pular',teclas:[1,0]},{nome:'Correr →',teclas:[1,7]},{nome:'Correr ←',teclas:[1,6]},{nome:'Correr + pular →',teclas:[1,0,7]},{nome:'Turbo B',teclas:[0],modo:'turbo'}];
+function mbTeclas(){return window.BalituControles?.listar(mbCore(),true)||MB_TECLAS.map(([n,k])=>[k,n])}
+function mbNomeBotao(k){return window.BalituControles?.nome(mbCore(),k)||MB_NOME[k]||String(k)}
+function mbValor(k,on){return window.BalituControles?.valor(k,on)??(on?1:0)}
+function mbProntos(){
+ if(String(mbCore()).toLowerCase()==='snes')return MB_PRONTOS;
+ const p=window.BalituControles?.tv(mbCore()),a=p?.acoes?.[0];
+ if(!Number.isInteger(a))return [];
+ const n=mbNomeBotao(a);
+ return [{nome:n+' + →',teclas:[a,7]},{nome:'Segurar '+n+' + →',teclas:[a,7],modo:'travar'},{nome:'Turbo '+n,teclas:[a],modo:'turbo'}];
+}
 let mbMovendo=false;
 function mbCore(){if(currentGame?.core)return currentGame.core;try{return document.querySelector('iframe.jj-motor')?.contentWindow?.EJS_core||'geral'}catch{return 'geral'}}
 const mbChave=()=>'balitu-meus-botoes-'+mbCore();
@@ -304,7 +314,7 @@ function mbMostrarTravas(){
     b.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 54px);left:50%;transform:translateX(-50%);z-index:2147483451;background:#171d35ee;color:#ffdf79;border:1px solid #ffdf7980;border-radius:20px;padding:7px 13px;font:600 14px system-ui;max-width:90vw';
     b.onclick=mbLimparControle;
   }
-  const texto=[...mbControle.fixos].map(k=>MB_NOME[k]||({12:'L2',13:'R2',14:'L3',15:'R3'})[k]).join(' + ');
+  const texto=[...mbControle.fixos].map(k=>mbNomeBotao(k)).join(' + ');
   b.textContent='🔒 '+texto+'  ×';b.setAttribute('aria-label','Soltar botões travados: '+texto);
   const pai=document.fullscreenElement||document.webkitFullscreenElement||document.body;
   if(b.parentNode!==pai)pai.append(b);
@@ -384,19 +394,19 @@ function mbGm(){
   return mbObservarSelect(window.EJS_emulator?.gameManager||null,document);
 }
 setInterval(()=>{if(!document.getElementById('player')?.hidden)mbGm()},perfilTVEmulacao?1000:250);
-const mbNomeDe=c=>c.nome||c.teclas.map(k=>MB_NOME[k]).join(' + ');
+const mbNomeDe=c=>c.nome||c.teclas.map(k=>mbNomeBotao(k)).join(' + ');
 function mbMarcar(b,on){b.classList.toggle('mb-ligado',on);b.style.setProperty('box-shadow',on?'0 0 0 2px #ffd54a,0 0 12px #ffd54a88':'none','important');b.style.setProperty('background',b.dataset.fundo||'','important');b.style.setProperty('color',b.dataset.cor||'#fff','important');b.style.setProperty('border-color',on?'#ffd54a':b.dataset.borda||'#ffffffaa','important');b.setAttribute('aria-pressed',String(on))}
 // Botões em uso agora (segurando ou travados). O direcional da tela manda as 4 setas a cada toque e soltava o "→"
 // travado: por isso o que está ativo é reapertado a cada 40 ms enquanto estiver ativo.
 const mbAtivos=new Map(),mbTravados=new WeakSet();let mbReforco=0;
-function mbReforcar(){const gm=mbGm();if(!gm||!mbAtivos.size){clearInterval(mbReforco);mbReforco=0;return}for(const c of mbAtivos.values())if(c.modo!=='turbo')c.teclas.forEach(k=>{try{mbEnviando++;gm.simulateInput(0,k,1)}catch{}finally{mbEnviando--}})}
-function mbSoltarTodos(){const gm=mbGm();for(const [el,c] of mbAtivos){clearInterval(el._turbo);if(gm)c.teclas.forEach(k=>{try{mbEnviando++;gm.simulateInput(0,k,0)}catch{}finally{mbEnviando--}});mbMarcar(el,false)}mbAtivos.clear()}
+function mbReforcar(){const gm=mbGm();if(!gm||!mbAtivos.size){clearInterval(mbReforco);mbReforco=0;return}for(const c of mbAtivos.values())if(c.modo!=='turbo')c.teclas.forEach(k=>{try{mbEnviando++;gm.simulateInput(0,k,mbValor(k,true))}catch{}finally{mbEnviando--}})}
+function mbSoltarTodos(){const gm=mbGm();for(const [el,c] of mbAtivos){clearInterval(el._turbo);if(gm)c.teclas.forEach(k=>{try{mbEnviando++;gm.simulateInput(0,k,mbValor(k,false))}catch{}finally{mbEnviando--}});mbMarcar(el,false)}mbAtivos.clear()}
 function mbApertar(el,c,on){
   const gm=mbGm();if(!gm)return;clearInterval(el._turbo);
   if(on)mbAtivos.set(el,c);else mbAtivos.delete(el);
   if(on&&!mbReforco)mbReforco=setInterval(mbReforcar,40);
-  if(c.modo==='turbo'&&on){let v=1;const f=()=>{c.teclas.forEach(k=>{try{mbEnviando++;gm.simulateInput(0,k,v)}catch{}finally{mbEnviando--}});v=v?0:1};f();el._turbo=setInterval(f,50);return}
-  c.teclas.forEach(k=>{try{mbEnviando++;gm.simulateInput(0,k,on?1:0)}catch{}finally{mbEnviando--}});
+  if(c.modo==='turbo'&&on){let v=1;const f=()=>{c.teclas.forEach(k=>{try{mbEnviando++;gm.simulateInput(0,k,mbValor(k,v))}catch{}finally{mbEnviando--}});v=v?0:1};f();el._turbo=setInterval(f,50);return}
+  c.teclas.forEach(k=>{try{mbEnviando++;gm.simulateInput(0,k,mbValor(k,on))}catch{}finally{mbEnviando--}});
 }
 function mbCamada(){
   let cam=document.getElementById('mbCamada');
@@ -446,15 +456,15 @@ function mbPainel(){
     p.innerHTML='<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px;color:#fff">🎮 Meus botões</b><button type="button" data-a="fechar" style="'+btnCss+'">✕</button></div>'+
      '<p style="margin:6px 0 12px;color:#aab3d6">Crie um botão que aperta vários de uma vez. Segure <b>Select</b> e aperte um botão no controle ou na tela para travar. Repita para destravar. Select + Start abre Retroceder. Sem Select, ele funciona enquanto você o segura. Para voar no Mario: trave <b>Y + →</b> e toque no <b>B</b>. Vale para todos os jogos deste videogame.</p>'+ 
      '<div style="font-weight:800;color:#fff;margin-bottom:6px">Seus botões</div>'+
-     (lista.length?lista.map((c,i)=>'<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#ffffff0d;margin-bottom:6px"><span style="flex:1">'+esc(mbNomeDe(c))+(c.modo==='turbo'?' ⚡ turbo':c.modo==='travar'?' 🔒 travar':'')+'<br><small style="color:#aab3d6">'+c.teclas.map(k=>MB_NOME[k]).join(' + ')+'</small></span><button type="button" data-tirar="'+i+'" style="'+btnCss+';background:#ff5b6e33">Tirar</button></div>').join(''):'<p style="color:#aab3d6;margin:0 0 8px">Nenhum ainda.</p>')+
+     (lista.length?lista.map((c,i)=>'<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#ffffff0d;margin-bottom:6px"><span style="flex:1">'+esc(mbNomeDe(c))+(c.modo==='turbo'?' ⚡ turbo':c.modo==='travar'?' 🔒 travar':'')+'<br><small style="color:#aab3d6">'+c.teclas.map(k=>mbNomeBotao(k)).join(' + ')+'</small></span><button type="button" data-tirar="'+i+'" style="'+btnCss+';background:#ff5b6e33">Tirar</button></div>').join(''):'<p style="color:#aab3d6;margin:0 0 8px">Nenhum ainda.</p>')+
      (lista.length?'<button type="button" data-a="mover" style="'+btnCss+';width:100%;margin:4px 0 12px">✋ Arrastar os botões para o lugar que eu quiser</button>':'')+
      '<div style="font-weight:800;color:#fff;margin:6px 0">Prontos (um toque cria)</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">'+
-     MB_PRONTOS.map((c,i)=>'<button type="button" data-pronto="'+i+'" style="'+btnCss+'">'+esc(c.nome)+(c.modo==='turbo'?' ⚡':c.modo==='travar'?' 🔒':'')+'</button>').join('')+'</div>'+
+     mbProntos().map((c,i)=>'<button type="button" data-pronto="'+i+'" style="'+btnCss+'">'+esc(c.nome)+(c.modo==='turbo'?' ⚡':c.modo==='travar'?' 🔒':'')+'</button>').join('')+'</div>'+
      '<div style="font-weight:800;color:#fff;margin:6px 0">Criar o seu: toque nos botões que ele vai apertar juntos</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">'+
      MB_TECLAS.map(([n,v])=>'<button type="button" data-tecla="'+v+'" style="'+btnCss+(escolha.has(v)?';background:#ffb020;color:#1a0d00;border-color:#ffb020':'')+'">'+n+'</button>').join('')+'</div>'+
      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0"><button type="button" data-modo="junto" style="'+btnCss+';flex:1'+(modo==='junto'?';background:#2ad17a;color:#06121a':'')+'">Segurar junto</button><button type="button" data-modo="travar" style="'+btnCss+';flex:1'+(modo==='travar'?';background:#2ad17a;color:#06121a':'')+'">Travar 🔒 (toque liga, toque desliga)</button><button type="button" data-modo="turbo" style="'+btnCss+';flex:1'+(modo==='turbo'?';background:#2ad17a;color:#06121a':'')+'">Turbo ⚡</button></div>'+
      '<input data-nome placeholder="Nome (opcional), ex.: Voar" maxlength="18" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #ffffff44;background:#ffffff10;color:#fff;font:500 15px system-ui,sans-serif;margin-bottom:8px">'+
-     '<button type="button" data-a="criar" style="'+btnCss+';width:100%;background:linear-gradient(135deg,#ffb020,#ff6a3d);color:#1a0d00;border:0;padding:12px">＋ Criar botão'+(escolha.size?' ('+[...escolha].map(k=>MB_NOME[k]).join(' + ')+')':'')+'</button>';
+     '<button type="button" data-a="criar" style="'+btnCss+';width:100%;background:linear-gradient(135deg,#ffb020,#ff6a3d);color:#1a0d00;border:0;padding:12px">＋ Criar botão'+(escolha.size?' ('+[...escolha].map(k=>mbNomeBotao(k)).join(' + ')+')':'')+'</button>';
   };
   p.addEventListener('click',e=>{
     const t=e.target.closest('button');if(!t)return;
@@ -462,7 +472,7 @@ function mbPainel(){
     if(t.dataset.a==='fechar'){p.remove();return}
     if(t.dataset.a==='mover'){mbMovendo=true;p.remove();mbDesenhar();avisoJogo('✋ Arraste os seus botões para onde quiser e toque em "Pronto".');return}
     if(t.dataset.tirar!==undefined){l.splice(+t.dataset.tirar,1);mbGravar(l);mbDesenhar();desenha();return}
-    if(t.dataset.pronto!==undefined){const c=MB_PRONTOS[+t.dataset.pronto];l.push({nome:c.nome,teclas:c.teclas.slice(),modo:c.modo||'junto'});mbGravar(l);mbDesenhar();desenha();avisoJogo('＋ Botão "'+c.nome+'" criado. Use "Arrastar" para mudar o lugar.');return}
+    if(t.dataset.pronto!==undefined){const c=mbProntos()[+t.dataset.pronto];l.push({nome:c.nome,teclas:c.teclas.slice(),modo:c.modo||'junto'});mbGravar(l);mbDesenhar();desenha();avisoJogo('＋ Botão "'+c.nome+'" criado. Use "Arrastar" para mudar o lugar.');return}
     if(t.dataset.tecla!==undefined){const v=+t.dataset.tecla;escolha.has(v)?escolha.delete(v):escolha.add(v);desenha();p.querySelector('[data-nome]').value=nome;return}
     if(t.dataset.modo){modo=t.dataset.modo;desenha();p.querySelector('[data-nome]').value=nome;return}
     if(t.dataset.a==='criar'){if(!escolha.size){avisoJogo('Escolha pelo menos um botão para ele apertar.',true);return}l.push({nome:nome.trim(),teclas:[...escolha],modo});mbGravar(l);escolha.clear();mbDesenhar();desenha();avisoJogo('＋ Botão criado. Use "Arrastar" para mudar o lugar.')}
@@ -541,20 +551,13 @@ function balituTelaCheia(el){const d=document;if(d.fullscreenElement||d.webkitFu
 window.balituTelaCheia=balituTelaCheia;
 // O controle virtual é escolhido antes de iniciar o loader, para o emulador não mostrar um layout genérico
 // durante a abertura e trocá-lo depois que o núcleo termina de carregar.
-const ESQUEMAS_CONTROLE={snes:'snes',nes:'nes',n64:'n64',gb:'gb',gba:'gba',segaMD:'segaMD',segaGG:'segaGG',atari2600:'atari2600'};
-const CONTROLE_PS1=[
- {type:'dpad',id:'ps1-direcional',location:'left',inputValues:[4,5,6,7]},
- {type:'button',id:'ps1-triangle',text:'△',location:'right',left:50,top:0,bold:true,fontSize:24,input_value:1},
- {type:'button',id:'ps1-square',text:'□',location:'right',left:0,top:50,bold:true,fontSize:24,input_value:9},
- {type:'button',id:'ps1-circle',text:'○',location:'right',left:100,top:50,bold:true,fontSize:24,input_value:8},
- {type:'button',id:'ps1-cross',text:'×',location:'right',left:50,top:100,bold:true,fontSize:24,input_value:0},
- {type:'button',id:'ps1-select',text:'Select',location:'center',left:-5,fontSize:14,block:true,input_value:2},
- {type:'button',id:'ps1-start',text:'Start',location:'center',left:60,fontSize:14,block:true,input_value:3}
-];
+const ESQUEMAS_CONTROLE={snes:'snes',nes:'nes',n64:'n64',gb:'gb',gbc:'gb',gba:'gba',nds:'nds',psp:'psp',segaMD:'segaCD',segaCD:'segaCD',sega32x:'sega32x',segaSaturn:'segaSaturn',segaMS:'segaMS',segaGG:'segaGG',atari2600:'atari2600',atari7800:'atari7800',lynx:'lynx',jaguar:'jaguar',pce:'pce',ngp:'ngp',ws:'ws',vb:'vb',coleco:'coleco',pcfx:'pcfx','3do':'3do'};
 function configurarControleVirtual(g){
- if(g.core==='psx'){delete window.EJS_controlScheme;window.EJS_VirtualGamepadSettings=CONTROLE_PS1;return}
+ const core=g.core,perfil=window.BalituControles;
+ if(perfil)window.EJS_defaultControls=perfil.controlesPadrao(core);else delete window.EJS_defaultControls;
  delete window.EJS_VirtualGamepadSettings;
- window.EJS_controlScheme=ESQUEMAS_CONTROLE[g.core]||(/^fbalpha|^fbneo|^arcade|^mame/.test(g.core||'')?'arcade':g.core);
+ window.EJS_controlScheme=ESQUEMAS_CONTROLE[core]||(/^(fbalpha|fbneo|arcade|mame)/i.test(core||'')?'arcade':core);
+ if(perfil&&/^(psx|arcade|mame|fb[a-z0-9_]*)$/i.test(core||''))window.EJS_VirtualGamepadSettings=perfil.virtual(core);
 }
 document.addEventListener('click',e=>{if(e.target.closest?.('#telaCheia'))balituTelaCheia(document.getElementById('player'))});
 document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!document.getElementById('player')?.hidden&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&!document.querySelector('.jj-tv'))balituTelaCheia(document.getElementById('player'))});
@@ -943,6 +946,7 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
   window.balituAlternarAvancado=alternarAvancado;
   aplicarAvancado();
   window.addEventListener('balitu-partida',aplicarAvancado);
+  window.addEventListener('balitu-partida',()=>window.BalituControles?.ajustarMenu(window.EJS_emulator,currentGame?.core));
   function lerVolume(){
     const emu=window.EJS_emulator;
     if(emu&&Number.isFinite(Number(emu.volume)))return emu.muted?0:Math.round(Math.max(0,Math.min(1,Number(emu.volume)))*100);
@@ -1027,23 +1031,24 @@ if(perfilTVEmulacao){
   const direcionais=[[4,'Cima'],[5,'Baixo'],[6,'Esquerda'],[7,'Direita']];
   const gestos=window.criarGestosTV?.({
     player,
-    acoes:()=>{
-      const a=new Map(acoesDoJogo());
-      for(const [k,n] of Object.entries(botoesBase))if(!a.has(Number(k)))a.set(Number(k),n);
-      return [...a];
-    },
+    acoes:()=>window.BalituControles?.listar(currentGame?.core,true)||acoesDoJogo(),
     padrao:t=>acaoDaTecla(t,modificadorAtivo()),pulsar:(k,ms)=>pulsarTV(k,ms),
     atualizar:()=>{atualizarEntradas();atualizarAvisoTravas()},
     abrirMenu:()=>{if(!painel&&!mapeador){abrir();gestos?.abrir(()=>fechar())}},
     navegar:(e,k,r)=>navegarPainel(e,k,r),consumir:e=>consumir(e)
   })||null;
   const naLGTv=/(?:web0s|webos|netcast|lg browser)/i.test(navigator.userAgent||'');
-  const botoesBase={0:'B',1:'Y',2:'Select',3:'Start',8:'A',9:'X',10:'L',11:'R',12:'L2',13:'R2',14:'L3',15:'R3'};
-  const padroes={4:['c:38','k:ArrowUp'],5:['c:40','k:ArrowDown'],6:['c:37','k:ArrowLeft'],7:['c:39','k:ArrowRight'],
-    8:['c:13','k:Enter','c:404','k:Green'],0:['c:403','k:Red'],
-    9:['c:406','k:Blue'],1:['c:405','k:Yellow'],3:[],2:[],
-    10:[],11:[],12:[],13:[],14:[],15:[]};
-  for(const [acao,n] of [[8,1],[0,2],[9,3],[1,4],[3,5],[2,6]])padroes[acao].push('c:'+(48+n),'k:'+n);
+  let padroes={};
+  function prepararPadroes(){
+    const perfil=window.BalituControles,p=perfil?.tv(currentGame?.core)||{direcoes:[4,5,6,7],acoes:[8,0,9,1,3,2]};
+    padroes={};
+    for(const [id] of perfil?.listar(currentGame?.core,true)||[...direcionais,[8],[0],[9],[1],[2],[3],[10],[11],[12],[13],[14],[15]])padroes[id]=[];
+    const adicionar=(id,...tokens)=>{if(Number.isInteger(id)&&padroes[id])padroes[id].push(...tokens)};
+    const setas=[['c:38','k:ArrowUp'],['c:40','k:ArrowDown'],['c:37','k:ArrowLeft'],['c:39','k:ArrowRight']];
+    p.direcoes.forEach((id,i)=>adicionar(id,...setas[i]));
+    [['c:13','k:Enter','c:404','k:Green'],['c:403','k:Red'],['c:406','k:Blue'],['c:405','k:Yellow']].forEach((tokens,i)=>adicionar(p.acoes[i],...tokens));
+    p.acoes.forEach((id,i)=>{const n=i+1;adicionar(id,'c:'+(48+n),'k:'+n)});
+  }
   let vinculos={},modificador='',perfis={},legado={},teclasControle=new Map(),teclasCombinadas=new Map();
   let mapeador=null,aguardaAcao=null,capturada=[],modoTeste=false,camadaMapa=false,guia=null,indiceGuia=0,conflito=null,mensagemMapa='';
   let mostrarExtras=false,teclasTeste=new Map(),perfilAtual='',restauroPendente=false;
@@ -1052,19 +1057,9 @@ if(perfilTVEmulacao){
     perfis=JSON.parse(localStorage.getItem('balitu-tv-perfis-controle')||'{}')||{};
   }catch{}
   function acoesDoJogo(){
-    const core=String(currentGame?.core||'').toLowerCase();
-    let nomes={...botoesBase};
-    let ids=[8,0,9,1,10,11,2,3];
-    if(/^(nes|gb|gbc)$/.test(core))ids=[8,0,2,3];
-    else if(core==='gba')ids=[8,0,10,11,2,3];
-    else if(core==='psx'){
-      nomes={...nomes,0:'Cruz',1:'Tri\u00e2ngulo',8:'C\u00edrculo',9:'Quadrado'};
-      ids=[0,8,9,1,10,11,12,13,14,15,2,3];
-    }else if(core==='snes')ids=[8,0,9,1,10,11,2,3];
-    if(mostrarExtras)for(const k of [8,0,9,1,10,11,12,13,14,15,2,3])if(!ids.includes(k))ids.push(k);
-    return [...direcionais,...ids.map(k=>[k,nomes[k]])];
+    return window.BalituControles?.listar(currentGame?.core,mostrarExtras)||[...direcionais,[8,'A'],[0,'B'],[9,'X'],[1,'Y'],[10,'L'],[11,'R'],[2,'Select'],[3,'Start']];
   }
-  function nomeAcao(k){return acoesDoJogo().find(([n])=>n===k)?.[1]||[...direcionais,...Object.entries(botoesBase).map(([n,v])=>[Number(n),v])].find(([n])=>n===k)?.[1]||String(k)}
+  function nomeAcao(k){return window.BalituControles?.nome(currentGame?.core,k)||acoesDoJogo().find(([n])=>n===k)?.[1]||String(k)}
   function normalizarToken(t){
     if(typeof t!=='string')return '';
     const nomes={'c:13':'k:Enter','c:37':'k:ArrowLeft','c:38':'k:ArrowUp','c:39':'k:ArrowRight','c:40':'k:ArrowDown',
@@ -1143,6 +1138,7 @@ if(perfilTVEmulacao){
     return true;
   }
   function carregarPerfil(){
+    prepararPadroes();
     perfilAtual=String(currentGame?.core||'geral').toLowerCase();
     const p=perfis[perfilAtual];
     vinculos={...(p?.vinculos&&typeof p.vinculos==='object'?p.vinculos:legado)};
@@ -1371,7 +1367,7 @@ if(perfilTVEmulacao){
   const motor=()=>window.EJS_emulator;
   const enviar=(k,v)=>{
     // A TV envia controles normais, inclusive Select junto de outro botao.
-    try{mbEnviando++;motor()?.gameManager?.simulateInput(0,k,v)}catch{}finally{mbEnviando--}
+    try{mbEnviando++;motor()?.gameManager?.simulateInput(0,k,window.BalituControles?.valor(k,v)??v)}catch{}finally{mbEnviando--}
   };
   function teclaNativaDoJogo(e){
     const controles=motor()?.controls?.[0],codigo=e.keyCode;
@@ -1411,9 +1407,14 @@ if(perfilTVEmulacao){
       };
       b.addEventListener('pointerup',soltarBotao);b.addEventListener('pointercancel',soltarBotao);b.addEventListener('lostpointercapture',soltarBotao);
     };
-    for(const [grupo,itens] of [['direcao',[['↑',4],['←',6],['↓',5],['→',7]]],['acoes',[['Y',1],['X',9],['B',0],['A',8]]],['centro',[['Select',2],['Start',3]]]]){
+    const perfil=window.BalituControles;
+    const lista=perfil?.itens(currentGame?.core,true)||[];
+    for(const grupo of ['direcao','acoes','centro','ombros','analogo']){
+      let itens=lista.filter(x=>x.grupo===grupo);
+      if(grupo==='direcao')itens=[4,6,5,7].map(id=>itens.find(x=>x.id===id)).filter(Boolean);
+      if(!itens.length)continue;
       const caixa=document.createElement('div');caixa.className='gx-tv-pad-'+grupo;
-      for(const [nome,k] of itens){const b=document.createElement('button');b.textContent=nome;pressionar(b,k);caixa.append(b)}
+      for(const {nome,id} of itens){const b=document.createElement('button');b.textContent=nome;pressionar(b,id);caixa.append(b)}
       pad.append(caixa);
     }
     player.append(pad);
@@ -1437,8 +1438,12 @@ if(perfilTVEmulacao){
     if(!estavaPausado)try{motor()?.pause?.()}catch{}
     painel=document.createElement('div');painel.id='gx-tv-menu';painel.setAttribute('role','dialog');
     painel.setAttribute('aria-modal','true');painel.setAttribute('aria-label','Controle da TV');
-    painel.innerHTML='<div class="gx-tv-card"><h2>Controle da TV</h2><p>Configure os bot\u00f5es do controle e teste cada a\u00e7\u00e3o no mapa. Voltar abre ou fecha este menu.</p><div class="gx-tv-actions"><button data-tv="resume">\u25b6 Continuar</button><button data-tv="3">Start</button><button data-tv="2">Select</button><button data-tv="8">A</button><button data-tv="0">B</button><button data-tv="9">X</button><button data-tv="1">Y</button><button data-tv="pixels">Pixels n\u00edtidos</button><button data-tv="pad">Bot\u00f5es na tela</button><button data-tv="exit">Sair e salvar</button></div></div>';
+    painel.innerHTML='<div class="gx-tv-card"><h2>Controle da TV</h2><p>Configure os bot\u00f5es do controle e teste cada a\u00e7\u00e3o no mapa. Voltar abre ou fecha este menu.</p><div class="gx-tv-actions"><button data-tv="resume">\u25b6 Continuar</button><button data-tv="pixels">Pixels n\u00edtidos</button><button data-tv="pad">Bot\u00f5es na tela</button><button data-tv="exit">Sair e salvar</button></div></div>';
     const acoes=painel.querySelector('.gx-tv-actions');
+    const ancora=acoes.querySelector('[data-tv="pixels"]');
+    for(const [id,nome] of acoesDoJogo().filter(([id])=>id<4||id>7)){
+      const b=document.createElement('button');b.type='button';b.dataset.tv=String(id);b.textContent=nome;ancora.before(b);
+    }
     const fps=document.createElement('button');fps.type='button';fps.dataset.tv='fps';rotuloFps(fps);
     acoes.querySelector('[data-tv="resume"]').after(fps);
     const mapear=document.createElement('button');mapear.type='button';mapear.dataset.tv='mapear';mapear.textContent='Mapear controle';fps.after(mapear);
@@ -1465,7 +1470,7 @@ if(perfilTVEmulacao){
     const area=document.createElement('section');area.className='gx-tv-travas-area';area.hidden=true;
     area.innerHTML='<h3>Segurar bot\u00f5es</h3><p>Escolha os bot\u00f5es que devem ficar pressionados ao continuar o jogo. Voc\u00ea pode selecionar mais de um.</p><div class="gx-tv-actions"></div><div class="gx-tv-actions"><button type="button" data-tv="soltar-travas">Soltar todos</button><button type="button" data-tv="fechar-travas">Fechar lista</button></div>';
     const listaTravas=area.querySelector('.gx-tv-actions');
-    for(const [k,nome] of acoesDoJogo()){
+    for(const [k,nome] of window.BalituControles?.listar(currentGame?.core,true)||acoesDoJogo()){
       const b=document.createElement('button');b.type='button';b.dataset.trava=String(k);b.textContent=nome;listaTravas.append(b);
     }
     const atualizarTravas=()=>{
