@@ -916,7 +916,7 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
   let painel=null,avancado=false;
   try{avancado=localStorage.getItem('balitu-games-avancado')==='1'}catch{}
   function aplicarAvancado(){
-    player.classList.toggle('gx-avancado',avancado);
+    player.classList.toggle('gx-avancado',avancado&&!!gameStartedAt);
     if(avancado&&gameStartedAt)try{window.EJS_emulator?.menu?.open(true)}catch{}
   }
   function rotuloAvancado(b){
@@ -928,12 +928,17 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
     try{localStorage.setItem('balitu-games-avancado',avancado?'1':'0')}catch{}
     aplicarAvancado();
     if(!avancado)try{window.EJS_emulator?.menu?.close()}catch{}
-    if(avancado&&perfilTVEmulacao)requestAnimationFrame(()=>{
-      const b=player.querySelector('.ejs_menu_bar .ejs_menu_button:not([disabled])');
-      b?.focus({preventScroll:true});
-    });
+    if(avancado&&perfilTVEmulacao)requestAnimationFrame(()=>focarBarraAvancada());
+    else if(perfilTVEmulacao)requestAnimationFrame(()=>document.getElementById('game')?.focus({preventScroll:true}));
     return avancado;
   }
+  function focarBarraAvancada(){
+    const botoes=window.EJS_emulator?.elements?.bottomBar?.playPause||[];
+    const b=botoes.find(el=>el.getClientRects().length&&getComputedStyle(el).display!=='none')||
+      [...player.querySelectorAll('.ejs_menu_bar .ejs_menu_button')].find(el=>el.getClientRects().length);
+    b?.focus({preventScroll:true});
+  }
+  window.balituFocarBarraAvancada=focarBarraAvancada;
   window.balituAvancadoAtivo=()=>avancado;
   window.balituAlternarAvancado=alternarAvancado;
   aplicarAvancado();
@@ -976,7 +981,7 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
     }
     painel=document.createElement('div');painel.id='gxMenuJogoPainel';
     painel.className='gx-menu-painel';painel.setAttribute('role','dialog');painel.setAttribute('aria-label','Menu do jogo');
-    painel.innerHTML='<div class="gx-menu-titulo"><strong>Menu do jogo</strong><button type="button" data-fechar aria-label="Fechar menu">\u2715</button></div><label for="gxVolumeJogo">Volume do jogo <output></output></label><div class="gx-volume-controle"><button type="button" data-menos aria-label="Diminuir volume">\u2212</button><input id="gxVolumeJogo" type="range" min="0" max="100" step="5"><button type="button" data-mais aria-label="Aumentar volume">+</button></div><div class="gx-menu-acoes"><button type="button" data-fps hidden>FPS</button><button type="button" data-botoes hidden>Meus bot\u00f5es</button><button type="button" data-avancado>Avan\u00e7ado</button></div>';
+    painel.innerHTML='<div class="gx-menu-titulo"><strong>Menu do jogo</strong><button type="button" data-fechar aria-label="Fechar menu">\u2715</button></div><label for="gxVolumeJogo">Volume do jogo <output></output></label><div class="gx-volume-controle"><button type="button" data-menos aria-label="Diminuir volume">\u2212</button><input id="gxVolumeJogo" type="range" min="0" max="100" step="5"><button type="button" data-mais aria-label="Aumentar volume">+</button></div><div class="gx-menu-acoes"><button type="button" data-fps hidden>FPS</button><button type="button" data-botoes hidden>Meus bot\u00f5es</button><button type="button" data-avancado>Avan\u00e7ado</button><button type="button" data-barra-avancada hidden>Abrir barra avan\u00e7ada</button></div>';
     barra.append(painel);botao.setAttribute('aria-expanded','true');
     const faixa=painel.querySelector('input'),saida=painel.querySelector('output');
     function mostrar(v,guardar){faixa.value=String(v);saida.textContent=v+'%';if(guardar)aplicarVolume(v,true)}
@@ -985,8 +990,10 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
     painel.querySelector('[data-menos]').onclick=()=>mostrar(Math.max(0,Number(faixa.value)-5),true);
     painel.querySelector('[data-mais]').onclick=()=>mostrar(Math.min(100,Number(faixa.value)+5),true);
     painel.querySelector('[data-fechar]').onclick=()=>fechar(true);
-    const av=painel.querySelector('[data-avancado]');rotuloAvancado(av);
+    const av=painel.querySelector('[data-avancado]'),barraAv=painel.querySelector('[data-barra-avancada]');rotuloAvancado(av);
+    barraAv.hidden=!avancado;
     av.onclick=()=>{fechar(false);alternarAvancado()};
+    barraAv.onclick=()=>{fechar(false);focarBarraAvancada()};
     const fps=painel.querySelector('[data-fps]'),botoes=painel.querySelector('[data-botoes]');
     if(window.balituAlternarFps){
       const atualizar=()=>{fps.textContent='FPS '+(window.balituFpsAtivo?.()?' \u00b7 ligado':' \u00b7 desligado');fps.setAttribute('aria-pressed',String(!!window.balituFpsAtivo?.()))};
@@ -1010,8 +1017,8 @@ if(perfilTVEmulacao){
   const player=$('#player'),jogo=$('#game'),teclaMenu=document.createElement('button');
   teclaMenu.type='button';teclaMenu.id='gx-tv-open';teclaMenu.textContent='Controle da TV';
   teclaMenu.title='Abrir controles da TV';$('#exitGame').before(teclaMenu);
-  let painel=null,estavaPausado=false,anterior=null;
-  const pressionadas=new Map(),acoesPorTecla=new Map(),ativas=new Set(),ponteirosPad=new Map(),ponteirosJogo=new Map(),pulsos=new Map();
+  let painel=null,estavaPausado=false,anterior=null,travasSuspensas=false,avisoTravas=null;
+  const pressionadas=new Map(),acoesPorTecla=new Map(),ativas=new Set(),travadas=new Set(),ponteirosPad=new Map(),ponteirosJogo=new Map(),pulsos=new Map(),ponteirosTeste=new Map();
   let contadorPulso=0;
   const direcionais=[[4,'Cima'],[5,'Baixo'],[6,'Esquerda'],[7,'Direita']];
   const naLGTv=/(?:web0s|webos|netcast|lg browser)/i.test(navigator.userAgent||'');
@@ -1193,7 +1200,7 @@ if(perfilTVEmulacao){
     for(const b of mapeador.querySelectorAll('[data-acao]'))b.classList.toggle('gx-map-pressionado',ativos.has(Number(b.dataset.acao)));
   }
   function abrirMapa(){
-    soltar();aguardaAcao=null;modoTeste=false;camadaMapa=false;guia=null;conflito=null;mensagemMapa='';mostrarExtras=false;restauroPendente=false;
+    soltar(true);aguardaAcao=null;modoTeste=false;camadaMapa=false;guia=null;conflito=null;mensagemMapa='';mostrarExtras=false;restauroPendente=false;
     mapeador=document.createElement('div');mapeador.id='gx-tv-map';mapeador.setAttribute('role','dialog');
     mapeador.setAttribute('aria-modal','true');mapeador.setAttribute('aria-label','Mapear controle da TV');
     mapeador.innerHTML='<div class="gx-tv-card"><h2>Mapear controle da TV</h2><p role="status"></p><small>Use as setas, OK e cores que o navegador reconhecer. Voltar permanece reservado. Na LG, os n\u00fameros funcionam com toque r\u00e1pido. Segur\u00e1-los pode abrir atalhos da TV. Para combina\u00e7\u00f5es, escolha uma tecla extra e segure-a junto da outra.</small><div class="gx-map-acoes"><button type="button" data-mapa="guia">Configura\u00e7\u00e3o guiada</button><button type="button" data-mapa="teste">Testar bot\u00f5es</button><button type="button" data-mapa="modificador">Tecla de combina\u00e7\u00e3o</button><button type="button" data-mapa="camada">Bot\u00e3o simples</button><button type="button" data-mapa="confirmar" hidden>Usar aqui</button><button type="button" data-mapa="pular" hidden>Pular</button><button type="button" data-mapa="cancelar" hidden>Cancelar captura</button></div><div class="gx-map-lista"></div><div class="gx-map-acoes"><button type="button" data-mapa="remover-modificador">Remover combina\u00e7\u00e3o</button><button type="button" data-mapa="extras">Mais bot\u00f5es</button><button type="button" data-mapa="limpar">Limpar a\u00e7\u00e3o</button><button type="button" data-mapa="restaurar-antes" hidden>Restaurar mapa anterior</button><button type="button" data-mapa="reset">Restaurar padr\u00e3o</button><button type="button" data-mapa="fechar">Concluir</button></div><p class="gx-map-ajuda"></p></div>';
@@ -1298,9 +1305,15 @@ if(perfilTVEmulacao){
     return null;
   }
   function modificadorAtivo(){return !!modificador&&(pressionadas.has(modificador)||[...ponteirosJogo.values()].some(p=>p.modificador))}
+  function atualizarAvisoTravas(){
+    if(travasSuspensas||!travadas.size){avisoTravas?.remove();avisoTravas=null;return}
+    if(!avisoTravas){avisoTravas=document.createElement('div');avisoTravas.id='gx-tv-travas';player.append(avisoTravas)}
+    const texto='Segurando: '+[...travadas].map(nomeAcao).join(' + ');
+    if(avisoTravas.textContent!==texto)avisoTravas.textContent=texto;
+  }
   function atualizarEntradas(){
     // Cada origem mantem seus botoes ate a propria soltura.
-    const novas=new Set();
+    const novas=new Set(travasSuspensas?[]:travadas);
     for(const n of acoesPorTecla.values())if(n!==null)novas.add(n);
     for(const p of ponteirosPad.values())novas.add(p.acao);
     for(const p of ponteirosJogo.values())if(p.acao!==null)novas.add(p.acao);
@@ -1326,11 +1339,12 @@ if(perfilTVEmulacao){
     for(let i=0;i<24;i++)if(controles[i]?.value===codigo)return true;
     return false;
   }
-  const soltar=()=>{
+  const soltar=(preservarTravas=false)=>{
     pressionadas.clear();acoesPorTecla.clear();ponteirosJogo.clear();pulsos.clear();
     for(const p of ponteirosPad.values())p.botao.classList.remove('ativo');
     ponteirosPad.clear();
-    atualizarEntradas();capturada=[];
+    if(!preservarTravas)travadas.clear();
+    atualizarEntradas();atualizarAvisoTravas();capturada=[];
   };
   const focarJogo=()=>{jogo.tabIndex=-1;jogo.focus({preventScroll:true})};
   let nitido=true,padAtivo=false,pad=null;
@@ -1372,12 +1386,14 @@ if(perfilTVEmulacao){
     if(!painel)return;
     painel.remove();painel=null;
     if(retomar&&!estavaPausado){try{motor()?.play?.()}catch{}}
+    if(!retomar)travadas.clear();
+    travasSuspensas=false;atualizarEntradas();atualizarAvisoTravas();
     if(retomar)focarJogo();
     else if(anterior?.isConnected)anterior.focus({preventScroll:true});
   }
   function abrir(){
     if(painel||!gameStartedAt)return;
-    soltar();anterior=document.activeElement;estavaPausado=!!motor()?.paused;
+    travasSuspensas=true;soltar(true);anterior=document.activeElement;estavaPausado=!!motor()?.paused;
     if(!estavaPausado)try{motor()?.pause?.()}catch{}
     painel=document.createElement('div');painel.id='gx-tv-menu';painel.setAttribute('role','dialog');
     painel.setAttribute('aria-modal','true');painel.setAttribute('aria-label','Controle da TV');
@@ -1386,6 +1402,8 @@ if(perfilTVEmulacao){
     const fps=document.createElement('button');fps.type='button';fps.dataset.tv='fps';rotuloFps(fps);
     acoes.querySelector('[data-tv="resume"]').after(fps);
     const mapear=document.createElement('button');mapear.type='button';mapear.dataset.tv='mapear';mapear.textContent='Mapear controle';fps.after(mapear);
+    const segurar=document.createElement('button');segurar.type='button';segurar.dataset.tv='travas';segurar.textContent='Segurar bot\u00f5es';mapear.after(segurar);
+    const av=document.createElement('button');av.type='button';av.dataset.tv='avancado';av.textContent='Avan\u00e7ado';av.setAttribute('aria-pressed',String(!!window.balituAvancadoAtivo?.()));segurar.after(av);
     const leve=document.createElement('button');leve.type='button';leve.dataset.tv='leve';
     const nomeLeve=()=>{leve.textContent='Modo leve '+(modoLeveTV?'· ligado':'· desligado');leve.setAttribute('aria-pressed',String(modoLeveTV))};
     nomeLeve();acoes.append(leve);
@@ -1398,15 +1416,36 @@ if(perfilTVEmulacao){
     const dados=document.createElement('p');dados.setAttribute('role','status');
     dados.textContent='O modo leve e os gráficos compatíveis entram em vigor ao abrir o jogo novamente.';
     acoes.after(dados);
+    const area=document.createElement('section');area.className='gx-tv-travas-area';area.hidden=true;
+    area.innerHTML='<h3>Segurar bot\u00f5es</h3><p>Escolha os bot\u00f5es que devem ficar pressionados ao continuar o jogo. Voc\u00ea pode selecionar mais de um.</p><div class="gx-tv-actions"></div><div class="gx-tv-actions"><button type="button" data-tv="soltar-travas">Soltar todos</button><button type="button" data-tv="fechar-travas">Fechar lista</button></div>';
+    const listaTravas=area.querySelector('.gx-tv-actions');
+    for(const [k,nome] of acoesDoJogo()){
+      const b=document.createElement('button');b.type='button';b.dataset.trava=String(k);b.textContent=nome;listaTravas.append(b);
+    }
+    const atualizarTravas=()=>{
+      for(const b of listaTravas.querySelectorAll('[data-trava]'))b.setAttribute('aria-pressed',String(travadas.has(Number(b.dataset.trava))));
+      segurar.textContent='Segurar bot\u00f5es'+(travadas.size?' \u00b7 '+travadas.size+' ativo(s)':'');
+      segurar.setAttribute('aria-expanded',String(!area.hidden));
+    };
+    atualizarTravas();dados.after(area);
     player.append(painel);
     const px=painel.querySelector('[data-tv="pixels"]');px.setAttribute('aria-pressed',String(nitido));px.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');
     const pb=painel.querySelector('[data-tv="pad"]');pb.setAttribute('aria-pressed',String(padAtivo));pb.textContent='Botões na tela '+(padAtivo?'· ligados':'· desligados');
     painel.addEventListener('click',e=>{
+      const trava=e.target.closest('[data-trava]');
+      if(trava){
+        const k=Number(trava.dataset.trava);if(travadas.has(k))travadas.delete(k);else travadas.add(k);
+        atualizarTravas();return;
+      }
       const b=e.target.closest('[data-tv]');if(!b)return;
       const a=b.dataset.tv;
       if(a==='resume'){fechar();return}
       if(a==='fps'){alternarFps();rotuloFps(b);fechar();return}
       if(a==='mapear'){abrirMapa();return}
+      if(a==='travas'){area.hidden=!area.hidden;atualizarTravas();if(!area.hidden)listaTravas.querySelector('button')?.focus();return}
+      if(a==='fechar-travas'){area.hidden=true;atualizarTravas();segurar.focus();return}
+      if(a==='soltar-travas'){travadas.clear();atualizarTravas();return}
+      if(a==='avancado'){fechar();window.balituAlternarAvancado?.();return}
       if(a==='leve'){
         try{localStorage.setItem('balitu-tv-modo-leve',modoLeveTV?'0':'1');modoLeveTV=!modoLeveTV;nomeLeve();dados.textContent='Preferência salva. Saia e abra o jogo novamente para aplicar.'}
         catch{dados.textContent='Não foi possível salvar a preferência neste navegador.'}
