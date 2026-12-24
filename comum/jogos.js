@@ -976,75 +976,219 @@ if(perfilTVEmulacao){
   teclaMenu.type='button';teclaMenu.id='gx-tv-open';teclaMenu.textContent='Controle da TV';
   teclaMenu.title='Abrir controles da TV';$('#exitGame').before(teclaMenu);
   let painel=null,estavaPausado=false,anterior=null;
-  const pressionadas=new Map(),acoesControle=[[4,'Cima'],[5,'Baixo'],[6,'Esquerda'],[7,'Direita'],[8,'A'],[0,'B'],[9,'X'],[1,'Y'],[10,'L'],[11,'R'],[3,'Start'],[2,'Select']];
+  const pressionadas=new Map(),ativas=new Set();
+  const direcionais=[[4,'Cima'],[5,'Baixo'],[6,'Esquerda'],[7,'Direita']];
+  const botoesBase={0:'B',1:'Y',2:'Select',3:'Start',8:'A',9:'X',10:'L',11:'R',12:'L2',13:'R2',14:'L3',15:'R3'};
   const padroes={4:['c:38','k:ArrowUp'],5:['c:40','k:ArrowDown'],6:['c:37','k:ArrowLeft'],7:['c:39','k:ArrowRight'],
     8:['c:13','k:Enter','c:404','k:Green','c:49','k:1'],0:['c:403','k:Red','c:50','k:2'],
-    9:['c:406','k:Blue','c:51','k:3'],1:['c:405','k:Yellow','c:52','k:4'],3:['c:53','k:5'],2:['c:54','k:6'],10:[],11:[]};
-  let vinculos={},teclasControle=new Map(),mapeador=null,aguardaAcao=null,capturada='';
-  try{vinculos=JSON.parse(localStorage.getItem('balitu-tv-teclas')||'{}')||{}}catch{}
+    9:['c:406','k:Blue','c:51','k:3'],1:['c:405','k:Yellow','c:52','k:4'],3:['c:53','k:5'],2:['c:54','k:6'],
+    10:[],11:[],12:[],13:[],14:[],15:[]};
+  let vinculos={},modificador='',perfis={},legado={},teclasControle=new Map(),teclasCombinadas=new Map();
+  let mapeador=null,aguardaAcao=null,capturada=[],modoTeste=false,camadaMapa=false,guia=null,indiceGuia=0,conflito=null,mensagemMapa='';
+  let mostrarExtras=false,teclasTeste=new Map(),perfilAtual='';
+  try{
+    legado=JSON.parse(localStorage.getItem('balitu-tv-teclas')||'{}')||{};
+    perfis=JSON.parse(localStorage.getItem('balitu-tv-perfis-controle')||'{}')||{};
+  }catch{}
+  function acoesDoJogo(){
+    const core=String(currentGame?.core||'').toLowerCase();
+    let nomes={...botoesBase};
+    let ids=[8,0,9,1,10,11,2,3];
+    if(/^(nes|gb|gbc)$/.test(core))ids=[8,0,2,3];
+    else if(core==='gba')ids=[8,0,10,11,2,3];
+    else if(core==='psx'){
+      nomes={...nomes,0:'Cruz',1:'Tri\u00e2ngulo',8:'C\u00edrculo',9:'Quadrado'};
+      ids=[0,8,9,1,10,11,12,13,14,15,2,3];
+    }else if(core==='snes')ids=[8,0,9,1,10,11,2,3];
+    if(mostrarExtras)for(const k of [8,0,9,1,10,11,12,13,14,15,2,3])if(!ids.includes(k))ids.push(k);
+    return [...direcionais,...ids.map(k=>[k,nomes[k]])];
+  }
+  function nomeAcao(k){return [...direcionais,...Object.entries(botoesBase).map(([n,v])=>[Number(n),v])].find(([n])=>n===k)?.[1]||String(k)}
+  function tokensEvento(e){
+    const t=[];
+    if(e.keyCode&&e.keyCode!==229)t.push('c:'+e.keyCode);
+    if(e.key&&e.key!=='Unidentified'&&e.key!=='Process')t.push('k:'+e.key);
+    if(e.code&&e.code!=='Unidentified')t.push('k:'+e.code);
+    return [...new Set(t)];
+  }
+  function vinculoDe(acao){
+    return Object.prototype.hasOwnProperty.call(vinculos,acao)?vinculos[acao]:(padroes[acao]?.[0]||null);
+  }
   function atualizarVinculos(){
-    teclasControle=new Map();
+    teclasControle=new Map();teclasCombinadas=new Map();
     for(const [acao,lista] of Object.entries(padroes)){
-      if(Object.prototype.hasOwnProperty.call(vinculos,acao))continue;
-      for(const tecla of lista)teclasControle.set(tecla,Number(acao));
-    }
-    for(const [acao,tecla] of Object.entries(vinculos)){
-      if(Object.prototype.hasOwnProperty.call(padroes,acao)&&typeof tecla==='string')teclasControle.set(tecla,Number(acao));
+      const valor=vinculoDe(acao);
+      if(Array.isArray(valor)){
+        if(modificador&&valor[0]===modificador&&typeof valor[1]==='string')teclasCombinadas.set(valor[1],Number(acao));
+      }else if(typeof valor==='string'){
+        const tokens=Object.prototype.hasOwnProperty.call(vinculos,acao)?[valor]:lista;
+        for(const t of tokens)if(t!==modificador)teclasControle.set(t,Number(acao));
+      }
     }
   }
-  atualizarVinculos();
-  const tokenTecla=e=>e.keyCode?('c:'+e.keyCode):(e.key&&e.key!=='Unidentified'?('k:'+e.key):e.code&&e.code!=='Unidentified'?('k:'+e.code):'');
-  function teclaVinculada(e){
-    const c=e.keyCode?('c:'+e.keyCode):'';
-    if(c&&teclasControle.has(c))return c;
-    const k='k:'+((e.key&&e.key!=='Unidentified'?e.key:e.code)||'');
-    return teclasControle.has(k)?k:'';
+  function carregarPerfil(){
+    perfilAtual=String(currentGame?.core||'geral').toLowerCase();
+    const p=perfis[perfilAtual];
+    vinculos={...(p?.vinculos&&typeof p.vinculos==='object'?p.vinculos:legado)};
+    modificador=typeof p?.modificador==='string'?p.modificador:'';
+    atualizarVinculos();
   }
+  function salvarPerfil(){
+    perfis[perfilAtual]={vinculos:{...vinculos},modificador};
+    try{localStorage.setItem('balitu-tv-perfis-controle',JSON.stringify(perfis))}
+    catch{mensagemMapa='N\u00e3o foi poss\u00edvel salvar neste navegador.'}
+    atualizarVinculos();
+  }
+  carregarPerfil();
   function nomeVinculo(t){
-    if(!t)return 'Sem botão';
-    const nomes={37:'←',38:'↑',39:'→',40:'↓',13:'OK',173:'Mudo',174:'Volume −',175:'Volume +',403:'Vermelho',404:'Verde',405:'Amarelo',406:'Azul',49:'1',50:'2',51:'3',52:'4',53:'5',54:'6'};
+    if(Array.isArray(t))return t.map(nomeVinculo).join(' + ');
+    if(!t)return 'Sem bot\u00e3o';
+    const nomes={37:'\u2190',38:'\u2191',39:'\u2192',40:'\u2193',13:'OK',173:'Mudo',174:'Volume \u2212',175:'Volume +',403:'Vermelho',404:'Verde',405:'Amarelo',406:'Azul',49:'1',50:'2',51:'3',52:'4',53:'5',54:'6'};
     return t.startsWith('c:')?(nomes[t.slice(2)]||'Tecla '+t.slice(2)):t.slice(2);
   }
-  function fecharMapa(){mapeador?.remove();mapeador=null;aguardaAcao=null;painel?.querySelector('[data-tv="mapear"]')?.focus()}
+  function fecharMapa(){
+    mapeador?.remove();mapeador=null;aguardaAcao=null;modoTeste=false;teclasTeste.clear();
+    guia=null;conflito=null;capturada=[];painel?.querySelector('[data-tv="mapear"]')?.focus();
+  }
   function desenharMapa(){
     if(!mapeador)return;
-    const lista=mapeador.querySelector('.gx-map-lista');
-    lista.replaceChildren();
-    for(const [acao,nome] of acoesControle){
+    const lista=mapeador.querySelector('.gx-map-lista');lista.replaceChildren();
+    for(const [acao,nome] of acoesDoJogo()){
       const b=document.createElement('button');b.type='button';b.dataset.acao=String(acao);
-      const tecla=Object.prototype.hasOwnProperty.call(vinculos,acao)?vinculos[acao]:padroes[acao][0];
-      b.textContent=nome+' · '+nomeVinculo(tecla);lista.append(b);
+      const t=vinculoDe(acao);
+      b.textContent=nome+' \u00b7 '+nomeVinculo(t);
+      b.classList.toggle('gx-map-pressionado',modoTeste&&acaoTeste().has(acao));
+      lista.append(b);
     }
-    mapeador.querySelector('[role="status"]').textContent=aguardaAcao===null?
-      'Escolha a ação do jogo e pressione o botão da TV. Só são capturadas teclas enviadas pelo navegador.':
-      'Pressione agora o botão da TV para '+acoesControle.find(([a])=>a===aguardaAcao)?.[1]+'. Voltar cancela.';
+    const status=mapeador.querySelector('[role="status"]');
+    if(modoTeste)status.textContent='Teste os bot\u00f5es. Voltar encerra o teste.';
+    else if(conflito)status.textContent='Este bot\u00e3o j\u00e1 est\u00e1 em uso por '+conflito.outros.map(nomeAcao).join(', ')+'. Confirme para mov\u00ea-lo.';
+    else if(aguardaAcao==='modificador')status.textContent='Pressione o bot\u00e3o que vai segurar para fazer combina\u00e7\u00f5es. Voltar cancela.';
+    else if(aguardaAcao!==null)status.textContent=(guia?'Etapa '+(indiceGuia+1)+' de '+guia.length+'. ':'')+'Pressione o bot\u00e3o para '+nomeAcao(aguardaAcao)+(camadaMapa?' junto da tecla de combina\u00e7\u00e3o.':'.')+' Voltar cancela.';
+    else status.textContent=mensagemMapa||'Escolha uma a\u00e7\u00e3o ou inicie a configura\u00e7\u00e3o guiada.';
+    const combo=mapeador.querySelector('[data-mapa="modificador"]');
+    combo.textContent='Tecla de combina\u00e7\u00e3o \u00b7 '+(modificador?nomeVinculo(modificador):'nenhuma');
+    const camada=mapeador.querySelector('[data-mapa="camada"]');
+    camada.disabled=!modificador;camada.textContent='Atribuir por '+(camadaMapa?'combina\u00e7\u00e3o':'bot\u00e3o simples');
+    camada.setAttribute('aria-pressed',String(camadaMapa));
+    mapeador.querySelector('[data-mapa="confirmar"]').hidden=!conflito;
+    mapeador.querySelector('[data-mapa="pular"]').hidden=!guia||!aguardaAcao;
+    mapeador.querySelector('[data-mapa="teste"]').textContent=modoTeste?'Voltar ao mapa':'Testar bot\u00f5es';
+    mapeador.querySelector('[data-mapa="extras"]').textContent=mostrarExtras?'Ocultar extras':'Mais bot\u00f5es';
+    mapeador.classList.toggle('gx-map-testando',modoTeste);
+  }
+  function acaoTeste(){
+    const r=new Set(),mod=!!modificador&&[...teclasTeste.values()].some(t=>t.includes(modificador));
+    for(const tokens of teclasTeste.values())for(const t of tokens){
+      if(t===modificador)continue;
+      const a=(mod?teclasCombinadas:teclasControle).get(t);
+      if(a!==undefined){r.add(a);break}
+    }
+    return r;
+  }
+  function atualizarTeste(){
+    if(!mapeador||!modoTeste)return;
+    const ativos=acaoTeste();
+    for(const b of mapeador.querySelectorAll('[data-acao]'))b.classList.toggle('gx-map-pressionado',ativos.has(Number(b.dataset.acao)));
   }
   function abrirMapa(){
-    soltar();mapeador=document.createElement('div');mapeador.id='gx-tv-map';mapeador.setAttribute('role','dialog');
+    soltar();aguardaAcao=null;modoTeste=false;camadaMapa=false;guia=null;conflito=null;mensagemMapa='';mostrarExtras=false;
+    mapeador=document.createElement('div');mapeador.id='gx-tv-map';mapeador.setAttribute('role','dialog');
     mapeador.setAttribute('aria-modal','true');mapeador.setAttribute('aria-label','Mapear controle da TV');
-    mapeador.innerHTML='<div class="gx-tv-card"><h2>Mapear controle da TV</h2><p role="status"></p><small>O webOS reserva volume, mudo e energia para a própria TV. Use setas, OK, cores ou outras teclas que o navegador receba.</small><div class="gx-map-lista"></div><div class="gx-map-acoes"><button type="button" data-mapa="reset">Restaurar padrão</button><button type="button" data-mapa="cancelar">Cancelar captura</button><button type="button" data-mapa="fechar">Concluir</button></div></div>';
+    mapeador.innerHTML='<div class="gx-tv-card"><h2>Mapear controle da TV</h2><p role="status"></p><small>Use as setas, OK e cores que o navegador reconhecer. Voltar permanece reservado. Para combina\u00e7\u00f5es, escolha uma tecla extra e segure-a junto da outra.</small><div class="gx-map-acoes"><button type="button" data-mapa="guia">Configura\u00e7\u00e3o guiada</button><button type="button" data-mapa="teste">Testar bot\u00f5es</button><button type="button" data-mapa="modificador">Tecla de combina\u00e7\u00e3o</button><button type="button" data-mapa="camada">Bot\u00e3o simples</button></div><div class="gx-map-lista"></div><div class="gx-map-acoes"><button type="button" data-mapa="confirmar" hidden>Usar aqui</button><button type="button" data-mapa="pular" hidden>Pular</button><button type="button" data-mapa="extras">Mais bot\u00f5es</button><button type="button" data-mapa="limpar">Limpar a\u00e7\u00e3o</button><button type="button" data-mapa="reset">Restaurar padr\u00e3o</button><button type="button" data-mapa="cancelar">Cancelar captura</button><button type="button" data-mapa="fechar">Concluir</button></div><p class="gx-map-ajuda"></p></div>';
     player.append(mapeador);desenharMapa();mapeador.querySelector('button')?.focus();
     mapeador.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
-      if(b.dataset.acao!==undefined){aguardaAcao=Number(b.dataset.acao);desenharMapa();mapeador.querySelector('[data-mapa="cancelar"]')?.focus();return}
-      if(b.dataset.mapa==='fechar'){fecharMapa();return}
-      if(b.dataset.mapa==='cancelar'){aguardaAcao=null;desenharMapa();mapeador.querySelector('button')?.focus();return}
-      if(b.dataset.mapa==='reset'){
-        vinculos={};try{localStorage.removeItem('balitu-tv-teclas')}catch{}
-        atualizarVinculos();aguardaAcao=null;desenharMapa();mapeador.querySelector('[data-mapa="reset"]')?.focus();
+      if(b.dataset.acao!==undefined){
+        if(modoTeste)return;
+        guia=null;conflito=null;aguardaAcao=Number(b.dataset.acao);mensagemMapa='';desenharMapa();
+        mapeador.querySelector('[data-mapa="cancelar"]')?.focus();return;
       }
+      const a=b.dataset.mapa;
+      if(a==='fechar'){fecharMapa();return}
+      if(a==='teste'){
+        modoTeste=!modoTeste;teclasTeste.clear();aguardaAcao=null;guia=null;conflito=null;mensagemMapa='';
+        desenharMapa();b.focus();return;
+      }
+      if(modoTeste)return;
+      if(a==='guia'){
+        guia=acoesDoJogo().map(([k])=>k);indiceGuia=0;aguardaAcao=guia[0];conflito=null;mensagemMapa='';
+      }else if(a==='modificador'){
+        guia=null;conflito=null;aguardaAcao='modificador';mensagemMapa='';
+      }else if(a==='camada'){
+        camadaMapa=!camadaMapa;guia=null;aguardaAcao=null;conflito=null;mensagemMapa='';
+      }else if(a==='confirmar'&&conflito){
+        for(const k of conflito.outros)vinculos[k]=null;
+        const c=conflito;conflito=null;atribuir(c.acao,c.token);
+        return;
+      }else if(a==='pular'&&guia){avancarGuia();return}
+      else if(a==='extras'){mostrarExtras=!mostrarExtras;guia=null;aguardaAcao=null;conflito=null}
+      else if(a==='limpar'){
+        if(typeof aguardaAcao==='number'){vinculos[aguardaAcao]=null;salvarPerfil();mensagemMapa='A\u00e7\u00e3o sem bot\u00e3o.'}
+        else mensagemMapa='Escolha uma a\u00e7\u00e3o primeiro para limp\u00e1-la.';
+        aguardaAcao=null;guia=null;conflito=null;
+      }else if(a==='reset'){
+        vinculos={};modificador='';camadaMapa=false;aguardaAcao=null;guia=null;conflito=null;
+        mensagemMapa='Padr\u00e3o restaurado para este console.';salvarPerfil();
+      }else if(a==='cancelar'){
+        aguardaAcao=null;guia=null;conflito=null;mensagemMapa='Captura cancelada.';
+      }
+      desenharMapa();
+      if(aguardaAcao!==null)mapeador.querySelector('[data-mapa="cancelar"]')?.focus();
     });
   }
+  function avancarGuia(){
+    if(guia&&++indiceGuia<guia.length){aguardaAcao=guia[indiceGuia];mensagemMapa=''}
+    else{guia=null;aguardaAcao=null;mensagemMapa='Configura\u00e7\u00e3o salva. Voc\u00ea pode testar os bot\u00f5es.'}
+    desenharMapa();
+    if(aguardaAcao===null)mapeador?.querySelector('[data-mapa="teste"]')?.focus();
+  }
+  function atribuir(acao,t){
+    vinculos[acao]=camadaMapa?[modificador,t]:t;
+    conflito=null;mensagemMapa='Bot\u00e3o salvo.';salvarPerfil();
+    if(guia){avancarGuia();return}
+    aguardaAcao=null;desenharMapa();mapeador?.querySelector('[data-acao="'+acao+'"]')?.focus();
+  }
   function vincularTecla(e){
-    const t=tokenTecla(e);if(!t||e.repeat)return;
-    capturada=t;
-    setTimeout(()=>{if(capturada===t)capturada=''},500);
-    for(const [acao,lista] of Object.entries(padroes)){
-      if(Number(acao)!==aguardaAcao&&(vinculos[acao]===t||(!Object.prototype.hasOwnProperty.call(vinculos,acao)&&lista.includes(t))))vinculos[acao]=null;
+    if(e.repeat)return;
+    const tokens=tokensEvento(e),t=tokens[0];if(!t)return;
+    capturada=tokens;setTimeout(()=>{if(capturada===tokens)capturada=[]},1500);
+    if(aguardaAcao==='modificador'){
+      modificador=t;
+      for(const [a,v] of Object.entries(vinculos))if(Array.isArray(v))vinculos[a]=[t,v[1]];
+      aguardaAcao=null;mensagemMapa='Tecla de combina\u00e7\u00e3o salva. Ative a atribui\u00e7\u00e3o por combina\u00e7\u00e3o para us\u00e1-la.';
+      salvarPerfil();desenharMapa();mapeador?.querySelector('[data-mapa="camada"]')?.focus();return;
     }
-    vinculos[aguardaAcao]=t;aguardaAcao=null;
-    try{localStorage.setItem('balitu-tv-teclas',JSON.stringify(vinculos))}catch{}
-    atualizarVinculos();desenharMapa();mapeador.querySelector('button')?.focus();
+    if(t===modificador){mensagemMapa='Escolha outra tecla para a a\u00e7\u00e3o.';desenharMapa();return}
+    const outros=[];
+    for(const [a,lista] of Object.entries(padroes)){
+      const n=Number(a);if(n===aguardaAcao)continue;
+      const v=vinculoDe(a);
+      const iguais=camadaMapa?Array.isArray(v)&&v[0]===modificador&&tokens.includes(v[1]):
+        typeof v==='string'&&(Object.prototype.hasOwnProperty.call(vinculos,a)?tokens.includes(v):lista.some(x=>tokens.includes(x)));
+      if(iguais)outros.push(n);
+    }
+    if(outros.length){conflito={acao:aguardaAcao,token:t,outros};aguardaAcao=null;desenharMapa();mapeador?.querySelector('[data-mapa="confirmar"]')?.focus();return}
+    atribuir(aguardaAcao,t);
+  }
+  function tokenVinculado(e){
+    return tokensEvento(e).find(t=>t===modificador||teclasControle.has(t)||teclasCombinadas.has(t))||'';
+  }
+  function teclaPressionada(tokens,mapa){
+    for(const [t,aliases] of mapa)if(aliases.some(a=>tokens.includes(a))||tokens.includes(t))return t;
+    return '';
+  }
+  function atualizarEntradas(){
+    const novas=new Set(),mod=!!modificador&&pressionadas.has(modificador);
+    for(const [t,aliases] of pressionadas){
+      if(t===modificador)continue;
+      for(const a of aliases){
+        const k=(mod?teclasCombinadas:teclasControle).get(a);
+        if(k!==undefined){novas.add(k);break}
+      }
+    }
+    for(const k of ativas)if(!novas.has(k)){enviar(k,0);ativas.delete(k)}
+    for(const k of novas)if(!ativas.has(k)){enviar(k,1);ativas.add(k)}
   }
   const codigos={37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',403:'Red',404:'Green',405:'Yellow',406:'Blue',461:'Back'};
   const nomeTecla=e=>codigos[e.keyCode]||((e.key==='GoBack'||e.key==='BrowserBack')?'Back':e.key);
