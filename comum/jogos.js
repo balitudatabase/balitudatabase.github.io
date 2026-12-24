@@ -976,7 +976,8 @@ if(perfilTVEmulacao){
   teclaMenu.type='button';teclaMenu.id='gx-tv-open';teclaMenu.textContent='Controle da TV';
   teclaMenu.title='Abrir controles da TV';$('#exitGame').before(teclaMenu);
   let painel=null,estavaPausado=false,anterior=null;
-  const pressionadas=new Map(),ativas=new Set();
+  const pressionadas=new Map(),acoesPorTecla=new Map(),ativas=new Set(),travadas=new Set(),ponteirosPad=new Map(),pulsos=new Map();
+  let contadorPulso=0,avisoTravas=null;
   const direcionais=[[4,'Cima'],[5,'Baixo'],[6,'Esquerda'],[7,'Direita']];
   const botoesBase={0:'B',1:'Y',2:'Select',3:'Start',8:'A',9:'X',10:'L',11:'R',12:'L2',13:'R2',14:'L3',15:'R3'};
   const padroes={4:['c:38','k:ArrowUp'],5:['c:40','k:ArrowDown'],6:['c:37','k:ArrowLeft'],7:['c:39','k:ArrowRight'],
@@ -1197,41 +1198,74 @@ if(perfilTVEmulacao){
     for(const [t,aliases] of mapa)if(aliases.some(a=>tokens.includes(a))||tokens.includes(t))return t;
     return '';
   }
+  function acaoDaTecla(tokens,mod){
+    if(tokens.some(t=>normalizarToken(t)===modificador))return null;
+    if(mod)for(const t of tokens){const n=teclasCombinadas.get(normalizarToken(t));if(n!==undefined)return n}
+    for(const t of tokens){const n=teclasControle.get(normalizarToken(t));if(n!==undefined)return n}
+    return null;
+  }
+  function atualizarAvisoTravas(){
+    if(!travadas.size){avisoTravas?.remove();avisoTravas=null;return}
+    if(!avisoTravas){avisoTravas=document.createElement('div');avisoTravas.id='gx-tv-travas';player.append(avisoTravas)}
+    avisoTravas.textContent='Segurando: '+[...travadas].map(nomeAcao).join(' + ');
+  }
   function atualizarEntradas(){
-    const novas=new Set(),mod=!!modificador&&pressionadas.has(modificador);
-    for(const [t,aliases] of pressionadas){
-      if(t===modificador)continue;
-      for(const a of aliases){
-        const k=(mod?teclasCombinadas:teclasControle).get(normalizarToken(a));
-        if(k!==undefined){novas.add(k);break}
-      }
-    }
+    // Cada origem mantem seus botoes ate a propria soltura.
+    const novas=new Set(travadas);
+    for(const n of acoesPorTecla.values())if(n!==null)novas.add(n);
+    for(const p of ponteirosPad.values())novas.add(p.acao);
+    for(const n of pulsos.values())novas.add(n);
     for(const k of ativas)if(!novas.has(k)){enviar(k,0);ativas.delete(k)}
     for(const k of novas)if(!ativas.has(k)){enviar(k,1);ativas.add(k)}
+  }
+  function pulsarTV(k){
+    const id=++contadorPulso;pulsos.set(id,k);atualizarEntradas();
+    setTimeout(()=>{if(pulsos.delete(id))atualizarEntradas()},140);
   }
   const codigos={37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',403:'Red',404:'Green',405:'Yellow',406:'Blue',461:'Back'};
   const nomeTecla=e=>codigos[e.keyCode]||((e.key==='GoBack'||e.key==='BrowserBack')?'Back':e.key);
   const consumir=e=>{e.preventDefault();e.stopImmediatePropagation()};
   const motor=()=>window.EJS_emulator;
-  const enviar=(k,v)=>{try{motor()?.gameManager?.simulateInput(0,k,v)}catch{}};
+  const enviar=(k,v)=>{
+    // A TV envia controles normais, inclusive Select junto de outro botao.
+    try{mbEnviando++;motor()?.gameManager?.simulateInput(0,k,v)}catch{}finally{mbEnviando--}
+  };
   function teclaNativaDoJogo(e){
     const controles=motor()?.controls?.[0],codigo=e.keyCode;
     if(!controles||!codigo)return false;
     for(let i=0;i<24;i++)if(controles[i]?.value===codigo)return true;
     return false;
   }
-  const soltar=()=>{for(const k of ativas)enviar(k,0);ativas.clear();pressionadas.clear();capturada=[]};
+  const soltar=(preservarTravas=false)=>{
+    pressionadas.clear();acoesPorTecla.clear();pulsos.clear();
+    for(const p of ponteirosPad.values())p.botao.classList.remove('ativo');
+    ponteirosPad.clear();
+    if(!preservarTravas)travadas.clear();
+    atualizarEntradas();atualizarAvisoTravas();capturada=[];
+  };
   const focarJogo=()=>{jogo.tabIndex=-1;jogo.focus({preventScroll:true})};
   let nitido=true,padAtivo=false,pad=null;
   try{nitido=localStorage.getItem('balitu-tv-pixels')!=='off';padAtivo=localStorage.getItem('balitu-tv-pad')==='on'}catch{}
   function atualizarPad(){
-    if(pad){pad.remove();pad=null}
+    if(pad){
+      for(const [id,p] of ponteirosPad)if(pad.contains(p.botao))ponteirosPad.delete(id);
+      atualizarEntradas();pad.remove();pad=null;
+    }
     if(!padAtivo||!gameStartedAt)return;
     pad=document.createElement('div');pad.id='gx-tv-pad';
     const pressionar=(b,k)=>{
       b.tabIndex=-1;b.type='button';
-      b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.setPointerCapture(e.pointerId);enviar(k,1);b.classList.add('ativo')});
-      const soltarBotao=e=>{if(b.classList.contains('ativo')){enviar(k,0);b.classList.remove('ativo')}};
+      b.addEventListener('pointerdown',e=>{
+        e.preventDefault();e.stopPropagation();
+        try{b.setPointerCapture(e.pointerId)}catch{}
+        ponteirosPad.set(e.pointerId,{acao:k,botao:b});b.classList.add('ativo');atualizarEntradas();
+      });
+      const soltarBotao=e=>{
+        const p=ponteirosPad.get(e.pointerId);if(!p||p.botao!==b)return;
+        ponteirosPad.delete(e.pointerId);
+        if(![...ponteirosPad.values()].some(x=>x.botao===b))b.classList.remove('ativo');
+        atualizarEntradas();
+      };
       b.addEventListener('pointerup',soltarBotao);b.addEventListener('pointercancel',soltarBotao);b.addEventListener('lostpointercapture',soltarBotao);
     };
     for(const [grupo,itens] of [['direcao',[['↑',4],['←',6],['↓',5],['→',7]]],['acoes',[['Y',1],['X',9],['B',0],['A',8]]],['centro',[['Select',2],['Start',3]]]]){
@@ -1249,12 +1283,13 @@ if(perfilTVEmulacao){
     if(!painel)return;
     painel.remove();painel=null;
     if(retomar&&!estavaPausado){try{motor()?.play?.()}catch{}}
+    if(retomar)for(const k of travadas)enviar(k,1);
     if(retomar)focarJogo();
     else if(anterior?.isConnected)anterior.focus({preventScroll:true});
   }
   function abrir(){
     if(painel||!gameStartedAt)return;
-    soltar();anterior=document.activeElement;estavaPausado=!!motor()?.paused;
+    soltar(true);anterior=document.activeElement;estavaPausado=!!motor()?.paused;
     if(!estavaPausado)try{motor()?.pause?.()}catch{}
     painel=document.createElement('div');painel.id='gx-tv-menu';painel.setAttribute('role','dialog');
     painel.setAttribute('aria-modal','true');painel.setAttribute('aria-label','Controle da TV');
@@ -1263,6 +1298,7 @@ if(perfilTVEmulacao){
     const fps=document.createElement('button');fps.type='button';fps.dataset.tv='fps';rotuloFps(fps);
     acoes.querySelector('[data-tv="resume"]').after(fps);
     const mapear=document.createElement('button');mapear.type='button';mapear.dataset.tv='mapear';mapear.textContent='Mapear controle';fps.after(mapear);
+    const segurar=document.createElement('button');segurar.type='button';segurar.dataset.tv='travas';segurar.textContent='Segurar botões';mapear.after(segurar);
     const leve=document.createElement('button');leve.type='button';leve.dataset.tv='leve';
     const nomeLeve=()=>{leve.textContent='Modo leve '+(modoLeveTV?'· ligado':'· desligado');leve.setAttribute('aria-pressed',String(modoLeveTV))};
     nomeLeve();acoes.append(leve);
@@ -1275,15 +1311,37 @@ if(perfilTVEmulacao){
     const dados=document.createElement('p');dados.setAttribute('role','status');
     dados.textContent='O modo leve e os gráficos compatíveis entram em vigor ao abrir o jogo novamente.';
     acoes.after(dados);
+    const area=document.createElement('section');area.className='gx-tv-travas-area';area.hidden=true;
+    area.innerHTML='<h3>Segurar bot\u00f5es</h3><p>Ative os bot\u00f5es que devem continuar pressionados ao voltar ao jogo. Voc\u00ea pode segurar v\u00e1rios juntos.</p><div class="gx-tv-actions"></div><div class="gx-tv-actions"><button type="button" data-tv="soltar-travas">Soltar todos</button><button type="button" data-tv="travas-fechar">Fechar esta lista</button></div>';
+    const listaTravas=area.querySelector('.gx-tv-actions');
+    for(const [k,nome] of acoesDoJogo()){
+      const b=document.createElement('button');b.type='button';b.dataset.trava=String(k);b.textContent=nome;listaTravas.append(b);
+    }
+    const atualizarBotoesTrava=()=>{
+      for(const b of listaTravas.querySelectorAll('[data-trava]')){
+        const ligado=travadas.has(Number(b.dataset.trava));
+        b.setAttribute('aria-pressed',String(ligado));b.classList.toggle('gx-travado',ligado);
+      }
+      segurar.textContent='Segurar bot\u00f5es'+(travadas.size?' \u00b7 '+travadas.size+' ativo(s)':'');
+    };
+    atualizarBotoesTrava();dados.after(area);
     player.append(painel);
     const px=painel.querySelector('[data-tv="pixels"]');px.setAttribute('aria-pressed',String(nitido));px.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');
     const pb=painel.querySelector('[data-tv="pad"]');pb.setAttribute('aria-pressed',String(padAtivo));pb.textContent='Botões na tela '+(padAtivo?'· ligados':'· desligados');
     painel.addEventListener('click',e=>{
+      const trava=e.target.closest('[data-trava]');
+      if(trava){
+        const k=Number(trava.dataset.trava);if(travadas.has(k))travadas.delete(k);else travadas.add(k);
+        atualizarEntradas();atualizarAvisoTravas();atualizarBotoesTrava();return;
+      }
       const b=e.target.closest('[data-tv]');if(!b)return;
       const a=b.dataset.tv;
       if(a==='resume'){fechar();return}
       if(a==='fps'){alternarFps();rotuloFps(b);fechar();return}
       if(a==='mapear'){abrirMapa();return}
+      if(a==='travas'){area.hidden=!area.hidden;if(!area.hidden)listaTravas.querySelector('button')?.focus();return}
+      if(a==='travas-fechar'){area.hidden=true;segurar.focus();return}
+      if(a==='soltar-travas'){travadas.clear();atualizarEntradas();atualizarAvisoTravas();atualizarBotoesTrava();return}
       if(a==='leve'){
         try{localStorage.setItem('balitu-tv-modo-leve',modoLeveTV?'0':'1');modoLeveTV=!modoLeveTV;nomeLeve();dados.textContent='Preferência salva. Saia e abra o jogo novamente para aplicar.'}
         catch{dados.textContent='Não foi possível salvar a preferência neste navegador.'}
@@ -1306,15 +1364,15 @@ if(perfilTVEmulacao){
       }
       if(a==='pixels'){nitido=!nitido;try{localStorage.setItem('balitu-tv-pixels',nitido?'on':'off')}catch{}aplicarImagem();b.setAttribute('aria-pressed',String(nitido));b.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');return}
       if(a==='pad'){padAtivo=!padAtivo;try{localStorage.setItem('balitu-tv-pad',padAtivo?'on':'off')}catch{}atualizarPad();b.setAttribute('aria-pressed',String(padAtivo));b.textContent='Botões na tela '+(padAtivo?'· ligados':'· desligados');return}
-      if(a==='exit'){fechar(false);$('#exitGame').click();return}
-      const k=Number(a);fechar();enviar(k,1);setTimeout(()=>enviar(k,0),140);
+      if(a==='exit'){soltar();fechar(false);$('#exitGame').click();return}
+      const k=Number(a);fechar();pulsarTV(k);
     });
     painel.querySelector('button').focus();
   }
   teclaMenu.onclick=abrir;
   window.addEventListener('balitu-tv-jogando',()=>{soltar();carregarPerfil();aplicarImagem();atualizarPad()});
-  window.addEventListener('blur',()=>{soltar();if(pad)for(const b of pad.querySelectorAll('.ativo')){const e=new Event('pointercancel');b.dispatchEvent(e)}});
-  window.addEventListener('pagehide',soltar);
+  window.addEventListener('blur',()=>soltar());
+  window.addEventListener('pagehide',()=>soltar());
   document.addEventListener('visibilitychange',()=>{if(document.hidden)soltar()});
   function navegarPagina(e,k){
     const ativo=document.activeElement;
@@ -1355,7 +1413,7 @@ if(perfilTVEmulacao){
       if(k==='Enter'){consumir(e);if(!e.repeat)document.activeElement?.click();return}
       if(k?.startsWith('Arrow')){
         consumir(e);
-        const bs=[...raiz.querySelectorAll('button:not([disabled]):not([hidden]),input[type="range"]')],atual=document.activeElement,r=atual?.getBoundingClientRect();
+        const bs=[...raiz.querySelectorAll('button:not([disabled]):not([hidden]),input[type="range"]')].filter(b=>!b.closest('[hidden]')&&b.getClientRects().length),atual=document.activeElement,r=atual?.getBoundingClientRect();
         if(!bs.includes(atual)||!r){bs[0]?.focus();return}
         const dx=k==='ArrowRight'?1:k==='ArrowLeft'?-1:0,dy=k==='ArrowDown'?1:k==='ArrowUp'?-1:0;
         let destino=null,nota=Infinity;
@@ -1408,7 +1466,12 @@ if(perfilTVEmulacao){
       return;
     }
     consumir(e);
-    if(!pressionadas.has(tecla)){pressionadas.set(tecla,tokens);atualizarEntradas()}
+    if(!pressionadas.has(tecla)){
+      const mod=!!modificador&&pressionadas.has(modificador);
+      pressionadas.set(tecla,tokens);
+      acoesPorTecla.set(tecla,acaoDaTecla(tokens,mod));
+      atualizarEntradas();
+    }
   },true);
   window.addEventListener('keyup',e=>{
     const k=nomeTecla(e),tokens=tokensEvento(e);
@@ -1417,7 +1480,7 @@ if(perfilTVEmulacao){
       consumir(e);const t=teclaPressionada(tokens,teclasTeste);if(t)teclasTeste.delete(t);atualizarTeste();return;
     }
     const t=teclaPressionada(tokens,pressionadas);
-    if(t){consumir(e);pressionadas.delete(t);atualizarEntradas()}
+    if(t){consumir(e);pressionadas.delete(t);acoesPorTecla.delete(t);atualizarEntradas()}
     else if(gameStartedAt&&!painel&&!mapeador&&!e.target?.closest?.('.gx-player-top')&&teclaNativaDoJogo(e))consumir(e);
     else if(painel&&['Enter','Back','Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))consumir(e);
   },true);
