@@ -1531,7 +1531,10 @@ if(perfilTVEmulacao){
     document.addEventListener('pointerdown',e=>{
       if(!jogoEmFoco()||!motor()?.gameManager||e.button!==0||e.pointerType==='touch'||!jogo.contains(e.target)||!e.target.closest?.('canvas'))return;
       const tokens=['c:13','k:Enter'];
-      if(gestos?.processar('ok','down','p:'+e.pointerId,tokens)){consumir(e);return}
+      if(gestos?.processar('ok','down','p:'+e.pointerId,tokens)){
+        try{e.target.setPointerCapture(e.pointerId)}catch{}
+        consumir(e);return;
+      }
       if(!coresDigitaisTV.test(currentGame?.core||''))return;
       const ehMod=!!modificador&&tokens.some(t=>normalizarToken(t)===modificador);
       const acao=acaoDaTecla(tokens,modificadorAtivo());
