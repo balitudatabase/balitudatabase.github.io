@@ -8,7 +8,13 @@ window.BalituControles=(()=>{
   const stick=(id,nome,extra=false)=>[b(id+3,nome+' ↑','analogo',extra),b(id+2,nome+' ↓','analogo',extra),b(id+1,nome+' ←','analogo',extra),b(id,nome+' →','analogo',extra)];
   const cpad=[b(23,'C ↑'),b(22,'C ↓'),b(21,'C ←'),b(20,'C →')];
   const sega=[b(1,'A'),b(0,'B'),b(8,'C'),b(10,'X'),b(9,'Y'),b(11,'Z'),...centro('Start','Mode')];
-  const arcade=[...Array.from({length:6},(_,i)=>b([0,8,1,9,10,11][i],'Botão '+(i+1))),...centro('Start','Moeda'),b(12,'L2','ombros',true),b(13,'R2','ombros',true)];
+  const arcade=[...Array.from({length:6},(_,i)=>b([0,8,1,9,11,10][i],'Botão '+(i+1))),...centro('Start','Moeda'),b(13,'Botão 7','acoes',true),b(12,'Botão 8','acoes',true)];
+  const lutaArcade={itens:[b(1,'Soco fraco'),b(9,'Soco médio'),b(10,'Soco forte'),b(0,'Chute fraco'),b(8,'Chute médio'),b(11,'Chute forte'),...centro('Start','Moeda')],tv:[1,9,10,0,3,2,8,11]};
+  let nomeJogo='';
+  function definirJogo(jogo){nomeJogo=String(jogo?.name||'')}
+  function luta(core){return chave(core)==='arcade'&&/street fighter|marvel (?:vs\.?|super heroes)|x.?men vs\.?/i.test(nomeJogo)}
+  function perfil(core){return luta(core)?lutaArcade:perfis[chave(core)]}
+  function curto(core,id){return luta(core)?({1:'S1',9:'S2',10:'S3',0:'C1',8:'C2',11:'C3'}[id]||nome(core,id)):nome(core,id)}
   const psx=[b(0,'×'),b(1,'□'),b(8,'○'),b(9,'△'),...ombros('L1','R1'),b(12,'L2','ombros'),b(13,'R2','ombros'),b(14,'L3','ombros'),b(15,'R3','ombros'),...centro(),...stick(16,'Analógico E',true),...stick(20,'Analógico D',true)];
   const perfis={
     nes:{itens:[...ab,...centro(),b(10,'Trocar disco','centro',true),b(11,'Inserir/ejetar disco','centro',true)],tv:[8,0,null,null,3,2]},
@@ -46,11 +52,11 @@ window.BalituControles=(()=>{
     return Object.prototype.hasOwnProperty.call(perfis,c)?c:'retro';
   }
   function itens(core,extras=false){
-    return [...d,...perfis[chave(core)].itens].filter(x=>extras||!x.extra);
+    return [...d,...perfil(core).itens].filter(x=>extras||!x.extra);
   }
   function listar(core,extras=false){return itens(core,extras).map(x=>[x.id,x.nome])}
   function nome(core,id){return itens(core,true).find(x=>x.id===Number(id))?.nome||String(id)}
-  function tv(core){const p=perfis[chave(core)];return {direcoes:p.mov||[4,5,6,7],acoes:p.tv}}
+  function tv(core){const p=perfil(core);return {direcoes:p.mov||[4,5,6,7],acoes:p.tv}}
   const teclas={0:'x',1:'s',2:'v',3:'enter',4:'up arrow',5:'down arrow',6:'left arrow',7:'right arrow',8:'z',9:'a',10:'q',11:'e',12:'tab',13:'r',14:'',15:'',16:'h',17:'f',18:'g',19:'t',20:'l',21:'j',22:'k',23:'i',24:'1',25:'2',26:'3',27:'',28:'',29:''};
   const pad={0:'BUTTON_2',1:'BUTTON_4',2:'SELECT',3:'START',4:'DPAD_UP',5:'DPAD_DOWN',6:'DPAD_LEFT',7:'DPAD_RIGHT',8:'BUTTON_1',9:'BUTTON_3',10:'LEFT_TOP_SHOULDER',11:'RIGHT_TOP_SHOULDER',12:'LEFT_BOTTOM_SHOULDER',13:'RIGHT_BOTTOM_SHOULDER',14:'LEFT_STICK',15:'RIGHT_STICK',16:'LEFT_STICK_X:+1',17:'LEFT_STICK_X:-1',18:'LEFT_STICK_Y:+1',19:'LEFT_STICK_Y:-1',20:'RIGHT_STICK_X:+1',21:'RIGHT_STICK_X:-1',22:'RIGHT_STICK_Y:+1',23:'RIGHT_STICK_Y:-1'};
   function controlesPadrao(core){
@@ -101,8 +107,8 @@ window.BalituControles=(()=>{
     const c=chave(core),lista=itens(core).filter(x=>x.grupo!=='direcao'&&x.grupo!=='analogo');
     const saida=[{type:'dpad',id:'dpad',location:'left',left:'50%',top:'50%',joystickInput:false,inputValues:[4,5,6,7]}];
     const a=lista.filter(x=>x.grupo==='acoes'),o=lista.filter(x=>x.grupo==='ombros'),z=lista.filter(x=>x.grupo==='centro');
-    const pos=a.length<=4?[[40,80],[0,40],[80,40],[40,0]]:[[0,70],[55,70],[110,70],[0,10],[55,10],[110,10],[0,-50],[55,-50]];
-    const criar=(x,extra)=>({type:'button',id:'balitu-'+x.id,text:x.nome,bold:true,input_value:x.id,...extra});
+    const pos=luta(core)?[[0,10],[55,10],[110,10],[0,70],[55,70],[110,70]]:a.length<=4?[[40,80],[0,40],[80,40],[40,0]]:[[0,70],[55,70],[110,70],[0,10],[55,10],[110,10],[0,-50],[55,-50]];
+    const criar=(x,extra)=>({type:'button',id:'balitu-'+x.id,text:curto(core,x.id),bold:true,input_value:x.id,...extra});
     a.forEach((x,i)=>{const [left,top]=pos[i]||[55,-50];saida.push(criar(x,{location:'right',left,top}))});
     o.forEach((x,i)=>saida.push(criar(x,{location:'top',left:12+i*58,top:-40,block:true,fontSize:14})));
     z.forEach((x,i)=>saida.push(criar(x,{location:'center',left:-5+i*65,fontSize:14,block:true})));
@@ -112,5 +118,5 @@ window.BalituControles=(()=>{
     }
     return saida;
   }
-  return {chave,itens,listar,nome,tv,controlesPadrao,ajustarMenu,virtual,valor:(id,on)=>on?(id>=16&&id<=23?0x7fff:1):0};
+  return {chave,definirJogo,luta,curto,itens,listar,nome,tv,controlesPadrao,ajustarMenu,virtual,valor:(id,on)=>on?(id>=16&&id<=23?0x7fff:1):0};
 })();

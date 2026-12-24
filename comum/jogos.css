@@ -282,6 +282,7 @@ body.mj-aberto{overflow:hidden}
 #gx-tv-pad>div{position:absolute;display:grid;gap:8px;pointer-events:none}
 #gx-tv-pad .gx-tv-pad-direcao{left:3%;bottom:5%;grid-template-columns:repeat(3,1fr)}
 #gx-tv-pad .gx-tv-pad-acoes{right:3%;bottom:5%;grid-template-columns:repeat(2,1fr)}
+#gx-tv-pad .gx-tv-pad-luta{grid-template-columns:repeat(3,1fr)}
 #gx-tv-pad .gx-tv-pad-centro{left:50%;bottom:3%;transform:translateX(-50%);grid-template-columns:repeat(2,1fr)}
 #gx-tv-pad .gx-tv-pad-ombros{right:3%;top:4%;grid-template-columns:repeat(3,1fr)}
 #gx-tv-pad .gx-tv-pad-analogo{left:3%;top:4%;grid-template-columns:repeat(4,1fr)}

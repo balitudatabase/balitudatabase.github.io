@@ -554,6 +554,7 @@ window.balituTelaCheia=balituTelaCheia;
 const ESQUEMAS_CONTROLE={snes:'snes',nes:'nes',n64:'n64',gb:'gb',gbc:'gb',gba:'gba',nds:'nds',psp:'psp',segaMD:'segaCD',segaCD:'segaCD',sega32x:'sega32x',segaSaturn:'segaSaturn',segaMS:'segaMS',segaGG:'segaGG',atari2600:'atari2600',atari7800:'atari7800',lynx:'lynx',jaguar:'jaguar',pce:'pce',ngp:'ngp',ws:'ws',vb:'vb',coleco:'coleco',pcfx:'pcfx','3do':'3do'};
 function configurarControleVirtual(g){
  const core=g.core,perfil=window.BalituControles;
+ perfil?.definirJogo(g);
  if(perfil)window.EJS_defaultControls=perfil.controlesPadrao(core);else delete window.EJS_defaultControls;
  delete window.EJS_VirtualGamepadSettings;
  window.EJS_controlScheme=ESQUEMAS_CONTROLE[core]||(/^(fbalpha|fbneo|arcade|mame)/i.test(core||'')?'arcade':core);
@@ -1414,7 +1415,8 @@ if(perfilTVEmulacao){
       if(grupo==='direcao')itens=[4,6,5,7].map(id=>itens.find(x=>x.id===id)).filter(Boolean);
       if(!itens.length)continue;
       const caixa=document.createElement('div');caixa.className='gx-tv-pad-'+grupo;
-      for(const {nome,id} of itens){const b=document.createElement('button');b.textContent=nome;pressionar(b,id);caixa.append(b)}
+      if(grupo==='acoes'&&perfil?.luta(currentGame?.core))caixa.classList.add('gx-tv-pad-luta');
+      for(const {nome,id} of itens){const b=document.createElement('button');b.textContent=perfil?.curto(currentGame?.core,id)||nome;b.title=nome;b.setAttribute('aria-label',nome);pressionar(b,id);caixa.append(b)}
       pad.append(caixa);
     }
     player.append(pad);
