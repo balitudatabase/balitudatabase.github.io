@@ -913,7 +913,31 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
     const antigo=barra.querySelector('.jj-menu-ejs');
     if(antigo)antigo.replaceWith(botao);else barra.insertBefore(botao,document.getElementById('exitGame'));
   }
-  let painel=null;
+  let painel=null,avancado=false;
+  try{avancado=localStorage.getItem('balitu-games-avancado')==='1'}catch{}
+  function aplicarAvancado(){
+    player.classList.toggle('gx-avancado',avancado);
+    if(avancado&&gameStartedAt)try{window.EJS_emulator?.menu?.open(true)}catch{}
+  }
+  function rotuloAvancado(b){
+    b.textContent='Avan\u00e7ado '+(avancado?'\u00b7 ligado':'\u00b7 desligado');
+    b.setAttribute('aria-pressed',String(avancado));
+  }
+  function alternarAvancado(){
+    avancado=!avancado;
+    try{localStorage.setItem('balitu-games-avancado',avancado?'1':'0')}catch{}
+    aplicarAvancado();
+    if(!avancado)try{window.EJS_emulator?.menu?.close()}catch{}
+    if(avancado&&perfilTVEmulacao)requestAnimationFrame(()=>{
+      const b=player.querySelector('.ejs_menu_bar .ejs_menu_button:not([disabled])');
+      b?.focus({preventScroll:true});
+    });
+    return avancado;
+  }
+  window.balituAvancadoAtivo=()=>avancado;
+  window.balituAlternarAvancado=alternarAvancado;
+  aplicarAvancado();
+  window.addEventListener('balitu-partida',aplicarAvancado);
   function lerVolume(){
     const emu=window.EJS_emulator;
     if(emu&&Number.isFinite(Number(emu.volume)))return emu.muted?0:Math.round(Math.max(0,Math.min(1,Number(emu.volume)))*100);
@@ -940,10 +964,19 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
   function fora(e){if(painel&&!painel.contains(e.target)&&!botao.contains(e.target))fechar(false)}
   function abrir(){
     if(painel){fechar(false);return}
-    if(window.balituAbrirMenuCompartilhado?.(botao))return;
+    if(window.balituAbrirMenuCompartilhado?.(botao)){
+      const volume=document.getElementById('jj-volume');
+      if(volume&&!volume.querySelector('[data-avancado]')){
+        const b=document.createElement('button');b.type='button';b.dataset.avancado='';rotuloAvancado(b);
+        b.style.cssText='display:block;width:100%;margin-top:10px;min-height:40px;border:1px solid #ffb02e;border-radius:999px;background:#19223b;color:#fff;font:800 14px system-ui,sans-serif;cursor:pointer';
+        b.onclick=e=>{e.stopPropagation();volume.fechar?.();alternarAvancado()};
+        volume.append(b);
+      }
+      return;
+    }
     painel=document.createElement('div');painel.id='gxMenuJogoPainel';
     painel.className='gx-menu-painel';painel.setAttribute('role','dialog');painel.setAttribute('aria-label','Menu do jogo');
-    painel.innerHTML='<div class="gx-menu-titulo"><strong>Menu do jogo</strong><button type="button" data-fechar aria-label="Fechar menu">\u2715</button></div><label for="gxVolumeJogo">Volume do jogo <output></output></label><div class="gx-volume-controle"><button type="button" data-menos aria-label="Diminuir volume">\u2212</button><input id="gxVolumeJogo" type="range" min="0" max="100" step="5"><button type="button" data-mais aria-label="Aumentar volume">+</button></div><div class="gx-menu-acoes"><button type="button" data-fps hidden>FPS</button><button type="button" data-botoes hidden>Meus bot\u00f5es</button></div>';
+    painel.innerHTML='<div class="gx-menu-titulo"><strong>Menu do jogo</strong><button type="button" data-fechar aria-label="Fechar menu">\u2715</button></div><label for="gxVolumeJogo">Volume do jogo <output></output></label><div class="gx-volume-controle"><button type="button" data-menos aria-label="Diminuir volume">\u2212</button><input id="gxVolumeJogo" type="range" min="0" max="100" step="5"><button type="button" data-mais aria-label="Aumentar volume">+</button></div><div class="gx-menu-acoes"><button type="button" data-fps hidden>FPS</button><button type="button" data-botoes hidden>Meus bot\u00f5es</button><button type="button" data-avancado>Avan\u00e7ado</button></div>';
     barra.append(painel);botao.setAttribute('aria-expanded','true');
     const faixa=painel.querySelector('input'),saida=painel.querySelector('output');
     function mostrar(v,guardar){faixa.value=String(v);saida.textContent=v+'%';if(guardar)aplicarVolume(v,true)}
@@ -952,6 +985,8 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
     painel.querySelector('[data-menos]').onclick=()=>mostrar(Math.max(0,Number(faixa.value)-5),true);
     painel.querySelector('[data-mais]').onclick=()=>mostrar(Math.min(100,Number(faixa.value)+5),true);
     painel.querySelector('[data-fechar]').onclick=()=>fechar(true);
+    const av=painel.querySelector('[data-avancado]');rotuloAvancado(av);
+    av.onclick=()=>{fechar(false);alternarAvancado()};
     const fps=painel.querySelector('[data-fps]'),botoes=painel.querySelector('[data-botoes]');
     if(window.balituAlternarFps){
       const atualizar=()=>{fps.textContent='FPS '+(window.balituFpsAtivo?.()?' \u00b7 ligado':' \u00b7 desligado');fps.setAttribute('aria-pressed',String(!!window.balituFpsAtivo?.()))};
@@ -1492,6 +1527,11 @@ if(perfilTVEmulacao){
     const k=nomeTecla(e),tokens=tokensEvento(e);
     if(jogoEmFoco()&&(k==='ContextMenu'||k==='Apps'||e.keyCode===93||(e.shiftKey&&k==='F10'))){consumir(e);return}
     if(capturada.some(t=>tokens.includes(t))){consumir(e);return}
+    const barraAvancada=e.target?.closest?.('#player.gx-avancado .ejs_menu_bar');
+    if(barraAvancada&&!painel&&!mapeador){
+      if(k==='Back'||k==='Escape'){consumir(e);focarJogo();return}
+      navegarPainel(e,k,barraAvancada);return;
+    }
     const volume=document.getElementById('jj-volume');
     if(volume){
       if(k==='Back'||k==='Escape'){consumir(e);volume.fechar?.();document.querySelector('.jj-menu-ejs')?.focus();return}
