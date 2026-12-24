@@ -1004,12 +1004,20 @@ if(perfilTVEmulacao){
     return [...direcionais,...ids.map(k=>[k,nomes[k]])];
   }
   function nomeAcao(k){return acoesDoJogo().find(([n])=>n===k)?.[1]||[...direcionais,...Object.entries(botoesBase).map(([n,v])=>[Number(n),v])].find(([n])=>n===k)?.[1]||String(k)}
+  function normalizarToken(t){
+    if(typeof t!=='string')return '';
+    const nomes={'c:13':'k:Enter','c:37':'k:ArrowLeft','c:38':'k:ArrowUp','c:39':'k:ArrowRight','c:40':'k:ArrowDown',
+      'c:403':'k:Red','c:404':'k:Green','c:405':'k:Yellow','c:406':'k:Blue',
+      'k:ColorF0Red':'k:Red','k:ColorF1Green':'k:Green','k:ColorF2Yellow':'k:Yellow','k:ColorF3Blue':'k:Blue',
+      'k:Digit1':'k:1','k:Digit2':'k:2','k:Digit3':'k:3','k:Digit4':'k:4','k:Digit5':'k:5','k:Digit6':'k:6'};
+    return nomes[t]||t;
+  }
   function tokensEvento(e){
     const t=[];
     if(e.keyCode&&e.keyCode!==229)t.push('c:'+e.keyCode);
     if(e.key&&e.key!=='Unidentified'&&e.key!=='Process')t.push('k:'+e.key);
     if(e.code&&e.code!=='Unidentified')t.push('k:'+e.code);
-    return [...new Set(t)];
+    return [...new Set([...t,...t.map(normalizarToken)])];
   }
   function vinculoDe(acao){
     return Object.prototype.hasOwnProperty.call(vinculos,acao)?vinculos[acao]:(padroes[acao]?.[0]||null);
@@ -1019,10 +1027,10 @@ if(perfilTVEmulacao){
     for(const [acao,lista] of Object.entries(padroes)){
       const valor=vinculoDe(acao);
       if(Array.isArray(valor)){
-        if(modificador&&valor[0]===modificador&&typeof valor[1]==='string')teclasCombinadas.set(valor[1],Number(acao));
+        if(modificador&&normalizarToken(valor[0])===modificador&&typeof valor[1]==='string')teclasCombinadas.set(normalizarToken(valor[1]),Number(acao));
       }else if(typeof valor==='string'){
         const tokens=Object.prototype.hasOwnProperty.call(vinculos,acao)?[valor]:lista;
-        for(const t of tokens)if(t!==modificador)teclasControle.set(t,Number(acao));
+        for(const t of tokens)if(normalizarToken(t)!==modificador)teclasControle.set(normalizarToken(t),Number(acao));
       }
     }
   }
@@ -1030,7 +1038,7 @@ if(perfilTVEmulacao){
     perfilAtual=String(currentGame?.core||'geral').toLowerCase();
     const p=perfis[perfilAtual];
     vinculos={...(p?.vinculos&&typeof p.vinculos==='object'?p.vinculos:legado)};
-    modificador=typeof p?.modificador==='string'?p.modificador:'';
+    modificador=typeof p?.modificador==='string'?normalizarToken(p.modificador):'';
     atualizarVinculos();
   }
   function salvarPerfil(){
@@ -1080,8 +1088,8 @@ if(perfilTVEmulacao){
   function acaoTeste(){
     const r=new Set(),mod=!!modificador&&[...teclasTeste.values()].some(t=>t.includes(modificador));
     for(const tokens of teclasTeste.values())for(const t of tokens){
-      if(t===modificador)continue;
-      const a=(mod?teclasCombinadas:teclasControle).get(t);
+      if(normalizarToken(t)===modificador)continue;
+      const a=(mod?teclasCombinadas:teclasControle).get(normalizarToken(t));
       if(a!==undefined){r.add(a);break}
     }
     return r;
@@ -1151,7 +1159,7 @@ if(perfilTVEmulacao){
   }
   function vincularTecla(e){
     if(e.repeat)return;
-    const tokens=tokensEvento(e),t=tokens[0];if(!t)return;
+    const tokens=tokensEvento(e),t=normalizarToken(tokens[0]);if(!t)return;
     capturada=tokens;setTimeout(()=>{if(capturada===tokens)capturada=[]},1500);
     if(aguardaAcao==='modificador'){
       modificador=t;
@@ -1164,15 +1172,15 @@ if(perfilTVEmulacao){
     for(const [a,lista] of Object.entries(padroes)){
       const n=Number(a);if(n===aguardaAcao)continue;
       const v=vinculoDe(a);
-      const iguais=camadaMapa?Array.isArray(v)&&v[0]===modificador&&tokens.includes(v[1]):
-        typeof v==='string'&&(Object.prototype.hasOwnProperty.call(vinculos,a)?tokens.includes(v):lista.some(x=>tokens.includes(x)));
+      const iguais=camadaMapa?Array.isArray(v)&&normalizarToken(v[0])===modificador&&tokens.includes(normalizarToken(v[1])):
+        typeof v==='string'&&(Object.prototype.hasOwnProperty.call(vinculos,a)?tokens.includes(normalizarToken(v)):lista.some(x=>tokens.includes(normalizarToken(x))));
       if(iguais)outros.push(n);
     }
     if(outros.length){conflito={acao:aguardaAcao,token:t,outros};aguardaAcao=null;desenharMapa();mapeador?.querySelector('[data-mapa="confirmar"]')?.focus();return}
     atribuir(aguardaAcao,t);
   }
   function tokenVinculado(e){
-    return tokensEvento(e).find(t=>t===modificador||teclasControle.has(t)||teclasCombinadas.has(t))||'';
+    return tokensEvento(e).map(normalizarToken).find(t=>t===modificador||teclasControle.has(t)||teclasCombinadas.has(t))||'';
   }
   function teclaPressionada(tokens,mapa){
     for(const [t,aliases] of mapa)if(aliases.some(a=>tokens.includes(a))||tokens.includes(t))return t;
@@ -1183,7 +1191,7 @@ if(perfilTVEmulacao){
     for(const [t,aliases] of pressionadas){
       if(t===modificador)continue;
       for(const a of aliases){
-        const k=(mod?teclasCombinadas:teclasControle).get(a);
+        const k=(mod?teclasCombinadas:teclasControle).get(normalizarToken(a));
         if(k!==undefined){novas.add(k);break}
       }
     }
@@ -1233,11 +1241,11 @@ if(perfilTVEmulacao){
     if(!estavaPausado)try{motor()?.pause?.()}catch{}
     painel=document.createElement('div');painel.id='gx-tv-menu';painel.setAttribute('role','dialog');
     painel.setAttribute('aria-modal','true');painel.setAttribute('aria-label','Controle da TV');
-    painel.innerHTML='<div class="gx-tv-card"><h2>Controle da TV</h2><p>Use as setas para jogar. OK aperta A. Os números de 1 a 6 também acionam A, B, X, Y, Start e Select. Os botões coloridos funcionam quando disponíveis.</p><div class="gx-tv-actions"><button data-tv="resume">▶ Continuar</button><button data-tv="3">Start</button><button data-tv="2">Select</button><button data-tv="8">A</button><button data-tv="0">B</button><button data-tv="9">X</button><button data-tv="1">Y</button><button data-tv="pixels">Pixels nítidos</button><button data-tv="pad">Botões na tela</button><button data-tv="exit">Sair e salvar</button></div><small>Voltar abre ou fecha este menu.</small></div>';
+    painel.innerHTML='<div class="gx-tv-card"><h2>Controle da TV</h2><p>Configure os bot\u00f5es do controle e teste cada a\u00e7\u00e3o no mapa. Voltar abre ou fecha este menu.</p><div class="gx-tv-actions"><button data-tv="resume">\u25b6 Continuar</button><button data-tv="3">Start</button><button data-tv="2">Select</button><button data-tv="8">A</button><button data-tv="0">B</button><button data-tv="9">X</button><button data-tv="1">Y</button><button data-tv="pixels">Pixels n\u00edtidos</button><button data-tv="pad">Bot\u00f5es na tela</button><button data-tv="exit">Sair e salvar</button></div></div>';
     const acoes=painel.querySelector('.gx-tv-actions');
     const fps=document.createElement('button');fps.type='button';fps.dataset.tv='fps';rotuloFps(fps);
     acoes.querySelector('[data-tv="resume"]').after(fps);
-    const mapear=document.createElement('button');mapear.type='button';mapear.dataset.tv='mapear';mapear.textContent='Mapear controle';acoes.append(mapear);
+    const mapear=document.createElement('button');mapear.type='button';mapear.dataset.tv='mapear';mapear.textContent='Mapear controle';fps.after(mapear);
     const leve=document.createElement('button');leve.type='button';leve.dataset.tv='leve';
     const nomeLeve=()=>{leve.textContent='Modo leve '+(modoLeveTV?'· ligado':'· desligado');leve.setAttribute('aria-pressed',String(modoLeveTV))};
     nomeLeve();acoes.append(leve);
