@@ -988,6 +988,8 @@ if(perfilTVEmulacao){
     painel.setAttribute('aria-modal','true');painel.setAttribute('aria-label','Controle da TV');
     painel.innerHTML='<div class="gx-tv-card"><h2>Controle da TV</h2><p>Use as setas para jogar. OK aperta A. Os números de 1 a 6 também acionam A, B, X, Y, Start e Select. Os botões coloridos funcionam quando disponíveis.</p><div class="gx-tv-actions"><button data-tv="resume">▶ Continuar</button><button data-tv="3">Start</button><button data-tv="2">Select</button><button data-tv="8">A</button><button data-tv="0">B</button><button data-tv="9">X</button><button data-tv="1">Y</button><button data-tv="pixels">Pixels nítidos</button><button data-tv="pad">Botões na tela</button><button data-tv="exit">Sair e salvar</button></div><small>Voltar abre ou fecha este menu.</small></div>';
     const acoes=painel.querySelector('.gx-tv-actions');
+    const fps=document.createElement('button');fps.type='button';fps.dataset.tv='fps';rotuloFps(fps);
+    acoes.querySelector('[data-tv="resume"]').after(fps);
     const mapear=document.createElement('button');mapear.type='button';mapear.dataset.tv='mapear';mapear.textContent='Mapear controle';acoes.append(mapear);
     const leve=document.createElement('button');leve.type='button';leve.dataset.tv='leve';
     const nomeLeve=()=>{leve.textContent='Modo leve '+(modoLeveTV?'· ligado':'· desligado');leve.setAttribute('aria-pressed',String(modoLeveTV))};
@@ -1008,6 +1010,7 @@ if(perfilTVEmulacao){
       const b=e.target.closest('[data-tv]');if(!b)return;
       const a=b.dataset.tv;
       if(a==='resume'){fechar();return}
+      if(a==='fps'){alternarFps();rotuloFps(b);fechar();return}
       if(a==='mapear'){abrirMapa();return}
       if(a==='leve'){
         try{localStorage.setItem('balitu-tv-modo-leve',modoLeveTV?'0':'1');modoLeveTV=!modoLeveTV;nomeLeve();dados.textContent='Preferência salva. Saia e abra o jogo novamente para aplicar.'}
@@ -1074,10 +1077,13 @@ if(perfilTVEmulacao){
     if(destino){consumir(e);destino.focus({preventScroll:true});destino.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'})}
   }
   function navegarPainel(e,k,raiz){
+      if(raiz.id==='jj-volume'&&document.activeElement?.matches('input[type="range"]')&&(k==='ArrowLeft'||k==='ArrowRight')){
+        e.stopImmediatePropagation();return;
+      }
       if(k==='Enter'){consumir(e);if(!e.repeat)document.activeElement?.click();return}
       if(k?.startsWith('Arrow')){
         consumir(e);
-        const bs=[...raiz.querySelectorAll('button')],atual=document.activeElement,r=atual?.getBoundingClientRect();
+        const bs=[...raiz.querySelectorAll('button,input[type="range"]')],atual=document.activeElement,r=atual?.getBoundingClientRect();
         if(!bs.includes(atual)||!r){bs[0]?.focus();return}
         const dx=k==='ArrowRight'?1:k==='ArrowLeft'?-1:0,dy=k==='ArrowDown'?1:k==='ArrowUp'?-1:0;
         let destino=null,nota=Infinity;
@@ -1095,6 +1101,11 @@ if(perfilTVEmulacao){
   window.addEventListener('keydown',e=>{
     const k=nomeTecla(e);
     if(capturada&&tokenTecla(e)===capturada){consumir(e);return}
+    const volume=document.getElementById('jj-volume');
+    if(volume){
+      if(k==='Back'||k==='Escape'){consumir(e);volume.fechar?.();document.querySelector('.jj-menu-ejs')?.focus();return}
+      navegarPainel(e,k,volume);return;
+    }
     if(mapeador){
       if(k==='Back'||k==='Escape'){
         consumir(e);
