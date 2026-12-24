@@ -22,10 +22,10 @@
     const button=e.target.closest('[data-jogador]');if(!button)return;
     choose(button.dataset.jogador);$('#detalhe-title').scrollIntoView({block:'center'});
   });
-  function drawUsers(){const ordered=[...users].sort((a,b)=>(Number(b.total)||0)-(Number(a.total)||0)||String(a.user).localeCompare(String(b.user),'pt-BR'));$('#usuarios').innerHTML=ordered.length?ordered.map(user=>'<button type="button" data-user="'+esc(user.user)+'" aria-pressed="'+String(selected===user.user)+'"><b>'+esc(user.user)+'</b><small>'+fmt(user.total)+' no total · '+fmt(user.jogos)+' em jogos · '+fmt(user.leituras)+' em leituras</small></button>').join(''):'<p class="vazio">Nenhuma conta encontrada.</p>';$('#usuarios').querySelectorAll('[data-user]').forEach(button=>button.addEventListener('click',()=>choose(button.dataset.user)))}
+  function drawUsers(){const ordered=[...users].sort((a,b)=>(Number(b.total)||0)-(Number(a.total)||0)||String(a.user).localeCompare(String(b.user),'pt-BR'));$('#usuarios').innerHTML=ordered.length?ordered.map(user=>'<div class="usuario-item"><button type="button" data-user="'+esc(user.user)+'" aria-pressed="'+String(selected===user.user)+'"><b>'+esc(user.user)+'</b><small>'+(user.indisponivel?'Histórico indisponível · toque para tentar novamente':fmt(user.total)+' no total · '+fmt(user.jogos)+' em jogos · '+fmt(user.leituras)+' em leituras · '+fmt(user.atividades)+' em atividades')+'</small></button>'+(user.indisponivel?'<button type="button" class="tentar-conta" data-retry-user="'+esc(user.user)+'">Tentar novamente</button>':'')+'</div>').join(''):'<p class="vazio">Nenhuma conta encontrada.</p>';$('#usuarios').querySelectorAll('[data-user]').forEach(button=>button.addEventListener('click',()=>choose(button.dataset.user)));$('#usuarios').querySelectorAll('[data-retry-user]').forEach(button=>button.addEventListener('click',()=>retryUser(button.dataset.retryUser,button)))}
   function drawSelect(){const ordered=[...users].sort((a,b)=>String(a.user).localeCompare(String(b.user),'pt-BR'));select.innerHTML=ordered.map(user=>'<option value="'+esc(user.user)+'">'+esc(user.user)+'</option>').join('');select.value=selected}
   function drawList(category,groups){const entries=Object.entries(groups?.[category]||{}).filter(([,seconds])=>Number(seconds)>0).sort((a,b)=>b[1]-a[1]),box=$('#lista-'+category);box.innerHTML=entries.length?entries.map(([item,seconds])=>'<li class="linha"><span>'+esc(item)+'</span><b>'+fmt(seconds)+'</b></li>').join(''):'<li class="vazio">Sem tempo registrado neste período.</li>'}
-  function drawDetail(data){if(!data)return;$('#conta-atual').textContent='Conta: '+data.user+(data.updatedAt?' · atualizada às '+new Date(data.updatedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):' · sem tempo registrado ainda');for(const category of ['jogos','leituras','atividades'])drawList(category,data.groups)}
+  function drawDetail(data){if(!data)return;$('#conta-atual').textContent='Conta: '+data.user+' · período: '+({hoje:'hoje','7':'últimos 7 dias','30':'últimos 30 dias',total:'todo o histórico'}[period]||period)+(data.updatedAt?' · última atividade: '+new Date(data.updatedAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):' · sem atividade registrada neste período');for(const category of ['jogos','leituras','atividades'])drawList(category,data.groups)}
 
   let version=0;
   const showError=error=>{$('#erro').textContent=error.message||'Não foi possível carregar o status.';$('#erro').hidden=false};
@@ -33,6 +33,16 @@
     if(!user)return;
     const data=await request('/api/master/status-users?period='+encodeURIComponent(period)+'&user='+encodeURIComponent(user));
     if(id===version)drawDetail(data);
+  }
+  async function retryUser(user,button){
+    if(!user)return;const old=button.textContent;button.disabled=true;button.textContent='Carregando…';
+    try{
+      const data=await request('/api/master/status-users?period='+encodeURIComponent(period)+'&user='+encodeURIComponent(user));
+      const games=data.groups?.jogos||{},readings=data.groups?.leituras||{},activities=data.groups?.atividades||{};
+      const jogos=Object.values(games).reduce((a,b)=>a+(Number(b)||0),0),leituras=Object.values(readings).reduce((a,b)=>a+(Number(b)||0),0),atividades=Object.values(activities).reduce((a,b)=>a+(Number(b)||0),0);
+      users=users.map(item=>item.user===user?{...item,updatedAt:data.updatedAt,groups:data.groups,games,playing:data.playing||null,jogos,leituras,atividades,total:jogos+leituras+atividades,indisponivel:false}:item);
+      drawTotals();drawGames();drawUsers();drawSelect();if(selected===user)drawDetail(data);
+    }catch(error){showError(error)}finally{button.disabled=false;button.textContent=old}
   }
   async function loadAll(){
     const id=++version;
