@@ -332,15 +332,18 @@
   var solo = null;
   if (naPaginaDeJogos && !window.__jjSoloOn) (function () {
     var desligado = false; try { desligado = localStorage.getItem('balitu-jj-solo') === '0'; } catch (e) {}
-    // Na TV, o modo leve usa o relógio do próprio emulador durante o jogo solo.
-    // A partida compartilhada continua disponível pelo fluxo de preparação existente.
-    if (/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent || '')) {
-      try { if (localStorage.getItem('balitu-tv-modo-leve') !== '0') desligado = true; } catch (e) {}
+    // Na TV, o modo leve usa o relogio proprio para os nucleos de 2D.
+    var naTV = /(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent || '');
+    if (naTV) {
+      try { if (localStorage.getItem('balitu-tv-modo-leve') === '0') desligado = true; } catch (e) {}
     }
     if (desligado) return;
     window.__jjSoloOn = true;
     var CORES = {snes: 1, nes: 1, segaMD: 1, segaMS: 1, segaGG: 1, gb: 1, gbc: 1, gba: 1};
-    var serve = function () { return !!CORES[String(window.EJS_core || '')]; };
+    var serve = function () {
+      if (naTV && /\b(PAL|Europe|European|EUR|50\s*Hz)\b/i.test(window.EJS_gameName || '')) return false;
+      return !!CORES[String(window.EJS_core || '')];
+    };
     var guardado;
     Object.defineProperty(window, 'EJS_GameManager', {configurable: true, get: function () { return guardado; }, set: function (K) {
       guardado = K;
@@ -349,6 +352,7 @@
         K.prototype.getRetroArchCfg = function () { var c = o.apply(this, arguments); return serve() ? c + 'audio_sync = "false"\n' : c; };
         K.prototype.__soloCfg = true;
       }
+      if (window.balituConfigurarAudioTV) window.balituConfigurarAudioTV(K);
     }});
     var pend = null, raf0 = window.requestAnimationFrame.bind(window);
     var usando = function () { var e = window.EJS_emulator; return !!(e && solo && solo.emu === e && !solo.L.fim); };
@@ -377,7 +381,7 @@
       };
       var S = solo = {emu: e, L: L, ls: L, M: M, passo: null, pedindoRom: false};
       // Botões dos controles 1 e 2 (tela, teclado, controle): entram no começo do próximo quadro e ficam anotados.
-      var local = [0, 0], preso = [0, 0], aplicado = [0, 0];
+      var local = [0, 0], preso = [0, 0], aplicado = [0, 0], mascara = [0, 0];
       g.simulateInput = function (pl, idx, val) {
         if (usando() && (pl === 0 || pl === 1) && idx < 12) {
           if (val) { local[pl] |= 1 << idx; preso[pl] |= 1 << idx; } else local[pl] &= ~(1 << idx);
@@ -387,7 +391,7 @@
       };
       try { L.base = g.getFrameNum(); } catch (x) {}
       function quadro() {
-        var m = [local[0] | preso[0], local[1] | preso[1]]; preso = [0, 0];
+        var m = mascara; m[0] = local[0] | preso[0]; m[1] = local[1] | preso[1]; preso[0] = preso[1] = 0;
         for (var p = 0; p < 2; p++) {
           if (m[p] === aplicado[p]) continue;
           for (var b = 0; b < 12; b++) { var v = (m[p] >> b) & 1; if (((aplicado[p] >> b) & 1) !== v) sim0(p, b, v); }
@@ -408,13 +412,22 @@
         }
         if (f > 900) { delete L.ins[0][f - 900]; delete L.ins[1][f - 900]; delete L.h[f - 900]; }
       }
+      var ultimaTV = 0, cotaTV = 16;
       (function tick(agora) {
         if (L.fim) return;
         raf0(tick);
+        if (naTV && agora) {
+          var intervalo = agora - ultimaTV;
+          if (ultimaTV && intervalo > 5 && intervalo < 60) cotaTV = Math.min(23, Math.max(10, intervalo * 0.85));
+          ultimaTV = agora;
+        }
         if (!pend) { L.t0 = performance.now() - L.F * velocidade(e); return; }
-        var per = velocidade(e), alvo = Math.floor((performance.now() - L.t0) / per);
-        if (alvo - L.F > 4) { L.t0 = performance.now() - L.F * per; alvo = L.F; }   // ficou parado (menu, aba escondida): segue daqui
-        for (var n = 0; n < (per < PER ? 4 : 2) && L.F <= alvo && pend && !L.fim; n++) quadro();
+        var inicio = performance.now(), per = velocidade(e), alvo = Math.floor((inicio - L.t0) / per);
+        if (alvo - L.F > 4) { L.t0 = inicio - L.F * per; alvo = L.F; }
+        for (var n = 0; n < (per < PER ? 4 : 2) && L.F <= alvo && pend && !L.fim; n++) {
+          if (naTV && n && performance.now() - inicio >= cotaTV) break;
+          quadro();
+        }
       })(performance.now());
     }
     // Rápido e Lento do emulador continuam valendo.
@@ -789,7 +802,7 @@
   });
   function barraDoJogo() { var pl = document.getElementById('player'); return pl && !pl.hidden ? pl.querySelector('.gx-player-top') : null; }
   // jj-vigia-barra (2026-12-13): quando o jogo abre/fecha, o balão 'Online agora' muda de lugar na hora (antes só mudava quando a lista de online mudava e ficava em cima dos botões do controle).
-  setInterval(function () { var fab = document.querySelector('.jj-fab'); if (!fab) return; var b = barraDoJogo(); if (b ? fab.parentNode !== b : fab.parentNode !== document.body) desenharOnline(); }, 700);
+  setInterval(function () { var fab = document.querySelector('.jj-fab'); if (!fab) return; var b = barraDoJogo(); if (b ? fab.parentNode !== b : fab.parentNode !== document.body) desenharOnline(); }, document.documentElement.classList.contains('gx-tv') ? 3000 : 700);
   // Botão "☰ Menu" (abre o menu do emulador: som, controle na tela, opções) bem à vista na barra de cima.
   function botaoMenu(emu) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'jj-menu-ejs'; b.innerHTML = '☰ Menu'; b.title = 'Som do jogo e meus botões';
