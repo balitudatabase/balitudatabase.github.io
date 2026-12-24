@@ -900,6 +900,73 @@ function alternarFps(){
 window.balituFpsAtivo=()=>fpsAtivo;
 window.balituAlternarFps=alternarFps;
 function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text')||b,label='FPS '+(fpsAtivo?'· ligado':'· desligado');if(alvo.textContent!==label)alvo.textContent=label;b.setAttribute('aria-pressed',String(fpsAtivo))}
+
+// O menu basico pertence ao jogador e fica disponivel mesmo sem os recursos sociais.
+(function prepararMenuDoJogo(){
+  const player=document.getElementById('player'),barra=player?.querySelector('.gx-player-top');
+  if(!barra)return;
+  let botao=document.getElementById('menuJogo');
+  if(!botao){
+    botao=document.createElement('button');botao.type='button';botao.id='menuJogo';
+    botao.className='jj-menu-ejs gx-menu-jogo';botao.textContent='\u2630 Menu';
+    botao.setAttribute('aria-expanded','false');botao.setAttribute('aria-controls','gxMenuJogoPainel');
+    const antigo=barra.querySelector('.jj-menu-ejs');
+    if(antigo)antigo.replaceWith(botao);else barra.insertBefore(botao,document.getElementById('exitGame'));
+  }
+  let painel=null;
+  function lerVolume(){
+    const emu=window.EJS_emulator;
+    if(emu&&Number.isFinite(Number(emu.volume)))return emu.muted?0:Math.round(Math.max(0,Math.min(1,Number(emu.volume)))*100);
+    try{const v=localStorage.getItem('balitu-games-volume');if(v!==null&&Number.isFinite(Number(v)))return Math.max(0,Math.min(100,Number(v)))}catch{}
+    return 50;
+  }
+  function aplicarVolume(n,guardar){
+    n=Math.max(0,Math.min(100,Math.round(n)));
+    if(guardar)try{localStorage.setItem('balitu-games-volume',String(n))}catch{}
+    const emu=window.EJS_emulator;if(!emu)return;
+    const v=n/100;emu.volume=v;emu.muted=v===0;
+    try{emu.setVolume?.(v)}catch{}
+    try{
+      const fontes=emu.Module?.AL?.currentCtx?.sources;
+      if(fontes)Object.values(fontes).forEach(f=>{try{if(f?.gain?.gain)f.gain.gain.value=v}catch{}});
+    }catch{}
+  }
+  function fechar(focar){
+    if(!painel)return;
+    painel.remove();painel=null;botao.setAttribute('aria-expanded','false');
+    document.removeEventListener('pointerdown',fora,true);
+    if(focar)botao.focus();
+  }
+  function fora(e){if(painel&&!painel.contains(e.target)&&!botao.contains(e.target))fechar(false)}
+  function abrir(){
+    if(painel){fechar(false);return}
+    if(window.balituAbrirMenuCompartilhado?.(botao))return;
+    painel=document.createElement('div');painel.id='gxMenuJogoPainel';
+    painel.className='gx-menu-painel';painel.setAttribute('role','dialog');painel.setAttribute('aria-label','Menu do jogo');
+    painel.innerHTML='<div class="gx-menu-titulo"><strong>Menu do jogo</strong><button type="button" data-fechar aria-label="Fechar menu">\u2715</button></div><label for="gxVolumeJogo">Volume do jogo <output></output></label><div class="gx-volume-controle"><button type="button" data-menos aria-label="Diminuir volume">\u2212</button><input id="gxVolumeJogo" type="range" min="0" max="100" step="5"><button type="button" data-mais aria-label="Aumentar volume">+</button></div><div class="gx-menu-acoes"><button type="button" data-fps hidden>FPS</button><button type="button" data-botoes hidden>Meus bot\u00f5es</button></div>';
+    barra.append(painel);botao.setAttribute('aria-expanded','true');
+    const faixa=painel.querySelector('input'),saida=painel.querySelector('output');
+    function mostrar(v,guardar){faixa.value=String(v);saida.textContent=v+'%';if(guardar)aplicarVolume(v,true)}
+    mostrar(lerVolume(),false);
+    faixa.addEventListener('input',()=>mostrar(Number(faixa.value),true));
+    painel.querySelector('[data-menos]').onclick=()=>mostrar(Math.max(0,Number(faixa.value)-5),true);
+    painel.querySelector('[data-mais]').onclick=()=>mostrar(Math.min(100,Number(faixa.value)+5),true);
+    painel.querySelector('[data-fechar]').onclick=()=>fechar(true);
+    const fps=painel.querySelector('[data-fps]'),botoes=painel.querySelector('[data-botoes]');
+    if(window.balituAlternarFps){
+      const atualizar=()=>{fps.textContent='FPS '+(window.balituFpsAtivo?.()?' \u00b7 ligado':' \u00b7 desligado');fps.setAttribute('aria-pressed',String(!!window.balituFpsAtivo?.()))};
+      fps.hidden=false;atualizar();fps.onclick=()=>{window.balituAlternarFps();atualizar()};
+    }
+    if(window.balituMeusBotoes){botoes.hidden=false;botoes.onclick=()=>{fechar(false);window.balituMeusBotoes()}};
+    painel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fechar(true)}});
+    document.addEventListener('pointerdown',fora,true);
+  }
+  botao.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();abrir()});
+  window.addEventListener('balitu-partida',()=>{
+    try{const v=localStorage.getItem('balitu-games-volume');if(v!==null&&Number.isFinite(Number(v)))aplicarVolume(Number(v),false)}catch{}
+  });
+})();
+
 window.addEventListener('balitu-partida',iniciarFps);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pararFps();else iniciarFps()});
 window.addEventListener('pagehide',pararFps);
