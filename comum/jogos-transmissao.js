@@ -119,7 +119,7 @@ window.BalituTransmissaoTV=(()=>{
       const aberto=async()=>{
         try{
           if(transferido){enviar(c,{tipo:'reconectar'});return}
-          texto(status,'Preparando a partida…');const conta=await identidade(),bytes=estado();
+          texto(status,'Preparando a partida…');const conta=await identidade(),bytes=await estado();
           if(!ativo||canal!==c)return;
           await pacote(c,'inicio',{jogo:{id:jogo.id,name:jogo.name,core:jogo.core,console:jogo.console,format:jogo.format},conta},bytes);
           texto(status,'Aguardando a TV abrir o jogo…');
@@ -176,6 +176,5 @@ window.BalituTransmissaoTV=(()=>{
     el.querySelector('[data-novo]').onclick=novo;el.querySelector('[data-fechar]').onclick=fechar;void novo();
     return {fechar};
   }
-  window.addEventListener('pagehide',()=>{});
   return {abrirEnvio,abrirRecepcao};
 })();
