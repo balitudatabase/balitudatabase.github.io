@@ -102,7 +102,8 @@ window.BalituLayoutControle=(()=>{
       .bl-grande .bl-key[data-layout-id="0"]{background:#58477be8}
       .bl-grande .bl-key.bl-on,.bl-grande .bl-stick.bl-on{background:#58e2ed!important;color:#092036!important;box-shadow:0 0 18px #58e2ed99!important}
       .bl-stick{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #7399c7;background:#15233fe8;box-shadow:inset 0 0 18px #080d20;pointer-events:auto;touch-action:none}
-      .bl-dpad-bg{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #526f97;background:#14213bc9;box-shadow:inset 0 0 15px #080d20;pointer-events:none}
+      .bl-dpad-bg{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #526f97;background:#14213bc9;box-shadow:inset 0 0 15px #080d20;pointer-events:auto;touch-action:none}
+      .bl-editor .bl-dpad-bg{pointer-events:none}
       .bl-stick-knob{position:absolute;left:50%;top:50%;width:43%;height:43%;transform:translate(-50%,-50%);border-radius:50%;background:#496c9c;border:2px solid #a9d1f5;box-shadow:0 3px 0 #0b162b;pointer-events:none}
       .bl-stick.bl-on .bl-stick-knob{background:#58e2ed}
       #gx-tv-pad.bl-host .bl-key{min-width:0;min-height:0;width:calc(var(--bl-base,clamp(42px,10vmin,76px))*var(--bl-scale,1));height:calc(var(--bl-base,clamp(42px,10vmin,76px))*var(--bl-scale,1));border-radius:50%;background:#183452bf}
@@ -133,7 +134,7 @@ window.BalituLayoutControle=(()=>{
   }
   function montar({raiz,core,aoEntrada=()=>{},layout=null,grande=false}){
     estilos();const stage=document.createElement('div');stage.className='bl-stage'+(grande?' bl-grande':'');raiz.append(stage);
-    let ori=orientacao(),valores=layout||ler(core,ori),mask=0;const dedos=new Map(),botoes=new Map(),stickDedos=new Map();
+    let ori=orientacao(),valores=layout||ler(core,ori),mask=0;const dedos=new Map(),botoes=new Map(),stickDedos=new Map(),padDedos=new Map();
     const lista=itens(core),temAnalogico=[16,17,18,19].every(id=>lista.some(i=>i.id===id&&i.grupo==='analogo'));
     const analogico=grande&&direcionalAtual()==='analogico',stickIds=temAnalogico?[19,18,17,16]:[4,5,6,7];
     let stick=null,fundoPad=null;
@@ -156,7 +157,7 @@ window.BalituLayoutControle=(()=>{
       if(fundoPad)posicionarStick(fundoPad,{...base,...valores},r.width,r.height);
     }
     function atualizar(){
-      let n=0;for(const v of dedos.values())n|=v;for(const v of stickDedos.values())n|=v;
+      let n=0;for(const v of dedos.values())n|=v;for(const v of stickDedos.values())n|=v;for(const v of padDedos.values())n|=v;
       for(const [id,b] of botoes)b.classList.toggle('bl-on',!!(n&(1<<id)));
       stick?.classList.toggle('bl-on',stickDedos.size>0);
       if(n!==mask){mask=n;aoEntrada(n)}
@@ -172,6 +173,21 @@ window.BalituLayoutControle=(()=>{
       }
       stickDedos.set(e.pointerId,v);atualizar();
     }
+    function moverPad(e){
+      const r=fundoPad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+      const x=e.clientX-cx,y=e.clientY-cy,dist=Math.hypot(x,y);
+      let v=0,melhor=-Infinity,proximo=0;
+      if(dist>r.width*.10&&dist<r.width*.70){
+        for(const id of [4,5,6,7]){
+          const b=botoes.get(id),br=b.getBoundingClientRect(),bx=br.left+br.width/2-cx,by=br.top+br.height/2-cy;
+          const ponto=(x*bx+y*by)/(dist*(Math.hypot(bx,by)||1));
+          if(ponto>melhor){melhor=ponto;proximo=id}
+          if(ponto>.60)v|=1<<id;
+        }
+        if(!v&&melhor>0)v=1<<proximo;
+      }
+      padDedos.set(e.pointerId,v);atualizar();
+    }
     function toque(e){
       let v=0;
       for(const [id,b] of botoes){
@@ -186,20 +202,26 @@ window.BalituLayoutControle=(()=>{
         e.preventDefault();e.stopPropagation();try{stage.setPointerCapture(e.pointerId)}catch{}
         moverStick(e);return;
       }
+      if(fundoPad&&(e.target.closest('.bl-dpad-bg')||e.target.closest('.bl-key[data-grupo="direcao"]'))){
+        e.preventDefault();e.stopPropagation();try{stage.setPointerCapture(e.pointerId)}catch{}
+        moverPad(e);return;
+      }
       if(!e.target.closest('.bl-key'))return;e.preventDefault();e.stopPropagation();
       try{stage.setPointerCapture(e.pointerId)}catch{}
       dedos.set(e.pointerId,toque(e));atualizar();
     }
     function move(e){
       if(stickDedos.has(e.pointerId)){e.preventDefault();e.stopPropagation();moverStick(e);return}
+      if(padDedos.has(e.pointerId)){e.preventDefault();e.stopPropagation();moverPad(e);return}
       if(!dedos.has(e.pointerId))return;e.preventDefault();e.stopPropagation();dedos.set(e.pointerId,toque(e));atualizar()
     }
     function centralizarStick(){if(stick){stick.firstElementChild.style.left='50%';stick.firstElementChild.style.top='50%'}}
     function fim(e){
       if(stickDedos.delete(e.pointerId)){if(!stickDedos.size)centralizarStick();e.stopPropagation();atualizar()}
+      if(padDedos.delete(e.pointerId)){e.stopPropagation();atualizar()}
       if(dedos.delete(e.pointerId)){e.stopPropagation();atualizar()}
     }
-    function limpar(){dedos.clear();stickDedos.clear();centralizarStick();atualizar()}
+    function limpar(){dedos.clear();stickDedos.clear();padDedos.clear();centralizarStick();atualizar()}
     function resize(){
       const nova=orientacao();if(nova!==ori){ori=nova;limpar();valores=ler(core,ori)}desenhar();
     }
