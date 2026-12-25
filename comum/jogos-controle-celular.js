@@ -166,5 +166,52 @@ window.BalituControleCelular=(()=>{
     function desconectar(){++geracao;conexao?.fechar();conexao=null;sessao=null;ligado=false;aoEntrada(0);esconder();aoFim()}
     mostrar();return {mostrar,desconectar,get elemento(){return tela},get conectado(){return ligado},fecharTela:()=>{esconder();if(!ligado)desconectar()}};
   }
-  return {bits,entradas,chave,rede,abrirTV,criarAtalhoRetro,bitsDaFace};
+  // Cada jogador recebe uma sala independente. O jogo roda no aparelho que exibe a tela.
+  function abrirDupla({raiz,core,aoEntrada,aoJogar,aoFim}){
+    const salas=[0,1].map(j=>({j,rede:null,ligado:false,erro:'',codigo:'',geracao:0}));
+    let tela=null,encerrado=false;
+    function atualizar(){
+      if(!tela)return;
+      for(const s of salas){
+        const card=tela.querySelector('[data-jogador="'+s.j+'"]');
+        card.querySelector('[role="status"]').textContent=s.erro||(s.ligado?'Controle conectado':'Aguardando o celular…');
+        card.querySelector('[data-codigo]').textContent=s.codigo?s.codigo.slice(0,5)+' '+s.codigo.slice(5):'····· ·····';
+      }
+      tela.querySelector('[data-dupla-jogar]').disabled=!salas[0].ligado;
+    }
+    async function criar(s){
+      const geracao=++s.geracao;s.rede?.fechar();s.rede=null;s.ligado=false;s.codigo='';s.erro='Criando código…';aoEntrada(s.j,0);atualizar();
+      const qr=tela?.querySelector('[data-jogador="'+s.j+'"] [data-qr]');qr?.replaceChildren();
+      try{
+        const r=await fetch(BASE+'/criar',{method:'POST'}),v=await r.json();if(!r.ok)throw Error(v.erro||'Falha ao criar código.');
+        if(encerrado||geracao!==s.geracao)return;
+        s.codigo=v.codigo;s.erro='';
+        const url='https://balitudatabase.github.io/controle-chromecast.html?core='+encodeURIComponent(core)+'#'+v.codigo;
+        if(qr&&window.qrcode){const q=qrcode(0,'M');q.addData(url);q.make();const img=document.createElement('img');img.src=q.createDataURL(4,12);img.alt='QR do jogador '+(s.j+1);qr.replaceChildren(img)}
+        const link=tela?.querySelector('[data-jogador="'+s.j+'"] [data-link]');if(link){link.href=url;link.hidden=false}
+        s.rede=rede({papel:'tv',codigo:v.codigo,chave:v.chave,maxBits:0xffffff,
+          aoEntrada:b=>{if(!encerrado&&geracao===s.geracao)aoEntrada(s.j,b)},
+          aoEstado:e=>{if(encerrado||geracao!==s.geracao)return;s.ligado=e.ligado;s.erro=e.erro;atualizar()}});
+        atualizar();
+      }catch(e){if(!encerrado&&geracao===s.geracao){s.erro=e.message||'Falha ao conectar.';atualizar()}}
+    }
+    function esconder(){tela?.remove();tela=null}
+    function mostrar(){
+      if(tela||encerrado)return;
+      tela=document.createElement('section');tela.id='gx-celular-tv';tela.setAttribute('role','dialog');tela.setAttribute('aria-modal','true');tela.setAttribute('aria-label','Controles do Chromecast');
+      tela.innerHTML='<div class="gx-celular-card" style="width:min(760px,100%)"><h2>Controles do Chromecast</h2><p>Escaneie um QR Code em cada celular. O jogo continua no aparelho que transmite a tela.</p><div data-dupla-grade style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px"></div><div class="gx-tv-actions"><button type="button" data-dupla-jogar disabled>▶ Jogar</button><button type="button" data-dupla-voltar>Voltar</button><button type="button" data-dupla-sair>Desconectar</button></div></div>';
+      const grade=tela.querySelector('[data-dupla-grade]');
+      for(const s of salas){
+        const c=document.createElement('div');c.dataset.jogador=String(s.j);c.style.cssText='background:#182b46;border:1px solid #416789;border-radius:12px;padding:12px';
+        c.innerHTML='<strong>Jogador '+(s.j+1)+'</strong><div data-qr style="display:grid;place-items:center;min-height:140px"></div><strong data-codigo style="display:block;letter-spacing:.1em"></strong><p role="status"></p><a data-link hidden target="_blank" rel="noopener" style="color:#9deeff">Abrir controle</a> <button type="button" data-novo>Novo código</button>';
+        grade.append(c);c.querySelector('[data-novo]').onclick=()=>criar(s);
+        if(!s.codigo)criar(s);else{ s.codigo='';criar(s) }
+      }
+      raiz.append(tela);tela.querySelector('[data-dupla-jogar]').onclick=()=>{if(salas[0].ligado){esconder();aoJogar()}};
+      tela.querySelector('[data-dupla-voltar]').onclick=esconder;tela.querySelector('[data-dupla-sair]').onclick=desconectar;atualizar();
+    }
+    function desconectar(){if(encerrado)return;encerrado=true;for(const s of salas){++s.geracao;s.rede?.fechar();aoEntrada(s.j,0)}esconder();aoFim()}
+    mostrar();return {mostrar,desconectar,get elemento(){return tela},fecharTela:esconder};
+  }
+  return {bits,entradas,chave,rede,abrirTV,abrirDupla,criarAtalhoRetro,bitsDaFace};
 })();
