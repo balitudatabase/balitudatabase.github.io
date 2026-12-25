@@ -1107,7 +1107,7 @@ if(!perfilTVEmulacao&&window.BalituLayoutControle){
   if(navigator.maxTouchPoints>0)window.balituEditarLayout=()=>{
     if(!currentGame||!gameStartedAt)return;
     const p=document.getElementById('player'),emu=window.EJS_emulator,pausado=!!emu?.paused;
-    controleMovel?.limpar();if(!pausado)try{emu?.pause?.()}catch{}
+    controleMovel?.limpar();controleMovel?.atualizar();if(!pausado)try{emu?.pause?.()}catch{}
     const voltar=()=>{if(!pausado)try{emu?.play?.()}catch{}};
     BalituLayoutControle.editar({core:currentGame.core,raiz:document.fullscreenElement||p,referencia:elementoMovel||p,grande:true,
       aoSalvar:()=>{montarControleMovel();voltar()},aoCancelar:voltar});
