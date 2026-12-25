@@ -376,6 +376,7 @@ body.mj-aberto{overflow:hidden}
 #guiaChromecast[hidden],#abrirChromecast[hidden]{display:none!important}
 #guiaChromecast p{margin:6px 0 10px;line-height:1.5}
 #guiaChromecast a{color:#8fe8ff}
+.gx-chromecast-local .ejs_virtualGamepad_parent{display:none!important}
 .gx-tv #gx-tv-pad .gx-tv-pad-direcao button:nth-child(1){grid-area:1/2}
 .gx-tv #gx-tv-pad .gx-tv-pad-direcao button:nth-child(2){grid-area:2/1}
 .gx-tv #gx-tv-pad .gx-tv-pad-direcao button:nth-child(3){grid-area:3/2}
