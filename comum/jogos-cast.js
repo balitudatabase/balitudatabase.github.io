@@ -92,7 +92,7 @@ window.BalituCastJogo=(()=>{
       .bc-joystick{display:block;padding:0;background:radial-gradient(ellipse at top,#20395d,#09152b 80%);touch-action:none;user-select:none}
       .bc-top{position:absolute;top:0;left:0;right:0;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;background:#152944;z-index:2}
       .bc-top small{color:#a9d6e9}.bc-stage{position:absolute;inset:48px 0 0;touch-action:none}
-      .bc-options{position:absolute;right:8px;top:52px;z-index:3;display:grid;gap:7px;padding:10px;border-radius:12px;background:#152944;border:1px solid #50779a}
+      .bc-options{position:absolute;right:8px;top:52px;z-index:3;display:flex;align-items:center;gap:7px;padding:10px;border-radius:12px;background:#152944;border:1px solid #50779a}
       .bc-options[hidden]{display:none}
     `;document.head.append(el);
   }
@@ -170,6 +170,7 @@ window.BalituCastJogo=(()=>{
     s.el.className='bc-overlay bc-joystick';
     s.el.innerHTML='<header class="bc-top"><span>🎮 Controle <small>· na TV</small></span><button data-menu aria-expanded="false">Menu</button></header><div class="bc-stage"></div><div class="bc-options" hidden><button data-posicionar>Posicionar botões</button><button data-voltar>Voltar ao jogo no celular</button></div>';
     const stage=s.el.querySelector('.bc-stage'),menu=s.el.querySelector('[data-menu]'),op=s.el.querySelector('.bc-options');
+    window.BalituMenuIcones?.grupo(op);
     const montar=()=>{s.pad?.destruir();s.pad=BalituLayoutControle.montar({raiz:stage,core:s.jogo.core,aoEntrada:s.entrada})};
     montar();
     menu.onclick=()=>{op.hidden=!op.hidden;menu.setAttribute('aria-expanded',String(!op.hidden))};
