@@ -384,3 +384,15 @@ body.mj-aberto{overflow:hidden}
 @media(pointer:coarse){.gx-tv #gx-tv-pad .gx-tv-pad-acoes{gap:3px}.gx-tv #gx-tv-pad button{min-width:clamp(42px,10vw,66px);height:clamp(42px,10vw,66px)}}
 .bl-controle-personalizado .ejs_virtualGamepad_parent{display:none!important}
 #balitu-pad-mobile{position:absolute!important;inset:0;pointer-events:none;z-index:30}
+
+/* Comandos do menu durante a partida. */
+.gx-menu-icones-linha{display:flex!important;flex-flow:row nowrap!important;align-items:center;gap:8px!important;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#547698 transparent;padding:4px 2px}
+.gx-menu-icones-linha[hidden]{display:none!important}
+#gx-tv-menu .gx-tv-actions.gx-menu-icones-linha{margin:12px 0}
+button.gx-menu-icone.gx-menu-icone{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 46px!important;width:46px!important;min-width:46px!important;height:46px!important;min-height:46px!important;padding:8px!important;margin:0!important;border:1px solid #587da8!important;border-radius:11px!important;background:#203754!important;color:#f2f7ff!important;cursor:pointer;touch-action:manipulation;box-sizing:border-box}
+button.gx-menu-icone.gx-menu-icone svg{display:block;width:25px;height:25px;flex:none;pointer-events:none}
+button.gx-menu-icone.gx-menu-icone[aria-pressed="true"]{background:#106a78!important;border-color:#70e8f1!important;color:#fff!important}
+button.gx-menu-icone.gx-menu-icone:focus{outline:3px solid #58e7ff!important;outline-offset:1px!important}
+button.gx-menu-icone.gx-menu-icone[hidden]{display:none!important}
+#jj-volume.gx-menu-icones>.gx-menu-icones-linha{margin-top:10px}
+.bc-options.gx-menu-icones-linha{width:max-content;max-width:calc(100% - 16px);padding:8px}
