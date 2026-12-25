@@ -137,7 +137,9 @@ window.BalituLayoutControle=(()=>{
     estilos();const stage=document.createElement('div');stage.className='bl-stage'+(grande?' bl-grande':'');raiz.append(stage);
     let ori=orientacao(),valores=layout||ler(core,ori),mask=0;const dedos=new Map(),botoes=new Map(),stickDedos=new Map(),padDedos=new Map();
     const lista=itens(core),temAnalogico=[16,17,18,19].every(id=>lista.some(i=>i.id===id&&i.grupo==='analogo'));
-    const usarEventosToque=('ontouchstart' in window)||Number(navigator.maxTouchPoints)>0;
+    // Em navegadores modernos, cada dedo tem seu próprio pointerId. Capturar
+    // esses ponteiros evita que um segundo toque encerre a entrada do primeiro.
+    const usarPonteiros=typeof window.PointerEvent==='function';
     const manterAteSoltar=lista.filter(i=>i.grupo==='acoes'||i.grupo==='centro'||i.grupo==='ombros').reduce((n,i)=>n|(1<<i.id),0);
     const analogico=grande&&direcionalAtual()==='analogico',stickIds=temAnalogico?[19,18,17,16]:[4,5,6,7];
     let stick=null,fundoPad=null,eixos=[0,0],eixosEnviados=[0,0];
@@ -209,7 +211,7 @@ window.BalituLayoutControle=(()=>{
       return v;
     }
     function down(e){
-      if(usarEventosToque&&e.pointerType==='touch')return;
+      if(!usarPonteiros&&e.pointerType==='touch')return;
       if(stick&&e.target.closest('.bl-stick')){
         if(stickDedos.size)return;
         e.preventDefault();e.stopPropagation();try{stage.setPointerCapture(e.pointerId)}catch{}
@@ -224,14 +226,14 @@ window.BalituLayoutControle=(()=>{
       dedos.set(e.pointerId,toque(e));atualizar();
     }
     function move(e){
-      if(usarEventosToque&&e.pointerType==='touch')return;
+      if(!usarPonteiros&&e.pointerType==='touch')return;
       if(stickDedos.has(e.pointerId)){e.preventDefault();e.stopPropagation();moverStick(e);return}
       if(padDedos.has(e.pointerId)){e.preventDefault();e.stopPropagation();moverPad(e);return}
       if(!dedos.has(e.pointerId))return;e.preventDefault();e.stopPropagation();dedos.set(e.pointerId,toque(e)|(dedos.get(e.pointerId)&manterAteSoltar));atualizar()
     }
     function centralizarStick(){if(stick){stick.firstElementChild.style.left='50%';stick.firstElementChild.style.top='50%'}}
     function fim(e){
-      if(usarEventosToque&&e.pointerType==='touch')return;
+      if(!usarPonteiros&&e.pointerType==='touch')return;
       if(stickDedos.delete(e.pointerId)){if(!stickDedos.size){eixos=[0,0];centralizarStick()}e.stopPropagation();atualizar()}
       if(padDedos.delete(e.pointerId)){e.stopPropagation();atualizar()}
       if(dedos.delete(e.pointerId)){e.stopPropagation();atualizar()}
@@ -239,9 +241,10 @@ window.BalituLayoutControle=(()=>{
     function toqueNativo(e){
       e.preventDefault();e.stopPropagation();
       const encerrando=e.type==='touchend'||e.type==='touchcancel',alterados=e.changedTouches;
+      const aindaAtivos=new Set(Array.from(e.touches||[],t=>'touch:'+t.identifier));
       for(let i=0;i<alterados.length;i++){
         const t=alterados[i],id='touch:'+t.identifier,p={pointerId:id,clientX:t.clientX,clientY:t.clientY,stopPropagation:()=>{}};
-        if(encerrando){fim(p);continue}
+        if(encerrando){if(!aindaAtivos.has(id))fim(p);continue}
         if(e.type==='touchstart'){
           const alvo=document.elementFromPoint(t.clientX,t.clientY)||t.target;
           if(stick&&alvo?.closest?.('.bl-stick')){if(!stickDedos.size)moverStick(p);continue}
@@ -260,7 +263,7 @@ window.BalituLayoutControle=(()=>{
     }
     stage.addEventListener('pointerdown',down);stage.addEventListener('pointermove',move);
     for(const t of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(t,fim);
-    for(const t of ['touchstart','touchmove','touchend','touchcancel'])stage.addEventListener(t,toqueNativo,{passive:false});
+    if(!usarPonteiros)for(const t of ['touchstart','touchmove','touchend','touchcancel'])stage.addEventListener(t,toqueNativo,{passive:false});
     stage.addEventListener('contextmenu',e=>e.preventDefault());window.addEventListener('resize',resize);window.addEventListener('blur',limpar);
     const observador=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;observador?.observe(stage);
     desenhar();
