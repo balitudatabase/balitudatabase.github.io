@@ -109,8 +109,8 @@ window.BalituTransmissaoTV=(()=>{
       canal=c;
       ligarPacotes(c,async m=>{
         if(m.tipo==='pronto'){
-          clearTimeout(limite);if(!transferido){transferido=true;aoTransmitir();joystick()}
-          else texto(el.querySelector('[data-status]'),'Conectado à TV');
+          clearTimeout(limite);if(!transferido){transferido=true;aoTransmitir();enviar(c,{tipo:'confirmar'});joystick()}
+          else{enviar(c,{tipo:'confirmar'});texto(el.querySelector('[data-status]'),'Conectado à TV')}
         }else if(m.tipo==='erro')throw Error(String(m.mensagem||'A TV recusou a partida.').slice(0,200));
       },async(tipo,_meta,bytes)=>{
         if(tipo!=='retorno'||!transferido||!retornando)return;
@@ -142,11 +142,17 @@ window.BalituTransmissaoTV=(()=>{
   function abrirRecepcao({iniciar,entrada,pausar,estado,retomar,parar}){
     if(sessao)return;const el=painel('<h2>Receber partida na TV</h2><p>Digite este código em <b>Transmitir para TV</b> no menu do jogo do celular. Use a mesma conta nos dois aparelhos.</p><strong class="btv-codigo">····· ·····</strong><p role="status">Criando código…</p><div class="btv-acoes"><button data-novo>Novo código</button><button data-fechar>Fechar</button></div>');
     const status=el.querySelector('[role=status]'),codigo=el.querySelector('.btv-codigo');
-    let rede=null,canal=null,ativo=true,rodando=false,carregando=false,devolvendo=false,conta='',geracao=0;
+    let rede=null,canal=null,ativo=true,rodando=false,preparado=false,carregando=false,devolvendo=false,conta='',geracao=0;
     const s={tipo:'recepcao'};sessao=s;
-    function fechar(){if(!ativo)return;ativo=false;rede?.fechar();el.remove();sessao=null;entrada(0)}
+    function fechar(){
+      if(!ativo)return;
+      if(carregando){texto(status,'Aguarde o jogo terminar de abrir.');return}
+      ativo=false;rede?.fechar();el.remove();sessao=null;entrada(0);
+      if(preparado){parar();location.replace('/jogos-tv.html')}
+    }
     function erro(e){try{enviar(canal,{tipo:'erro',mensagem:e.message||'Não foi possível receber a partida.'})}catch{}texto(status,e.message||'Não foi possível receber a partida.')}
     async function novo(){
+      if(carregando||preparado)return;
       const n=++geracao;rede?.fechar();rede=null;canal=null;texto(codigo,'····· ·····');texto(status,'Criando código…');
       try{
         if(!window.RTCPeerConnection)throw Error('Este navegador da TV não oferece a conexão direta necessária.');
@@ -157,7 +163,8 @@ window.BalituTransmissaoTV=(()=>{
           aoCanalPartida:c=>{
             canal=c;
             ligarPacotes(c,async m=>{
-              if(m.tipo==='reconectar'&&rodando){enviar(c,{tipo:'pronto'});return}
+              if(m.tipo==='reconectar'&&(rodando||preparado)){enviar(c,{tipo:'pronto'});return}
+              if(m.tipo==='confirmar'&&preparado){preparado=false;rodando=true;retomar();el.remove();return}
               if(m.tipo==='devolver'&&rodando&&!devolvendo){
                 devolvendo=true;entrada(0);pausar();const bytes=estado();
                 try{await pacote(c,'retorno',{},bytes)}catch(e){devolvendo=false;retomar();throw e}
@@ -165,9 +172,11 @@ window.BalituTransmissaoTV=(()=>{
             },async(tipo,meta,bytes)=>{
               if(tipo!=='inicio'||rodando||carregando||!jogoValido(meta?.jogo))throw Error('Partida inválida.');
               if(meta.conta!==conta)throw Error('Entre na mesma conta do celular na TV.');
+              if(preparado){enviar(c,{tipo:'pronto'});return}
               carregando=true;texto(status,'Abrindo a partida na TV…');
               iniciar(meta.jogo,bytes,()=>{
-                carregando=false;rodando=true;el.remove();enviar(c,{tipo:'pronto'});
+                carregando=false;preparado=true;pausar();texto(status,'Aguardando confirmação do celular…');
+                try{enviar(c,{tipo:'pronto'})}catch{}
               },e=>{carregando=false;erro(e instanceof Error?e:Error('Não foi possível abrir o jogo.'))});
             },erro);
           }});
