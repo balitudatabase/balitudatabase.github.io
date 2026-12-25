@@ -32,7 +32,7 @@ window.BalituControleCelular=(()=>{
     function limpar(){menu?.close();menu=null;anterior=0;bloqueio=false}
     return {receber,limpar,get bloqueado(){return !!menu||bloqueio}};
   }
-  function rede({papel,codigo,chave:segredo,aoEstado=()=>{},aoEntrada=()=>{},base=BASE}){
+  function rede({papel,codigo,chave:segredo,aoEstado=()=>{},aoEntrada=()=>{},base=BASE,maxBits=255}){
     let ws=null,pc=null,dc=null,par=false,pronto=false,encerrada=false,tentativa=0,reconectar=0,renegociar=0;
     let pendentes=[],cadeia=Promise.resolve(),seq=0,ultimaSeq=-1,ultimoBits=0,recebidoEm=0,bitsAtuais=0,ofertando=false;
     const estado=(erro='')=>aoEstado({ligado:pronto&&par,direto:dc?.readyState==='open',erro});
@@ -44,7 +44,7 @@ window.BalituControleCelular=(()=>{
       if(velho){velho.onicecandidate=velho.onconnectionstatechange=velho.ondatachannel=null;try{velho.close()}catch{}}
     }
     function receber(m){
-      if(papel!=='tv'||!pronto||!par||!m||!Number.isSafeInteger(m.seq)||m.seq<=ultimaSeq||!Number.isInteger(m.bits)||m.bits<0||m.bits>255)return;
+      if(papel!=='tv'||!pronto||!par||!m||!Number.isSafeInteger(m.seq)||m.seq<=ultimaSeq||!Number.isInteger(m.bits)||m.bits<0||m.bits>maxBits)return;
       ultimaSeq=m.seq;recebidoEm=Date.now();if(m.bits!==ultimoBits){ultimoBits=m.bits;aoEntrada(ultimoBits)}
     }
     function ligarCanal(c){
@@ -86,7 +86,7 @@ window.BalituControleCelular=(()=>{
       }
     }
     function enviar(v){
-      bitsAtuais=v&255;if(papel!=='celular'||!pronto||!par)return;
+      bitsAtuais=v&maxBits;if(papel!=='celular'||!pronto||!par)return;
       seq=Math.max(seq+1,Date.now()*1024);const m={t:'entrada',seq,bits:bitsAtuais};
       if(dc?.readyState==='open'&&dc.bufferedAmount<4096){try{dc.send(JSON.stringify(m));return}catch{}}
       mandar(m);
