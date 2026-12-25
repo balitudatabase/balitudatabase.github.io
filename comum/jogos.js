@@ -99,7 +99,7 @@ function voltouParaPagina(){
 // Na partida a 2 só volta se o amigo aceitar (jogar-junto.js, window.__jjRetroceder).
 const modoChromecast=new URLSearchParams(location.search).get('tela')==='chromecast';
 const perfilTVEmulacao=modoChromecast||/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent||'');
-if(modoChromecast){const guia=document.getElementById('guiaChromecast');if(guia)guia.hidden=false}
+if(modoChromecast){const guia=document.getElementById('guiaChromecast');if(guia)guia.hidden=false;const link=document.getElementById('abrirChromecast');if(link)link.hidden=true}
 let modoLeveTV=true,graficosCompatTV=false;
 if(perfilTVEmulacao){
   try{modoLeveTV=localStorage.getItem('balitu-tv-modo-leve')!=='0';graficosCompatTV=localStorage.getItem('balitu-tv-graficos')==='compatível'}catch{}
@@ -1542,7 +1542,7 @@ if(perfilTVEmulacao){
         if(controleCast){controleCast.mostrar();return}
         controleCast=window.BalituControleCelular.abrirDupla({raiz:player,core:currentGame?.core||'nes',permitirLocal:navigator.maxTouchPoints>0,
           aoEntrada:(j,v)=>{castBits[j]=v;atualizarEntradas()},
-          aoJogar:local=>{castUsando=true;if(local&&padAntesCast===null){padAntesCast=padAtivo;padAtivo=true;atualizarPad()}fechar();atualizarEntradas()},
+          aoJogar:local=>{castUsando=true;if(local&&padAntesCast===null){padAntesCast=padAtivo;padAtivo=true;atualizarPad()}else if(!local&&padAntesCast!==null){padAtivo=padAntesCast;padAntesCast=null;atualizarPad()}fechar();atualizarEntradas()},
           aoFim:()=>{controleCast=null;castUsando=false;castBits=[0,0];if(padAntesCast!==null){padAtivo=padAntesCast;padAntesCast=null;atualizarPad()}atualizarEntradas()}});return;
       }
       if(a==='gestos'&&gestos){gestos.abrir(()=>painel?.querySelector('[data-tv="gestos"]')?.focus());return}
