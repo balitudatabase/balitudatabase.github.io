@@ -53,7 +53,12 @@
       limpar();dono='';mensagem('Transmissão encerrada.');
     }
   }
-  video.addEventListener('playing',()=>{aviso.hidden=true;enviar({tipo:'pronto',largura:video.videoWidth,altura:video.videoHeight})});
+  function imagemPronta(){
+    if(!peer||!video.videoWidth||video.readyState<2)return;
+    aviso.hidden=true;enviar({tipo:'pronto',largura:video.videoWidth,altura:video.videoHeight});
+  }
+  video.addEventListener('playing',imagemPronta);
+  video.addEventListener('loadeddata',imagemPronta);
   if(!window.cast?.framework){mensagem('Não foi possível iniciar o receptor Cast.');return}
   contexto=cast.framework.CastReceiverContext.getInstance();
   contexto.addCustomMessageListener(NS,e=>{
