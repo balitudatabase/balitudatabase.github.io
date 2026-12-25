@@ -1031,7 +1031,7 @@ if(perfilTVEmulacao){
   teclaMenu.title='Abrir controles da TV';$('#exitGame').before(teclaMenu);
   let painel=null,estavaPausado=false,anterior=null,travasSuspensas=false,avisoTravas=null;
   let controleCelular=null,celularBits=0,celularUsando=false;
-  let controleCast=null,castBits=[0,0],castUsando=false;const castAtivos2=new Set();
+  let controleCast=null,castBits=[0,0],castUsando=false,padAntesCast=null;const castAtivos2=new Set();
   const atalhoRetroCelular=window.BalituControleCelular?.criarAtalhoRetro({abrir:abrirRetroCelular});
   const pressionadas=new Map(),acoesPorTecla=new Map(),ativas=new Set(),travadas=new Set(),ponteirosPad=new Map(),ponteirosJogo=new Map(),pulsos=new Map(),ponteirosTeste=new Map();
   let contadorPulso=0;
@@ -1540,10 +1540,10 @@ if(perfilTVEmulacao){
       if(a==='chromecast'){
         controleCelular?.desconectar();
         if(controleCast){controleCast.mostrar();return}
-        controleCast=window.BalituControleCelular.abrirDupla({raiz:player,core:currentGame?.core||'nes',
+        controleCast=window.BalituControleCelular.abrirDupla({raiz:player,core:currentGame?.core||'nes',permitirLocal:navigator.maxTouchPoints>0,
           aoEntrada:(j,v)=>{castBits[j]=v;atualizarEntradas()},
-          aoJogar:()=>{castUsando=true;fechar();atualizarEntradas()},
-          aoFim:()=>{controleCast=null;castUsando=false;castBits=[0,0];atualizarEntradas()}});return;
+          aoJogar:local=>{castUsando=true;if(local&&padAntesCast===null){padAntesCast=padAtivo;padAtivo=true;atualizarPad()}fechar();atualizarEntradas()},
+          aoFim:()=>{controleCast=null;castUsando=false;castBits=[0,0];if(padAntesCast!==null){padAtivo=padAntesCast;padAntesCast=null;atualizarPad()}atualizarEntradas()}});return;
       }
       if(a==='gestos'&&gestos){gestos.abrir(()=>painel?.querySelector('[data-tv="gestos"]')?.focus());return}
       if(a==='travas'){area.hidden=!area.hidden;atualizarTravas();if(!area.hidden)listaTravas.querySelector('button')?.focus();return}
