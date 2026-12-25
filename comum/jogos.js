@@ -1033,10 +1033,10 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
     }
     if(window.balituMeusBotoes){botoes.hidden=false;botoes.onclick=()=>{fechar(false);window.balituMeusBotoes()}};
     if(window.balituEditarLayout){
-      const b=document.createElement('button');b.type='button';b.dataset.iconeMenu='posicionar';b.textContent='Posicionar botões';b.onclick=()=>{fechar(false);window.balituEditarLayout()};painel.querySelector('.gx-menu-acoes').append(b);
+      const b=document.createElement('button');b.type='button';b.dataset.posicionarLayout='';b.textContent='Posicionar botões';b.onclick=()=>{fechar(false);window.balituEditarLayout()};painel.querySelector('.gx-menu-acoes').append(b);
     }
     if(window.balituAbrirCast&&gameStartedAt){
-      const b=document.createElement('button');b.type='button';b.dataset.iconeMenu='cast';b.textContent='📺 Jogar no Chromecast';b.onclick=()=>{fechar(false);window.balituAbrirCast()};painel.querySelector('.gx-menu-acoes').append(b);
+      const b=document.createElement('button');b.type='button';b.dataset.jogarCast='';b.textContent='📺 Jogar no Chromecast';b.onclick=()=>{fechar(false);window.balituAbrirCast()};painel.querySelector('.gx-menu-acoes').append(b);
     }
     const icones=window.BalituMenuIcones;
     icones?.grupo(painel.querySelector('.gx-menu-acoes'));
