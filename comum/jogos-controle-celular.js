@@ -1,0 +1,138 @@
+// Controle NES pelo celular. O estado completo dos botões é reenviado periodicamente.
+window.BalituControleCelular=(()=>{
+  const BASE='https://balitu-porteiro.alaorfrangullysjunior.workers.dev/controle-tv';
+  const bits={cima:1,baixo:2,esquerda:4,direita:8,a:16,b:32,start:64,select:128};
+  const entradas=[4,5,6,7,8,0,3,2];
+  function chave(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')}
+  function rede({papel,codigo,chave:segredo,aoEstado=()=>{},aoEntrada=()=>{},base=BASE}){
+    let ws=null,pc=null,dc=null,par=false,pronto=false,encerrada=false,tentativa=0,reconectar=0,renegociar=0;
+    let pendentes=[],cadeia=Promise.resolve(),seq=0,ultimaSeq=-1,ultimoBits=0,recebidoEm=0,bitsAtuais=0,ofertando=false;
+    const estado=(erro='')=>aoEstado({ligado:pronto&&par,direto:dc?.readyState==='open',erro});
+    const mandar=m=>{if(ws?.readyState===1)try{ws.send(JSON.stringify(m))}catch{}};
+    function liberar(){ultimaSeq=-1;recebidoEm=0;if(ultimoBits){ultimoBits=0;aoEntrada(0)}}
+    function fecharPeer(){
+      clearTimeout(renegociar);const velho=pc;pc=null;const canal=dc;dc=null;ofertando=false;
+      if(canal){canal.onclose=canal.onmessage=canal.onopen=null;try{canal.close()}catch{}}
+      if(velho){velho.onicecandidate=velho.onconnectionstatechange=velho.ondatachannel=null;try{velho.close()}catch{}}
+    }
+    function receber(m){
+      if(papel!=='tv'||!pronto||!par||!m||!Number.isSafeInteger(m.seq)||m.seq<=ultimaSeq||!Number.isInteger(m.bits)||m.bits<0||m.bits>255)return;
+      ultimaSeq=m.seq;recebidoEm=Date.now();if(m.bits!==ultimoBits){ultimoBits=m.bits;aoEntrada(ultimoBits)}
+    }
+    function ligarCanal(c){
+      dc=c;c.onopen=()=>{if(dc!==c)return;estado();if(papel==='celular')enviar(bitsAtuais)};
+      c.onmessage=e=>{if(dc!==c||typeof e.data!=='string'||e.data.length>120)return;try{receber(JSON.parse(e.data))}catch{}};
+      c.onclose=()=>{if(dc===c){dc=null;estado()}};
+    }
+    function novoPeer(){
+      const p=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'}]});pc=p;
+      p.onicecandidate=e=>{if(pc===p&&e.candidate)mandar({t:'sinal',dados:{tipo:'ice',candidate:e.candidate.toJSON()}})};
+      p.ondatachannel=e=>{if(pc===p)ligarCanal(e.channel)};
+      p.onconnectionstatechange=()=>{
+        if(pc!==p)return;
+        if(p.connectionState==='failed'||p.connectionState==='disconnected'){
+          fecharPeer();estado();if(papel==='tv'&&par)renegociar=setTimeout(oferecer,2500);
+        }
+      };return p;
+    }
+    async function oferecer(){
+      if(encerrada||!par||!pronto||papel!=='tv'||!window.RTCPeerConnection||ofertando||pc)return;
+      ofertando=true;
+      try{
+        const p=novoPeer();ligarCanal(p.createDataChannel('botoes',{ordered:false,maxRetransmits:0}));
+        const oferta=await p.createOffer();await p.setLocalDescription(oferta);
+        if(pc===p)mandar({t:'sinal',dados:{tipo:'offer',sdp:p.localDescription.sdp}});
+      }catch{fecharPeer()}finally{ofertando=false}
+    }
+    async function sinal(d){
+      if(!window.RTCPeerConnection||!d||!par)return;
+      if(d.tipo==='offer'&&papel==='celular'){
+        fecharPeer();const p=novoPeer();await p.setRemoteDescription({type:'offer',sdp:d.sdp});
+        for(const c of pendentes.splice(0))try{await p.addIceCandidate(c)}catch{}
+        const resposta=await p.createAnswer();await p.setLocalDescription(resposta);
+        if(pc===p)mandar({t:'sinal',dados:{tipo:'answer',sdp:p.localDescription.sdp}});
+      }else if(d.tipo==='answer'&&papel==='tv'&&pc){
+        await pc.setRemoteDescription({type:'answer',sdp:d.sdp});for(const c of pendentes.splice(0))try{await pc.addIceCandidate(c)}catch{}
+      }else if(d.tipo==='ice'&&d.candidate){
+        if(pc?.remoteDescription)try{await pc.addIceCandidate(d.candidate)}catch{}else if(pendentes.length<64)pendentes.push(d.candidate);
+      }
+    }
+    function enviar(v){
+      bitsAtuais=v&255;if(papel!=='celular'||!pronto||!par)return;
+      seq=Math.max(seq+1,Date.now()*1024);const m={t:'entrada',seq,bits:bitsAtuais};
+      if(dc?.readyState==='open'&&dc.bufferedAmount<4096){try{dc.send(JSON.stringify(m));return}catch{}}
+      mandar(m);
+    }
+    function conectar(){
+      if(encerrada)return;
+      try{ws=new WebSocket(base.replace(/^http/,'ws')+'/sala/'+codigo)}catch{estado('Não foi possível conectar.');return}
+      const atual=ws;
+      atual.onopen=()=>mandar({t:'entrar',papel,chave:segredo});
+      atual.onmessage=e=>{
+        let m;try{m=JSON.parse(e.data)}catch{return}
+        if(m.t==='pronto'){pronto=true;tentativa=0;estado()}
+        if(m.t==='par'){
+          const mudou=par!==!!m.ligado;par=!!m.ligado;
+          if(!par){fecharPeer();pendentes=[];liberar()}
+          if(mudou&&par){liberar();if(papel==='tv')oferecer();else enviar(bitsAtuais)}
+          estado();
+        }
+        if(m.t==='entrada')receber(m);
+        if(m.t==='sinal')cadeia=cadeia.then(()=>sinal(m.dados)).catch(()=>{fecharPeer();estado()});
+      };
+      atual.onclose=e=>{
+        if(ws!==atual)return;ws=null;pronto=false;par=false;fecharPeer();pendentes=[];liberar();
+        if(encerrada)return;
+        if(e.code===1008||e.reason==='Código vencido'||e.reason==='Reconectado'){
+          encerrada=true;clearInterval(batida);clearInterval(vigia);estado(e.reason||'Pareamento recusado.');return;
+        }
+        estado('Conexão interrompida. Tentando novamente.');
+        reconectar=setTimeout(conectar,Math.min(15000,700*2**Math.min(tentativa++,5))+Math.random()*350);
+      };
+      atual.onerror=()=>{try{atual.close()}catch{}};
+    }
+    const batida=setInterval(()=>{if(papel==='celular'&&par&&pronto)enviar(bitsAtuais)},180);
+    const vigia=setInterval(()=>{if(ultimoBits&&Date.now()-recebidoEm>800){ultimoBits=0;aoEntrada(0)}},100);
+    conectar();
+    function fechar(){encerrada=true;clearTimeout(reconectar);clearTimeout(renegociar);clearInterval(batida);clearInterval(vigia);if(papel==='celular')enviar(0);fecharPeer();liberar();try{ws?.close(1000,'Encerrado')}catch{}ws=null}
+    return {enviar,fechar};
+  }
+  function abrirTV({raiz,aoEntrada,aoJogar,aoFim}){
+    let sessao=null,conexao=null,tela=null,ligado=false,direto=false,geracao=0,erro='';
+    function esconder(){tela?.remove();tela=null}
+    function atualizar(){
+      if(!tela)return;
+      const status=tela.querySelector('[role="status"]');
+      status.textContent=erro||(ligado?'Celular conectado · '+(direto?'conexão direta':'via servidor'):'Aguardando o celular…');
+      tela.querySelector('[data-jogar]').disabled=!ligado;
+    }
+    async function criar(){
+      const minha=++geracao;conexao?.fechar();conexao=null;sessao=null;ligado=direto=false;erro='Criando código…';aoEntrada(0);atualizar();
+      if(tela){tela.querySelector('.gx-celular-qr').replaceChildren();tela.querySelector('.gx-celular-codigo').textContent='····· ·····'}
+      try{
+        const r=await fetch(BASE+'/criar',{method:'POST'}),j=await r.json();if(!r.ok)throw Error(j.erro||'Não foi possível criar o código.');
+        if(minha!==geracao)return;sessao=j;erro='';
+        if(tela){
+          tela.querySelector('.gx-celular-codigo').textContent=j.codigo.slice(0,5)+' '+j.codigo.slice(5);
+          const url='https://balitudatabase.github.io/controle-tv.html#'+j.codigo;
+          tela.querySelector('.gx-celular-link').textContent='balitudatabase.github.io/controle-tv.html';
+          if(window.qrcode){const qr=qrcode(0,'M');qr.addData(url);qr.make();const img=document.createElement('img');img.src=qr.createDataURL(5,20);img.alt='QR para abrir o controle no celular';tela.querySelector('.gx-celular-qr').append(img)}
+        }
+        conexao=rede({papel:'tv',codigo:j.codigo,chave:j.chave,aoEntrada,aoEstado:s=>{if(minha!==geracao)return;ligado=s.ligado;direto=s.direto;erro=s.erro;atualizar()}});atualizar();
+      }catch(e){if(minha===geracao){erro=e.message||'Falha ao conectar.';atualizar()}}
+    }
+    function mostrar(){
+      if(tela)return;
+      tela=document.createElement('section');tela.id='gx-celular-tv';tela.setAttribute('role','dialog');tela.setAttribute('aria-modal','true');tela.setAttribute('aria-label','Jogar com celular');
+      tela.innerHTML='<div class="gx-tv-card gx-celular-card"><h2>Celular como controle</h2><p>Abra o leitor de QR do celular ou acesse o endereço e digite o código.</p><div class="gx-celular-qr"></div><strong class="gx-celular-codigo">····· ·····</strong><p class="gx-celular-link">balitudatabase.github.io/controle-tv.html</p><p role="status"></p><div class="gx-tv-actions"><button type="button" data-jogar disabled>▶ Jogar</button><button type="button" data-novo>Novo código</button><button type="button" data-voltar>Voltar</button><button type="button" data-desconectar>Desconectar</button></div></div>';
+      raiz.append(tela);tela.querySelector('[data-novo]').onclick=criar;
+      tela.querySelector('[data-voltar]').onclick=()=>{esconder();if(!ligado)desconectar()};
+      tela.querySelector('[data-desconectar]').onclick=desconectar;
+      tela.querySelector('[data-jogar]').onclick=()=>{if(!ligado)return;esconder();aoJogar()};
+      atualizar();if(!sessao)criar();tela.querySelector('[data-voltar]')?.focus();
+    }
+    function desconectar(){++geracao;conexao?.fechar();conexao=null;sessao=null;ligado=false;aoEntrada(0);esconder();aoFim()}
+    mostrar();return {mostrar,desconectar,get elemento(){return tela},get conectado(){return ligado},fecharTela:()=>{esconder();if(!ligado)desconectar()}};
+  }
+  return {bits,entradas,chave,rede,abrirTV};
+})();
