@@ -1485,8 +1485,11 @@ if(perfilTVEmulacao){
   const consumir=e=>{e.preventDefault();e.stopImmediatePropagation()};
   const motor=()=>window.EJS_emulator;
   const enviar=(k,v,jogador=0)=>{
-    // A TV envia controles normais, inclusive Select junto de outro botao.
-    try{mbEnviando++;motor()?.gameManager?.simulateInput(jogador,k,window.BalituControles?.valor(k,v)??v)}catch{}finally{mbEnviando--}
+    // Select, Start e ações enquanto Select está segurado passam pelo gancho comum
+    // para manter o modificador e o atalho Select + Start em controles virtuais.
+    const observarSelect=Number(jogador)===0&&(Number(k)===2||Number(k)===3||mbSelectFisico);
+    const pularGancho=!observarSelect;if(pularGancho)mbEnviando++;
+    try{motor()?.gameManager?.simulateInput(jogador,k,window.BalituControles?.valor(k,v)??v)}catch{}finally{if(pularGancho)mbEnviando--}
   };
   function teclaNativaDoJogo(e){
     const controles=motor()?.controls?.[0],codigo=e.keyCode;
