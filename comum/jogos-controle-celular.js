@@ -9,7 +9,7 @@ window.BalituControleCelular=(()=>{
   function bitsDaFace(x,y,larguraToque=0,alturaToque=0,largura=1){
     if(x<-.1||x>1.1||y<-.1||y>1.1)return 0;
     const a=Math.hypot(x-.75,y-.34),b=Math.hypot(x-.25,y-.54);
-    const raio=.36+Math.min(.04,Math.max(0,Math.max(larguraToque,alturaToque)/Math.max(1,largura)-.05)*.45);
+    const raio=.40+Math.min(.05,Math.max(0,Math.max(larguraToque,alturaToque)/Math.max(1,largura)-.05)*.45);
     if(a<=raio&&b<=raio)return 48;
     if(Math.min(a,b)>.57)return 0;
     return a<b?16:32;
