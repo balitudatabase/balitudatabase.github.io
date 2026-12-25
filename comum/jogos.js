@@ -69,6 +69,18 @@ $('#playerFav').onclick=()=>{if(currentGame)favoriteGame(currentGame,!favs().inc
 let currentGame=null,saveTimer=0,saving=false,gameStartedAt=0,lastCloudSave=0,saveBlocked=false,avisouConta='';
 const urlSalvo=(g,info,extra)=>'/api/games/state'+(info?'-info':'')+'?id='+encodeURIComponent(g.id)+(extra||'');
 function estadoDoJogo(){const raw=window.EJS_emulator?.gameManager?.getState?.();if(!raw||!raw.length)return null;return raw instanceof Uint8Array?raw:new Uint8Array(raw)}
+async function salvarPontoTransmissao(g,bytes){
+  if(!g||!bytes?.length||saveBlocked)throw Error('O salvamento desta partida está protegido.');
+  for(let i=0;i<120&&saving;i++)await new Promise(r=>setTimeout(r,250));
+  if(saving||currentGame!==g)throw Error('Aguarde o salvamento atual terminar.');
+  saving=true;
+  try{
+    const r=await fetch(urlSalvo(g,0,''),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:bytes});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok||!Number.isSafeInteger(Number(j.updatedAt)))throw Error('Não foi possível salvar a partida na conta.');
+    return Number(j.updatedAt);
+  }finally{saving=false}
+}
 async function saveGame(cloud){
   if(!currentGame||saving||saveBlocked||!gameStartedAt||Date.now()-gameStartedAt<5000)return false;
   saving=true;const guard=setTimeout(()=>{saving=false},25000),g=currentGame;
@@ -1058,7 +1070,7 @@ if(!perfilTVEmulacao&&window.BalituTransmissaoTV){
       for(let i=0;i<120&&saving;i++)await new Promise(r=>setTimeout(r,250));
       if(saving||currentGame!==g)throw Error('Aguarde o salvamento atual terminar.');
       return estadoDoJogo()?.slice();
-    },aoTransmitir:()=>{saveBlocked=true;clearInterval(saveTimer)},aoRetornar:bytes=>{
+    },salvar:bytes=>salvarPontoTransmissao(g,bytes),aoTransmitir:()=>{saveBlocked=true;clearInterval(saveTimer)},aoRetornar:bytes=>{
       if(currentGame!==g)throw Error('O jogo no celular mudou.');
       emu.gameManager.loadState(bytes);saveBlocked=bloqueioAnterior;gameStartedAt=Date.now()-5000;
       clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),20000);emu.play?.();
@@ -1908,7 +1920,7 @@ if(perfilTVEmulacao&&window.BalituTransmissaoTV&&parametrosTV.get('receber')==='
     iniciar:(g,estado,pronto,falhou)=>{
       if(currentGame){falhou(Error('Feche a partida atual antes de receber outra.'));return}
       selected=g;games.set(g.id,g);void play(false,false,{estado,pronto,falhou}).catch(falhou);
-    },entrada,pausar:()=>{entrada(0);window.EJS_emulator?.pause?.()},
+    },entrada,salvar:bytes=>salvarPontoTransmissao(currentGame,bytes),pausar:()=>{entrada(0);window.EJS_emulator?.pause?.()},
     estado:()=>estadoDoJogo()?.slice(),retomar:()=>window.EJS_emulator?.play?.(),
     parar:()=>{entrada(0);saveBlocked=true;clearInterval(saveTimer);gameStartedAt=0;window.EJS_emulator?.pause?.()}
   }),0);
