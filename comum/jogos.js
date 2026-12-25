@@ -321,17 +321,9 @@ function mbConsumirSelect(){
   if(evento.delivered)retroEnviar(evento.original,evento.player,2,0);
 }
 function mbMostrarTravas(){
-  let b=document.getElementById('mbTravas');
-  if(!mbControle?.fixos.size){b?.remove();return}
-  if(!b){
-    b=document.createElement('button');b.id='mbTravas';b.type='button';
-    b.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 54px);left:50%;transform:translateX(-50%);z-index:2147483451;background:#171d35ee;color:#ffdf79;border:1px solid #ffdf7980;border-radius:20px;padding:7px 13px;font:600 14px system-ui;max-width:90vw';
-    b.onclick=mbLimparControle;
-  }
-  const texto=[...mbControle.fixos].map(k=>mbNomeBotao(k)).join(' + ');
-  b.textContent='🔒 '+texto+'  ×';b.setAttribute('aria-label','Soltar botões travados: '+texto);
-  const pai=document.fullscreenElement||document.webkitFullscreenElement||document.body;
-  if(b.parentNode!==pai)pai.append(b);
+  const fixas=new Set(mbControle?.fixos||[]);
+  document.querySelectorAll('.bl-key[data-layout-id]').forEach(b=>b.classList.toggle('bl-locked',fixas.has(Number(b.dataset.layoutId))));
+  document.getElementById('mbTravas')?.remove();
 }
 function mbLimparControle(){
   const c=mbControle;
