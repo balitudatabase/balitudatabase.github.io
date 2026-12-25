@@ -25,13 +25,14 @@ PROPRIOS.add('/controle-tv.html');
 PROPRIOS.add('/controle-chromecast.html');
 PROPRIOS.add('/comum/jogos-controle-celular.js');
 PROPRIOS.add('/comum/jogos-controles.js');
+PROPRIOS.add('/comum/jogos-layout-controle.js');
 // Código comum (2026-12-14, etapa 1 do "site de verdade"): o código e o estilo que são iguais para todas as contas
 // (.js, .css, ícones) vêm da pasta comum/ deste site (feita pelo SINCRONIZAR-CODIGO-COMUM.mjs no PC), e não mais da
 // "foto" de cada conta. Assim uma mudança vale para todos de uma vez. Se faltar algo aqui, a foto continua de plano B.
 let comumLista = null, comumLidaEm = 0, comumLendo = null;
 function comum() {
   if (comumLista && Date.now() - comumLidaEm < 120000) return Promise.resolve(comumLista);
-  if (!comumLendo) comumLendo = fetch('/comum/lista.json?rev=chromecast-20261225', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => {
+  if (!comumLendo) comumLendo = fetch('/comum/lista.json?rev=layout-controle-20261225', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => {
     if (j?.arquivos) { comumLista = j.arquivos; comumLidaEm = Date.now(); }
     return comumLista || {};
   }, () => comumLista || {}).finally(() => { comumLendo = null; });
