@@ -53,14 +53,14 @@ window.BalituLayoutControle=(()=>{
     try{localStorage.setItem(chaveDirecional,modo)}catch{}
     return modo;
   }
-  const unidade=(w,h)=>Math.max(32,Math.min(w*.145,h*.27,108));
+  const unidade=(w,h)=>Math.max(32,Math.min(w*.17,h*.27,112));
   function padraoGrande(core,w=innerWidth,h=innerHeight){
     w=Math.max(180,w||360);h=Math.max(140,h||300);
     const r=padrao(core,w,h),u=unidade(w,h),d=u*.86,cx=w*.23,cy=h*.51;
     const por=(id,x,y,t=100)=>{r[id]={x:clamp(x/w*100,3,97),y:clamp(y/h*100,4,96),t}};
     [[4,0,-1],[5,0,1],[6,-1,0],[7,1,0]].forEach(([id,x,y])=>por(id,cx+x*d,cy+y*d));
     const lista=itens(core),acoes=lista.filter(i=>i.grupo==='acoes'&&!i.extra),ax=w*.77;
-    if(acoes.length===2)acoes.forEach((b,i)=>por(b.id,ax+(i?-.40:.40)*u,cy+(i?.30:-.30)*u));
+    if(acoes.length===2)acoes.forEach((b,i)=>por(b.id,ax+(i?-.32:.32)*u,cy+(i?.25:-.25)*u));
     else if(acoes.length<=4){
       const pos=[[1,0],[0,1],[0,-1],[-1,0]];
       acoes.forEach((b,i)=>por(b.id,ax+pos[i][0]*u*.78,cy+pos[i][1]*u*.78));
@@ -97,11 +97,12 @@ window.BalituLayoutControle=(()=>{
       .bl-host{position:absolute!important;inset:0;touch-action:none}
       .bl-grande .bl-key{--bl-base:var(--bl-u,58px);border-radius:50%;background:#283c64e8;border:2px solid #94bde9;box-shadow:0 4px 0 #0b162b;color:#f3f8ff;cursor:pointer;font-size:calc(var(--bl-u,58px)*.43)}
       .bl-grande .bl-key[data-grupo="direcao"]{--bl-base:calc(var(--bl-u,58px)*.87);border-radius:14px;background:#283c64ed;font-size:calc(var(--bl-u,58px)*.42)}
-      .bl-grande .bl-key[data-grupo="centro"],.bl-grande .bl-key[data-grupo="ombros"]{--bl-base:calc(var(--bl-u,58px)*.78);border-radius:18px;font-size:calc(var(--bl-u,58px)*.21)}
+      .bl-grande .bl-key[data-grupo="centro"],.bl-grande .bl-key[data-grupo="ombros"]{width:calc(var(--bl-u,58px)*1.12*var(--bl-scale,1));height:calc(var(--bl-u,58px)*.62*var(--bl-scale,1));border-radius:18px;font-size:calc(var(--bl-u,58px)*.21)}
       .bl-grande .bl-key[data-layout-id="8"]{background:#754768e8}
       .bl-grande .bl-key[data-layout-id="0"]{background:#58477be8}
       .bl-grande .bl-key.bl-on,.bl-grande .bl-stick.bl-on{background:#58e2ed!important;color:#092036!important;box-shadow:0 0 18px #58e2ed99!important}
       .bl-stick{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #7399c7;background:#15233fe8;box-shadow:inset 0 0 18px #080d20;pointer-events:auto;touch-action:none}
+      .bl-dpad-bg{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #526f97;background:#14213bc9;box-shadow:inset 0 0 15px #080d20;pointer-events:none}
       .bl-stick-knob{position:absolute;left:50%;top:50%;width:43%;height:43%;transform:translate(-50%,-50%);border-radius:50%;background:#496c9c;border:2px solid #a9d1f5;box-shadow:0 3px 0 #0b162b;pointer-events:none}
       .bl-stick.bl-on .bl-stick-knob{background:#58e2ed}
       #gx-tv-pad.bl-host .bl-key{min-width:0;min-height:0;width:calc(var(--bl-base,clamp(42px,10vmin,76px))*var(--bl-scale,1));height:calc(var(--bl-base,clamp(42px,10vmin,76px))*var(--bl-scale,1));border-radius:50%;background:#183452bf}
@@ -135,11 +136,11 @@ window.BalituLayoutControle=(()=>{
     let ori=orientacao(),valores=layout||ler(core,ori),mask=0;const dedos=new Map(),botoes=new Map(),stickDedos=new Map();
     const lista=itens(core),temAnalogico=[16,17,18,19].every(id=>lista.some(i=>i.id===id&&i.grupo==='analogo'));
     const analogico=grande&&direcionalAtual()==='analogico',stickIds=temAnalogico?[19,18,17,16]:[4,5,6,7];
-    let stick=null;
+    let stick=null,fundoPad=null;
     if(analogico){
       stick=document.createElement('div');stick.className='bl-stick';stick.setAttribute('aria-label','Direcional analógico');
       stick.innerHTML='<span class="bl-stick-knob"></span>';stage.append(stick);
-    }
+    }else if(grande){fundoPad=document.createElement('div');fundoPad.className='bl-dpad-bg';stage.append(fundoPad)}
     for(const i of lista){
       if(i.extra&&!valores?.[i.id])continue;
       if(analogico&&([4,5,6,7].includes(i.id)||temAnalogico&&[16,17,18,19].includes(i.id)))continue;
@@ -152,6 +153,7 @@ window.BalituLayoutControle=(()=>{
       if(grande)dimensionar(stage,r.width,r.height);
       for(const [id,b] of botoes)posicionar(b,valores?.[id]||base[id]);
       if(stick)posicionarStick(stick,{...base,...valores},r.width,r.height);
+      if(fundoPad)posicionarStick(fundoPad,{...base,...valores},r.width,r.height);
     }
     function atualizar(){
       let n=0;for(const v of dedos.values())n|=v;for(const v of stickDedos.values())n|=v;
@@ -238,17 +240,21 @@ window.BalituLayoutControle=(()=>{
     }
     stage.style.pointerEvents='auto';
     const temAnalogico=grande&&[16,17,18,19].every(id=>lista.some(i=>i.id===id&&i.grupo==='analogo'));
-    let previaStick=null;
+    let previaStick=null,fundoPad=null;
     if(grande&&direcionalAtual()==='analogico'){
       previaStick=document.createElement('div');previaStick.className='bl-stick';previaStick.dataset.stickPreview='';
       previaStick.innerHTML='<span class="bl-stick-knob"></span>';stage.append(previaStick);
-    }
+    }else if(grande){fundoPad=document.createElement('div');fundoPad.className='bl-dpad-bg';stage.append(fundoPad)}
     for(const i of lista){
       const b=botao(i);b.hidden=(!!i.extra&&!mostrarExtras)||(temAnalogico&&[16,17,18,19].includes(i.id))||(!!previaStick&&[4,5,6,7].includes(i.id));
       if(grande&&i.grupo==='direcao')b.textContent=({4:'▲',5:'▼',6:'◀',7:'▶'})[i.id]||i.nome;
       stage.append(b);botoes.set(i.id,b);b.addEventListener('focus',()=>selecionar(i.id));b.onclick=()=>selecionar(i.id);
     }
-    const desenhar=()=>{for(const [id,b] of botoes)posicionar(b,layout[id]);if(previaStick)posicionarStick(previaStick,layout,r.width,r.height)};
+    const desenhar=()=>{
+      for(const [id,b] of botoes)posicionar(b,layout[id]);
+      if(previaStick)posicionarStick(previaStick,layout,r.width,r.height);
+      if(fundoPad)posicionarStick(fundoPad,layout,r.width,r.height);
+    };
     function selecionar(id){
       selecionado=id;for(const [n,b] of botoes)b.classList.toggle('bl-selected',n===id);
       if(previaStick)previaStick.style.outline=id==='stick'?'3px solid #ffcf62':'';
