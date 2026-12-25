@@ -58,7 +58,7 @@ window.BalituCastJogo=(()=>{
     }
     atualizar();const vigia=setInterval(atualizar,500);
     try{ctx.resume?.().catch(()=>{})}catch{}
-    return {ctx,no:mistura,trilha:destino.stream.getAudioTracks()[0]||null,fechar(){
+    return {trilha:destino.stream.getAudioTracks()[0]||null,fechar(){
       clearInterval(vigia);
       for(const n of ligados)try{n.disconnect(mistura)}catch{}
       try{mistura.disconnect()}catch{}
@@ -74,84 +74,7 @@ window.BalituCastJogo=(()=>{
     try{video.contentHint='motion'}catch{}
     let som;try{som=capturarSom(emu)}catch{som={trilha:null,fechar(){}}}
     const stream=new MediaStream([video,...(som.trilha?[som.trilha]:[])]);
-    return {stream,som,temSom:!!som.trilha,fechar(){captura.getTracks().forEach(t=>t.stop());som.fechar()}};
-  }
-  function base64(bytes){
-    let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));
-    return btoa(s);
-  }
-  // Alternativa para receptores sem WebRTC. Limita tamanho, fila e frequência.
-  function rodarCompat(s,alt){
-    const video=document.createElement('video'),canvas=document.createElement('canvas');
-    const g=canvas.getContext('2d',{alpha:false});let vivo=true,raf=0,ultimo=0,codificando=false,enviando=false,quadro=null,seq=0;
-    const sons=[];let proc=null,silencio=null,ctx=s.midia.som?.ctx,no=s.midia.som?.no;
-    video.muted=true;video.playsInline=true;video.srcObject=new MediaStream(s.midia.stream.getVideoTracks());
-    video.style.cssText='position:fixed;bottom:0;left:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1';
-    (document.fullscreenElement||document.body).append(video);video.play().catch(()=>{});
-    async function bombear(){
-      if(enviando||!vivo)return;enviando=true;
-      try{
-        while(vivo&&(sons.length||quadro)){
-          const m=sons.length?sons.shift():quadro;if(m===quadro)quadro=null;
-          await enviar(s,m);
-        }
-      }catch{if(s.alternativo===alt)falhar(s,'A transmissão compatível foi interrompida.')}
-      finally{enviando=false}
-    }
-    function desenhar(t){
-      if(!vivo)return;raf=requestAnimationFrame(desenhar);
-      if(codificando||!video.videoWidth||t-ultimo<42)return;
-      ultimo=t;codificando=true;
-      const escala=Math.min(1,640/video.videoWidth,480/video.videoHeight);
-      const w=Math.max(1,Math.round(video.videoWidth*escala)),h=Math.max(1,Math.round(video.videoHeight*escala));
-      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;g.imageSmoothingEnabled=false}
-      try{g.drawImage(video,0,0,w,h)}catch{codificando=false;return}
-      const codificar=q=>canvas.toBlob(async b=>{
-        try{
-          if(!vivo||!b)return;
-          if(b.size>36000){if(q>.35){codificar(q-.2);return}return}
-          const bytes=new Uint8Array(await b.arrayBuffer());
-          if(vivo){quadro={tipo:'quadro',seq:++seq,imagem:base64(bytes)};void bombear()}
-        }finally{if(!b||b.size<=36000||q<=.35)codificando=false}
-      },'image/jpeg',q);
-      codificar(.8);
-    }
-    if(ctx?.createScriptProcessor&&no)try{
-      proc=ctx.createScriptProcessor(2048,1,1);silencio=ctx.createGain();silencio.gain.value=0;
-      no.connect(proc);proc.connect(silencio);silencio.connect(ctx.destination);
-      let fase=0,soma=0,n=0,pos=0,buf=new Int16Array(2880),audioSeq=0;
-      proc.onaudioprocess=e=>{
-        if(!vivo)return;
-        const a=e.inputBuffer.getChannelData(0);
-        for(let i=0;i<a.length;i++){
-          soma+=a[i];n++;fase+=24000;
-          if(fase<ctx.sampleRate)continue;
-          fase-=ctx.sampleRate;buf[pos++]=Math.max(-32768,Math.min(32767,Math.round(soma/n*32767)));soma=n=0;
-          if(pos===buf.length){
-            const bytes=new Uint8Array(buf.length*2),dv=new DataView(bytes.buffer);
-            for(let j=0;j<buf.length;j++)dv.setInt16(j*2,buf[j],true);
-            if(sons.length>=3)sons.shift();
-            sons.push({tipo:'som',seq:++audioSeq,pcm:base64(bytes)});void bombear();pos=0;
-          }
-        }
-      };
-    }catch{}
-    raf=requestAnimationFrame(desenhar);
-    return ()=>{
-      vivo=false;cancelAnimationFrame(raf);video.pause();video.srcObject=null;video.remove();
-      if(proc){proc.onaudioprocess=null;try{no.disconnect(proc)}catch{}try{proc.disconnect()}catch{}}
-      try{silencio?.disconnect()}catch{}sons.length=0;quadro=null;
-    };
-  }
-  function iniciarCompat(s){
-    if(s.alternativo||!s.sessao||!s.midia)return;
-    clearTimeout(s.limite);clearTimeout(s.timerQueda);
-    if(s.pc){s.pc.onicecandidate=s.pc.onconnectionstatechange=null;try{s.pc.close()}catch{}s.pc=null}
-    const alt={};s.alternativo=alt;s.ice=[];
-    const aviso=s.el.querySelector('.bc-top small');if(aviso)aviso.textContent='· conectando em modo compatível';
-    void enviar(s,{tipo:'compat'}).catch(()=>{if(s.alternativo===alt)falhar(s,'O Chromecast não aceitou a transmissão compatível.')});
-    s.limite=setTimeout(()=>{if(s.alternativo===alt)falhar(s,'A transmissão compatível não exibiu a imagem. Confira a rede.')},20000);
-    const status=s.el.querySelector('[data-status]');if(status)status.textContent='Preparando a transmissão compatível…';
+    return {stream,temSom:!!som.trilha,fechar(){captura.getTracks().forEach(t=>t.stop());som.fechar()}};
   }
   function estilos(){
     if(document.getElementById('bc-estilo'))return;
@@ -191,7 +114,6 @@ window.BalituCastJogo=(()=>{
   function limpar(s,pararCast){
     clearTimeout(s.limite);clearTimeout(s.timerQueda);
     s.editor?.cancelar();s.editor=null;
-    s.pararAlternativo?.();s.pararAlternativo=null;s.alternativo=null;
     s.pad?.destruir();s.pad=null;
     if(s.sessao&&s.ouvir)try{s.sessao.removeMessageListener(NS,s.ouvir)}catch{}
     if(s.ctx&&s.evento)try{s.ctx.removeEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED,s.evento)}catch{}
@@ -278,18 +200,15 @@ window.BalituCastJogo=(()=>{
           if(s.sessao!==sessao)return;
           const pc=s.pc;
           if(m.tipo==='sem-rtc'){
-            iniciarCompat(s);
-          }else if(m.tipo==='compat-pronto'&&s.alternativo){
-            if(!s.pararAlternativo)s.pararAlternativo=rodarCompat(s,s.alternativo);
-          }else if(m.tipo==='answer'&&pc&&!s.alternativo){
+            throw Error('Este modelo de Chromecast não oferece a transmissão em tempo real necessária.');
+          }else if(m.tipo==='answer'&&pc){
             await pc.setRemoteDescription({type:'answer',sdp:m.sdp});
             for(const c of s.ice.splice(0))try{await pc.addIceCandidate(c)}catch{}
-          }else if(m.tipo==='ice'&&m.candidate&&pc&&!s.alternativo){
+          }else if(m.tipo==='ice'&&m.candidate&&pc){
             if(pc.remoteDescription)await pc.addIceCandidate(m.candidate);else if(s.ice.length<64)s.ice.push(m.candidate);
           }else if(m.tipo==='pronto'){
             clearTimeout(s.limite);if(!s.transmitindo){s.transmitindo=true;controles(s)}
             const aviso=s.el.querySelector('.bc-top small');
-            if(aviso&&s.alternativo)aviso.textContent='· na TV, modo compatível';
             if(aviso&&!s.midia.temSom)aviso.textContent='· na TV, sem áudio disponível';
           }else if(m.tipo==='aviso'){
             const aviso=s.el.querySelector('.bc-top small');if(aviso)aviso.textContent='· áudio bloqueado na TV';
@@ -302,7 +221,7 @@ window.BalituCastJogo=(()=>{
           falhar(s,'A transmissão foi encerrada.');
       };
       s.ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED,s.evento);
-      if(!window.RTCPeerConnection){iniciarCompat(s);return}
+      if(!window.RTCPeerConnection)throw Error('Este navegador não oferece transmissão em tempo real.');
       const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}],bundlePolicy:'max-bundle'});
       s.pc=pc;
       let saida=Promise.resolve(),candidatos=[];
@@ -313,9 +232,9 @@ window.BalituCastJogo=(()=>{
       };
       pc.onconnectionstatechange=()=>{
         if(s.pc!==pc)return;
-        if(pc.connectionState==='failed')iniciarCompat(s);
+        if(pc.connectionState==='failed')falhar(s,'A conexão com a TV falhou. Verifique a rede e tente novamente.');
         else if(pc.connectionState==='disconnected'){
-          clearTimeout(s.timerQueda);s.timerQueda=setTimeout(()=>{if(s.pc===pc&&pc.connectionState==='disconnected')iniciarCompat(s)},5000);
+          clearTimeout(s.timerQueda);s.timerQueda=setTimeout(()=>{if(s.pc===pc&&pc.connectionState==='disconnected')falhar(s,'A conexão com a TV foi interrompida.')},5000);
         }else if(pc.connectionState==='connected')clearTimeout(s.timerQueda);
       };
       for(const t of s.midia.stream.getTracks()){
@@ -330,7 +249,7 @@ window.BalituCastJogo=(()=>{
       const oferta=await pc.createOffer();await pc.setLocalDescription(oferta);
       sinal({tipo:'offer',sdp:pc.localDescription.sdp});s.oferta=true;
       for(const c of candidatos)sinal({tipo:'ice',candidate:c});
-      s.limite=setTimeout(()=>iniciarCompat(s),20000);
+      s.limite=setTimeout(()=>falhar(s,'O Chromecast não exibiu o jogo a tempo. Confira a rede e a compatibilidade do aparelho.'),30000);
     }catch(e){
       if(ativo!==s)return;
       if(s.sessao)falhar(s,e.message||'Não foi possível transmitir.');
