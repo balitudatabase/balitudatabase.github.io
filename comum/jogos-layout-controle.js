@@ -83,7 +83,7 @@ window.BalituLayoutControle=(()=>{
       .bl-key:focus-visible{outline:3px solid #b8f5ff;outline-offset:3px}
       .bl-key[data-grupo="centro"],.bl-key[data-grupo="ombros"]{--bl-base:clamp(35px,8vmin,62px);border-radius:18px;font-size:clamp(10px,2.5vmin,17px)}
       .bl-key[data-grupo="direcao"],.bl-key[data-grupo="analogo"]{--bl-base:clamp(37px,9vmin,68px);border-radius:12px}
-      .bl-key.bl-on{background:#55e2ed;color:#082033;box-shadow:0 0 12px #55e2ed88}
+      .bl-key.bl-on,.bl-key.bl-locked{border:3px solid #ffd54a!important;box-shadow:0 0 0 2px #ffd54a55,0 0 14px #ffd54a88!important}
       .bl-key[hidden]{display:none!important}
       .bl-editor{position:fixed;inset:0;z-index:2147483600;background:#0a1428e8;color:#ecf6ff;font:600 15px system-ui,sans-serif;box-sizing:border-box;touch-action:none}
       .bl-editor-head,.bl-editor-foot{position:absolute;left:0;right:0;z-index:2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;background:#12243eea}
@@ -102,7 +102,7 @@ window.BalituLayoutControle=(()=>{
       .bl-grande .bl-key[data-grupo="centro"],.bl-grande .bl-key[data-grupo="ombros"]{width:calc(var(--bl-u,58px)*1.12*var(--bl-scale,1));height:calc(var(--bl-u,58px)*.62*var(--bl-scale,1));border-radius:18px;font-size:calc(var(--bl-u,58px)*.21)}
       .bl-grande .bl-key[data-layout-id="8"]{background:#754768e8}
       .bl-grande .bl-key[data-layout-id="0"]{background:#58477be8}
-      .bl-grande .bl-key.bl-on,.bl-grande .bl-stick.bl-on{background:#58e2ed!important;color:#092036!important;box-shadow:0 0 18px #58e2ed99!important}
+      .bl-grande .bl-stick.bl-on{background:#58e2ed!important;color:#092036!important;box-shadow:0 0 18px #58e2ed99!important}
       .bl-stick{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #7399c7;background:#15233fe8;box-shadow:inset 0 0 18px #080d20;pointer-events:auto;touch-action:none}
       .bl-dpad-bg{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #526f97;background:#14213bc9;box-shadow:inset 0 0 15px #080d20;pointer-events:auto;touch-action:none}
       .bl-editor .bl-dpad-bg{pointer-events:none}
@@ -111,7 +111,6 @@ window.BalituLayoutControle=(()=>{
       #gx-tv-pad.bl-host .bl-key{min-width:0;min-height:0;width:calc(var(--bl-base,clamp(42px,10vmin,76px))*var(--bl-scale,1));height:calc(var(--bl-base,clamp(42px,10vmin,76px))*var(--bl-scale,1));border-radius:50%;background:#183452bf}
       #gx-tv-pad.bl-host .bl-key[data-grupo="direcao"],#gx-tv-pad.bl-host .bl-key[data-grupo="analogo"]{--bl-base:clamp(37px,9vmin,68px);border-radius:12px}
       #gx-tv-pad.bl-host .bl-key[data-grupo="centro"],#gx-tv-pad.bl-host .bl-key[data-grupo="ombros"]{--bl-base:clamp(35px,8vmin,62px);border-radius:18px}
-      #gx-tv-pad.bl-host .bl-key.bl-on{background:#55e2ed}
     `;document.head.append(s);
   }
   function botao(i){
