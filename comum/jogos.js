@@ -1542,8 +1542,8 @@ if(perfilTVEmulacao){
         if(controleCast){controleCast.mostrar();return}
         controleCast=window.BalituControleCelular.abrirDupla({raiz:player,core:currentGame?.core||'nes',permitirLocal:navigator.maxTouchPoints>0,
           aoEntrada:(j,v)=>{castBits[j]=v;atualizarEntradas()},
-          aoJogar:local=>{castUsando=true;if(local&&padAntesCast===null){padAntesCast=padAtivo;padAtivo=true;atualizarPad()}else if(!local&&padAntesCast!==null){padAtivo=padAntesCast;padAntesCast=null;atualizarPad()}fechar();atualizarEntradas()},
-          aoFim:()=>{controleCast=null;castUsando=false;castBits=[0,0];if(padAntesCast!==null){padAtivo=padAntesCast;padAntesCast=null;atualizarPad()}atualizarEntradas()}});return;
+          aoJogar:local=>{castUsando=true;player.classList.toggle('gx-chromecast-local',local);if(local&&padAntesCast===null){padAntesCast=padAtivo;padAtivo=true;atualizarPad()}else if(!local&&padAntesCast!==null){padAtivo=padAntesCast;padAntesCast=null;atualizarPad()}fechar();atualizarEntradas()},
+          aoFim:()=>{controleCast=null;castUsando=false;castBits=[0,0];player.classList.remove('gx-chromecast-local');if(padAntesCast!==null){padAtivo=padAntesCast;padAntesCast=null;atualizarPad()}atualizarEntradas()}});return;
       }
       if(a==='gestos'&&gestos){gestos.abrir(()=>painel?.querySelector('[data-tv="gestos"]')?.focus());return}
       if(a==='travas'){area.hidden=!area.hidden;atualizarTravas();if(!area.hidden)listaTravas.querySelector('button')?.focus();return}
