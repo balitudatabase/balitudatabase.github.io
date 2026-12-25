@@ -1042,6 +1042,10 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
     if(window.balituEditarLayout){
       const b=document.createElement('button');b.type='button';b.dataset.posicionarLayout='';b.textContent='Posicionar botões';b.onclick=()=>{fechar(false);window.balituEditarLayout()};painel.querySelector('.gx-menu-acoes').append(b);
     }
+    if(window.balituAlternarDirecional){
+      const b=document.createElement('button');b.type='button';b.dataset.direcional='';b.textContent=BalituLayoutControle.direcionalAtual()==='setas'?'Usar analógico':'Usar setas';
+      b.onclick=()=>{fechar(false);window.balituAlternarDirecional()};painel.querySelector('.gx-menu-acoes').append(b);
+    }
     if(window.balituTransmitirTV&&gameStartedAt){
       const b=document.createElement('button');b.type='button';b.dataset.transmitirTv='';b.textContent='Transmitir para TV';b.onclick=()=>{fechar(false);window.balituTransmitirTV()};painel.querySelector('.gx-menu-acoes').append(b);
     }
@@ -1095,16 +1099,17 @@ if(!perfilTVEmulacao&&window.BalituLayoutControle){
   }
   function montarControleMovel(){
     removerControleMovel();
-    if(!gameStartedAt||!currentGame||!navigator.maxTouchPoints||!BalituLayoutControle.ler(currentGame.core))return;
+    if(!gameStartedAt||!currentGame||!navigator.maxTouchPoints)return;
     const p=document.getElementById('player');elementoMovel=document.createElement('div');elementoMovel.className='bl-host';elementoMovel.id='balitu-pad-mobile';p.append(elementoMovel);
-    p.classList.add('bl-controle-personalizado');controleMovel=BalituLayoutControle.montar({raiz:elementoMovel,core:currentGame.core,aoEntrada:entradasMoveis});
+    p.classList.add('bl-controle-personalizado');controleMovel=BalituLayoutControle.montar({raiz:elementoMovel,core:currentGame.core,grande:true,aoEntrada:entradasMoveis});
   }
+  if(navigator.maxTouchPoints>0)window.balituAlternarDirecional=()=>{BalituLayoutControle.alternarDirecional();montarControleMovel()};
   if(navigator.maxTouchPoints>0)window.balituEditarLayout=()=>{
     if(!currentGame||!gameStartedAt)return;
     const p=document.getElementById('player'),emu=window.EJS_emulator,pausado=!!emu?.paused;
     controleMovel?.limpar();if(!pausado)try{emu?.pause?.()}catch{}
     const voltar=()=>{if(!pausado)try{emu?.play?.()}catch{}};
-    BalituLayoutControle.editar({core:currentGame.core,raiz:document.fullscreenElement||p,referencia:elementoMovel||p,
+    BalituLayoutControle.editar({core:currentGame.core,raiz:document.fullscreenElement||p,referencia:elementoMovel||p,grande:true,
       aoSalvar:()=>{montarControleMovel();voltar()},aoCancelar:voltar});
   };
   window.addEventListener('balitu-partida',montarControleMovel);
