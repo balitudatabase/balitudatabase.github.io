@@ -237,7 +237,11 @@ window.BalituLayoutControle=(()=>{
     }
     stage.style.pointerEvents='auto';
     const temAnalogico=grande&&[16,17,18,19].every(id=>lista.some(i=>i.id===id&&i.grupo==='analogo'));
-    for(const i of lista){const b=botao(i);b.hidden=(!!i.extra&&!mostrarExtras)||(temAnalogico&&[16,17,18,19].includes(i.id));stage.append(b);botoes.set(i.id,b);b.addEventListener('focus',()=>selecionar(i.id));b.onclick=()=>selecionar(i.id)}
+    for(const i of lista){
+      const b=botao(i);b.hidden=(!!i.extra&&!mostrarExtras)||(temAnalogico&&[16,17,18,19].includes(i.id));
+      if(grande&&i.grupo==='direcao')b.textContent=({4:'▲',5:'▼',6:'◀',7:'▶'})[i.id]||i.nome;
+      stage.append(b);botoes.set(i.id,b);b.addEventListener('focus',()=>selecionar(i.id));b.onclick=()=>selecionar(i.id);
+    }
     const desenhar=()=>{for(const [id,b] of botoes)posicionar(b,layout[id])};
     function selecionar(id){
       selecionado=id;for(const [n,b] of botoes)b.classList.toggle('bl-selected',n===id);
