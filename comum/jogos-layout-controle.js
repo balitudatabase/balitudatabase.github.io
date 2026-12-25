@@ -4,7 +4,7 @@ window.BalituLayoutControle=(()=>{
   const memoria=new Map(),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const orientacao=()=>innerWidth>=innerHeight?'paisagem':'retrato';
   const chave=(core,ori=orientacao())=>'balitu-layout-controle-v1:'+String(core||'nes').toLowerCase()+':'+ori;
-  const itens=core=>[...new Map((window.BalituControles?.itens(core)||[]).filter(i=>i.id>=0&&i.id<24).map(i=>[i.id,i])).values()];
+  const itens=core=>[...new Map((window.BalituControles?.itens(core,true)||[]).filter(i=>i.id>=0&&i.id<24).map(i=>[i.id,i])).values()];
   function ler(core,ori=orientacao()){
     const k=chave(core,ori);let v=memoria.get(k);
     if(!v)try{v=JSON.parse(localStorage.getItem(k)||'null')}catch{}
@@ -26,7 +26,7 @@ window.BalituLayoutControle=(()=>{
     const por=(id,x,y,t=100)=>{r[id]={x:clamp(x/w*100,4,96),y:clamp(y/h*100,5,95),t}};
     const cx=w*.17,cy=h*.54;
     [[4,0,-1],[5,0,1],[6,-1,0],[7,1,0]].forEach(([id,x,y])=>por(id,cx+x*d,cy+y*d));
-    const a=lista.filter(i=>i.grupo==='acoes');
+    const a=lista.filter(i=>i.grupo==='acoes'&&!i.extra);
     if(a.length<=2){
       a.forEach((b,i)=>por(b.id,w*.86-i*d*.85,h*.43+i*d*.65));
     }else if(a.length<=4){
@@ -35,11 +35,12 @@ window.BalituLayoutControle=(()=>{
     }else{
       a.forEach((b,i)=>por(b.id,w*.73+(i%3-1)*d*.8,h*.38+Math.floor(i/3)*d*.85));
     }
-    const centro=lista.filter(i=>i.grupo==='centro'),ombros=lista.filter(i=>i.grupo==='ombros');
+    const centro=lista.filter(i=>i.grupo==='centro'&&!i.extra),ombros=lista.filter(i=>i.grupo==='ombros'&&!i.extra);
     centro.forEach((b,i)=>por(b.id,w*.5+(i-(centro.length-1)/2)*Math.min(d*1.25,w*.16),h*.88));
     ombros.forEach((b,i)=>por(b.id,w*(i%2?.82:.18),h*.14+Math.floor(i/2)*d*.75));
-    const analogos=lista.filter(i=>i.grupo==='analogo');
+    const analogos=lista.filter(i=>i.grupo==='analogo'&&!i.extra);
     analogos.forEach((b,i)=>por(b.id,w*.36+(i%4-1.5)*d*.7,h*.20+Math.floor(i/4)*d*.85,80));
+    lista.filter(i=>i.extra).forEach((b,i)=>por(b.id,w*.5+(i%4-1.5)*Math.min(d*.8,w*.12),h*.18+Math.floor(i/4)*d*.8,80));
     lista.forEach((b,i)=>{if(!r[b.id])por(b.id,w*.5,h*.25+i*d*.5)});
     return r;
   }
@@ -51,6 +52,7 @@ window.BalituLayoutControle=(()=>{
       .bl-key[data-grupo="centro"],.bl-key[data-grupo="ombros"]{--bl-base:clamp(35px,8vmin,62px);border-radius:18px;font-size:clamp(10px,2.5vmin,17px)}
       .bl-key[data-grupo="direcao"],.bl-key[data-grupo="analogo"]{--bl-base:clamp(37px,9vmin,68px);border-radius:12px}
       .bl-key.bl-on{background:#55e2ed;color:#082033;box-shadow:0 0 12px #55e2ed88}
+      .bl-key[hidden]{display:none!important}
       .bl-editor{position:fixed;inset:0;z-index:2147483600;display:flex;flex-direction:column;background:#0a1428;color:#ecf6ff;font:600 15px system-ui,sans-serif;box-sizing:border-box;touch-action:none}
       .bl-editor-head,.bl-editor-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#12243e;flex:none}
       .bl-editor-head strong{font-size:19px}.bl-editor-head small{color:#bdcde5;flex:1}
@@ -78,7 +80,10 @@ window.BalituLayoutControle=(()=>{
   function montar({raiz,core,aoEntrada=()=>{},layout=null}){
     estilos();const stage=document.createElement('div');stage.className='bl-stage';raiz.append(stage);
     let ori=orientacao(),valores=layout||ler(core,ori),mask=0;const dedos=new Map(),botoes=new Map();
-    for(const i of itens(core)){const b=botao(i);stage.append(b);botoes.set(i.id,b)}
+    for(const i of itens(core)){
+      if(i.extra&&!valores?.[i.id])continue;
+      const b=botao(i);stage.append(b);botoes.set(i.id,b);
+    }
     function desenhar(){
       const r=stage.getBoundingClientRect(),base=padrao(core,r.width,r.height);
       for(const [id,b] of botoes)posicionar(b,valores?.[id]||base[id]);
@@ -122,8 +127,21 @@ window.BalituLayoutControle=(()=>{
     const editor=document.createElement('section');editor.className='bl-editor';editor.setAttribute('role','dialog');editor.setAttribute('aria-modal','true');editor.setAttribute('aria-label','Posicionar botões');
     editor.innerHTML='<div class="bl-editor-head"><strong>Posicionar botões</strong><small>Arraste cada botão. Toque para ajustar o tamanho.</small><button type="button" data-cancel>Cancelar</button><button type="button" data-save>Salvar</button></div><div class="bl-editor-area"><div class="bl-stage"></div></div><div class="bl-editor-foot"><label><span data-nome>Selecione um botão</span><input data-tamanho type="range" min="65" max="170" step="5" value="100" disabled aria-label="Tamanho do botão"></label><button type="button" data-reset>Restaurar padrão</button></div>';
     const stage=editor.querySelector('.bl-stage'),slider=editor.querySelector('[data-tamanho]'),nome=editor.querySelector('[data-nome]'),botoes=new Map();
+    const lista=itens(core),extras=lista.filter(i=>i.extra);
+    let mostrarExtras=extras.some(i=>!!ler(core,ori)?.[i.id]);
+    if(extras.length){
+      const rotulo=document.createElement('label'),opcao=document.createElement('input');
+      opcao.type='checkbox';opcao.checked=mostrarExtras;opcao.style.width='auto';
+      rotulo.append(opcao,document.createTextNode(' Mostrar botões extras'));
+      editor.querySelector('.bl-editor-foot').prepend(rotulo);
+      opcao.onchange=()=>{
+        mostrarExtras=opcao.checked;
+        for(const i of extras)botoes.get(i.id).hidden=!mostrarExtras;
+        if(!mostrarExtras&&extras.some(i=>i.id===selecionado))selecionar(null);
+      };
+    }
     stage.style.pointerEvents='auto';
-    for(const i of itens(core)){const b=botao(i);stage.append(b);botoes.set(i.id,b);b.addEventListener('focus',()=>selecionar(i.id));b.onclick=()=>selecionar(i.id)}
+    for(const i of lista){const b=botao(i);b.hidden=!!i.extra&&!mostrarExtras;stage.append(b);botoes.set(i.id,b);b.addEventListener('focus',()=>selecionar(i.id));b.onclick=()=>selecionar(i.id)}
     const desenhar=()=>{for(const [id,b] of botoes)posicionar(b,layout[id])};
     function selecionar(id){
       selecionado=id;for(const [n,b] of botoes)b.classList.toggle('bl-selected',n===id);
@@ -154,7 +172,10 @@ window.BalituLayoutControle=(()=>{
       p.x=clamp(p.x+d[0]*passo,3,97);p.y=clamp(p.y+d[1]*passo,4,96);posicionar(botoes.get(selecionado),p);
     }
     editor.querySelector('[data-cancel]').onclick=cancelar;
-    editor.querySelector('[data-save]').onclick=()=>{gravar(core,ori,layout);fechar();aoSalvar(layout)};
+    editor.querySelector('[data-save]').onclick=()=>{
+      const salvo=Object.fromEntries(lista.filter(i=>!i.extra||mostrarExtras).map(i=>[i.id,layout[i.id]]));
+      gravar(core,ori,salvo);fechar();aoSalvar(salvo);
+    };
     editor.querySelector('[data-reset]').onclick=()=>{layout=padrao(core,r.width||innerWidth,r.height||innerHeight);desenhar();selecionar(null)};
     raiz.append(editor);document.addEventListener('keydown',teclas,true);desenhar();editor.querySelector('[data-save]').focus({preventScroll:true});
     return {cancelar};
