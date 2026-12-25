@@ -37,13 +37,14 @@ window.BalituCastJogo=(()=>{
     const atual=()=>emu?.Module?.AL?.currentCtx;
     const ctx=atual()?.audioCtx;
     if(!ctx?.createMediaStreamDestination)return {trilha:null,fechar(){}};
-    const destino=ctx.createMediaStreamDestination(),ligados=new Set();
+    const destino=ctx.createMediaStreamDestination(),mistura=ctx.createGain(),ligados=new Set();
+    mistura.connect(destino);
     let ganho=null,volume=null;
     function atualizar(){
       const c=atual();if(!c||c.audioCtx!==ctx)return;
       if(ctx.__jjPre){
         if(!ligados.has(ctx.__jjPre)){
-          try{ctx.__jjPre.connect(destino);ligados.add(ctx.__jjPre)}catch{}
+          try{ctx.__jjPre.connect(mistura);ligados.add(ctx.__jjPre)}catch{}
         }
         if(ctx.__jjGanho&&!ganho){
           ganho=ctx.__jjGanho;volume=ganho.gain.value;ganho.gain.value=0;
@@ -52,14 +53,15 @@ window.BalituCastJogo=(()=>{
       }
       for(const f of Object.values(c.sources||{})){
         const n=f?.gain;if(!n?.connect||ligados.has(n))continue;
-        try{n.connect(destino);ligados.add(n)}catch{}
+        try{n.connect(mistura);ligados.add(n)}catch{}
       }
     }
     atualizar();const vigia=setInterval(atualizar,500);
     try{ctx.resume?.().catch(()=>{})}catch{}
-    return {trilha:destino.stream.getAudioTracks()[0]||null,fechar(){
+    return {ctx,no:mistura,trilha:destino.stream.getAudioTracks()[0]||null,fechar(){
       clearInterval(vigia);
-      for(const n of ligados)try{n.disconnect(destino)}catch{}
+      for(const n of ligados)try{n.disconnect(mistura)}catch{}
+      try{mistura.disconnect()}catch{}
       if(ganho&&volume!==null)try{ganho.gain.value=volume}catch{}
       for(const t of destino.stream.getTracks())t.stop();
     }};
@@ -72,7 +74,7 @@ window.BalituCastJogo=(()=>{
     try{video.contentHint='motion'}catch{}
     let som;try{som=capturarSom(emu)}catch{som={trilha:null,fechar(){}}}
     const stream=new MediaStream([video,...(som.trilha?[som.trilha]:[])]);
-    return {stream,temSom:!!som.trilha,fechar(){captura.getTracks().forEach(t=>t.stop());som.fechar()}};
+    return {stream,som,temSom:!!som.trilha,fechar(){captura.getTracks().forEach(t=>t.stop());som.fechar()}};
   }
   function estilos(){
     if(document.getElementById('bc-estilo'))return;
