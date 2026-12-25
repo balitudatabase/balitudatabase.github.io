@@ -1094,6 +1094,21 @@ if(!perfilTVEmulacao&&window.BalituLayoutControle){
     }
     if(pressionadosMovel.size&&!reforcoMovel)reforcoMovel=setInterval(reenviarMoveis,40);
     else if(!pressionadosMovel.size&&reforcoMovel){clearInterval(reforcoMovel);reforcoMovel=0}
+    if(pressionadosMovel.size)reenviarMoveis();
+  }
+  function montarIconeRetro(pai){
+    const b=document.createElement('button');b.type='button';b.id='balitu-retro-movel';b.textContent='⏪';
+    b.title='Toque para voltar no tempo · arraste para posicionar';b.setAttribute('aria-label','Voltar no tempo. Arraste para posicionar.');
+    b.style.cssText='position:absolute;z-index:60;left:54%;top:72%;transform:translate(-50%,-50%);display:grid;place-items:center;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border:2px solid #ffd54a;border-radius:50%;background:#182b45ed;color:#ffdf79;font:800 21px/1 system-ui,sans-serif;box-shadow:0 4px 0 #0b162b;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;pointer-events:auto;cursor:grab';
+    try{const p=JSON.parse(localStorage.getItem('balitu-retro-pos-v1')||'null');if(Number.isFinite(p?.x)&&Number.isFinite(p?.y)){b.style.left=Math.max(4,Math.min(96,p.x))+'%';b.style.top=Math.max(5,Math.min(95,p.y))+'%'}}catch{}
+    let menu=null,gesto=null;
+    const salvar=()=>{const r=pai.getBoundingClientRect(),q=b.getBoundingClientRect();if(!r.width||!r.height)return;try{localStorage.setItem('balitu-retro-pos-v1',JSON.stringify({x:(q.left+q.width/2-r.left)/r.width*100,y:(q.top+q.height/2-r.top)/r.height*100}))}catch{}};
+    b.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();const r=pai.getBoundingClientRect(),q=b.getBoundingClientRect();gesto={id:e.pointerId,x:e.clientX,y:e.clientY,baseX:q.left+q.width/2-r.left,baseY:q.top+q.height/2-r.top,movido:false};try{b.setPointerCapture(e.pointerId)}catch{}},true);
+    b.addEventListener('pointermove',e=>{if(!gesto||gesto.id!==e.pointerId)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();const dx=e.clientX-gesto.x,dy=e.clientY-gesto.y;if(!gesto.movido&&Math.hypot(dx,dy)<8)return;gesto.movido=true;const r=pai.getBoundingClientRect();b.style.left=Math.max(4,Math.min(96,(gesto.baseX+dx)/r.width*100))+'%';b.style.top=Math.max(5,Math.min(95,(gesto.baseY+dy)/r.height*100))+'%'},true);
+    b.addEventListener('pointerup',e=>{if(!gesto||gesto.id!==e.pointerId)return;const movido=gesto.movido;gesto=null;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();if(movido)salvar();else if(menu?.isOpen())menu.close();else menu?.open()},true);
+    const cancelar=e=>{if(!gesto||gesto.id!==e.pointerId)return;const movido=gesto.movido;gesto=null;if(movido)salvar()};
+    b.addEventListener('pointercancel',cancelar,true);b.addEventListener('lostpointercapture',cancelar,true);
+    pai.append(b);menu=menuRetroceder(b,retroceder);
   }
   function removerControleMovel(){
     controleMovel?.destruir();controleMovel=null;elementoMovel?.remove();elementoMovel=null;
@@ -1105,6 +1120,7 @@ if(!perfilTVEmulacao&&window.BalituLayoutControle){
     const p=document.getElementById('player');elementoMovel=document.createElement('div');elementoMovel.className='bl-host';elementoMovel.id='balitu-pad-mobile';p.append(elementoMovel);
     p.classList.add('bl-controle-personalizado');controleMovel=BalituLayoutControle.montar({raiz:elementoMovel,core:currentGame.core,grande:true,aoEntrada:entradasMoveis,
       aoEixos:(x,y)=>{try{mbEnviando++;BalituControles.aplicarEixos(window.EJS_emulator?.gameManager,x,y)}catch{}finally{mbEnviando--}}});
+    montarIconeRetro(elementoMovel);
   }
   if(navigator.maxTouchPoints>0)window.balituAlternarDirecional=()=>{BalituLayoutControle.alternarDirecional();montarControleMovel()};
   if(navigator.maxTouchPoints>0)window.balituEditarLayout=()=>{
