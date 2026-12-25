@@ -152,7 +152,7 @@ function menuRetroceder(btn,fazer){
   const escolher=(b=botoes()[opcao])=>{if(!b)return;const segundos=Number(b.dataset.s);fechar();fazer(segundos)};
   const mover=passo=>{if(!menu)return;const lista=botoes();if(!lista.length)return;opcao=(opcao+passo+lista.length)%lista.length;pintar();lista[opcao].focus({preventScroll:true})};
   const teclas=e=>{if(!menu)return;if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();mover(e.key==='ArrowUp'?-1:1)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();escolher()}else if(e.key==='Escape'){e.preventDefault();fechar()}};
-  const abrir=()=>{if(menu)return;menu=d.createElement('div');menu.className='gx-retro-menu';menu.setAttribute('role','menu');
+  const abrir=(opcoes={})=>{if(menu)return;menu=d.createElement('div');menu.className='gx-retro-menu';menu.setAttribute('role','menu');
    menu.innerHTML='<b>Voltar quanto tempo?</b><button type="button" data-s="5">⏪ 5 segundos</button><button type="button" data-s="10">⏪⏪ 10 segundos</button>';
    const dica=d.createElement('small');dica.textContent='Controle: ↑/↓ escolhe · Start ou botão de ação confirma';dica.style.cssText='display:block;padding:2px 2px 4px;color:#b9c4e8;font:500 11px system-ui,sans-serif';menu.insertBefore(dica,menu.querySelector('[data-s]'));
    const r=btn.getBoundingClientRect(),dono=d.fullscreenElement||d.webkitFullscreenElement||d.body;
@@ -163,6 +163,7 @@ function menuRetroceder(btn,fazer){
    dono.append(menu);
    // Botão lá embaixo (perto do controle): a escolha abre para cima.
    const h=menu.offsetHeight||130;menu.style.top=Math.round(r.bottom+6+h>win.innerHeight?Math.max(8,r.top-h-6):r.bottom+6)+'px';
+   if(opcoes?.central){menu.style.left='50%';menu.style.top='50%';menu.style.transform='translate(-50%,-50%)';menu.style.width='min(360px,80vw)';menu.style.padding='16px';menu.style.background='#101d33f5';dica.textContent='Celular: ↑/↓ escolhe · A ou Start confirma · B cancela'+(opcoes.aviso?' · '+opcoes.aviso:'')}
    d.addEventListener('keydown',teclas,true);setTimeout(()=>d.addEventListener('pointerdown',fora,true));botoes()[opcao]?.focus({preventScroll:true})};
   btn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(menu)fechar();else abrir()});
   btn.addEventListener('pointerup',e=>{e.stopPropagation();const el=d.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-s]');if(el&&menu&&menu.contains(el))escolher(el)});
@@ -1028,6 +1029,7 @@ if(perfilTVEmulacao){
   teclaMenu.title='Abrir controles da TV';$('#exitGame').before(teclaMenu);
   let painel=null,estavaPausado=false,anterior=null,travasSuspensas=false,avisoTravas=null;
   let controleCelular=null,celularBits=0,celularUsando=false;
+  const atalhoRetroCelular=window.BalituControleCelular?.criarAtalhoRetro({abrir:abrirRetroCelular});
   const pressionadas=new Map(),acoesPorTecla=new Map(),ativas=new Set(),travadas=new Set(),ponteirosPad=new Map(),ponteirosJogo=new Map(),pulsos=new Map(),ponteirosTeste=new Map();
   let contadorPulso=0;
   const direcionais=[[4,'Cima'],[5,'Baixo'],[6,'Esquerda'],[7,'Direita']];
@@ -1350,7 +1352,7 @@ if(perfilTVEmulacao){
   function atualizarEntradas(){
     // Cada origem mantem seus botoes ate a propria soltura.
     const novas=new Set(travasSuspensas?[]:travadas);
-    if(celularUsando&&!travasSuspensas){
+    if(celularUsando&&!travasSuspensas&&!atalhoRetroCelular?.bloqueado){
       const ids=window.BalituControleCelular?.entradas||[];
       ids.forEach((id,i)=>{if(celularBits&(1<<i))novas.add(id)});
     }
@@ -1382,6 +1384,7 @@ if(perfilTVEmulacao){
     return false;
   }
   const soltar=(preservarTravas=false)=>{
+    atalhoRetroCelular?.limpar();celularBits=0;
     pressionadas.clear();acoesPorTecla.clear();ponteirosJogo.clear();pulsos.clear();gestos?.limpar(preservarTravas);
     for(const p of ponteirosPad.values())p.botao.classList.remove('ativo');
     ponteirosPad.clear();teclasTeste.clear();ponteirosTeste.clear();if(modoTeste)atualizarTeste();
@@ -1389,6 +1392,16 @@ if(perfilTVEmulacao){
     atualizarEntradas();atualizarAvisoTravas();capturada=[];
   };
   const focarJogo=()=>{jogo.tabIndex=-1;jogo.focus({preventScroll:true})};
+  function abrirRetroCelular(){
+    const api=retroMenuDisponivel(document);if(!api)return null;
+    let aviso='';
+    if(!retroTVAtivo){
+      retroTVAtivo=true;try{localStorage.setItem('balitu-tv-retro','1')}catch{}
+      proximaFotoTV=0;tirarFotoRetro();vigiarRetroNoPad();
+      aviso='Histórico ativado agora. Continue jogando para criar pontos.';
+    }
+    api.open({central:true,aviso});return api.isOpen()?api:null;
+  }
   let nitido=true,padAtivo=false,pad=null;
   try{nitido=localStorage.getItem('balitu-tv-pixels')!=='off';padAtivo=localStorage.getItem('balitu-tv-pad')==='on'}catch{}
   function atualizarPad(){
@@ -1506,9 +1519,9 @@ if(perfilTVEmulacao){
       if(a==='celular'){
         if(controleCelular){controleCelular.mostrar();return}
         controleCelular=window.BalituControleCelular.abrirTV({
-          raiz:player,aoEntrada:v=>{celularBits=v;atualizarEntradas()},
+          raiz:player,aoEntrada:v=>{celularBits=v;if(celularUsando&&!travasSuspensas)atalhoRetroCelular?.receber(v);atualizarEntradas()},
           aoJogar:()=>{celularUsando=true;fechar()},
-          aoFim:()=>{controleCelular=null;celularUsando=false;celularBits=0;atualizarEntradas();const b=painel?.querySelector('[data-tv="celular"]');if(b)b.textContent='Jogar com celular'}
+          aoFim:()=>{controleCelular=null;celularUsando=false;celularBits=0;atalhoRetroCelular?.limpar();atualizarEntradas();const b=painel?.querySelector('[data-tv="celular"]');if(b)b.textContent='Jogar com celular'}
         });return;
       }
       if(a==='gestos'&&gestos){gestos.abrir(()=>painel?.querySelector('[data-tv="gestos"]')?.focus());return}
