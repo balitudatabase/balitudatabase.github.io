@@ -72,6 +72,7 @@ window.BalituLayoutControle=(()=>{
     const centro=lista.filter(i=>i.grupo==='centro'&&!i.extra),ombros=lista.filter(i=>i.grupo==='ombros'&&!i.extra);
     centro.forEach((b,i)=>por(b.id,w*.5+(i-(centro.length-1)/2)*Math.min(u*.85,w*.17),yCentro,78));
     ombros.forEach((b,i)=>por(b.id,w*(i%2?.80:.20),yOmbros+Math.floor(i/2)*u*.7,80));
+    if(direcionalAtual()==='analogico'&&/^(psx|psp)$/i.test(String(core||''))){por(14,w*.36,h*.20,80);por(15,w*.64,h*.20,80)}
     [[19,0,-1],[18,0,1],[17,-1,0],[16,1,0]].forEach(([id,x,y])=>{if(r[id])por(id,cx+x*d,cy+y*d,80)});
     return r;
   }
