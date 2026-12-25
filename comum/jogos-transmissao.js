@@ -113,7 +113,8 @@ window.BalituTransmissaoTV=(()=>{
       const stage=el.querySelector('.btv-stage'),menu=el.querySelector('[data-menu]');opcoes=el.querySelector('.btv-opcoes');
       const direcional=el.querySelector('[data-direcional]');
       function montar(){
-        layout?.destruir();layout=BalituLayoutControle.montar({raiz:stage,core:jogo.core,grande:true,aoEntrada:v=>{if(!retornando)rede?.enviar(v)}});
+        layout?.destruir();layout=BalituLayoutControle.montar({raiz:stage,core:jogo.core,grande:true,
+          aoEntrada:v=>{if(!retornando)rede?.enviar(v)},aoEixos:(x,y)=>{if(!retornando)rede?.enviarEixos(x,y)}});
         direcional.textContent=BalituLayoutControle.direcionalAtual()==='setas'?'Usar analógico':'Usar setas';
       }
       montar();
@@ -203,7 +204,7 @@ window.BalituTransmissaoTV=(()=>{
     el.querySelector('[data-cancelar]').onclick=()=>fechar(true);input.focus();
     return {fechar:()=>fechar(!transferido)};
   }
-  function abrirRecepcao({iniciar,entrada,pausar,estado,salvar,retomar,parar}){
+  function abrirRecepcao({iniciar,entrada,eixos=()=>{},pausar,estado,salvar,retomar,parar}){
     if(sessao)return;const el=painel('<h2>Receber partida na TV</h2><p>Digite este código em <b>Transmitir para TV</b> no menu do jogo do celular. Use a mesma conta nos dois aparelhos.</p><strong class="btv-codigo">····· ·····</strong><p role="status">Criando código…</p><div class="btv-acoes"><button data-novo>Novo código</button><button data-fechar>Fechar</button></div>');
     const status=el.querySelector('[role=status]'),codigo=el.querySelector('.btv-codigo');
     let rede=null,canal=null,ativo=true,rodando=false,preparado=false,carregando=false,devolvendo=false,tentouAbrir=false,retornoPendente=null,conta='',geracao=0,transporte='';
@@ -261,6 +262,7 @@ window.BalituTransmissaoTV=(()=>{
         transporte='';
         texto(codigo,sala.codigo.slice(0,5)+' '+sala.codigo.slice(5));texto(status,'Aguardando o celular…');
         rede=BalituControleCelular.rede({papel:'tv',codigo:sala.codigo,chave:sala.chave,maxBits:0xffffff,aoEntrada:v=>{if(rodando&&!devolvendo)entrada(v)},
+          aoEixos:(x,y)=>{if(rodando&&!devolvendo)eixos(x,y)},
           aoEstado:v=>{if(!ativo||n!==geracao)return;if(!v.ligado){entrada(0);texto(status,v.erro||(rodando?'Celular desconectado.':'Aguardando o celular…'))}},
           aoPartida:m=>{
             if(transporte&&transporte!=='relay')return;
