@@ -10,6 +10,8 @@
 .faces.dupla .zona-dupla{color:#072338;background:#58e2ed;border-radius:12px;box-shadow:0 0 14px #58e2ed88}
 .sistema{gap:7px;align-items:center}.sistema .botao{padding:8px 13px;min-height:38px}
 .sistema [data-bit="192"]{padding:8px 12px;border-color:#f3be65;color:#ffe2a6}
+#controle.layout-ativo{display:block;position:relative;min-height:0;height:68vh;height:68dvh}
+#controle.layout-ativo>.lado,#controle.layout-ativo>.sistema{display:none!important}
 </style></head><body>
 <header><strong>🎮 Balitu Games</strong><span id="estado" role="status">Aguardando pareamento</span></header>
 <main><section id="parear"><h1>Controle da TV</h1><p>Abra “Jogar com celular” no menu do controle da TV e digite o código mostrado.</p><form id="form"><input id="codigo" aria-label="Código da TV" placeholder="CÓDIGO DA TV" maxlength="11" autocomplete="off" autocapitalize="characters" required><button class="acao" id="entrar">Conectar</button></form><p id="erro" role="alert"></p></section>
@@ -17,20 +19,27 @@
 <div class="lado"><div class="faces" data-faces><button class="botao" data-bit="32" aria-label="B">B</button><button class="botao" data-bit="16" aria-label="A">A</button><span class="zona-dupla" aria-hidden="true">A+B</span></div></div>
 <div class="sistema"><button class="botao" data-bit="128">SELECT</button><button class="botao" data-bit="64">START</button><button class="botao" data-bit="192" aria-label="Retroceder, Start + Select" title="Retroceder">⏪</button></div></section>
 <p class="dica" id="dica" hidden>Role o polegar entre A e B para apertar os dois. Start + Select abre o Retroceder.</p>
-<div class="rodape" id="rodape" hidden><button type="button" class="acao" id="telaCheia">Tela cheia</button><button type="button" class="acao" id="sair">Desconectar</button></div></main>
+<div class="rodape" id="rodape" hidden><button type="button" class="acao" id="posicionar">Posicionar botões</button><button type="button" class="acao" id="telaCheia">Tela cheia</button><button type="button" class="acao" id="sair">Desconectar</button></div></main>
+<script src="/comum/jogos-controles.js"></script>
+<script src="/comum/jogos-layout-controle.js?v=1"></script>
 <script src="/comum/jogos-controle-celular.js?v=2"></script>
 <script>
 (()=>{'use strict';
-const api=window.BalituControleCelular,$=id=>document.getElementById(id),pointers=new Map(),teclas=new Set();let rede=null,atual=0,acordado=null,ligado=false;
+const api=window.BalituControleCelular,$=id=>document.getElementById(id),pointers=new Map(),teclas=new Set();let rede=null,atual=0,acordado=null,ligado=false,layoutPad=null,layoutAtual=0;
+const mapaLayout={4:1,5:2,6:4,7:8,8:16,0:32,3:64,2:128};
 const normalizar=s=>String(s||'').toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,10);
 function estado(t,ok=false){$('estado').textContent=t;$('estado').classList.toggle('ligado',ok)}
 function visual(){
- let v=0;for(const b of pointers.values())v|=b;for(const b of teclas)v|=b;
+ let v=layoutAtual;for(const b of pointers.values())v|=b;for(const b of teclas)v|=b;
  for(const el of document.querySelectorAll('[data-bit],[data-dir]')){const b=Number(el.dataset.bit||el.dataset.dir),on=(v&b)===b;el.classList.toggle('ativa',on);if(el.tagName==='BUTTON')el.setAttribute('aria-pressed',String(on))}
  document.querySelector('[data-faces]').classList.toggle('dupla',(v&48)===48);
  if(v!==atual){if(v&~atual)try{navigator.vibrate?.(10)}catch{}atual=v;rede?.enviar(v)}
 }
-function soltar(){pointers.clear();teclas.clear();document.getElementById('controle')._tipos?.clear();visual()}
+function aplicarLayout(){
+ layoutPad?.destruir();layoutPad=null;layoutAtual=0;controle.classList.remove('layout-ativo');
+ if(window.BalituLayoutControle?.ler('nes')){controle.classList.add('layout-ativo');layoutPad=BalituLayoutControle.montar({raiz:controle,core:'nes',aoEntrada:n=>{layoutAtual=0;for(const [id,b] of Object.entries(mapaLayout))if(n&(1<<Number(id)))layoutAtual|=b;visual()}})}
+}
+function soltar(){pointers.clear();teclas.clear();layoutPad?.limpar();controle._tipos?.clear();visual()}
 function direcao(el,x,y){const r=el.getBoundingClientRect(),dx=(x-r.left-r.width/2)/(r.width/2),dy=(y-r.top-r.height/2)/(r.height/2);if(Math.abs(dx)>1.35||Math.abs(dy)>1.35)return 0;return (dy<-.26?1:dy>.26?2:0)|(dx<-.26?4:dx>.26?8:0)}
 function face(el,e){const r=el.getBoundingClientRect();return api.bitsDaFace((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,e.width,e.height,r.width)}
 const controle=$('controle');
@@ -57,17 +66,19 @@ window.addEventListener('keyup',e=>{if(!seguradas.delete(e.code))return;e.preven
 window.addEventListener('blur',()=>{seguradas.clear();soltar()});document.addEventListener('visibilitychange',()=>{if(document.hidden){seguradas.clear();soltar()}});
 async function manterTela(){try{if(navigator.wakeLock&&!document.hidden)acordado=await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ligado)manterTela()});
-function sair(){soltar();rede?.fechar();rede=null;ligado=false;try{acordado?.release()}catch{}$('parear').hidden=false;$('rodape').hidden=true;$('dica').hidden=true;controle.hidden=true;estado('Desconectado');history.replaceState(null,'',location.pathname)}
+function sair(){soltar();layoutPad?.destruir();layoutPad=null;rede?.fechar();rede=null;ligado=false;try{acordado?.release()}catch{}$('parear').hidden=false;$('rodape').hidden=true;$('dica').hidden=true;controle.hidden=true;estado('Desconectado');history.replaceState(null,'',location.pathname)}
 function conectar(c){
  const codigo=normalizar(c);if(codigo.length!==10){$('erro').textContent='Digite os 10 caracteres do código.';return}
  $('erro').textContent='';rede?.fechar();let chave;try{chave=sessionStorage.getItem('balitu-ctv-'+codigo);if(!chave){chave=api.chave();sessionStorage.setItem('balitu-ctv-'+codigo,chave)}}catch{chave=api.chave()}
- history.replaceState(null,'','#'+codigo);$('codigo').value=codigo;$('parear').hidden=true;$('rodape').hidden=false;$('dica').hidden=false;controle.hidden=false;estado('Conectando…');
+ history.replaceState(null,'','#'+codigo);$('codigo').value=codigo;$('parear').hidden=true;$('rodape').hidden=false;$('dica').hidden=false;controle.hidden=false;estado('Conectando…');aplicarLayout();
  rede=api.rede({papel:'celular',codigo,chave,aoEstado:s=>{
    ligado=s.ligado;if(ligado){estado('Conectado · '+(s.direto?'direto':'via servidor'),true);manterTela()}
    else{soltar();estado(s.erro||'Aguardando a TV');if(s.erro&&/ocupado|inválido|vencido|recusado/i.test(s.erro)){$('erro').textContent=s.erro;$('parear').hidden=false;controle.hidden=true;$('dica').hidden=true}}
  }});
 }
 $('form').addEventListener('submit',e=>{e.preventDefault();conectar($('codigo').value)});
+$('posicionar').onclick=()=>{soltar();BalituLayoutControle.editar({core:'nes',referencia:controle,aoSalvar:aplicarLayout})};
+window.addEventListener('resize',()=>{if(ligado&&!!BalituLayoutControle.ler('nes')!==!!layoutPad)aplicarLayout()});
 $('sair').onclick=sair;$('telaCheia').onclick=()=>{const el=document.documentElement;try{if(document.fullscreenElement)document.exitFullscreen?.();else (el.requestFullscreen||el.webkitRequestFullscreen)?.call(el)}catch{}};
 window.addEventListener('pagehide',()=>{soltar();rede?.fechar()});
 const inicial=normalizar(location.hash.slice(1));if(inicial.length===10)conectar(inicial);
