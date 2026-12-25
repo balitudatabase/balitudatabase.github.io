@@ -382,3 +382,5 @@ body.mj-aberto{overflow:hidden}
 .gx-tv #gx-tv-pad .gx-tv-pad-direcao button:nth-child(3){grid-area:3/2}
 .gx-tv #gx-tv-pad .gx-tv-pad-direcao button:nth-child(4){grid-area:2/3}
 @media(pointer:coarse){.gx-tv #gx-tv-pad .gx-tv-pad-acoes{gap:3px}.gx-tv #gx-tv-pad button{min-width:clamp(42px,10vw,66px);height:clamp(42px,10vw,66px)}}
+.bl-controle-personalizado .ejs_virtualGamepad_parent{display:none!important}
+#balitu-pad-mobile{position:absolute!important;inset:0;pointer-events:none;z-index:30}
