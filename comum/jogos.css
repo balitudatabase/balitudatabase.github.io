@@ -179,8 +179,10 @@ body.mj-aberto{overflow:hidden}
 #player .gx-player-top>#playerFav.is-favorite{color:#ffd54a!important;text-shadow:0 0 8px #ffd54a88}
 #player .gx-player-top>#exitGame{order:7;margin-left:0!important;width:36px!important;min-width:36px!important;padding:0!important;border:0!important;background:#ff5b6e!important;color:#fff!important;font-size:22px!important;line-height:1!important}
 @media (max-width:700px){
-  #player .gx-player-top{flex-wrap:wrap!important;row-gap:8px!important;padding:8px 10px 10px!important}
+  #player .gx-player-top{flex-wrap:wrap!important;gap:8px 6px!important;padding:8px 10px 10px!important}
   #player .gx-player-top>strong{flex:1 1 100%!important;order:0}
+  /* No celular, o Retroceder sai da barra; o jogo mantém o atalho no controle virtual. */
+  #player .gx-player-top>#retroceder{display:none!important}
   #player .gx-player-top>button,#player .gx-player-top>.jj-fab,#player .gx-player-top>.jj-menu-ejs,#player .gx-player-top>.jj-selo{height:34px!important;padding:0 12px!important;font-size:12.5px!important}
   #player .gx-player-top>.gx-cheia-btn{width:34px!important;padding:0!important}
   #player .gx-player-top>#exitGame{margin-left:auto!important}
