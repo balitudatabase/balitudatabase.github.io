@@ -136,7 +136,7 @@ window.BalituLayoutControle=(()=>{
   function montar({raiz,core,aoEntrada=()=>{},aoEixos=null,layout=null,grande=false}){
     estilos();const stage=document.createElement('div');stage.className='bl-stage'+(grande?' bl-grande':'');raiz.append(stage);
     let ori=orientacao(),valores=layout||ler(core,ori),mask=0;const dedos=new Map(),botoes=new Map(),stickDedos=new Map(),padDedos=new Map();
-    const lista=itens(core),temAnalogico=[16,17,18,19].every(id=>lista.some(i=>i.id===id&&i.grupo==='analogo'));
+    const lista=itens(core),temAnalogico=[16,17,18,19].every(id=>itens(core,true).some(i=>i.id===id&&i.grupo==='analogo'));
     // Em navegadores modernos, cada dedo tem seu próprio pointerId. Capturar
     // esses ponteiros evita que um segundo toque encerre a entrada do primeiro.
     const usarPonteiros=typeof window.PointerEvent==='function';
