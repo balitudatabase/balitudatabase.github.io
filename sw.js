@@ -32,7 +32,7 @@ PROPRIOS.add('/comum/jogos-layout-controle.js');
 let comumLista = null, comumLidaEm = 0, comumLendo = null;
 function comum() {
   if (comumLista && Date.now() - comumLidaEm < 120000) return Promise.resolve(comumLista);
-  if (!comumLendo) comumLendo = fetch('/comum/lista.json?rev=layout-controle-20261225', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => {
+  if (!comumLendo) comumLendo = fetch('/comum/lista.json?rev=layout-todos-20261225', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => {
     if (j?.arquivos) { comumLista = j.arquivos; comumLidaEm = Date.now(); }
     return comumLista || {};
   }, () => comumLista || {}).finally(() => { comumLendo = null; });
