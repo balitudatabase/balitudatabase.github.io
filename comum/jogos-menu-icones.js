@@ -17,6 +17,7 @@ window.BalituMenuIcones=(()=>{
     pixels:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
     tela:'<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8m-4-3v3"/>',
     travas:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+    destravar:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2m-3.5 9v3"/>',
     gestos:'<path d="M9 12V5a2 2 0 0 1 4 0v6-2a2 2 0 0 1 4 0v2a2 2 0 0 1 3 2v3c0 3-2 5-5 5h-3c-2 0-3-1-5-4l-2-3a2 2 0 0 1 3-2l1 1"/>',
     leve:'<path d="M20 4C11 4 5 6 4 13c-.7 5 5 8 9 5 5-3 7-8 7-14Z"/><path d="M4 21c3-6 7-10 13-13"/>',
     retro:'<path d="M11 6 3 12l8 6V6Zm10 0-8 6 8 6V6Z"/>',
@@ -31,17 +32,24 @@ window.BalituMenuIcones=(()=>{
     iniciar:'<path d="M6 5l11 7-11 7Z"/><path d="M19 5v14"/>',
     selecionar:'<rect x="4" y="7" width="16" height="10" rx="5"/><path d="M8 12h8"/>',
     ombroE:'<path d="M4 16V9l5-3h11v10H4Z"/><path d="M8 12h8"/>',
-    ombroD:'<path d="M20 16V9l-5-3H4v10h16Z"/><path d="M8 12h8"/>'
+    ombroD:'<path d="M20 16V9l-5-3H4v10h16Z"/><path d="M8 12h8"/>',
+    ombroE2:'<path d="M4 17V9l5-3h11v11H4Z M8 12h8m-8 3h8"/>',
+    ombroD2:'<path d="M20 17V9l-5-3H4v11h16Z M8 12h8m-8 3h8"/>',
+    ombroE3:'<path d="M4 18V9l5-3h11v12H4Z M8 11h8m-8 3h8m-8 3h8"/>',
+    ombroD3:'<path d="M20 18V9l-5-3H4v12h16Z M8 11h8m-8 3h8m-8 3h8"/>'
   };
   const tv={resume:'continuar',fps:'fps',mapear:'mapear',celular:'celular',chromecast:'cast',posicionar:'posicionar',
-    travas:'travas','soltar-travas':'travas','fechar-travas':'fechar',avancado:'avancado','barra-avancada':'barra',
-    gestos:'gestos',leve:'leve',graficos:'tela',retro:'retro',pixels:'pixels',pad:'controles',exit:'sair'};
+    travas:'travas','soltar-travas':'destravar','fechar-travas':'fechar',avancado:'avancado','barra-avancada':'barra',
+    gestos:'gestos',leve:'leve',graficos:'tela',retro:'retro',pixels:'pixels',pad:'tela',exit:'sair'};
   const acoes=['circulo','quadrado','selecionar','iniciar','cima','baixo','esquerda','direita','cruz','triangulo',
-    'ombroE','ombroD','ombroE','ombroD','ombroE','ombroD','direita','esquerda','baixo','cima','direita','esquerda','baixo','cima'];
+    'ombroE','ombroD','ombroE2','ombroD2','ombroE3','ombroD3','direita','esquerda','baixo','cima','direita','esquerda','baixo','cima'];
   const nomes={fechar:'Fechar menu',menos:'Diminuir volume',mais:'Aumentar volume',fps:'FPS',controles:'Meus botões',
     mapear:'Mapear controle',avancado:'Avançado',posicionar:'Posicionar botões',cast:'Jogar no Chromecast',
     barra:'Abrir barra avançada',continuar:'Continuar',sair:'Sair e salvar',travas:'Segurar botões',tela:'Gráficos compatíveis',
-    pixels:'Pixels nítidos',retro:'Retroceder',leve:'Modo leve',gestos:'Gestos do controle',celular:'Jogar com celular'};
+    pixels:'Pixels nítidos',retro:'Retroceder',leve:'Modo leve',gestos:'Gestos do controle',celular:'Jogar com celular',
+    destravar:'Soltar todos'};
+  const nomesTV={resume:'Continuar',chromecast:'Controles do Chromecast',posicionar:'Posicionar botões na tela',
+    'fechar-travas':'Fechar lista',pad:'Botões na tela'};
   function tipo(b){
     if(b.hasAttribute('data-icone-menu'))return b.dataset.iconeMenu;
     if(b.hasAttribute('data-tv'))return tv[b.dataset.tv]||acoes[Number(b.dataset.tv)]||'controles';
@@ -62,14 +70,15 @@ window.BalituMenuIcones=(()=>{
     if(!t||!formas[t])return;
     const texto=b.textContent.trim(),anterior=b.getAttribute('aria-label');
     let nome=texto||anterior||nomes[t]||t;
-    if(b.hasAttribute('data-tv')&&!Number.isFinite(Number(b.dataset.tv)))nome=nomes[t]||texto||anterior||t;
+    if(b.hasAttribute('data-tv')&&!Number.isFinite(Number(b.dataset.tv)))nome=nomesTV[b.dataset.tv]||nomes[t]||texto||anterior||t;
     if(b.matches('[data-jogar-cast]'))nome=nomes.cast;
     if(b.matches('[data-posicionar-layout],[data-posicionar]'))nome=nomes.posicionar;
     if(b.matches('[data-fechar],[data-menos],[data-mais],[data-fps],.jj-vol-fps,.jj-vol-mb'))nome=nomes[t]||nome;
     if(!texto&&anterior)nome=anterior;
+    const tipoAnterior=b.dataset.iconeMenu;
     b.setAttribute('aria-label',nome);b.title=nome;b.dataset.iconeMenu=t;
     b.classList.add('gx-menu-icone');
-    if(!b.querySelector('svg[data-menu-svg]')){
+    if(tipoAnterior!==t||!b.querySelector('svg[data-menu-svg]')){
       b.innerHTML='<svg data-menu-svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+formas[t]+'</svg>';
     }
   }
