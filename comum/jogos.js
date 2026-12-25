@@ -161,13 +161,15 @@ function menuRetroceder(btn,fazer){
   const botoes=()=>menu?[...menu.querySelectorAll('[data-s]')]:[];
   const pintar=()=>botoes().forEach((b,i)=>{const ativa=i===opcao;b.style.background=ativa?'#ffb020':'#ffffff14';b.style.borderColor=ativa?'#ffd45e':'#ffffff55';b.style.color=ativa?'#1a0d00':'#fff';b.setAttribute('aria-checked',String(ativa))});
   const fechar=()=>{if(!menu)return;menu.remove();menu=null;d.removeEventListener('pointerdown',fora,true);d.removeEventListener('keydown',teclas,true)};
-  const fora=e=>{if(menu&&!menu.contains(e.target)&&!btn.contains(e.target))fechar()};
+  const controles='.bl-key,.bl-stick,.bl-dpad-bg,#gx-tv-pad,#balitu-pad-mobile,.ejs_virtualGamepad_parent,.ejs_virtualGamepad_button';
+  const dentroControle=e=>!!(e.target?.closest?.(controles)||e.composedPath?.().some(n=>n?.matches?.(controles)));
+  const fora=e=>{if(menu&&!menu.contains(e.target)&&!btn.contains(e.target)&&!dentroControle(e))fechar()};
   const escolher=(b=botoes()[opcao])=>{if(!b)return;const segundos=Number(b.dataset.s);fechar();fazer(segundos)};
   const mover=passo=>{if(!menu)return;const lista=botoes();if(!lista.length)return;opcao=(opcao+passo+lista.length)%lista.length;pintar();lista[opcao].focus({preventScroll:true})};
   const teclas=e=>{if(!menu)return;if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();mover(e.key==='ArrowUp'?-1:1)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();escolher()}else if(e.key==='Escape'){e.preventDefault();fechar()}};
   const abrir=(opcoes={})=>{if(menu)return;menu=d.createElement('div');menu.className='gx-retro-menu';menu.setAttribute('role','menu');
    menu.innerHTML='<b>Voltar quanto tempo?</b><button type="button" data-s="5">⏪ 5 segundos</button><button type="button" data-s="10">⏪⏪ 10 segundos</button>';
-   const dica=d.createElement('small');dica.textContent='Controle: ↑/↓ escolhe · Start ou botão de ação confirma';dica.style.cssText='display:block;padding:2px 2px 4px;color:#b9c4e8;font:500 11px system-ui,sans-serif';menu.insertBefore(dica,menu.querySelector('[data-s]'));
+    const dica=d.createElement('small');dica.textContent='Solte Select + Start; ↑/↓ escolhe · Start ou ação confirma';dica.style.cssText='display:block;padding:2px 2px 4px;color:#b9c4e8;font:500 11px system-ui,sans-serif';menu.insertBefore(dica,menu.querySelector('[data-s]'));
    const r=btn.getBoundingClientRect(),dono=d.fullscreenElement||d.webkitFullscreenElement||d.body;
    menu.style.cssText='position:fixed;z-index:2147483400;left:'+Math.round(Math.max(8,Math.min(win.innerWidth-208,r.left+r.width/2-100)))+'px;width:180px;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:#0b0f2299;border:1px solid #ffffff30;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:500 12px system-ui,sans-serif;color:#dfe6ffcc';
    menu.querySelectorAll('button').forEach(b=>b.style.cssText='border:1px solid #ffffff55;border-radius:9px;padding:10px;font:700 14px system-ui,sans-serif;cursor:pointer;background:#ffffff14;color:#fff;text-align:left');
@@ -176,7 +178,7 @@ function menuRetroceder(btn,fazer){
    dono.append(menu);
    // Botão lá embaixo (perto do controle): a escolha abre para cima.
    const h=menu.offsetHeight||130;menu.style.top=Math.round(r.bottom+6+h>win.innerHeight?Math.max(8,r.top-h-6):r.bottom+6)+'px';
-   if(opcoes?.central){menu.style.left='50%';menu.style.top='50%';menu.style.transform='translate(-50%,-50%)';menu.style.width='min(360px,80vw)';menu.style.padding='16px';menu.style.background='#101d33f5';dica.textContent='Celular: ↑/↓ escolhe · A ou Start confirma · B cancela'+(opcoes.aviso?' · '+opcoes.aviso:'')}
+    if(opcoes?.central){menu.style.left='50%';menu.style.top='50%';menu.style.transform='translate(-50%,-50%)';menu.style.width='min(360px,80vw)';menu.style.padding='16px';menu.style.background='#101d33f5';dica.textContent='Solte Select + Start; ↑/↓ escolhe · A ou Start confirma'+(opcoes.aviso?' · '+opcoes.aviso:'')}
    d.addEventListener('keydown',teclas,true);setTimeout(()=>d.addEventListener('pointerdown',fora,true));botoes()[opcao]?.focus({preventScroll:true})};
   btn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(menu)fechar();else abrir()});
   btn.addEventListener('pointerup',e=>{e.stopPropagation();const el=d.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-s]');if(el&&menu&&menu.contains(el))escolher(el)});
