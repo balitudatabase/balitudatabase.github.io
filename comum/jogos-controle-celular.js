@@ -4,6 +4,10 @@ window.BalituControleCelular=(()=>{
   const bits={cima:1,baixo:2,esquerda:4,direita:8,a:16,b:32,start:64,select:128};
   const entradas=[4,5,6,7,8,0,3,2];
   function chave(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')}
+  async function criarSala(){
+    const r=await fetch(BASE+'/criar',{method:'POST'}),j=await r.json();
+    if(!r.ok)throw Error(j.erro||'Não foi possível criar o código da TV.');return j;
+  }
   // Duas áreas de toque se sobrepõem entre A e B. O polegar pode rolar
   // de uma para a outra mantendo ambos durante a passagem pelo meio.
   function bitsDaFace(x,y,larguraToque=0,alturaToque=0,largura=1){
@@ -224,5 +228,5 @@ window.BalituControleCelular=(()=>{
     function desconectar(){if(encerrado)return;encerrado=true;for(const s of salas){++s.geracao;s.rede?.fechar();aoEntrada(s.j,0)}esconder();aoFim()}
     mostrar();return {mostrar,desconectar,get elemento(){return tela},fecharTela:esconder};
   }
-  return {bits,entradas,chave,rede,abrirTV,abrirDupla,criarAtalhoRetro,bitsDaFace};
+  return {bits,entradas,chave,criarSala,rede,abrirTV,abrirDupla,criarAtalhoRetro,bitsDaFace};
 })();
