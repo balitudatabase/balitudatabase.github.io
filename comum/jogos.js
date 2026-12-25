@@ -1101,7 +1101,8 @@ if(!perfilTVEmulacao&&window.BalituLayoutControle){
     removerControleMovel();
     if(!gameStartedAt||!currentGame||!navigator.maxTouchPoints)return;
     const p=document.getElementById('player');elementoMovel=document.createElement('div');elementoMovel.className='bl-host';elementoMovel.id='balitu-pad-mobile';p.append(elementoMovel);
-    p.classList.add('bl-controle-personalizado');controleMovel=BalituLayoutControle.montar({raiz:elementoMovel,core:currentGame.core,grande:true,aoEntrada:entradasMoveis});
+    p.classList.add('bl-controle-personalizado');controleMovel=BalituLayoutControle.montar({raiz:elementoMovel,core:currentGame.core,grande:true,aoEntrada:entradasMoveis,
+      aoEixos:(x,y)=>{try{mbEnviando++;BalituControles.aplicarEixos(window.EJS_emulator?.gameManager,x,y)}catch{}finally{mbEnviando--}}});
   }
   if(navigator.maxTouchPoints>0)window.balituAlternarDirecional=()=>{BalituLayoutControle.alternarDirecional();montarControleMovel()};
   if(navigator.maxTouchPoints>0)window.balituEditarLayout=()=>{
@@ -1123,6 +1124,7 @@ if(perfilTVEmulacao){
   let painel=null,estavaPausado=false,anterior=null,travasSuspensas=false,avisoTravas=null;
   let controleCelular=null,celularBits=0,celularUsando=false,celularGenerico=false;
   let controleCast=null,castBits=[0,0],castUsando=false,padAntesCast=null,padLayout=null,layoutBits=0;const castAtivos2=new Set();
+  let celularEixos=[0,0],castEixos=[[0,0],[0,0]],eixosAplicados=[[0,0],[0,0]];
   const atalhoRetroCelular=window.BalituControleCelular?.criarAtalhoRetro({abrir:abrirRetroCelular});
   const pressionadas=new Map(),acoesPorTecla=new Map(),ativas=new Set(),travadas=new Set(),ponteirosPad=new Map(),ponteirosJogo=new Map(),pulsos=new Map(),ponteirosTeste=new Map();
   let contadorPulso=0;
@@ -1465,6 +1467,14 @@ if(perfilTVEmulacao){
       if(on&&!castAtivos2.has(k)){enviar(k,1,1);castAtivos2.add(k)}
       else if(!on&&castAtivos2.has(k)){enviar(k,0,1);castAtivos2.delete(k)}
     }
+    const eixos=[!travasSuspensas?(castUsando?castEixos[0]:celularUsando&&!atalhoRetroCelular?.bloqueado?celularEixos:[0,0]):[0,0],
+      castUsando&&!travasSuspensas?castEixos[1]:[0,0]];
+    for(let j=0;j<2;j++){
+      if(eixos[j].some(Boolean)||eixosAplicados[j].some(Boolean)){
+        try{mbEnviando++;BalituControles.aplicarEixos(motor()?.gameManager,...eixos[j],j)}catch{}finally{mbEnviando--}
+      }
+      eixosAplicados[j]=[...eixos[j]];
+    }
   }
   function pulsarTV(k,duracao=140){
     const id=++contadorPulso;pulsos.set(id,k);atualizarEntradas();
@@ -1648,8 +1658,9 @@ if(perfilTVEmulacao){
         celularGenerico=String(currentGame?.core).toLowerCase()!=='nes';
         controleCelular=window.BalituControleCelular.abrirTV({
           raiz:player,core:currentGame?.core||'nes',aoEntrada:v=>{celularBits=v;if(celularUsando&&!travasSuspensas)atalhoRetroCelular?.receber(bitsRetroCelular(v));atualizarEntradas()},
+          aoEixos:(x,y)=>{celularEixos=[x,y];atualizarEntradas()},
           aoJogar:()=>{celularUsando=true;fechar()},
-          aoFim:()=>{controleCelular=null;celularUsando=false;celularBits=0;celularGenerico=false;atalhoRetroCelular?.limpar();atualizarEntradas();const b=painel?.querySelector('[data-tv="celular"]');if(b)b.textContent='Jogar com celular'}
+          aoFim:()=>{controleCelular=null;celularUsando=false;celularBits=0;celularEixos=[0,0];celularGenerico=false;atalhoRetroCelular?.limpar();atualizarEntradas();const b=painel?.querySelector('[data-tv="celular"]');if(b)b.textContent='Jogar com celular'}
         });return;
       }
       if(a==='dupla'){
@@ -1657,8 +1668,9 @@ if(perfilTVEmulacao){
         if(controleCast){controleCast.mostrar();return}
         controleCast=window.BalituControleCelular.abrirDupla({raiz:player,core:currentGame?.core||'nes',permitirLocal:navigator.maxTouchPoints>0,
           aoEntrada:(j,v)=>{castBits[j]=v;atualizarEntradas()},
+          aoEixos:(j,x,y)=>{castEixos[j]=[x,y];atualizarEntradas()},
           aoJogar:local=>{castUsando=true;player.classList.toggle('gx-chromecast-local',local);if(local&&padAntesCast===null){padAntesCast=padAtivo;padAtivo=true;atualizarPad()}else if(!local&&padAntesCast!==null){padAtivo=padAntesCast;padAntesCast=null;atualizarPad()}fechar();atualizarEntradas()},
-          aoFim:()=>{controleCast=null;castUsando=false;castBits=[0,0];player.classList.remove('gx-chromecast-local');if(padAntesCast!==null){padAtivo=padAntesCast;padAntesCast=null;atualizarPad()}atualizarEntradas()}});return;
+          aoFim:()=>{controleCast=null;castUsando=false;castBits=[0,0];castEixos=[[0,0],[0,0]];player.classList.remove('gx-chromecast-local');if(padAntesCast!==null){padAtivo=padAntesCast;padAntesCast=null;atualizarPad()}atualizarEntradas()}});return;
       }
       if(a==='posicionar'){
         window.BalituLayoutControle.editar({core:currentGame?.core||'nes',raiz:document.fullscreenElement||player,referencia:pad||player,
@@ -1926,8 +1938,9 @@ if(perfilTVEmulacao&&window.BalituTransmissaoTV&&parametrosTV.get('receber')==='
     iniciar:(g,estado,pronto,falhou)=>{
       if(currentGame){falhou(Error('Feche a partida atual antes de receber outra.'));return}
       selected=g;games.set(g.id,g);void play(false,false,{estado,pronto,falhou}).catch(falhou);
-    },entrada,salvar:bytes=>salvarPontoTransmissao(currentGame,bytes),pausar:()=>{entrada(0);clearInterval(saveTimer);window.EJS_emulator?.pause?.()},
+    },entrada,eixos:(x,y)=>{try{mbEnviando++;BalituControles.aplicarEixos(window.EJS_emulator?.gameManager,x,y)}catch{}finally{mbEnviando--}},
+    salvar:bytes=>salvarPontoTransmissao(currentGame,bytes),pausar:()=>{entrada(0);try{BalituControles.aplicarEixos(window.EJS_emulator?.gameManager,0,0)}catch{}clearInterval(saveTimer);window.EJS_emulator?.pause?.()},
     estado:()=>estadoDoJogo()?.slice(),retomar:()=>{window.EJS_emulator?.play?.();clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),60000)},
-    parar:()=>{entrada(0);saveBlocked=true;clearInterval(saveTimer);gameStartedAt=0;window.EJS_emulator?.pause?.()}
+    parar:()=>{entrada(0);try{BalituControles.aplicarEixos(window.EJS_emulator?.gameManager,0,0)}catch{}saveBlocked=true;clearInterval(saveTimer);gameStartedAt=0;window.EJS_emulator?.pause?.()}
   }),0);
 }
