@@ -283,13 +283,13 @@ window.BalituLayoutControle=(()=>{
       const sr=stage.getBoundingClientRect(),br=botoes.get(arrasto.id).getBoundingClientRect();
       const mx=Math.min(49,br.width/2/sr.width*100),my=Math.min(49,br.height/2/sr.height*100);
       const p=layout[arrasto.id];p.x=clamp((e.clientX-arrasto.dx-sr.left)/sr.width*100,mx,100-mx);p.y=clamp((e.clientY-arrasto.dy-sr.top)/sr.height*100,my,100-my);
-      posicionar(botoes.get(arrasto.id),p);
+      desenhar();
     });
     for(const t of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(t,e=>{if(arrasto?.p===e.pointerId)arrasto=null});
     slider.oninput=()=>{
       if(selecionado===null)return;
       if(selecionado==='stick'){for(const id of [4,5,6,7])layout[id].t=Number(slider.value);desenhar();return}
-      layout[selecionado].t=Number(slider.value);posicionar(botoes.get(selecionado),layout[selecionado]);
+      layout[selecionado].t=Number(slider.value);desenhar();
     };
     function redimensionar(){
       ajustarArea();const nova=orientacao();
@@ -312,7 +312,7 @@ window.BalituLayoutControle=(()=>{
         desenhar();return;
       }
       e.preventDefault();e.stopImmediatePropagation();const p=layout[selecionado],passo=e.shiftKey?3:1;
-      p.x=clamp(p.x+d[0]*passo,3,97);p.y=clamp(p.y+d[1]*passo,4,96);posicionar(botoes.get(selecionado),p);
+      p.x=clamp(p.x+d[0]*passo,3,97);p.y=clamp(p.y+d[1]*passo,4,96);desenhar();
     }
     editor.querySelector('[data-cancel]').onclick=cancelar;
     editor.querySelector('[data-save]').onclick=()=>{
