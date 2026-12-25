@@ -167,9 +167,9 @@ window.BalituControleCelular=(()=>{
     mostrar();return {mostrar,desconectar,get elemento(){return tela},get conectado(){return ligado},fecharTela:()=>{esconder();if(!ligado)desconectar()}};
   }
   // Cada jogador recebe uma sala independente. O jogo roda no aparelho que exibe a tela.
-  function abrirDupla({raiz,core,aoEntrada,aoJogar,aoFim}){
+  function abrirDupla({raiz,core,permitirLocal=false,aoEntrada,aoJogar,aoFim}){
     const salas=[0,1].map(j=>({j,rede:null,ligado:false,erro:'',codigo:'',url:'',criando:false,geracao:0}));
-    let tela=null,encerrado=false;
+    let tela=null,encerrado=false,localMarcado=false;
     function atualizar(){
       if(!tela)return;
       for(const s of salas){
@@ -177,7 +177,8 @@ window.BalituControleCelular=(()=>{
         card.querySelector('[role="status"]').textContent=s.erro||(s.ligado?'Controle conectado':'Aguardando o celular…');
         card.querySelector('[data-codigo]').textContent=s.codigo?s.codigo.slice(0,5)+' '+s.codigo.slice(5):'····· ·····';
       }
-      tela.querySelector('[data-dupla-jogar]').disabled=!salas[0].ligado;
+      tela.querySelector('[data-dupla-jogar]').disabled=!localMarcado&&!salas[0].ligado;
+      tela.querySelector('[data-jogador="0"]').hidden=localMarcado;
     }
     function desenharCodigo(s){
       const card=tela?.querySelector('[data-jogador="'+s.j+'"]');if(!card||!s.url)return;
@@ -204,7 +205,8 @@ window.BalituControleCelular=(()=>{
     function mostrar(){
       if(tela||encerrado)return;
       tela=document.createElement('section');tela.id='gx-celular-tv';tela.setAttribute('role','dialog');tela.setAttribute('aria-modal','true');tela.setAttribute('aria-label','Controles do Chromecast');
-      tela.innerHTML='<div class="gx-celular-card" style="width:min(760px,100%)"><h2>Controles do Chromecast</h2><p>Escaneie um QR Code em cada celular. O jogo continua no aparelho que transmite a tela.</p><div data-dupla-grade style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px"></div><div class="gx-tv-actions"><button type="button" data-dupla-jogar disabled>▶ Jogar</button><button type="button" data-dupla-voltar>Voltar</button><button type="button" data-dupla-sair>Desconectar</button></div></div>';
+      tela.innerHTML='<div class="gx-celular-card" style="width:min(760px,100%)"><h2>Controles do Chromecast</h2><p>Escaneie um QR Code em cada celular. O jogo continua no aparelho que transmite a tela.</p><label data-local-opcao hidden style="margin:12px"><input type="checkbox" data-local> Usar este celular como jogador 1</label><div data-dupla-grade style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px"></div><p>Para jogar a dois, conecte também o jogador 2.</p><div class="gx-tv-actions"><button type="button" data-dupla-jogar disabled>▶ Jogar</button><button type="button" data-dupla-voltar>Voltar</button><button type="button" data-dupla-sair>Desconectar</button></div></div>';
+      const local=tela.querySelector('[data-local]');tela.querySelector('[data-local-opcao]').hidden=!permitirLocal;local.checked=localMarcado;local.onchange=()=>{localMarcado=permitirLocal&&local.checked;atualizar()};
       const grade=tela.querySelector('[data-dupla-grade]');
       for(const s of salas){
         const c=document.createElement('div');c.dataset.jogador=String(s.j);c.style.cssText='background:#182b46;border:1px solid #416789;border-radius:12px;padding:12px';
@@ -212,7 +214,7 @@ window.BalituControleCelular=(()=>{
         grade.append(c);c.querySelector('[data-novo]').onclick=()=>criar(s);
         if(s.codigo)desenharCodigo(s);else if(!s.criando)criar(s);
       }
-      raiz.append(tela);tela.querySelector('[data-dupla-jogar]').onclick=()=>{if(salas[0].ligado){esconder();aoJogar()}};
+      raiz.append(tela);tela.querySelector('[data-dupla-jogar]').onclick=()=>{if(localMarcado||salas[0].ligado){esconder();aoJogar(localMarcado)}};
       tela.querySelector('[data-dupla-voltar]').onclick=esconder;tela.querySelector('[data-dupla-sair]').onclick=desconectar;atualizar();
     }
     function desconectar(){if(encerrado)return;encerrado=true;for(const s of salas){++s.geracao;s.rede?.fechar();aoEntrada(s.j,0)}esconder();aoFim()}
