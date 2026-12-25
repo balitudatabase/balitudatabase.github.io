@@ -1565,8 +1565,8 @@ if(perfilTVEmulacao){
     if(currentGame?.core&&window.BalituControleCelular){
       const b=document.createElement('button');b.type='button';b.dataset.tv='celular';b.textContent=controleCelular?'Controle do celular':'Jogar com celular';mapear.after(b);
     }
-    if(modoChromecast&&window.BalituControleCelular?.abrirDupla){
-      const b=document.createElement('button');b.type='button';b.dataset.tv='chromecast';b.textContent='Controles do Chromecast';mapear.after(b);
+    if(window.BalituControleCelular?.abrirDupla){
+      const b=document.createElement('button');b.type='button';b.dataset.tv='dupla';b.textContent='Controles dos jogadores';mapear.after(b);
     }
     if(window.BalituLayoutControle){
       const b=document.createElement('button');b.type='button';b.dataset.tv='posicionar';b.textContent='Posicionar botões na tela';mapear.after(b);
@@ -1634,7 +1634,7 @@ if(perfilTVEmulacao){
           aoFim:()=>{controleCelular=null;celularUsando=false;celularBits=0;celularGenerico=false;atalhoRetroCelular?.limpar();atualizarEntradas();const b=painel?.querySelector('[data-tv="celular"]');if(b)b.textContent='Jogar com celular'}
         });return;
       }
-      if(a==='chromecast'){
+      if(a==='dupla'){
         controleCelular?.desconectar();
         if(controleCast){controleCast.mostrar();return}
         controleCast=window.BalituControleCelular.abrirDupla({raiz:player,core:currentGame?.core||'nes',permitirLocal:navigator.maxTouchPoints>0,
@@ -1803,7 +1803,7 @@ if(perfilTVEmulacao){
     if(e.target?.closest?.('.bl-editor'))return;
     const k=nomeTecla(e),tokens=tokensEvento(e);
     if(controleCast?.elemento){
-      if(k==='Back'||k==='Escape'){consumir(e);controleCast.fecharTela();painel?.querySelector('[data-tv="chromecast"]')?.focus();return}
+      if(k==='Back'||k==='Escape'){consumir(e);controleCast.fecharTela();painel?.querySelector('[data-tv="dupla"]')?.focus();return}
       navegarPainel(e,k,controleCast.elemento);return;
     }
     if(controleCelular?.elemento){
