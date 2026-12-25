@@ -21,13 +21,15 @@ const MANIFEST_MIN_CREATED = 1796999700000; // 2026-12-11 11:35: cópia com o co
 let manifestCheckAt = 0, manifestRefreshing = null;
 // Arquivos do próprio site da nuvem (servidos pelo GitHub, nunca pelo service worker).
 const PROPRIOS = new Set(['/sw.js', '/portal-busca.js', '/portal-search-core.js', '/offline.js', '/jogar-junto.js', '/convidado', '/convidado.html', '/entrar', '/entrar.html', '/404.html', '/favicon.ico', '/robots.txt', '/balitu-online.html', '/balitu-online.js', '/balitu-presenca.js', '/balitu-online-v11.js', '/balitu-online-musica.js', '/balitu-presenca.js']);
+PROPRIOS.add('/controle-tv.html');
+PROPRIOS.add('/comum/jogos-controle-celular.js');
 // Código comum (2026-12-14, etapa 1 do "site de verdade"): o código e o estilo que são iguais para todas as contas
 // (.js, .css, ícones) vêm da pasta comum/ deste site (feita pelo SINCRONIZAR-CODIGO-COMUM.mjs no PC), e não mais da
 // "foto" de cada conta. Assim uma mudança vale para todos de uma vez. Se faltar algo aqui, a foto continua de plano B.
 let comumLista = null, comumLidaEm = 0, comumLendo = null;
 function comum() {
   if (comumLista && Date.now() - comumLidaEm < 120000) return Promise.resolve(comumLista);
-  if (!comumLendo) comumLendo = fetch('/comum/lista.json?rev=perfis-controles-20261224', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => {
+  if (!comumLendo) comumLendo = fetch('/comum/lista.json?rev=celular-tv-20261224', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => {
     if (j?.arquivos) { comumLista = j.arquivos; comumLidaEm = Date.now(); }
     return comumLista || {};
   }, () => comumLista || {}).finally(() => { comumLendo = null; });
