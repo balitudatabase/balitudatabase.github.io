@@ -39,17 +39,17 @@ window.BalituMenuIcones=(()=>{
     ombroE3:'<path d="M4 18V9l5-3h11v12H4Z M8 11h8m-8 3h8m-8 3h8"/>',
     ombroD3:'<path d="M20 18V9l-5-3H4v12h16Z M8 11h8m-8 3h8m-8 3h8"/>'
   };
-  const tv={resume:'continuar',fps:'fps',mapear:'mapear',celular:'celular',chromecast:'cast',posicionar:'posicionar',
+  const tv={resume:'continuar',fps:'fps',mapear:'mapear',celular:'celular',dupla:'controles',posicionar:'posicionar',
     travas:'travas','soltar-travas':'destravar','fechar-travas':'fechar',avancado:'avancado','barra-avancada':'barra',
     gestos:'gestos',leve:'leve',graficos:'tela',retro:'retro',pixels:'pixels',pad:'pad',exit:'sair'};
   const acoes=['circulo','quadrado','selecionar','iniciar','cima','baixo','esquerda','direita','cruz','triangulo',
     'ombroE','ombroD','ombroE2','ombroD2','ombroE3','ombroD3','direita','esquerda','baixo','cima','direita','esquerda','baixo','cima'];
   const nomes={fechar:'Fechar menu',menos:'Diminuir volume',mais:'Aumentar volume',fps:'FPS',controles:'Meus botões',
-    mapear:'Mapear controle',avancado:'Avançado',posicionar:'Posicionar botões',cast:'Jogar no Chromecast',
+    mapear:'Mapear controle',avancado:'Avançado',posicionar:'Posicionar botões',cast:'Transmitir para TV',
     barra:'Abrir barra avançada',continuar:'Continuar',sair:'Sair e salvar',travas:'Segurar botões',tela:'Gráficos compatíveis',
     pixels:'Pixels nítidos',retro:'Retroceder',leve:'Modo leve',gestos:'Gestos do controle',celular:'Jogar com celular',
     destravar:'Soltar todos'};
-  const nomesTV={resume:'Continuar',chromecast:'Controles do Chromecast',posicionar:'Posicionar botões na tela',
+  const nomesTV={resume:'Continuar',dupla:'Controles dos jogadores',posicionar:'Posicionar botões na tela',
     'fechar-travas':'Fechar lista',pad:'Botões na tela'};
   function acao(b,id){
     const nome=b.textContent.trim();
@@ -66,7 +66,7 @@ window.BalituMenuIcones=(()=>{
     if(b.matches('[data-botoes],.jj-vol-mb'))return 'controles';
     if(b.hasAttribute('data-avancado'))return 'avancado';
     if(b.hasAttribute('data-barra-avancada'))return 'barra';
-    if(b.hasAttribute('data-jogar-cast'))return 'cast';
+    if(b.hasAttribute('data-transmitir-tv'))return 'cast';
     if(b.matches('[data-posicionar-layout],[data-posicionar]'))return 'posicionar';
     if(b.hasAttribute('data-voltar'))return 'sair';
     if(b.hasAttribute('data-fechar'))return 'fechar';
@@ -79,7 +79,7 @@ window.BalituMenuIcones=(()=>{
     const texto=b.textContent.trim(),anterior=b.getAttribute('aria-label');
     let nome=texto||anterior||nomes[t]||t;
     if(b.hasAttribute('data-tv')&&!Number.isFinite(Number(b.dataset.tv)))nome=nomesTV[b.dataset.tv]||nomes[t]||texto||anterior||t;
-    if(b.matches('[data-jogar-cast]'))nome=nomes.cast;
+    if(b.matches('[data-transmitir-tv]'))nome=nomes.cast;
     if(b.matches('[data-posicionar-layout],[data-posicionar]'))nome=nomes.posicionar;
     if(b.matches('[data-fechar],[data-menos],[data-mais],[data-fps],.jj-vol-fps,.jj-vol-mb'))nome=nomes[t]||nome;
     if(!texto&&anterior)nome=anterior;
