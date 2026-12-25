@@ -231,12 +231,31 @@ window.BalituLayoutControle=(()=>{
       if(padDedos.delete(e.pointerId)){e.stopPropagation();atualizar()}
       if(dedos.delete(e.pointerId)){e.stopPropagation();atualizar()}
     }
+    function toqueNativo(e){
+      e.preventDefault();e.stopPropagation();
+      const encerrando=e.type==='touchend'||e.type==='touchcancel',alterados=e.changedTouches;
+      for(let i=0;i<alterados.length;i++){
+        const t=alterados[i],id='touch:'+t.identifier,p={pointerId:id,clientX:t.clientX,clientY:t.clientY,stopPropagation:()=>{}};
+        if(encerrando){fim(p);continue}
+        if(e.type==='touchstart'){
+          const alvo=document.elementFromPoint(t.clientX,t.clientY)||t.target;
+          if(stick&&alvo?.closest?.('.bl-stick')){if(!stickDedos.size)moverStick(p);continue}
+          if(fundoPad&&(alvo?.closest?.('.bl-dpad-bg')||alvo?.closest?.('.bl-key[data-grupo="direcao"]'))){moverPad(p);continue}
+          if(alvo?.closest?.('.bl-key')){dedos.set(id,toque(p));atualizar()}
+          continue;
+        }
+        if(stickDedos.has(id))moverStick(p);
+        else if(padDedos.has(id))moverPad(p);
+        else if(dedos.has(id)){dedos.set(id,toque(p));atualizar()}
+      }
+    }
     function limpar(){dedos.clear();stickDedos.clear();padDedos.clear();eixos=[0,0];centralizarStick();atualizar()}
     function resize(){
       const nova=orientacao();if(nova!==ori){ori=nova;limpar();valores=ler(core,ori)}desenhar();
     }
     stage.addEventListener('pointerdown',down);stage.addEventListener('pointermove',move);
     for(const t of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(t,fim);
+    for(const t of ['touchstart','touchmove','touchend','touchcancel'])stage.addEventListener(t,toqueNativo,{passive:false});
     stage.addEventListener('contextmenu',e=>e.preventDefault());window.addEventListener('resize',resize);window.addEventListener('blur',limpar);
     const observador=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;observador?.observe(stage);
     desenhar();
