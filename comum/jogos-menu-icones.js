@@ -9,6 +9,7 @@ window.BalituMenuIcones=(()=>{
     mapear:'<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     avancado:'<path d="M12 3l2 2 2.8-.2.8 2.7 2.5 1.3-1 2.6 1 2.6-2.5 1.3-.8 2.7-2.8-.2-2 2-2-2-2.8.2-.8-2.7-2.5-1.3 1-2.6-1-2.6 2.5-1.3.8-2.7L10 5Z"/><circle cx="12" cy="12" r="3"/>',
     posicionar:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3"/>',
+    direcional:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3"/>',
     cast:'<path d="M3 9V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7M3 13a6 6 0 0 1 6 6M3 17a2 2 0 0 1 2 2"/><circle cx="3" cy="21" r=".8"/>',
     celular:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 5h4M11 18.5h2"/>',
     barra:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18m-14 2.5h2m2 0h2"/>',
@@ -67,6 +68,7 @@ window.BalituMenuIcones=(()=>{
     if(b.hasAttribute('data-avancado'))return 'avancado';
     if(b.hasAttribute('data-barra-avancada'))return 'barra';
     if(b.hasAttribute('data-transmitir-tv'))return 'cast';
+    if(b.hasAttribute('data-direcional'))return 'direcional';
     if(b.matches('[data-posicionar-layout],[data-posicionar]'))return 'posicionar';
     if(b.hasAttribute('data-voltar'))return 'sair';
     if(b.hasAttribute('data-fechar'))return 'fechar';
