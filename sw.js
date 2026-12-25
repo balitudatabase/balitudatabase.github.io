@@ -24,6 +24,7 @@ const PROPRIOS = new Set(['/sw.js', '/portal-busca.js', '/portal-search-core.js'
 PROPRIOS.add('/controle-tv.html');
 PROPRIOS.add('/controle-chromecast.html');
 PROPRIOS.add('/comum/jogos-controle-celular.js');
+PROPRIOS.add('/comum/jogos-controles.js');
 // Código comum (2026-12-14, etapa 1 do "site de verdade"): o código e o estilo que são iguais para todas as contas
 // (.js, .css, ícones) vêm da pasta comum/ deste site (feita pelo SINCRONIZAR-CODIGO-COMUM.mjs no PC), e não mais da
 // "foto" de cada conta. Assim uma mudança vale para todos de uma vez. Se faltar algo aqui, a foto continua de plano B.
