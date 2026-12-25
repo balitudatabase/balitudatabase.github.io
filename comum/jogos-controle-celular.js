@@ -36,12 +36,16 @@ window.BalituControleCelular=(()=>{
     function limpar(){menu?.close();menu=null;anterior=0;bloqueio=false}
     return {receber,limpar,get bloqueado(){return !!menu||bloqueio}};
   }
-  function rede({papel,codigo,chave:segredo,aoEstado=()=>{},aoEntrada=()=>{},aoCanalPartida=null,aoPartida=null,base=BASE,maxBits=255}){
+  function rede({papel,codigo,chave:segredo,aoEstado=()=>{},aoEntrada=()=>{},aoEixos=()=>{},aoCanalPartida=null,aoPartida=null,base=BASE,maxBits=255}){
     let ws=null,pc=null,dc=null,par=false,pronto=false,encerrada=false,tentativa=0,reconectar=0,renegociar=0;
     let pendentes=[],cadeia=Promise.resolve(),seq=0,ultimaSeq=-1,ultimoBits=0,recebidoEm=0,bitsAtuais=0,ofertando=false;
+    let eixosAtuais=[0,0],ultimosEixos=[0,0];
     const estado=(erro='')=>aoEstado({ligado:pronto&&par,direto:dc?.readyState==='open',erro});
     const mandar=m=>{if(ws?.readyState===1)try{ws.send(JSON.stringify(m))}catch{}};
-    function liberar(){ultimaSeq=-1;recebidoEm=0;if(ultimoBits){ultimoBits=0;aoEntrada(0)}}
+    function liberar(){
+      ultimaSeq=-1;recebidoEm=0;if(ultimoBits){ultimoBits=0;aoEntrada(0)}
+      if(ultimosEixos.some(Boolean)){ultimosEixos=[0,0];aoEixos(0,0)}
+    }
     function fecharPeer(){
       clearTimeout(renegociar);const velho=pc;pc=null;const canal=dc;dc=null;ofertando=false;
       if(canal){canal.onclose=canal.onmessage=canal.onopen=null;try{canal.close()}catch{}}
@@ -49,7 +53,12 @@ window.BalituControleCelular=(()=>{
     }
     function receber(m){
       if(papel!=='tv'||!pronto||!par||!m||!Number.isSafeInteger(m.seq)||m.seq<=ultimaSeq||!Number.isInteger(m.bits)||m.bits<0||m.bits>maxBits)return;
-      ultimaSeq=m.seq;recebidoEm=Date.now();if(m.bits!==ultimoBits){ultimoBits=m.bits;aoEntrada(ultimoBits)}
+      const e=Array.isArray(m.eixos)&&m.eixos.length===2&&m.eixos.every(v=>Number.isInteger(v)&&Math.abs(v)<=32767)?m.eixos:[0,0];
+      ultimaSeq=m.seq;recebidoEm=Date.now();const mudou=m.bits!==ultimoBits;
+      if(mudou){ultimoBits=m.bits;aoEntrada(ultimoBits)}
+      if(e[0]!==ultimosEixos[0]||e[1]!==ultimosEixos[1]||mudou&&e.some(Boolean)){
+        ultimosEixos=[...e];aoEixos(...e);
+      }
     }
     function ligarCanal(c){
       dc=c;c.onopen=()=>{if(dc!==c)return;estado();if(papel==='celular')enviar(bitsAtuais)};
@@ -92,9 +101,13 @@ window.BalituControleCelular=(()=>{
     }
     function enviar(v){
       bitsAtuais=v&maxBits;if(papel!=='celular'||!pronto||!par)return;
-      seq=Math.max(seq+1,Date.now()*1024);const m={t:'entrada',seq,bits:bitsAtuais};
+      seq=Math.max(seq+1,Date.now()*1024);const m={t:'entrada',seq,bits:bitsAtuais,...(eixosAtuais.some(Boolean)?{eixos:eixosAtuais}:{})};
       if(dc?.readyState==='open'&&dc.bufferedAmount<4096){try{dc.send(JSON.stringify(m));return}catch{}}
       mandar(m);
+    }
+    function enviarEixos(x,y){
+      eixosAtuais=[x,y].map(v=>Math.max(-32767,Math.min(32767,Math.round(v)||0)));
+      enviar(bitsAtuais);
     }
     function conectar(){
       if(encerrada)return;
@@ -130,16 +143,21 @@ window.BalituControleCelular=(()=>{
       atual.onerror=()=>{try{atual.close()}catch{}};
     }
     const batida=setInterval(()=>{if(papel==='celular'&&par&&pronto)enviar(bitsAtuais)},180);
-    const vigia=setInterval(()=>{if(ultimoBits&&Date.now()-recebidoEm>800){ultimoBits=0;aoEntrada(0)}},100);
+    const vigia=setInterval(()=>{
+      if((ultimoBits||ultimosEixos.some(Boolean))&&Date.now()-recebidoEm>800){
+        if(ultimoBits){ultimoBits=0;aoEntrada(0)}
+        if(ultimosEixos.some(Boolean)){ultimosEixos=[0,0];aoEixos(0,0)}
+      }
+    },100);
     conectar();
-    function fechar(){encerrada=true;clearTimeout(reconectar);clearTimeout(renegociar);clearInterval(batida);clearInterval(vigia);if(papel==='celular')enviar(0);fecharPeer();liberar();try{ws?.close(1000,'Encerrado')}catch{}ws=null}
+    function fechar(){encerrada=true;clearTimeout(reconectar);clearTimeout(renegociar);clearInterval(batida);clearInterval(vigia);if(papel==='celular'){eixosAtuais=[0,0];enviar(0)}fecharPeer();liberar();try{ws?.close(1000,'Encerrado')}catch{}ws=null}
     function enviarPartida(dados){
       if(!pronto||!par||ws?.readyState!==1)return false;
       try{ws.send(JSON.stringify({t:'partida',dados}));return true}catch{return false}
     }
-    return {enviar,enviarPartida,fechar};
+    return {enviar,enviarEixos,enviarPartida,fechar};
   }
-  function abrirTV({raiz,core='nes',aoEntrada,aoJogar,aoFim}){
+  function abrirTV({raiz,core='nes',aoEntrada,aoEixos=()=>{},aoJogar,aoFim}){
     const generico=String(core).toLowerCase()!=='nes';
     let sessao=null,conexao=null,tela=null,ligado=false,direto=false,geracao=0,erro='';
     function esconder(){tela?.remove();tela=null}
@@ -162,7 +180,7 @@ window.BalituControleCelular=(()=>{
           tela.querySelector('.gx-celular-link').textContent='balitudatabase.github.io/'+caminho;
           if(window.qrcode){const qr=qrcode(0,'M');qr.addData(url);qr.make();const img=document.createElement('img');img.src=qr.createDataURL(5,20);img.alt='QR para abrir o controle no celular';tela.querySelector('.gx-celular-qr').append(img)}
         }
-        conexao=rede({papel:'tv',codigo:j.codigo,chave:j.chave,maxBits:generico?0xffffff:255,aoEntrada,aoEstado:s=>{if(minha!==geracao)return;ligado=s.ligado;direto=s.direto;erro=s.erro;atualizar()}});atualizar();
+        conexao=rede({papel:'tv',codigo:j.codigo,chave:j.chave,maxBits:generico?0xffffff:255,aoEntrada,aoEixos,aoEstado:s=>{if(minha!==geracao)return;ligado=s.ligado;direto=s.direto;erro=s.erro;atualizar()}});atualizar();
       }catch(e){if(minha===geracao){erro=e.message||'Falha ao conectar.';atualizar()}}
     }
     function mostrar(){
@@ -179,7 +197,7 @@ window.BalituControleCelular=(()=>{
     mostrar();return {mostrar,desconectar,get elemento(){return tela},get conectado(){return ligado},fecharTela:()=>{esconder();if(!ligado)desconectar()}};
   }
   // Cada jogador recebe uma sala independente. O jogo roda no aparelho que exibe a tela.
-  function abrirDupla({raiz,core,permitirLocal=false,aoEntrada,aoJogar,aoFim}){
+  function abrirDupla({raiz,core,permitirLocal=false,aoEntrada,aoEixos=()=>{},aoJogar,aoFim}){
     const salas=[0,1].map(j=>({j,rede:null,ligado:false,erro:'',codigo:'',url:'',criando:false,geracao:0}));
     let tela=null,encerrado=false,localMarcado=false;
     function atualizar(){
@@ -209,6 +227,7 @@ window.BalituControleCelular=(()=>{
         s.url='https://balitudatabase.github.io/controle-chromecast.html?core='+encodeURIComponent(core)+'#'+v.codigo;desenharCodigo(s);
         s.rede=rede({papel:'tv',codigo:v.codigo,chave:v.chave,maxBits:0xffffff,
           aoEntrada:b=>{if(!encerrado&&geracao===s.geracao)aoEntrada(s.j,b)},
+          aoEixos:(x,y)=>{if(!encerrado&&geracao===s.geracao)aoEixos(s.j,x,y)},
           aoEstado:e=>{if(encerrado||geracao!==s.geracao)return;s.ligado=e.ligado;s.erro=e.erro;atualizar()}});
         atualizar();
       }catch(e){if(!encerrado&&geracao===s.geracao){s.erro=e.message||'Falha ao conectar.';atualizar()}}
