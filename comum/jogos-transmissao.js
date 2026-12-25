@@ -23,7 +23,7 @@ window.BalituTransmissaoTV=(()=>{
     el.innerHTML='<div class="btv-card">'+html+'</div>';(document.fullscreenElement||document.body).append(el);return el;
   }
   async function identidade(){
-    const r=await fetch('/api/games/identidade',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+    const r=await fetch('/api/games/identidade',{cache:'no-store',...(AbortSignal.timeout?{signal:AbortSignal.timeout(15000)}:{})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!/^[a-f0-9]{64}$/i.test(j.conta||''))throw Error('Entre na sua conta do Balitu Games nos dois aparelhos.');
     return j.conta;
@@ -34,6 +34,22 @@ window.BalituTransmissaoTV=(()=>{
       typeof g.format==='string'&&g.format.length<=20;
   }
   function enviar(c,m){if(c?.readyState!=='open')throw Error('A conexão com a TV caiu.');c.send(JSON.stringify(m))}
+  async function hash(bytes){
+    return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
+  }
+  async function guardarNaConta(bytes,salvar){
+    if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>LIMITE)throw Error('Ponto da partida indisponível.');
+    const assinatura=await hash(bytes),at=await salvar(bytes);return {at,hash:assinatura};
+  }
+  async function baixarDaConta(id,meta){
+    if(!/^[A-Za-z0-9_-]{1,300}$/.test(id||'')||!Number.isSafeInteger(meta?.at)||meta.at<1||!/^[a-f0-9]{64}$/.test(meta?.hash||''))throw Error('Ponto da partida inválido.');
+    const q='?id='+encodeURIComponent(id),info=await fetch('/api/games/state-info'+q,{cache:'no-store'}).then(r=>r.json());
+    if(!info.exists||Number(info.updatedAt)!==meta.at)throw Error('O salvamento da conta mudou. Tente transmitir novamente.');
+    const r=await fetch('/api/games/state'+q,{cache:'no-store'});if(!r.ok)throw Error('Não foi possível baixar a partida.');
+    const bytes=new Uint8Array(await r.arrayBuffer());
+    if(!bytes.length||bytes.length>LIMITE||await hash(bytes)!==meta.hash)throw Error('O ponto salvo não corresponde à partida.');
+    return bytes;
+  }
   async function pacote(c,tipo,meta,bytes){
     if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>LIMITE)throw Error('Este jogo não forneceu um ponto de partida compatível.');
     enviar(c,{tipo,meta,tamanho:bytes.length});
@@ -69,15 +85,15 @@ window.BalituTransmissaoTV=(()=>{
       }catch(err){pacoteAtual=null;aoErro(err)}
     };
   }
-  function abrirEnvio({jogo,emu,estado,aoTransmitir,aoRetornar}){
+  function abrirEnvio({jogo,emu,estado,salvar,aoTransmitir,aoRetornar}){
     if(sessao||!jogoValido(jogo)||!emu)return;
     const estavaPausado=!!emu.paused;try{if(!estavaPausado)emu.pause?.()}catch{}
     const el=painel('<h2>Transmitir para TV</h2><p>Na TV, abra o navegador e acesse</p><code>'+ENDERECO+'</code><p>Entre na mesma conta do Balitu Games e digite aqui o código mostrado na TV.</p><form><label>Código da TV<input autocomplete="off" maxlength="11" required></label><div class="btv-acoes"><button>Conectar</button><button type="button" data-cancelar>Cancelar</button></div></form><p role="status"></p>');
     const form=el.querySelector('form'),status=el.querySelector('[role=status]'),input=form.querySelector('input');
-    let rede=null,canal=null,ativo=true,transferido=false,retornando=false,layout=null,opcoes=null,etapa=0,limite=0,acordado=null;
+    let rede=null,canal=null,ativo=true,transferido=false,retornando=false,layout=null,opcoes=null,etapa=0,limite=0,esperaRelay=0,usarRelay=false,metaRelay=null,acordado=null;
     const s={tipo:'envio'};sessao=s;
     function fechar(retomar){
-      if(!ativo)return;ativo=false;clearTimeout(limite);layout?.destruir();rede?.fechar();el.remove();sessao=null;
+      if(!ativo)return;ativo=false;clearTimeout(limite);clearTimeout(esperaRelay);layout?.destruir();rede?.fechar();el.remove();sessao=null;
       try{acordado?.release()}catch{}
       if(retomar&&!estavaPausado)try{emu.play?.()}catch{}
     }
@@ -96,27 +112,52 @@ window.BalituTransmissaoTV=(()=>{
       el.querySelector('[data-voltar]').onclick=()=>{
         if(retornando)return;retornando=true;layout?.limpar();rede?.enviar(0);opcoes.hidden=true;
         texto(el.querySelector('[data-status]'),'Recebendo a partida da TV…');
-        try{enviar(canal,{tipo:'devolver'})}catch(e){retornando=false;texto(el.querySelector('[data-status]'),e.message)}
+        try{mensagem({tipo:'devolver'})}catch(e){retornando=false;texto(el.querySelector('[data-status]'),e.message)}
       };
       void manter();
     }
     function erro(e){
-      if(!ativo)return;clearTimeout(limite);
+      if(!ativo)return;clearTimeout(limite);clearTimeout(esperaRelay);
       if(transferido){retornando=false;texto(el.querySelector('[data-status]'),e.message||'Conexão interrompida.');return}
-      texto(status,e.message||'Não foi possível transmitir.');form.querySelector('button').disabled=false;rede?.fechar();rede=null;canal=null;etapa++;
+      texto(status,e.message||'Não foi possível transmitir.');form.querySelector('button').disabled=false;rede?.fechar();rede=null;canal=null;usarRelay=false;metaRelay=null;etapa++;
+    }
+    function mensagem(m){
+      if(usarRelay){if(!rede?.enviarPartida(m))throw Error('A conexão com a TV caiu.')}
+      else enviar(canal,m);
+    }
+    function mensagemRecebida(m){
+      if(m.tipo==='pronto'){
+        clearTimeout(limite);clearTimeout(esperaRelay);
+        if(!transferido){mensagem({tipo:'confirmar'});transferido=true;aoTransmitir();joystick()}
+        else{mensagem({tipo:'confirmar'});texto(el.querySelector('[data-status]'),'Conectado à TV')}
+      }else if(m.tipo==='erro')throw Error(String(m.mensagem||'A TV recusou a partida.').slice(0,200));
+    }
+    async function usarConta(){
+      if(!ativo||transferido||canal?.readyState==='open'||usarRelay)return;
+      usarRelay=true;texto(status,'Conexão direta indisponível. Salvando na conta para a TV…');
+      try{
+        const conta=await identidade(),bytes=await estado(),ponto=await guardarNaConta(bytes,salvar);
+        if(!ativo)return;
+        metaRelay={jogo:{id:jogo.id,name:jogo.name,core:jogo.core,console:jogo.console,format:jogo.format},conta,...ponto};
+        mensagem({tipo:'inicio',meta:metaRelay});texto(status,'Aguardando a TV abrir o jogo…');
+      }catch(e){erro(e)}
+    }
+    async function mensagemRelay(m){
+      if(!usarRelay||!ativo)return;
+      if(m.tipo==='retorno'&&transferido&&retornando){
+        const bytes=await baixarDaConta(jogo.id,m.meta);await aoRetornar(bytes);
+        mensagem({tipo:'retorno-ok'});setTimeout(()=>fechar(false),400);
+      }else mensagemRecebida(m);
     }
     function canalAberto(c){
+      if(usarRelay){c.close();return}
       canal=c;
-      ligarPacotes(c,async m=>{
-        if(m.tipo==='pronto'){
-          clearTimeout(limite);if(!transferido){transferido=true;aoTransmitir();enviar(c,{tipo:'confirmar'});joystick()}
-          else{enviar(c,{tipo:'confirmar'});texto(el.querySelector('[data-status]'),'Conectado à TV')}
-        }else if(m.tipo==='erro')throw Error(String(m.mensagem||'A TV recusou a partida.').slice(0,200));
-      },async(tipo,_meta,bytes)=>{
+      ligarPacotes(c,mensagemRecebida,async(tipo,_meta,bytes)=>{
         if(tipo!=='retorno'||!transferido||!retornando)return;
         await aoRetornar(bytes);enviar(c,{tipo:'retorno-ok'});setTimeout(()=>fechar(false),400);
       },erro);
       const aberto=async()=>{
+        clearTimeout(esperaRelay);
         try{
           if(transferido){enviar(c,{tipo:'reconectar'});return}
           texto(status,'Preparando a partida…');const conta=await identidade(),bytes=await estado();
@@ -130,10 +171,18 @@ window.BalituTransmissaoTV=(()=>{
     }
     form.onsubmit=e=>{
       e.preventDefault();const codigo=normalizar(input.value);if(codigo.length!==10){texto(status,'Digite os 10 caracteres do código.');return}
-      if(!window.RTCPeerConnection){texto(status,'Este navegador não oferece conexão direta com a TV.');return}
       rede?.fechar();form.querySelector('button').disabled=true;texto(status,'Conectando à TV…');const tentativa=++etapa;
       rede=BalituControleCelular.rede({papel:'celular',codigo,chave:BalituControleCelular.chave(),maxBits:0xffffff,aoCanalPartida:canalAberto,
-        aoEstado:v=>{if(ativo&&tentativa===etapa&&v.erro&&/ocupado|vencido|inválido|recusado/i.test(v.erro))erro(Error(v.erro))}});
+        aoPartida:m=>{void mensagemRelay(m).catch(erro)},
+        aoEstado:v=>{
+          if(!ativo||tentativa!==etapa)return;
+          if(v.erro&&/ocupado|vencido|inválido|recusado/i.test(v.erro)){erro(Error(v.erro));return}
+          if(v.ligado){
+            if(usarRelay&&transferido){try{mensagem({tipo:'reconectar'})}catch{}}
+            else if(usarRelay&&metaRelay){try{mensagem({tipo:'inicio',meta:metaRelay})}catch{}}
+            else if(canal?.readyState!=='open'&&!esperaRelay)esperaRelay=setTimeout(()=>{esperaRelay=0;void usarConta()},window.RTCPeerConnection?12000:0);
+          }
+        }});
       limite=setTimeout(()=>{if(!transferido)erro(Error('Não foi possível conectar. Confira o código e a rede da TV.'))},180000);
     };
     el.querySelector('[data-cancelar]').onclick=()=>fechar(true);input.focus();
