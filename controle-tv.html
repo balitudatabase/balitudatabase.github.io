@@ -19,9 +19,9 @@
 <div class="lado"><div class="faces" data-faces><button class="botao" data-bit="32" aria-label="B">B</button><button class="botao" data-bit="16" aria-label="A">A</button><span class="zona-dupla" aria-hidden="true">A+B</span></div></div>
 <div class="sistema"><button class="botao" data-bit="128">SELECT</button><button class="botao" data-bit="64">START</button><button class="botao" data-bit="192" aria-label="Retroceder, Start + Select" title="Retroceder">⏪</button></div></section>
 <p class="dica" id="dica" hidden>Role o polegar entre A e B para apertar os dois. Start + Select abre o Retroceder.</p>
-<div class="rodape" id="rodape" hidden><button type="button" class="acao" id="posicionar">Posicionar botões</button><button type="button" class="acao" id="telaCheia">Tela cheia</button><button type="button" class="acao" id="sair">Desconectar</button></div></main>
+<div class="rodape" id="rodape" hidden><button type="button" class="acao" id="direcional">Usar analógico</button><button type="button" class="acao" id="posicionar">Posicionar botões</button><button type="button" class="acao" id="telaCheia">Tela cheia</button><button type="button" class="acao" id="sair">Desconectar</button></div></main>
 <script src="/comum/jogos-controles.js"></script>
-<script src="/comum/jogos-layout-controle.js?v=2"></script>
+<script src="/comum/jogos-layout-controle.js?v=3"></script>
 <script src="/comum/jogos-controle-celular.js?v=4"></script>
 <script>
 (()=>{'use strict';
@@ -37,7 +37,8 @@ function visual(){
 }
 function aplicarLayout(){
  layoutPad?.destruir();layoutPad=null;layoutAtual=0;controle.classList.remove('layout-ativo');
- if(window.BalituLayoutControle?.ler('nes')){controle.classList.add('layout-ativo');layoutPad=BalituLayoutControle.montar({raiz:controle,core:'nes',aoEntrada:n=>{layoutAtual=0;for(const [id,b] of Object.entries(mapaLayout))if(n&(1<<Number(id)))layoutAtual|=b;visual()}})}
+ if(window.BalituLayoutControle){controle.classList.add('layout-ativo');layoutPad=BalituLayoutControle.montar({raiz:controle,core:'nes',grande:true,aoEntrada:n=>{layoutAtual=0;for(const [id,b] of Object.entries(mapaLayout))if(n&(1<<Number(id)))layoutAtual|=b;visual()}})}
+ $('direcional').textContent=BalituLayoutControle.direcionalAtual()==='setas'?'Usar analógico':'Usar setas';
 }
 function soltar(){pointers.clear();teclas.clear();layoutPad?.limpar();controle._tipos?.clear();visual()}
 function direcao(el,x,y){const r=el.getBoundingClientRect(),dx=(x-r.left-r.width/2)/(r.width/2),dy=(y-r.top-r.height/2)/(r.height/2);if(Math.abs(dx)>1.35||Math.abs(dy)>1.35)return 0;return (dy<-.26?1:dy>.26?2:0)|(dx<-.26?4:dx>.26?8:0)}
@@ -77,8 +78,8 @@ function conectar(c){
  }});
 }
 $('form').addEventListener('submit',e=>{e.preventDefault();conectar($('codigo').value)});
-$('posicionar').onclick=()=>{soltar();BalituLayoutControle.editar({core:'nes',referencia:controle,aoSalvar:aplicarLayout})};
-window.addEventListener('resize',()=>{if(ligado&&!!BalituLayoutControle.ler('nes')!==!!layoutPad)aplicarLayout()});
+$('direcional').onclick=()=>{soltar();BalituLayoutControle.alternarDirecional();aplicarLayout()};
+$('posicionar').onclick=()=>{soltar();BalituLayoutControle.editar({core:'nes',referencia:controle,grande:true,aoSalvar:aplicarLayout})};
 $('sair').onclick=sair;$('telaCheia').onclick=()=>{const el=document.documentElement;try{if(document.fullscreenElement)document.exitFullscreen?.();else (el.requestFullscreen||el.webkitRequestFullscreen)?.call(el)}catch{}};
 window.addEventListener('pagehide',()=>{soltar();rede?.fechar()});
 const inicial=normalizar(location.hash.slice(1));if(inicial.length===10)conectar(inicial);
