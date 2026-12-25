@@ -1892,3 +1892,24 @@ if(perfilTVEmulacao){
     else if(painel&&['Enter','Back','Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))consumir(e);
   },true);
 }
+
+// Recepção iniciada explicitamente no navegador da TV. O progresso só é liberado após a restauração.
+if(perfilTVEmulacao&&window.BalituTransmissaoTV&&parametrosTV.get('receber')==='1'){
+  const pressionados=new Set();
+  const entrada=mask=>{
+    const gm=window.EJS_emulator?.gameManager;
+    for(let k=0;k<24;k++){
+      const on=!!(mask&(1<<k));if(on===pressionados.has(k))continue;
+      if(on)pressionados.add(k);else pressionados.delete(k);
+      try{mbEnviando++;gm?.simulateInput(0,k,window.BalituControles?.valor(k,on)??Number(on))}catch{}finally{mbEnviando--}
+    }
+  };
+  setTimeout(()=>window.BalituTransmissaoTV.abrirRecepcao({
+    iniciar:(g,estado,pronto,falhou)=>{
+      if(currentGame){falhou(Error('Feche a partida atual antes de receber outra.'));return}
+      selected=g;games.set(g.id,g);void play(false,false,{estado,pronto,falhou}).catch(falhou);
+    },entrada,pausar:()=>{entrada(0);window.EJS_emulator?.pause?.()},
+    estado:()=>estadoDoJogo()?.slice(),retomar:()=>window.EJS_emulator?.play?.(),
+    parar:()=>{entrada(0);saveBlocked=true;clearInterval(saveTimer);gameStartedAt=0;window.EJS_emulator?.pause?.()}
+  }),0);
+}
