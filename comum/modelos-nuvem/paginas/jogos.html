@@ -28,13 +28,7 @@
 </header>
 <section id="home" class="gx-home">
   <div class="gx-home-head"><h1>Escolha o videogame</h1><p id="homeSub">Toque em um console para ver todos os jogos dele.</p></div>
-  <a id="abrirChromecast" class="gx-mini-game" href="#guiaChromecast"><span class="gx-mini-game-icon" aria-hidden="true">📺</span><span><strong>Jogar no Chromecast</strong><small>Continuar o jogo na TV usando o celular como controle</small></span><span class="gx-mini-game-arrow" aria-hidden="true">›</span></a>
-  <aside id="guiaChromecast" hidden>
-    <strong>📺 Jogar no Chromecast</strong>
-    <p>Abra um jogo e, no menu do jogo, escolha <b>Jogar no Chromecast</b>. Depois de conectar, a imagem vai para a TV e o celular vira o controle. A transmissão direta precisa de um receptor cadastrado no Google Cast.</p>
-    <a href="?tela=chromecast">Abrir o modo de espelhamento com controles separados</a>
-    <a href="jogos.html" data-voltar-chromecast hidden>Voltar ao modo normal</a>
-  </aside>
+  <a class="gx-mini-game" href="?tela=tv&amp;receber=1"><span class="gx-mini-game-icon" aria-hidden="true">📺</span><span><strong>Receber partida na TV</strong><small>Abra esta opção no navegador da TV para mostrar o código</small></span><span class="gx-mini-game-arrow" aria-hidden="true">›</span></a>
   <a class="gx-mini-game" href="/balitu-online.html" aria-label="Jogar Balitu World's"><span class="gx-mini-game-icon" aria-hidden="true">⚔️</span><span><strong>Balitu World's</strong><small>Viver no mapa com os amigos</small></span><span class="gx-mini-game-arrow" aria-hidden="true">›</span></a>
   <button id="ptBrGamesBtn" class="gx-mini-game gx-ptbr-game" type="button" aria-label="Filtrar jogos em português do Brasil"><span class="gx-mini-game-icon" aria-hidden="true">🇧🇷</span><span><strong>Jogos em Português</strong><small>Filtrar jogos PT-BR</small></span><span class="gx-mini-game-arrow" aria-hidden="true">›</span></button>
   <div id="homeGrid" class="gx-home-grid" aria-live="polite"><p class="gx-loading">Carregando consoles…</p></div>
@@ -83,12 +77,12 @@
 </section>
 <script src="jogos-controles.js?v=1"></script>
 <script src="jogos-qr.js?v=1"></script>
-<script src="jogos-controle-celular.js?v=4"></script>
+<script src="jogos-controle-celular.js?v=5"></script>
 <script src="jogos-layout-controle.js?v=2"></script>
-<script src="jogos-menu-icones.js?v=2"></script>
-<script src="jogos-cast.js?v=2"></script>
+<script src="jogos-menu-icones.js?v=3"></script>
+<script src="jogos-transmissao.js?v=1"></script>
 <script src="jogos-gestos.js?v=2"></script>
-<script src="jogos.js?v=84"></script>
+<script src="jogos.js?v=85"></script>
 <script src="pc-games.js?v=6"></script>
 <script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body></html>
 
