@@ -324,11 +324,6 @@ function organizarRodapeApps(text) {
   return text.replace('</body>', row + '</body>');
 }
 function inicioComEstudio(text, state) {
-  if (!text.includes('id="movi-footer-link"')) {
-    const link = '<div id="movi-footer-link" style="text-align:center;margin:20px 0 4px;font-size:13px"><a href="/movi/" style="color:var(--muted,#9fb0d9)">Movi · Contador de exercícios</a></div>';
-    const footer = '<div style="text-align:center;margin:6px 0 0;font-size:10.5px';
-    text = text.includes(footer) ? text.replace(footer, link + footer) : text.replace('</body>', link + '</body>');
-  }
   // Também atualiza o nome nas cópias antigas da página inicial.
   text = text.replaceAll('<b>Balitu Books</b>', '<b>Gibiteca</b>')
              .replaceAll('<span>Balitu Books</span>', '<span>Gibiteca</span>');
@@ -1183,7 +1178,7 @@ async function adminLive(s, path, request) {
 // Capas (BalituFlix e audiolivros): o endereço traz versão e largura (?v=...&w=...), que mudam
 // com o tempo. Se a combinação exata não está na cópia, serve a mesma capa em outra versão.
 // ---------- Jogos ao vivo: catálogo, capas e ROMs vêm do Google Drive ----------
-let nuvemCfg = null, nuvemCfgAt = 0, gamesCat = null, gamesCatId = '';
+let nuvemCfg = null, nuvemCfgAt = 0, gamesCat = null, gamesCatId = '', gamesCatAt = 0;
 async function nuvemConfig() {
   if (nuvemCfg && Date.now() - nuvemCfgAt < 300000) return nuvemCfg;
   try { nuvemCfg = docJson(await fsCall('GET', '/audiolivros/_nuvem')) || {}; nuvemCfgAt = Date.now(); } catch { nuvemCfg = nuvemCfg || {}; nuvemCfgAt = Date.now(); }
@@ -1304,16 +1299,42 @@ async function driveJson(id, versao = '') {
   c.put(key, new Response(txt, {headers: {'Content-Type': 'application/json'}})).catch(() => {});
   return parsed;
 }
+async function gamesCatalogoEstatico() {
+  const cache = await caches.open('balitu-arquivos');
+  const key = new URL('/__balitu_catalogo_jogos_estatico__', self.location.origin).href;
+  const valido = list => Array.isArray(list) && list.length && list.every(g => g && typeof g.i === 'string' && typeof g.n === 'string' && typeof g.c === 'string' && typeof g.k === 'string' && typeof g.r === 'string');
+  try {
+    const r = await fetch('/nuvem-jogos.json?rev=' + Date.now(), {cache: 'no-store'});
+    if (r.ok) {
+      const list = await r.clone().json();
+      if (valido(list)) { await cache.put(key, r.clone()).catch(() => {}); return list; }
+    }
+  } catch {}
+  try { const guardado = await cache.match(key); if (guardado) { const list = await guardado.json(); if (valido(list)) return list; } } catch {}
+  return null;
+}
 async function gamesLive() {
-  const cfg = await nuvemConfig();
-  if (!cfg.jogos) return null;
+  const cfg = await nuvemConfig(), vJogos = cfg.jogos ? cfg.jogos + '@' + (cfg.jogosAt || '') : '';
   // O catálogo novo sobe por cima do mesmo arquivo do Drive (mesmo id): a versão é a hora do envio (jogosAt).
   // Sem ela o aparelho ficava com a lista antiga para sempre (2026-12-14: Atari e PlayStation não apareciam).
-  const vJogos = cfg.jogos + '@' + (cfg.jogosAt || '');
-  if (gamesCat && gamesCatId === vJogos) return gamesCat;
-  const list = await driveJson(cfg.jogos, String(cfg.jogosAt || ''));
-  for (const g of list) g.s = (g.n + ' ' + g.c).toLocaleLowerCase('pt-BR');
-  gamesCat = {list, byId: new Map(list.map(g => [g.i, g]))}; gamesCatId = vJogos;
+  if (vJogos && gamesCat && gamesCatId === vJogos) return gamesCat;
+  if (vJogos) {
+    try {
+      const list = await driveJson(cfg.jogos, String(cfg.jogosAt || ''));
+      if (Array.isArray(list) && list.length) {
+        for (const g of list) g.s = (g.n + ' ' + g.c).toLocaleLowerCase('pt-BR');
+        gamesCat = {list, byId: new Map(list.map(g => [g.i, g]))}; gamesCatId = vJogos; gamesCatAt = Date.now();
+        return gamesCat;
+      }
+    } catch {}
+  }
+  if (gamesCat && Date.now() - gamesCatAt < 300000) return gamesCat;
+  const list = await gamesCatalogoEstatico();
+  if (list) {
+    for (const g of list) g.s = (g.n + ' ' + g.c).toLocaleLowerCase('pt-BR');
+    gamesCat = {list, byId: new Map(list.map(g => [g.i, g]))}; gamesCatId = 'static'; gamesCatAt = Date.now();
+    return gamesCat;
+  }
   return gamesCat;
 }
 // ---------- Balitu Books: catálogo/arquivos no Drive e marcadores por conta ----------
