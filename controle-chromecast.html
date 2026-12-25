@@ -86,7 +86,7 @@ function visual(){
 function enviarLayout(v){if(v!==atual){atual=v;rede?.enviar(v)}}
 function aplicarLayout(){
  layoutPad?.destruir();layoutPad=null;controle.classList.remove('layout-ativo');
- if(window.BalituLayoutControle){controle.classList.add('layout-ativo');layoutPad=BalituLayoutControle.montar({raiz:controle,core,grande:true,aoEntrada:enviarLayout})}
+ if(window.BalituLayoutControle){controle.classList.add('layout-ativo');layoutPad=BalituLayoutControle.montar({raiz:controle,core,grande:true,aoEntrada:enviarLayout,aoEixos:(x,y)=>rede?.enviarEixos(x,y)})}
  $('direcional').textContent=BalituLayoutControle.direcionalAtual()==='setas'?'Usar analógico':'Usar setas';
 }
 function soltar(){pointers.clear();tipos.clear();layoutPad?.limpar();visual()}
