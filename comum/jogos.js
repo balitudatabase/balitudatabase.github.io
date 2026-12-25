@@ -99,7 +99,15 @@ function voltouParaPagina(){
 // Na partida a 2 só volta se o amigo aceitar (jogar-junto.js, window.__jjRetroceder).
 const modoChromecast=new URLSearchParams(location.search).get('tela')==='chromecast';
 const perfilTVEmulacao=modoChromecast||/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent||'');
-if(modoChromecast){const guia=document.getElementById('guiaChromecast');if(guia)guia.hidden=false;const link=document.getElementById('abrirChromecast');if(link)link.hidden=true}
+{
+  const guia=document.getElementById('guiaChromecast'),link=document.getElementById('abrirChromecast');
+  if(modoChromecast&&guia){
+    guia.hidden=false;if(link)link.hidden=true;
+    const voltar=guia.querySelector('[data-voltar-chromecast]');if(voltar)voltar.hidden=false;
+    const texto=guia.querySelector('p');if(texto)texto.textContent='Neste modo, espelhe a tela pelo Google Home ou pelo Chrome no computador. Em Controle da TV → Controles do Chromecast, conecte os celulares dos jogadores.';
+    const antigo=guia.querySelector('a');if(antigo)antigo.hidden=true;
+  }else if(link&&guia)link.addEventListener('click',e=>{e.preventDefault();guia.hidden=!guia.hidden;if(!guia.hidden)guia.scrollIntoView({block:'nearest'})});
+}
 let modoLeveTV=true,graficosCompatTV=false;
 if(perfilTVEmulacao){
   try{modoLeveTV=localStorage.getItem('balitu-tv-modo-leve')!=='0';graficosCompatTV=localStorage.getItem('balitu-tv-graficos')==='compatível'}catch{}
@@ -979,6 +987,11 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
     if(painel){fechar(false);return}
     if(window.balituAbrirMenuCompartilhado?.(botao)){
       const volume=document.getElementById('jj-volume');
+      if(volume&&window.balituAbrirCast&&gameStartedAt&&!volume.querySelector('[data-jogar-cast]')){
+        const b=document.createElement('button');b.type='button';b.dataset.jogarCast='';b.textContent='📺 Jogar no Chromecast';
+        b.style.cssText='display:block;width:100%;margin-top:10px;min-height:40px;border:1px solid #6a91b4;border-radius:999px;background:#192b43;color:#fff;font:800 14px system-ui;cursor:pointer';
+        b.onclick=e=>{e.stopPropagation();volume.fechar?.();window.balituAbrirCast()};volume.append(b);
+      }
       if(volume&&window.balituEditarLayout&&!volume.querySelector('[data-posicionar-layout]')){
         const b=document.createElement('button');b.type='button';b.dataset.posicionarLayout='';b.textContent='Posicionar botões';
         b.style.cssText='display:block;width:100%;margin-top:10px;min-height:40px;border:1px solid #6a91b4;border-radius:999px;background:#192b43;color:#fff;font:800 14px system-ui;cursor:pointer';
@@ -1020,6 +1033,9 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
     if(window.balituEditarLayout){
       const b=document.createElement('button');b.type='button';b.textContent='Posicionar botões';b.onclick=()=>{fechar(false);window.balituEditarLayout()};painel.querySelector('.gx-menu-acoes').append(b);
     }
+    if(window.balituAbrirCast&&gameStartedAt){
+      const b=document.createElement('button');b.type='button';b.textContent='📺 Jogar no Chromecast';b.onclick=()=>{fechar(false);window.balituAbrirCast()};painel.querySelector('.gx-menu-acoes').append(b);
+    }
     painel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fechar(true)}});
     document.addEventListener('pointerdown',fora,true);
   }
@@ -1032,6 +1048,19 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
 window.addEventListener('balitu-partida',iniciarFps);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pararFps();else iniciarFps()});
 window.addEventListener('pagehide',pararFps);
+if(!perfilTVEmulacao&&window.BalituCastJogo){
+  const pressionadosCast=new Set();
+  window.balituAbrirCast=()=>{
+    const emu=window.EJS_emulator;if(!currentGame||!gameStartedAt||!emu)return;
+    window.BalituCastJogo.abrir({jogo:currentGame,emu,entrada:mask=>{
+      for(let k=0;k<24;k++){
+        const on=!!(mask&(1<<k));if(on===pressionadosCast.has(k))continue;
+        if(on)pressionadosCast.add(k);else pressionadosCast.delete(k);
+        try{mbEnviando++;emu.gameManager?.simulateInput(0,k,window.BalituControles?.valor(k,on)??Number(on))}catch{}finally{mbEnviando--}
+      }
+    }});
+  };
+}
 // No celular, o controle personalizado substitui o controle virtual do emulador.
 if(!perfilTVEmulacao&&window.BalituLayoutControle){
   let controleMovel=null,elementoMovel=null;const pressionadosMovel=new Set();
