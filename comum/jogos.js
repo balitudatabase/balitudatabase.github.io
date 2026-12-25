@@ -1088,14 +1088,15 @@ if(!perfilTVEmulacao&&window.BalituLayoutControle){
   function reenviarMoveis(){
     if(!pressionadosMovel.size){clearInterval(reforcoMovel);reforcoMovel=0;return}
     const gm=window.EJS_emulator?.gameManager;if(!gm)return;
-    for(const k of pressionadosMovel){try{mbEnviando++;gm.simulateInput(0,k,window.BalituControles?.valor(k,true)??1)}catch{}finally{mbEnviando--}}
+    for(const k of pressionadosMovel){if(k===2||k===3)continue;try{mbEnviando++;gm.simulateInput(0,k,window.BalituControles?.valor(k,true)??1)}catch{}finally{mbEnviando--}}
   }
   function entradasMoveis(mask){
     const gm=window.EJS_emulator?.gameManager;
     for(let k=0;k<24;k++){
       const on=!!(mask&(1<<k)),antes=pressionadosMovel.has(k);if(on===antes)continue;
       if(on)pressionadosMovel.add(k);else pressionadosMovel.delete(k);
-      try{mbEnviando++;gm?.simulateInput(0,k,window.BalituControles?.valor(k,on)??Number(on))}catch{}finally{mbEnviando--}
+      const observarSelect=k===2||k===3||mbSelectFisico;if(!observarSelect)mbEnviando++;
+      try{gm?.simulateInput(0,k,window.BalituControles?.valor(k,on)??Number(on))}catch{}finally{if(!observarSelect)mbEnviando--}
     }
     if(pressionadosMovel.size&&!reforcoMovel)reforcoMovel=setInterval(reenviarMoveis,40);
     else if(!pressionadosMovel.size&&reforcoMovel){clearInterval(reforcoMovel);reforcoMovel=0}
