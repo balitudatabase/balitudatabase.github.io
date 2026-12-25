@@ -206,8 +206,9 @@ window.BalituLayoutControle=(()=>{
     stage.addEventListener('pointerdown',down);stage.addEventListener('pointermove',move);
     for(const t of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(t,fim);
     stage.addEventListener('contextmenu',e=>e.preventDefault());window.addEventListener('resize',resize);window.addEventListener('blur',limpar);
+    const observador=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;observador?.observe(stage);
     desenhar();
-    return {elemento:stage,limpar,destruir(){limpar();window.removeEventListener('resize',resize);window.removeEventListener('blur',limpar);stage.remove()}};
+    return {elemento:stage,limpar,atualizar:resize,destruir(){limpar();observador?.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('blur',limpar);stage.remove()}};
   }
   function editar({core,raiz=document.body,referencia=null,grande=false,aoSalvar=()=>{},aoCancelar=()=>{}}){
     estilos();if(document.querySelector('.bl-editor'))return;
