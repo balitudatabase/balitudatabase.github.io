@@ -16,7 +16,7 @@ window.BalituCastJogo=(()=>{
     if(sdk)return sdk;
     sdk=new Promise((resolve,reject)=>{
       const anterior=window.__onGCastApiAvailable;
-      const fim=setTimeout(()=>{sdk=null;reject(Error('O Google Cast não respondeu neste navegador.'))},15000);
+      const fim=setTimeout(()=>{document.querySelector('script[data-balitu-cast-sdk]')?.remove();sdk=null;reject(Error('O Google Cast não respondeu neste navegador.'))},15000);
       window.__onGCastApiAvailable=(ok,...args)=>{
         try{anterior?.(ok,...args)}catch{}
         clearTimeout(fim);
@@ -148,6 +148,7 @@ window.BalituCastJogo=(()=>{
     clearTimeout(s.limite);clearTimeout(s.timerQueda);
     if(s.pc){s.pc.onicecandidate=s.pc.onconnectionstatechange=null;try{s.pc.close()}catch{}s.pc=null}
     const alt={};s.alternativo=alt;s.ice=[];
+    const aviso=s.el.querySelector('.bc-top small');if(aviso)aviso.textContent='· conectando em modo compatível';
     void enviar(s,{tipo:'compat'}).catch(()=>{if(s.alternativo===alt)falhar(s,'O Chromecast não aceitou a transmissão compatível.')});
     s.limite=setTimeout(()=>{if(s.alternativo===alt)falhar(s,'A transmissão compatível não exibiu a imagem. Confira a rede.')},20000);
     const status=s.el.querySelector('[data-status]');if(status)status.textContent='Preparando a transmissão compatível…';
@@ -189,6 +190,7 @@ window.BalituCastJogo=(()=>{
   }
   function limpar(s,pararCast){
     clearTimeout(s.limite);clearTimeout(s.timerQueda);
+    s.editor?.cancelar();s.editor=null;
     s.pararAlternativo?.();s.pararAlternativo=null;s.alternativo=null;
     s.pad?.destruir();s.pad=null;
     if(s.sessao&&s.ouvir)try{s.sessao.removeMessageListener(NS,s.ouvir)}catch{}
@@ -206,7 +208,7 @@ window.BalituCastJogo=(()=>{
   }
   function falhar(s,texto){
     if(ativo!==s||s.fechado)return;
-    limpar(s,true);retomar(s);mostrar(s,texto||'Não foi possível transmitir.');
+    limpar(s,true);pausar(s);mostrar(s,texto||'Não foi possível transmitir.');
   }
   function card(s,html){
     s.el.className='bc-overlay';s.el.innerHTML='<section class="bc-card" role="dialog" aria-modal="true" aria-label="Transmitir jogo">'+html+'</section>';
@@ -252,8 +254,8 @@ window.BalituCastJogo=(()=>{
     op.querySelector('[data-voltar]').onclick=()=>fechar(s);
     op.querySelector('[data-posicionar]').onclick=()=>{
       op.hidden=true;menu.setAttribute('aria-expanded','false');s.pad?.limpar();pausar(s);
-      const fim=()=>retomar(s);
-      BalituLayoutControle.editar({core:s.jogo.core,raiz:s.el,referencia:stage,aoSalvar:()=>{montar();fim()},aoCancelar:fim});
+      const fim=()=>{s.editor=null;retomar(s)};
+      s.editor=BalituLayoutControle.editar({core:s.jogo.core,raiz:s.el,referencia:stage,aoSalvar:()=>{montar();fim()},aoCancelar:fim});
     };
   }
   async function conectar(s,botao,status){
@@ -261,9 +263,9 @@ window.BalituCastJogo=(()=>{
     botao.disabled=true;status.textContent='Escolhendo Chromecast…';
     try{
       // requestSession precisa acontecer diretamente no toque do usuário.
-      const pedido=s.ctx.requestSession();
+      const contexto=s.ctx,pedido=contexto.requestSession();
       await pedido;
-      if(ativo!==s)return;
+      if(ativo!==s){try{contexto.endCurrentSession(true)}catch{}return}
       const sessao=s.ctx.getCurrentSession();if(!sessao)throw Error('Nenhum Chromecast foi conectado.');
       s.sessao=sessao;
       retomar(s,true);
@@ -285,7 +287,7 @@ window.BalituCastJogo=(()=>{
           }else if(m.tipo==='ice'&&m.candidate&&pc&&!s.alternativo){
             if(pc.remoteDescription)await pc.addIceCandidate(m.candidate);else if(s.ice.length<64)s.ice.push(m.candidate);
           }else if(m.tipo==='pronto'){
-            clearTimeout(s.limite);if(s.transmitindo)return;s.transmitindo=true;controles(s);
+            clearTimeout(s.limite);if(!s.transmitindo){s.transmitindo=true;controles(s)}
             const aviso=s.el.querySelector('.bc-top small');
             if(aviso&&s.alternativo)aviso.textContent='· na TV, modo compatível';
             if(aviso&&!s.midia.temSom)aviso.textContent='· na TV, sem áudio disponível';
