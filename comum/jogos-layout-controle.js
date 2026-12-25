@@ -56,7 +56,8 @@ window.BalituLayoutControle=(()=>{
   const unidade=(w,h)=>Math.max(32,Math.min(w*.17,h*.27,112));
   function padraoGrande(core,w=innerWidth,h=innerHeight){
     w=Math.max(180,w||360);h=Math.max(140,h||300);
-    const r=padrao(core,w,h),u=unidade(w,h),d=u*.86,cx=w*.23,cy=h*.51;
+    const r=padrao(core,w,h),u=unidade(w,h),d=u*.86,cx=w*.23,retrato=h>w;
+    const cy=h*(retrato ? .70 : .51),yCentro=h*(retrato ? .82 : .88),yOmbros=h*(retrato ? .58 : .13);
     const por=(id,x,y,t=100)=>{r[id]={x:clamp(x/w*100,3,97),y:clamp(y/h*100,4,96),t}};
     [[4,0,-1],[5,0,1],[6,-1,0],[7,1,0]].forEach(([id,x,y])=>por(id,cx+x*d,cy+y*d));
     const lista=itens(core),acoes=lista.filter(i=>i.grupo==='acoes'&&!i.extra),ax=w*.77;
@@ -69,8 +70,8 @@ window.BalituLayoutControle=(()=>{
       acoes.forEach((b,i)=>por(b.id,ax+(i%cols-(cols-1)/2)*u*.92,cy+(Math.floor(i/cols)-(rows-1)/2)*u*.92,85));
     }
     const centro=lista.filter(i=>i.grupo==='centro'&&!i.extra),ombros=lista.filter(i=>i.grupo==='ombros'&&!i.extra);
-    centro.forEach((b,i)=>por(b.id,w*.5+(i-(centro.length-1)/2)*Math.min(u*.85,w*.17),h*.88,78));
-    ombros.forEach((b,i)=>por(b.id,w*(i%2?.80:.20),h*.13+Math.floor(i/2)*u*.7,80));
+    centro.forEach((b,i)=>por(b.id,w*.5+(i-(centro.length-1)/2)*Math.min(u*.85,w*.17),yCentro,78));
+    ombros.forEach((b,i)=>por(b.id,w*(i%2?.80:.20),yOmbros+Math.floor(i/2)*u*.7,80));
     [[19,0,-1],[18,0,1],[17,-1,0],[16,1,0]].forEach(([id,x,y])=>{if(r[id])por(id,cx+x*d,cy+y*d,80)});
     return r;
   }
