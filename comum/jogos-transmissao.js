@@ -124,7 +124,7 @@ window.BalituTransmissaoTV=(()=>{
         opcoes.hidden=true;layout?.limpar();layout?.atualizar();BalituLayoutControle.editar({core:jogo.core,raiz:el,referencia:stage,grande:true,aoSalvar:montar});
       };
       el.querySelector('[data-voltar]').onclick=()=>{
-        if(retornando)return;retornando=true;layout?.limpar();rede?.enviar(0);opcoes.hidden=true;
+        if(retornando)return;retornando=true;layout?.limpar();rede?.enviarEixos(0,0);rede?.enviar(0);opcoes.hidden=true;
         texto(el.querySelector('[data-status]'),'Recebendo a partida da TV…');
         try{mensagem({tipo:'devolver'})}catch(e){retornando=false;texto(el.querySelector('[data-status]'),e.message)}
       };
