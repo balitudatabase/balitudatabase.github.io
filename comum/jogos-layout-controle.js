@@ -132,12 +132,12 @@ window.BalituLayoutControle=(()=>{
   function posicionarStick(el,base,w,h){
     const p=geometriaStick(base,w,h);el.style.left=p.x+'%';el.style.top=p.y+'%';el.style.width=el.style.height=p.diametro+'px';
   }
-  function montar({raiz,core,aoEntrada=()=>{},layout=null,grande=false}){
+  function montar({raiz,core,aoEntrada=()=>{},aoEixos=null,layout=null,grande=false}){
     estilos();const stage=document.createElement('div');stage.className='bl-stage'+(grande?' bl-grande':'');raiz.append(stage);
     let ori=orientacao(),valores=layout||ler(core,ori),mask=0;const dedos=new Map(),botoes=new Map(),stickDedos=new Map(),padDedos=new Map();
     const lista=itens(core),temAnalogico=[16,17,18,19].every(id=>lista.some(i=>i.id===id&&i.grupo==='analogo'));
     const analogico=grande&&direcionalAtual()==='analogico',stickIds=temAnalogico?[19,18,17,16]:[4,5,6,7];
-    let stick=null,fundoPad=null;
+    let stick=null,fundoPad=null,eixos=[0,0],eixosEnviados=[0,0];
     if(analogico){
       stick=document.createElement('div');stick.className='bl-stick';stick.setAttribute('aria-label','Direcional analógico');
       stick.innerHTML='<span class="bl-stick-knob"></span>';stage.append(stick);
@@ -160,13 +160,21 @@ window.BalituLayoutControle=(()=>{
       let n=0;for(const v of dedos.values())n|=v;for(const v of stickDedos.values())n|=v;for(const v of padDedos.values())n|=v;
       for(const [id,b] of botoes)b.classList.toggle('bl-on',!!(n&(1<<id)));
       stick?.classList.toggle('bl-on',stickDedos.size>0);
-      if(n!==mask){mask=n;aoEntrada(n)}
+      const mudou=n!==mask;
+      if(mudou){mask=n;aoEntrada(n)}
+      if(temAnalogico&&analogico&&aoEixos&&(mudou||eixos[0]!==eixosEnviados[0]||eixos[1]!==eixosEnviados[1])){
+        eixosEnviados=[...eixos];aoEixos(...eixos);
+      }
     }
     function moverStick(e){
       const r=stick.getBoundingClientRect(),raio=r.width/2;
       let x=(e.clientX-r.left-raio)/raio,y=(e.clientY-r.top-raio)/raio;
       const dist=Math.hypot(x,y);if(dist>1){x/=dist;y/=dist}
       const knob=stick.firstElementChild;knob.style.left=(50+x*27)+'%';knob.style.top=(50+y*27)+'%';
+      if(temAnalogico&&aoEixos){
+        const intensidade=Math.max(0,Math.min(1,(dist-.12)/.88)),norm=Math.hypot(x,y)||1;
+        eixos=[Math.round(x/norm*intensidade*32767),Math.round(y/norm*intensidade*32767)];
+      }
       let v=0;if(dist>.22){
         if(y<-.30)v|=1<<stickIds[0];if(y>.30)v|=1<<stickIds[1];
         if(x<-.30)v|=1<<stickIds[2];if(x>.30)v|=1<<stickIds[3];
@@ -199,6 +207,7 @@ window.BalituLayoutControle=(()=>{
     }
     function down(e){
       if(stick&&e.target.closest('.bl-stick')){
+        if(stickDedos.size)return;
         e.preventDefault();e.stopPropagation();try{stage.setPointerCapture(e.pointerId)}catch{}
         moverStick(e);return;
       }
@@ -217,11 +226,11 @@ window.BalituLayoutControle=(()=>{
     }
     function centralizarStick(){if(stick){stick.firstElementChild.style.left='50%';stick.firstElementChild.style.top='50%'}}
     function fim(e){
-      if(stickDedos.delete(e.pointerId)){if(!stickDedos.size)centralizarStick();e.stopPropagation();atualizar()}
+      if(stickDedos.delete(e.pointerId)){if(!stickDedos.size){eixos=[0,0];centralizarStick()}e.stopPropagation();atualizar()}
       if(padDedos.delete(e.pointerId)){e.stopPropagation();atualizar()}
       if(dedos.delete(e.pointerId)){e.stopPropagation();atualizar()}
     }
-    function limpar(){dedos.clear();stickDedos.clear();padDedos.clear();centralizarStick();atualizar()}
+    function limpar(){dedos.clear();stickDedos.clear();padDedos.clear();eixos=[0,0];centralizarStick();atualizar()}
     function resize(){
       const nova=orientacao();if(nova!==ori){ori=nova;limpar();valores=ler(core,ori)}desenhar();
     }
