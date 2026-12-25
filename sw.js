@@ -23,6 +23,8 @@ let manifestCheckAt = 0, manifestRefreshing = null;
 const PROPRIOS = new Set(['/sw.js', '/portal-busca.js', '/portal-search-core.js', '/offline.js', '/jogar-junto.js', '/convidado', '/convidado.html', '/entrar', '/entrar.html', '/404.html', '/favicon.ico', '/robots.txt', '/balitu-online.html', '/balitu-online.js', '/balitu-presenca.js', '/balitu-online-v11.js', '/balitu-online-musica.js', '/balitu-presenca.js']);
 PROPRIOS.add('/controle-tv.html');
 PROPRIOS.add('/controle-chromecast.html');
+PROPRIOS.add('/jogos-cast-receptor.html');
+PROPRIOS.add('/jogos-cast-receptor.js');
 PROPRIOS.add('/comum/jogos-controle-celular.js');
 PROPRIOS.add('/comum/jogos-controles.js');
 PROPRIOS.add('/comum/jogos-layout-controle.js');
