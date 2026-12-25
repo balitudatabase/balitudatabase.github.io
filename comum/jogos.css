@@ -372,3 +372,12 @@ body.mj-aberto{overflow:hidden}
 #gx-tv-gestos button:focus{outline:3px solid #58e7ff;outline-offset:2px}
 
 #player.gx-avancado #game.ejs_big_screen .ejs_menu_bar .ejs_menu_button .ejs_menu_text{display:inline!important;position:static!important;opacity:1!important;transform:none!important;background:transparent!important;box-shadow:none!important;color:inherit!important;padding:0!important;margin:0 0 0 5px!important;font-size:12px!important}
+#guiaChromecast{margin:12px 0;padding:16px;border:1px solid #4a83a8;border-radius:14px;background:#14243a;color:#d7eaff}
+#guiaChromecast[hidden],#abrirChromecast[hidden]{display:none!important}
+#guiaChromecast p{margin:6px 0 10px;line-height:1.5}
+#guiaChromecast a{color:#8fe8ff}
+.gx-tv #gx-tv-pad .gx-tv-pad-direcao button:nth-child(1){grid-area:1/2}
+.gx-tv #gx-tv-pad .gx-tv-pad-direcao button:nth-child(2){grid-area:2/1}
+.gx-tv #gx-tv-pad .gx-tv-pad-direcao button:nth-child(3){grid-area:3/2}
+.gx-tv #gx-tv-pad .gx-tv-pad-direcao button:nth-child(4){grid-area:2/3}
+@media(pointer:coarse){.gx-tv #gx-tv-pad .gx-tv-pad-acoes{gap:3px}.gx-tv #gx-tv-pad button{min-width:clamp(42px,10vw,66px);height:clamp(42px,10vw,66px)}}
