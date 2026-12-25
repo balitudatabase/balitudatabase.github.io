@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101d33">
+<title>Controle do jogador · Balitu Games</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:#0b1022;color:#edf5ff;font:16px system-ui,sans-serif}
+body{min-height:100dvh;background:radial-gradient(ellipse at top,#263568,#0b1022 70%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px}
+#estado{font-size:13px;color:#aac5e5}#estado.ligado{color:#72efb8}
+main{max-width:1000px;margin:auto;padding:8px 14px}
+#parear{max-width:430px;margin:9vh auto;padding:22px;background:#182b46;border-radius:18px;border:1px solid #416789}
+input,button{font:inherit;color:inherit}input{width:100%;padding:12px;border:1px solid #527ca3;border-radius:10px;background:#0d1830;text-align:center;text-transform:uppercase;letter-spacing:.13em}
+button{cursor:pointer;background:#263c61;border:1px solid #6b96c4;border-radius:12px;padding:9px 14px;font-weight:700}
+[hidden]{display:none!important}
+#controle{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:12px;min-height:62vh;touch-action:none;user-select:none;-webkit-user-select:none}
+.lado{display:grid;place-items:center;min-width:0}
+.pad{width:clamp(130px,36vw,250px);aspect-ratio:1;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);border-radius:50%;background:#15213b;border:2px solid #416789;touch-action:none}
+.seta,.central{display:grid;place-items:center;background:#293d63;border-radius:10px;color:#c5d9f5;font-size:clamp(20px,5vw,40px)}
+.seta[data-dir="0"]{grid-area:1/2}.seta[data-dir="1"]{grid-area:3/2}.seta[data-dir="2"]{grid-area:2/1}.seta[data-dir="3"]{grid-area:2/3}.central{grid-area:2/2}
+.faces{position:relative;width:clamp(130px,36vw,250px);aspect-ratio:1;touch-action:none}
+.faces button{position:absolute;width:44%;height:44%;border-radius:50%;padding:0;font-size:clamp(23px,5vw,45px)}
+.faces button:first-child{right:3%;top:12%;background:#754768}.faces button:nth-child(2){left:3%;top:32%;background:#58477b}
+.dupla{position:absolute;left:39%;top:35%;width:22%;height:18%;display:grid;place-items:center;pointer-events:none;font-size:clamp(8px,1.7vw,13px);color:#acc5e4}
+.faces.ativa .dupla{background:#58e2ed;color:#092036;border-radius:10px}
+.grade{display:grid;grid-template-columns:repeat(3,minmax(34px,1fr));gap:6px;width:clamp(145px,38vw,270px);touch-action:none}
+.grade button{padding:0;min-height:42px;aspect-ratio:1;border-radius:50%;font-size:clamp(12px,3vw,20px);overflow:hidden}
+.sistema{grid-column:1/-1;display:flex;justify-content:center;flex-wrap:wrap;gap:7px}
+.ativa{background:#58e2ed!important;color:#092036!important;box-shadow:0 0 14px #58e2ed77}
+.extras{grid-column:1/-1;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.extras .pad{width:110px}
+footer{display:flex;justify-content:center;gap:10px;padding:8px}
+@media(orientation:landscape) and (max-height:650px){header{padding:3px 12px}main{padding:2px 12px}#controle{min-height:68vh;grid-template-columns:1fr .55fr 1fr}.sistema{grid-area:1/2;flex-direction:column;align-items:center}.pad,.faces{width:min(34vw,57vh)}.grade{width:min(34vw,57vh)}footer{padding:2px}.extras .pad{width:80px}}
+</style>
+</head>
+<body>
+<header><strong>🎮 Balitu Games</strong><span id="estado" role="status">Aguardando pareamento</span></header>
+<main>
+<section id="parear"><h1>Controle do Chromecast</h1><p>Digite o código exibido na tela do jogador.</p><form id="form"><input id="codigo" required maxlength="11" autocomplete="off" aria-label="Código do controle" placeholder="CÓDIGO"><button>Conectar</button></form><p id="erro" role="alert"></p></section>
+<section id="controle" hidden aria-label="Controle do jogo"><div class="lado" id="direcional"></div><div class="lado" id="acoes"></div><div class="sistema" id="sistema"></div><div class="extras" id="extras"></div></section>
+<footer id="rodape" hidden><button id="cheia" type="button">Tela cheia</button><button id="sair" type="button">Desconectar</button></footer>
+</main>
+<script src="/comum/jogos-controles.js"></script>
+<script src="/comum/jogos-controle-celular.js?v=3"></script>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),api=window.BalituControleCelular,perfil=window.BalituControles;
+const params=new URLSearchParams(location.search),core=(params.get('core')||'nes').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,32)||'nes';
+const controle=$('controle'),pointers=new Map(),tipos=new Map();let rede=null,atual=0,ligado=false;
+const normalizar=s=>String(s||'').toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,10);
+const bit=id=>1<<id;
+function botao(id,nome){const b=document.createElement('button');b.type='button';b.dataset.id=String(id);b.textContent=nome;b.setAttribute('aria-label',nome);return b}
+function pad(ids){
+ const p=document.createElement('div');p.className='pad';p.dataset.pad=ids.join(',');
+ ['▲','▼','◀','▶'].forEach((n,i)=>{const b=document.createElement('span');b.className='seta';b.dataset.dir=i;b.textContent=n;p.append(b)});
+ const c=document.createElement('span');c.className='central';p.append(c);return p;
+}
+const itens=[...new Map(perfil.itens(core).map(x=>[x.id,x])).values()];
+$('direcional').append(pad([4,5,6,7]));
+const a=itens.filter(x=>x.grupo==='acoes'),centro=itens.filter(x=>x.grupo==='centro'||x.grupo==='ombros');
+if(a.length===2){
+ const f=document.createElement('div');f.className='faces';f.dataset.faces=a.map(x=>x.id).join(',');
+ f.append(...a.map(x=>botao(x.id,x.nome)));
+ const d=document.createElement('span');d.className='dupla';d.textContent=a.map(x=>x.nome).join('+');f.append(d);$('acoes').append(f);
+}else{
+ const g=document.createElement('div');g.className='grade';g.append(...a.map(x=>botao(x.id,x.nome)));$('acoes').append(g);
+}
+$('sistema').append(...centro.map(x=>botao(x.id,x.nome)));
+const analogos=itens.filter(x=>x.grupo==='analogo');
+for(const ids of [[19,18,17,16],[23,22,21,20],[13,12,10,11]]){
+ if(ids.every(id=>analogos.some(x=>x.id===id))){const caixa=document.createElement('div');caixa.append(pad(ids));$('extras').append(caixa)}
+}
+function visual(){
+ let v=0;for(const n of pointers.values())v|=n;
+ for(const b of controle.querySelectorAll('[data-id]')){const on=!!(v&bit(Number(b.dataset.id)));b.classList.toggle('ativa',on);b.setAttribute('aria-pressed',String(on))}
+ for(const p of controle.querySelectorAll('[data-pad]')){const ids=p.dataset.pad.split(',').map(Number);p.querySelectorAll('[data-dir]').forEach(b=>b.classList.toggle('ativa',!!(v&bit(ids[Number(b.dataset.dir)]))))}
+ for(const f of controle.querySelectorAll('[data-faces]')){const ids=f.dataset.faces.split(',').map(Number);f.classList.toggle('ativa',ids.every(id=>v&bit(id)))}
+ if(v!==atual){if(v&~atual)try{navigator.vibrate?.(8)}catch{}atual=v;rede?.enviar(v)}
+}
+function soltar(){pointers.clear();tipos.clear();visual()}
+function direcao(el,e){
+ const r=el.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2);
+ if(Math.abs(x)>1.35||Math.abs(y)>1.35)return 0;
+ const ids=el.dataset.pad.split(',').map(Number);return (y<-.26?bit(ids[0]):y>.26?bit(ids[1]):0)|(x<-.26?bit(ids[2]):x>.26?bit(ids[3]):0);
+}
+function face(el,e){
+ const r=el.getBoundingClientRect(),ids=el.dataset.faces.split(',').map(Number);
+ const v=api.bitsDaFace((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,e.width,e.height,r.width);
+ return (v&16?bit(ids[0]):0)|(v&32?bit(ids[1]):0);
+}
+controle.addEventListener('pointerdown',e=>{
+ if(!ligado)return;
+ const el=e.target.closest('[data-pad],[data-faces],[data-id]');if(!el)return;
+ const zona=el.closest('[data-pad],[data-faces]')||el;e.preventDefault();try{zona.setPointerCapture(e.pointerId)}catch{}
+ tipos.set(e.pointerId,zona);pointers.set(e.pointerId,zona.dataset.pad?direcao(zona,e):zona.dataset.faces?face(zona,e):bit(Number(zona.dataset.id)));visual();
+});
+controle.addEventListener('pointermove',e=>{
+ const el=tipos.get(e.pointerId);if(!el)return;e.preventDefault();
+ if(el.dataset.pad)pointers.set(e.pointerId,direcao(el,e));
+ else if(el.dataset.faces)pointers.set(e.pointerId,face(el,e));
+ else{const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-id]');pointers.set(e.pointerId,b?bit(Number(b.dataset.id)):0)}
+ visual();
+});
+function fim(e){if(!tipos.delete(e.pointerId))return;pointers.delete(e.pointerId);visual()}
+for(const t of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(t,fim,true);
+controle.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('blur',soltar);document.addEventListener('visibilitychange',()=>{if(document.hidden)soltar()});
+function estado(t,on=false){$('estado').textContent=t;$('estado').classList.toggle('ligado',on)}
+function sair(){soltar();rede?.fechar();rede=null;ligado=false;$('parear').hidden=false;controle.hidden=true;$('rodape').hidden=true;estado('Desconectado');history.replaceState(null,'',location.pathname+location.search)}
+function conectar(c){
+ const codigo=normalizar(c);if(codigo.length!==10){$('erro').textContent='Digite os 10 caracteres do código.';return}
+ rede?.fechar();let chave;try{chave=sessionStorage.getItem('balitu-cast-'+codigo)||api.chave();sessionStorage.setItem('balitu-cast-'+codigo,chave)}catch{chave=api.chave()}
+ history.replaceState(null,'',location.pathname+location.search+'#'+codigo);$('parear').hidden=true;controle.hidden=false;$('rodape').hidden=false;estado('Conectando…');
+ rede=api.rede({papel:'celular',codigo,chave,maxBits:0xffffff,aoEstado:s=>{ligado=s.ligado;if(!ligado)soltar();estado(ligado?'Conectado':s.erro||'Aguardando a tela',ligado)}});
+}
+$('form').onsubmit=e=>{e.preventDefault();conectar($('codigo').value)};
+$('sair').onclick=sair;$('cheia').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.()}catch{}};
+window.addEventListener('pagehide',()=>{soltar();rede?.fechar()});
+const inicial=normalizar(location.hash.slice(1));if(inicial.length===10)conectar(inicial);
+})();
+</script>
+</body>
+</html>
