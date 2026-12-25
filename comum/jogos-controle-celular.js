@@ -32,7 +32,7 @@ window.BalituControleCelular=(()=>{
     function limpar(){menu?.close();menu=null;anterior=0;bloqueio=false}
     return {receber,limpar,get bloqueado(){return !!menu||bloqueio}};
   }
-  function rede({papel,codigo,chave:segredo,aoEstado=()=>{},aoEntrada=()=>{},base=BASE,maxBits=255}){
+  function rede({papel,codigo,chave:segredo,aoEstado=()=>{},aoEntrada=()=>{},aoCanalPartida=null,base=BASE,maxBits=255}){
     let ws=null,pc=null,dc=null,par=false,pronto=false,encerrada=false,tentativa=0,reconectar=0,renegociar=0;
     let pendentes=[],cadeia=Promise.resolve(),seq=0,ultimaSeq=-1,ultimoBits=0,recebidoEm=0,bitsAtuais=0,ofertando=false;
     const estado=(erro='')=>aoEstado({ligado:pronto&&par,direto:dc?.readyState==='open',erro});
@@ -55,7 +55,7 @@ window.BalituControleCelular=(()=>{
     function novoPeer(){
       const p=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'}]});pc=p;
       p.onicecandidate=e=>{if(pc===p&&e.candidate)mandar({t:'sinal',dados:{tipo:'ice',candidate:e.candidate.toJSON()}})};
-      p.ondatachannel=e=>{if(pc===p)ligarCanal(e.channel)};
+      p.ondatachannel=e=>{if(pc!==p)return;if(e.channel.label==='partida'){if(aoCanalPartida)aoCanalPartida(e.channel);else e.channel.close()}else if(e.channel.label==='botoes')ligarCanal(e.channel);else e.channel.close()};
       p.onconnectionstatechange=()=>{
         if(pc!==p)return;
         if(p.connectionState==='failed'||p.connectionState==='disconnected'){
@@ -68,6 +68,7 @@ window.BalituControleCelular=(()=>{
       ofertando=true;
       try{
         const p=novoPeer();ligarCanal(p.createDataChannel('botoes',{ordered:false,maxRetransmits:0}));
+        if(aoCanalPartida)aoCanalPartida(p.createDataChannel('partida',{ordered:true}));
         const oferta=await p.createOffer();await p.setLocalDescription(oferta);
         if(pc===p)mandar({t:'sinal',dados:{tipo:'offer',sdp:p.localDescription.sdp}});
       }catch{fecharPeer()}finally{ofertando=false}
