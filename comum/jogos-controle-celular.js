@@ -129,7 +129,8 @@ window.BalituControleCelular=(()=>{
     function fechar(){encerrada=true;clearTimeout(reconectar);clearTimeout(renegociar);clearInterval(batida);clearInterval(vigia);if(papel==='celular')enviar(0);fecharPeer();liberar();try{ws?.close(1000,'Encerrado')}catch{}ws=null}
     return {enviar,fechar};
   }
-  function abrirTV({raiz,aoEntrada,aoJogar,aoFim}){
+  function abrirTV({raiz,core='nes',aoEntrada,aoJogar,aoFim}){
+    const generico=String(core).toLowerCase()!=='nes';
     let sessao=null,conexao=null,tela=null,ligado=false,direto=false,geracao=0,erro='';
     function esconder(){tela?.remove();tela=null}
     function atualizar(){
@@ -146,11 +147,12 @@ window.BalituControleCelular=(()=>{
         if(minha!==geracao)return;sessao=j;erro='';
         if(tela){
           tela.querySelector('.gx-celular-codigo').textContent=j.codigo.slice(0,5)+' '+j.codigo.slice(5);
-          const url='https://balitudatabase.github.io/controle-tv.html#'+j.codigo;
-          tela.querySelector('.gx-celular-link').textContent='balitudatabase.github.io/controle-tv.html';
+          const caminho=generico?'controle-chromecast.html?core='+encodeURIComponent(core):'controle-tv.html';
+          const url='https://balitudatabase.github.io/'+caminho+'#'+j.codigo;
+          tela.querySelector('.gx-celular-link').textContent='balitudatabase.github.io/'+caminho;
           if(window.qrcode){const qr=qrcode(0,'M');qr.addData(url);qr.make();const img=document.createElement('img');img.src=qr.createDataURL(5,20);img.alt='QR para abrir o controle no celular';tela.querySelector('.gx-celular-qr').append(img)}
         }
-        conexao=rede({papel:'tv',codigo:j.codigo,chave:j.chave,aoEntrada,aoEstado:s=>{if(minha!==geracao)return;ligado=s.ligado;direto=s.direto;erro=s.erro;atualizar()}});atualizar();
+        conexao=rede({papel:'tv',codigo:j.codigo,chave:j.chave,maxBits:generico?0xffffff:255,aoEntrada,aoEstado:s=>{if(minha!==geracao)return;ligado=s.ligado;direto=s.direto;erro=s.erro;atualizar()}});atualizar();
       }catch(e){if(minha===geracao){erro=e.message||'Falha ao conectar.';atualizar()}}
     }
     function mostrar(){
