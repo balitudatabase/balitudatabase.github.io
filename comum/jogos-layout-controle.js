@@ -60,7 +60,7 @@ window.BalituLayoutControle=(()=>{
     const por=(id,x,y,t=100)=>{r[id]={x:clamp(x/w*100,3,97),y:clamp(y/h*100,4,96),t}};
     [[4,0,-1],[5,0,1],[6,-1,0],[7,1,0]].forEach(([id,x,y])=>por(id,cx+x*d,cy+y*d));
     const lista=itens(core),acoes=lista.filter(i=>i.grupo==='acoes'&&!i.extra),ax=w*.77;
-    if(acoes.length===2)acoes.forEach((b,i)=>por(b.id,ax+(i?.40:-.40)*u,cy+(i?-.30:.30)*u));
+    if(acoes.length===2)acoes.forEach((b,i)=>por(b.id,ax+(i?-.40:.40)*u,cy+(i?.30:-.30)*u));
     else if(acoes.length<=4){
       const pos=[[1,0],[0,1],[0,-1],[-1,0]];
       acoes.forEach((b,i)=>por(b.id,ax+pos[i][0]*u*.78,cy+pos[i][1]*u*.78));
