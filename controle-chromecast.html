@@ -42,10 +42,10 @@ footer{display:flex;justify-content:center;gap:10px;padding:8px}
 <main>
 <section id="parear"><h1>Controle do jogador</h1><p>Digite o código exibido na tela do jogo.</p><form id="form"><input id="codigo" required maxlength="11" autocomplete="off" aria-label="Código do controle" placeholder="CÓDIGO"><button>Conectar</button></form><p id="erro" role="alert"></p></section>
 <section id="controle" hidden aria-label="Controle do jogo"><div class="lado" id="direcional"></div><div class="lado" id="acoes"></div><div class="sistema" id="sistema"></div><div class="extras" id="extras"></div></section>
-<footer id="rodape" hidden><button id="posicionar" type="button">Posicionar botões</button><button id="cheia" type="button">Tela cheia</button><button id="sair" type="button">Desconectar</button></footer>
+<footer id="rodape" hidden><button id="direcional" type="button">Usar analógico</button><button id="posicionar" type="button">Posicionar botões</button><button id="cheia" type="button">Tela cheia</button><button id="sair" type="button">Desconectar</button></footer>
 </main>
 <script src="/comum/jogos-controles.js"></script>
-<script src="/comum/jogos-layout-controle.js?v=2"></script>
+<script src="/comum/jogos-layout-controle.js?v=3"></script>
 <script src="/comum/jogos-controle-celular.js?v=4"></script>
 <script>
 (()=>{
@@ -86,7 +86,8 @@ function visual(){
 function enviarLayout(v){if(v!==atual){atual=v;rede?.enviar(v)}}
 function aplicarLayout(){
  layoutPad?.destruir();layoutPad=null;controle.classList.remove('layout-ativo');
- if(window.BalituLayoutControle?.ler(core)){controle.classList.add('layout-ativo');layoutPad=BalituLayoutControle.montar({raiz:controle,core,aoEntrada:enviarLayout})}
+ if(window.BalituLayoutControle){controle.classList.add('layout-ativo');layoutPad=BalituLayoutControle.montar({raiz:controle,core,grande:true,aoEntrada:enviarLayout})}
+ $('direcional').textContent=BalituLayoutControle.direcionalAtual()==='setas'?'Usar analógico':'Usar setas';
 }
 function soltar(){pointers.clear();tipos.clear();layoutPad?.limpar();visual()}
 function direcao(el,e){
@@ -125,8 +126,8 @@ function conectar(c){
  rede=api.rede({papel:'celular',codigo,chave,maxBits:0xffffff,aoEstado:s=>{ligado=s.ligado;if(!ligado)soltar();estado(ligado?'Conectado':s.erro||'Aguardando a tela',ligado)}});
 }
 $('form').onsubmit=e=>{e.preventDefault();conectar($('codigo').value)};
-$('posicionar').onclick=()=>{soltar();BalituLayoutControle.editar({core,referencia:controle,aoSalvar:aplicarLayout})};
-window.addEventListener('resize',()=>{if(ligado&&!!BalituLayoutControle.ler(core)!==!!layoutPad)aplicarLayout()});
+$('direcional').onclick=()=>{soltar();BalituLayoutControle.alternarDirecional();aplicarLayout()};
+$('posicionar').onclick=()=>{soltar();BalituLayoutControle.editar({core,referencia:controle,grande:true,aoSalvar:aplicarLayout})};
 $('sair').onclick=sair;$('cheia').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.()}catch{}};
 window.addEventListener('pagehide',()=>{soltar();rede?.fechar()});
 const inicial=normalizar(location.hash.slice(1));if(inicial.length===10)conectar(inicial);
