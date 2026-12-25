@@ -140,7 +140,7 @@ window.BalituCastJogo=(()=>{
       <p>A imagem e o som do jogo vão para a TV. Este celular vira o controle.</p>
       ${erro?'<p role="alert" data-erro></p>':''}
       ${id?'<p data-status role="status">Preparando o Google Cast…</p><div class="bc-actions"><button class="bc-primary" data-conectar disabled>Escolher Chromecast</button><button data-fechar>Cancelar</button></div><details><summary>Configuração do receptor</summary><form data-config><label>ID do aplicativo Cast<input name="id" maxlength="8" required></label><button>Salvar ID</button></form></details>':
-      '<p>Para transmitir diretamente, cadastre o receptor no Google Cast e informe o ID do aplicativo.</p><p>Endereço do receptor</p><code data-url></code><p><a href="https://cast.google.com/publish/" target="_blank" rel="noopener noreferrer">Abrir console do Google Cast</a></p><form data-config><label>ID do aplicativo Cast<input name="id" maxlength="8" required placeholder="Exemplo: A1B2C3D4"></label><div class="bc-actions"><button class="bc-primary">Salvar ID</button><button type="button" data-fechar>Cancelar</button></div></form>'}
+      '<p>Para transmitir diretamente, cadastre o receptor no Google Cast e informe o ID do aplicativo. O Google pode cobrar uma taxa única de cadastro.</p><p>Endereço do receptor</p><code data-url></code><p><a href="https://cast.google.com/publish/" target="_blank" rel="noopener noreferrer">Abrir console do Google Cast</a></p><form data-config><label>ID do aplicativo Cast<input name="id" maxlength="8" required placeholder="Exemplo: A1B2C3D4"></label><div class="bc-actions"><button class="bc-primary">Salvar ID</button><button type="button" data-fechar>Cancelar</button></div></form>'}
     `);
     if(erro)c.querySelector('[data-erro]').textContent=erro;
     if(!id)c.querySelector('[data-url]').textContent=RECEPTOR;
@@ -203,7 +203,7 @@ window.BalituCastJogo=(()=>{
           }else if(m.tipo==='ice'&&m.candidate){
             if(pc.remoteDescription)await pc.addIceCandidate(m.candidate);else if(s.ice.length<64)s.ice.push(m.candidate);
           }else if(m.tipo==='pronto'){
-            clearTimeout(s.limite);s.transmitindo=true;controles(s);
+            clearTimeout(s.limite);if(s.transmitindo)return;s.transmitindo=true;controles(s);
             if(!s.midia.temSom){const aviso=s.el.querySelector('.bc-top small');if(aviso)aviso.textContent='· na TV, sem áudio disponível'}
           }else if(m.tipo==='aviso'){
             const aviso=s.el.querySelector('.bc-top small');if(aviso)aviso.textContent='· áudio bloqueado na TV';
