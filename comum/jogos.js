@@ -97,7 +97,9 @@ function voltouParaPagina(){
 }
 // 2026-12-13 Botão "Retroceder": segura o botão e escolhe voltar 5 ou 10 s. TVs guardam fotos a cada 2 s para aliviar o emulador.
 // Na partida a 2 só volta se o amigo aceitar (jogar-junto.js, window.__jjRetroceder).
-const perfilTVEmulacao=/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent||'');
+const modoChromecast=new URLSearchParams(location.search).get('tela')==='chromecast';
+const perfilTVEmulacao=modoChromecast||/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent||'');
+if(modoChromecast){const guia=document.getElementById('guiaChromecast');if(guia)guia.hidden=false}
 let modoLeveTV=true,graficosCompatTV=false;
 if(perfilTVEmulacao){
   try{modoLeveTV=localStorage.getItem('balitu-tv-modo-leve')!=='0';graficosCompatTV=localStorage.getItem('balitu-tv-graficos')==='compatível'}catch{}
@@ -1029,6 +1031,7 @@ if(perfilTVEmulacao){
   teclaMenu.title='Abrir controles da TV';$('#exitGame').before(teclaMenu);
   let painel=null,estavaPausado=false,anterior=null,travasSuspensas=false,avisoTravas=null;
   let controleCelular=null,celularBits=0,celularUsando=false;
+  let controleCast=null,castBits=[0,0],castUsando=false;const castAtivos2=new Set();
   const atalhoRetroCelular=window.BalituControleCelular?.criarAtalhoRetro({abrir:abrirRetroCelular});
   const pressionadas=new Map(),acoesPorTecla=new Map(),ativas=new Set(),travadas=new Set(),ponteirosPad=new Map(),ponteirosJogo=new Map(),pulsos=new Map(),ponteirosTeste=new Map();
   let contadorPulso=0;
@@ -1356,6 +1359,7 @@ if(perfilTVEmulacao){
       const ids=window.BalituControleCelular?.entradas||[];
       ids.forEach((id,i)=>{if(celularBits&(1<<i))novas.add(id)});
     }
+    if(castUsando&&!travasSuspensas)for(let k=0;k<24;k++)if(castBits[0]&(1<<k))novas.add(k);
     if(!travasSuspensas)for(const n of gestos?.fixos||[])novas.add(n);
     for(const a of gestos?.momentaneos.values()||[])for(const n of a)novas.add(n);
     for(const n of acoesPorTecla.values())if(n!==null)novas.add(n);
@@ -1364,6 +1368,11 @@ if(perfilTVEmulacao){
     for(const n of pulsos.values())novas.add(n);
     for(const k of ativas)if(!novas.has(k)){enviar(k,0);ativas.delete(k)}
     for(const k of novas)if(!ativas.has(k)){enviar(k,1);ativas.add(k)}
+    for(let k=0;k<24;k++){
+      const on=castUsando&&!travasSuspensas&&!!(castBits[1]&(1<<k));
+      if(on&&!castAtivos2.has(k)){enviar(k,1,1);castAtivos2.add(k)}
+      else if(!on&&castAtivos2.has(k)){enviar(k,0,1);castAtivos2.delete(k)}
+    }
   }
   function pulsarTV(k,duracao=140){
     const id=++contadorPulso;pulsos.set(id,k);atualizarEntradas();
@@ -1373,9 +1382,9 @@ if(perfilTVEmulacao){
   const nomeTecla=e=>codigos[e.keyCode]||((e.key==='GoBack'||e.key==='BrowserBack')?'Back':e.key);
   const consumir=e=>{e.preventDefault();e.stopImmediatePropagation()};
   const motor=()=>window.EJS_emulator;
-  const enviar=(k,v)=>{
+  const enviar=(k,v,jogador=0)=>{
     // A TV envia controles normais, inclusive Select junto de outro botao.
-    try{mbEnviando++;motor()?.gameManager?.simulateInput(0,k,window.BalituControles?.valor(k,v)??v)}catch{}finally{mbEnviando--}
+    try{mbEnviando++;motor()?.gameManager?.simulateInput(jogador,k,window.BalituControles?.valor(k,v)??v)}catch{}finally{mbEnviando--}
   };
   function teclaNativaDoJogo(e){
     const controles=motor()?.controls?.[0],codigo=e.keyCode;
@@ -1384,7 +1393,7 @@ if(perfilTVEmulacao){
     return false;
   }
   const soltar=(preservarTravas=false)=>{
-    atalhoRetroCelular?.limpar();celularBits=0;
+    atalhoRetroCelular?.limpar();celularBits=0;castBits=[0,0];
     pressionadas.clear();acoesPorTecla.clear();ponteirosJogo.clear();pulsos.clear();gestos?.limpar(preservarTravas);
     for(const p of ponteirosPad.values())p.botao.classList.remove('ativo');
     ponteirosPad.clear();teclasTeste.clear();ponteirosTeste.clear();if(modoTeste)atualizarTeste();
@@ -1470,6 +1479,9 @@ if(perfilTVEmulacao){
     if(String(currentGame?.core).toLowerCase()==='nes'&&window.BalituControleCelular){
       const b=document.createElement('button');b.type='button';b.dataset.tv='celular';b.textContent=controleCelular?'Controle do celular':'Jogar com celular';mapear.after(b);
     }
+    if(modoChromecast&&window.BalituControleCelular?.abrirDupla){
+      const b=document.createElement('button');b.type='button';b.dataset.tv='chromecast';b.textContent='Controles do Chromecast';mapear.after(b);
+    }
     const segurar=document.createElement('button');segurar.type='button';segurar.dataset.tv='travas';segurar.textContent='Segurar bot\u00f5es';mapear.after(segurar);
     const av=document.createElement('button');av.type='button';av.dataset.tv='avancado';av.textContent='Avan\u00e7ado';av.setAttribute('aria-pressed',String(!!window.balituAvancadoAtivo?.()));segurar.after(av);
     if(gestos){
@@ -1517,12 +1529,21 @@ if(perfilTVEmulacao){
       if(a==='fps'){alternarFps();rotuloFps(b);fechar();return}
       if(a==='mapear'){abrirMapa();return}
       if(a==='celular'){
+        controleCast?.desconectar();
         if(controleCelular){controleCelular.mostrar();return}
         controleCelular=window.BalituControleCelular.abrirTV({
           raiz:player,aoEntrada:v=>{celularBits=v;if(celularUsando&&!travasSuspensas)atalhoRetroCelular?.receber(v);atualizarEntradas()},
           aoJogar:()=>{celularUsando=true;fechar()},
           aoFim:()=>{controleCelular=null;celularUsando=false;celularBits=0;atalhoRetroCelular?.limpar();atualizarEntradas();const b=painel?.querySelector('[data-tv="celular"]');if(b)b.textContent='Jogar com celular'}
         });return;
+      }
+      if(a==='chromecast'){
+        controleCelular?.desconectar();
+        if(controleCast){controleCast.mostrar();return}
+        controleCast=window.BalituControleCelular.abrirDupla({raiz:player,core:currentGame?.core||'nes',
+          aoEntrada:(j,v)=>{castBits[j]=v;atualizarEntradas()},
+          aoJogar:()=>{castUsando=true;fechar();atualizarEntradas()},
+          aoFim:()=>{controleCast=null;castUsando=false;castBits=[0,0];atualizarEntradas()}});return;
       }
       if(a==='gestos'&&gestos){gestos.abrir(()=>painel?.querySelector('[data-tv="gestos"]')?.focus());return}
       if(a==='travas'){area.hidden=!area.hidden;atualizarTravas();if(!area.hidden)listaTravas.querySelector('button')?.focus();return}
@@ -1552,14 +1573,14 @@ if(perfilTVEmulacao){
       }
       if(a==='pixels'){nitido=!nitido;try{localStorage.setItem('balitu-tv-pixels',nitido?'on':'off')}catch{}aplicarImagem();b.setAttribute('aria-pressed',String(nitido));b.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');return}
       if(a==='pad'){padAtivo=!padAtivo;try{localStorage.setItem('balitu-tv-pad',padAtivo?'on':'off')}catch{}atualizarPad();b.setAttribute('aria-pressed',String(padAtivo));b.textContent='Botões na tela '+(padAtivo?'· ligados':'· desligados');return}
-      if(a==='exit'){controleCelular?.desconectar();soltar();fechar(false);$('#exitGame').click();return}
+      if(a==='exit'){controleCelular?.desconectar();controleCast?.desconectar();soltar();fechar(false);$('#exitGame').click();return}
       const k=Number(a);fechar();pulsarTV(k);
     });
     painel.querySelector('button').focus();
   }
   teclaMenu.onclick=abrir;
   window.addEventListener('balitu-tv-jogando',()=>{soltar();gestos?.carregar(currentGame?.core);player.classList.add('gx-tv-jogo-ativo');carregarPerfil();aplicarImagem();atualizarPad()});
-  window.addEventListener('pagehide',()=>controleCelular?.desconectar());
+  window.addEventListener('pagehide',()=>{controleCelular?.desconectar();controleCast?.desconectar()});
   const jogoEmFoco=()=>!!gameStartedAt&&!player.hidden&&!painel&&!mapeador&&!gestos?.aberto&&!document.getElementById('jj-volume')&&!document.getElementById('gxMenuJogoPainel');
   // O OK do controle pode chegar como ponteiro no navegador da TV.
   // Cada ponteiro e cada tecla mantem sua propria acao ate a soltura.
@@ -1675,6 +1696,10 @@ if(perfilTVEmulacao){
   },true);
   window.addEventListener('keydown',e=>{
     const k=nomeTecla(e),tokens=tokensEvento(e);
+    if(controleCast?.elemento){
+      if(k==='Back'||k==='Escape'){consumir(e);controleCast.fecharTela();painel?.querySelector('[data-tv="chromecast"]')?.focus();return}
+      navegarPainel(e,k,controleCast.elemento);return;
+    }
     if(controleCelular?.elemento){
       if(k==='Back'||k==='Escape'){consumir(e);controleCelular.fecharTela();painel?.querySelector('[data-tv="celular"]')?.focus();return}
       navegarPainel(e,k,controleCelular.elemento);return;
