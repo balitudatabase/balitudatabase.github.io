@@ -720,8 +720,9 @@ async function play(full,reserva=selected?.id===modoReserva,transferencia=null){
    legacySyncReady.then(()=>{migracaoTerminou=true});
    consultaInicial=info('').then(d=>({d,completa:migracaoTerminou})).catch(()=>null);
  }
- if(perfilTVEmulacao&&!transferencia)migracaoOk=await Promise.race([legacySyncReady.then(()=>true),new Promise(r=>setTimeout(()=>r(false),4000))]);
- else if(!transferencia)await legacySyncReady;
+  // Uma migração lenta não pode impedir o início da partida. Se passar de 4 s,
+  // o jogo abre com o salvamento pausado; ele é liberado quando a checagem da conta terminar.
+  if(!transferencia)migracaoOk=await Promise.race([legacySyncReady.then(()=>true),new Promise(r=>setTimeout(()=>r(false),4000))]);
  $('#pTitle').textContent=g.name;const playerFav=$('#playerFav'),isFavorite=favs().includes(g.id);playerFav.textContent=isFavorite?'★':'☆';playerFav.classList.toggle('is-favorite',isFavorite);playerFav.setAttribute('aria-label',isFavorite?'Remover dos favoritos':'Adicionar aos favoritos');playerFav.title=isFavorite?'Remover dos favoritos':'Favoritar jogo';$('#player').style.removeProperty('position');$('#player').hidden=false;$('#game').replaceChildren();saveBlocked=!migracaoOk;$('#game').textContent='Abrindo o seu jogo salvo…';
  if(transferencia){saved={exists:true,updatedAt:Date.now()};stateData=transferencia.estado;saveBlocked=true}
  else {
