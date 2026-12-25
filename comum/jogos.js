@@ -1005,8 +1005,10 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
         if(avancado){
           const acesso=document.createElement('button');acesso.type='button';acesso.textContent='Abrir barra avan\u00e7ada';acesso.style.cssText=b.style.cssText;
           acesso.onclick=e=>{e.stopPropagation();volume.fechar?.();focarBarraAvancada()};volume.append(acesso);
+          acesso.dataset.iconeMenu='barra';
         }
       }
+      window.BalituMenuIcones?.compartilhado(volume);
       return;
     }
     painel=document.createElement('div');painel.id='gxMenuJogoPainel';
@@ -1031,10 +1033,16 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
     }
     if(window.balituMeusBotoes){botoes.hidden=false;botoes.onclick=()=>{fechar(false);window.balituMeusBotoes()}};
     if(window.balituEditarLayout){
-      const b=document.createElement('button');b.type='button';b.textContent='Posicionar botões';b.onclick=()=>{fechar(false);window.balituEditarLayout()};painel.querySelector('.gx-menu-acoes').append(b);
+      const b=document.createElement('button');b.type='button';b.dataset.iconeMenu='posicionar';b.textContent='Posicionar botões';b.onclick=()=>{fechar(false);window.balituEditarLayout()};painel.querySelector('.gx-menu-acoes').append(b);
     }
     if(window.balituAbrirCast&&gameStartedAt){
-      const b=document.createElement('button');b.type='button';b.textContent='📺 Jogar no Chromecast';b.onclick=()=>{fechar(false);window.balituAbrirCast()};painel.querySelector('.gx-menu-acoes').append(b);
+      const b=document.createElement('button');b.type='button';b.dataset.iconeMenu='cast';b.textContent='📺 Jogar no Chromecast';b.onclick=()=>{fechar(false);window.balituAbrirCast()};painel.querySelector('.gx-menu-acoes').append(b);
+    }
+    const icones=window.BalituMenuIcones;
+    icones?.grupo(painel.querySelector('.gx-menu-acoes'));
+    if(icones)for(const b of painel.querySelectorAll('[data-fechar],[data-menos],[data-mais]'))icones.aplicar(b);
+    if(icones&&window.balituAlternarFps){
+      const alternar=fps.onclick;fps.onclick=()=>{alternar();icones.aplicar(fps,'fps')};
     }
     painel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fechar(true)}});
     document.addEventListener('pointerdown',fora,true);
@@ -1535,6 +1543,7 @@ if(perfilTVEmulacao){
   }
   function fechar(retomar=true){
     if(!painel)return;
+    painel._pararIcones?.();
     painel.remove();painel=null;
     if(retomar&&!estavaPausado){try{motor()?.play?.()}catch{}}
     if(!retomar)travadas.clear();
@@ -1601,6 +1610,13 @@ if(perfilTVEmulacao){
     player.append(painel);
     const px=painel.querySelector('[data-tv="pixels"]');px.setAttribute('aria-pressed',String(nitido));px.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');
     const pb=painel.querySelector('[data-tv="pad"]');pb.setAttribute('aria-pressed',String(padAtivo));pb.textContent='Botões na tela '+(padAtivo?'· ligados':'· desligados');
+    if(window.BalituMenuIcones){
+      const decorar=()=>{if(painel)for(const linha of painel.querySelectorAll('.gx-tv-actions'))window.BalituMenuIcones.grupo(linha)};
+      decorar();
+      const vigia=new MutationObserver(decorar);
+      vigia.observe(painel,{childList:true,characterData:true,subtree:true});
+      painel._pararIcones=()=>vigia.disconnect();
+    }
     painel.addEventListener('click',e=>{
       const trava=e.target.closest('[data-trava]');
       if(trava){
@@ -1765,7 +1781,7 @@ if(perfilTVEmulacao){
           const custo=frente+lado*3;
           if(custo<nota){nota=custo;destino=b}
         }
-        destino?.focus({preventScroll:true});destino?.scrollIntoView({block:'nearest'});return;
+        destino?.focus({preventScroll:true});destino?.scrollIntoView({block:'nearest',inline:'nearest'});return;
       }
   }
   function painelNativoAvancado(){
