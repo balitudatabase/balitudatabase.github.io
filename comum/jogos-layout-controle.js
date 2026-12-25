@@ -1,0 +1,153 @@
+// Posições dos controles de toque, salvas neste aparelho por console e orientação.
+window.BalituLayoutControle=(()=>{
+  'use strict';
+  const memoria=new Map(),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+  const orientacao=()=>innerWidth>=innerHeight?'paisagem':'retrato';
+  const chave=(core,ori=orientacao())=>'balitu-layout-controle-v1:'+String(core||'nes').toLowerCase()+':'+ori;
+  const itens=core=>[...new Map((window.BalituControles?.itens(core)||[]).filter(i=>i.id>=0&&i.id<24).map(i=>[i.id,i])).values()];
+  function ler(core,ori=orientacao()){
+    const k=chave(core,ori);let v=memoria.get(k);
+    if(!v)try{v=JSON.parse(localStorage.getItem(k)||'null')}catch{}
+    if(!v||typeof v!=='object')return null;
+    const r={};
+    for(const {id} of itens(core)){
+      const p=v[id];if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))
+        r[id]={x:clamp(p.x,0,100),y:clamp(p.y,0,100),t:clamp(Number(p.t)||100,65,170)};
+    }
+    return Object.keys(r).length?r:null;
+  }
+  function gravar(core,ori,layout){
+    const k=chave(core,ori);memoria.set(k,JSON.parse(JSON.stringify(layout)));
+    try{localStorage.setItem(k,JSON.stringify(layout))}catch{}
+  }
+  function padrao(core,w=innerWidth,h=innerHeight){
+    w=Math.max(180,w||360);h=Math.max(140,h||300);
+    const r={},lista=itens(core),d=Math.min(w,h)*.16;
+    const por=(id,x,y,t=100)=>{r[id]={x:clamp(x/w*100,4,96),y:clamp(y/h*100,5,95),t}};
+    const cx=w*.17,cy=h*.54;
+    [[4,0,-1],[5,0,1],[6,-1,0],[7,1,0]].forEach(([id,x,y])=>por(id,cx+x*d,cy+y*d));
+    const a=lista.filter(i=>i.grupo==='acoes');
+    if(a.length<=2){
+      a.forEach((b,i)=>por(b.id,w*.86-i*d*.85,h*.43+i*d*.65));
+    }else if(a.length<=4){
+      const pos=[[1,0],[0,1],[0,-1],[-1,0]];
+      a.forEach((b,i)=>por(b.id,w*.82+pos[i][0]*d*.8,h*.52+pos[i][1]*d*.8));
+    }else{
+      a.forEach((b,i)=>por(b.id,w*.73+(i%3-1)*d*.8,h*.38+Math.floor(i/3)*d*.85));
+    }
+    const centro=lista.filter(i=>i.grupo==='centro'),ombros=lista.filter(i=>i.grupo==='ombros');
+    centro.forEach((b,i)=>por(b.id,w*.5+(i-(centro.length-1)/2)*Math.min(d*1.25,w*.16),h*.88));
+    ombros.forEach((b,i)=>por(b.id,w*(i%2?.82:.18),h*.14+Math.floor(i/2)*d*.75));
+    const analogos=lista.filter(i=>i.grupo==='analogo');
+    analogos.forEach((b,i)=>por(b.id,w*.36+(i%4-1.5)*d*.7,h*.20+Math.floor(i/4)*d*.85,80));
+    lista.forEach((b,i)=>{if(!r[b.id])por(b.id,w*.5,h*.25+i*d*.5)});
+    return r;
+  }
+  function estilos(){
+    if(document.getElementById('balitu-layout-estilo'))return;
+    const s=document.createElement('style');s.id='balitu-layout-estilo';s.textContent=`
+      .bl-stage{position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;pointer-events:none;overflow:hidden}
+      .bl-key{position:absolute;transform:translate(-50%,-50%);box-sizing:border-box;display:grid;place-items:center;width:calc(var(--bl-base,clamp(42px,10vmin,76px))*var(--bl-scale,1));height:calc(var(--bl-base,clamp(42px,10vmin,76px))*var(--bl-scale,1));padding:2px;border:2px solid #9edaffb8;border-radius:50%;background:#183452bf;color:#eff9ff;font:800 clamp(13px,3.6vmin,25px)/1.05 system-ui,sans-serif;text-align:center;pointer-events:auto;touch-action:none;cursor:grab}
+      .bl-key[data-grupo="centro"],.bl-key[data-grupo="ombros"]{--bl-base:clamp(35px,8vmin,62px);border-radius:18px;font-size:clamp(10px,2.5vmin,17px)}
+      .bl-key[data-grupo="direcao"],.bl-key[data-grupo="analogo"]{--bl-base:clamp(37px,9vmin,68px);border-radius:12px}
+      .bl-key.bl-on{background:#55e2ed;color:#082033;box-shadow:0 0 12px #55e2ed88}
+      .bl-editor{position:fixed;inset:0;z-index:2147483600;display:flex;flex-direction:column;background:#0a1428;color:#ecf6ff;font:600 15px system-ui,sans-serif;box-sizing:border-box;touch-action:none}
+      .bl-editor-head,.bl-editor-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#12243e;flex:none}
+      .bl-editor-head strong{font-size:19px}.bl-editor-head small{color:#bdcde5;flex:1}
+      .bl-editor-area{position:relative;flex:1;min-height:70px;margin:6px 10px;border:1px dashed #5b83a8;border-radius:12px;background:linear-gradient(135deg,#1c3051,#101c33);overflow:hidden;touch-action:none}
+      .bl-editor-area .bl-stage{pointer-events:auto}
+      .bl-editor .bl-key{cursor:grab;background:#284d72;pointer-events:auto}
+      .bl-editor .bl-key.bl-selected{outline:3px solid #ffcf62;outline-offset:2px}
+      .bl-editor button:not(.bl-key){background:#254466;border:1px solid #6492ba;border-radius:9px;padding:8px 12px;color:white;font:700 14px system-ui;cursor:pointer}
+      .bl-editor [data-save]{background:#08778b!important}.bl-editor input{accent-color:#52deed;max-width:150px}
+      .bl-editor-foot label{display:flex;align-items:center;gap:8px;flex:1}
+      .bl-host{position:absolute!important;inset:0;touch-action:none}
+    `;document.head.append(s);
+  }
+  function botao(i){
+    const b=document.createElement('button');b.type='button';b.className='bl-key';b.dataset.layoutId=i.id;b.dataset.grupo=i.grupo;
+    b.textContent=i.nome;b.setAttribute('aria-label',i.nome);return b;
+  }
+  function posicionar(b,p){
+    if(!p)return;b.style.left=p.x+'%';b.style.top=p.y+'%';b.style.setProperty('--bl-scale',(p.t||100)/100);
+  }
+  function montar({raiz,core,aoEntrada=()=>{},layout=null}){
+    estilos();const stage=document.createElement('div');stage.className='bl-stage';raiz.append(stage);
+    let ori=orientacao(),valores=layout||ler(core,ori),mask=0;const dedos=new Map(),botoes=new Map();
+    for(const i of itens(core)){const b=botao(i);stage.append(b);botoes.set(i.id,b)}
+    function desenhar(){
+      const r=stage.getBoundingClientRect(),base=padrao(core,r.width,r.height);
+      for(const [id,b] of botoes)posicionar(b,valores?.[id]||base[id]);
+    }
+    function atualizar(){
+      let n=0;for(const v of dedos.values())n|=v;
+      for(const [id,b] of botoes)b.classList.toggle('bl-on',!!(n&(1<<id)));
+      if(n!==mask){mask=n;aoEntrada(n)}
+    }
+    function toque(e){
+      let v=0;
+      for(const [id,b] of botoes){
+        const r=b.getBoundingClientRect(),dx=(e.clientX-r.left-r.width/2)/(r.width/2),dy=(e.clientY-r.top-r.height/2)/(r.height/2);
+        const tolerancia=b.dataset.grupo==='acoes'||b.dataset.grupo==='direcao'?1.13:1;
+        if(dx*dx+dy*dy<=tolerancia*tolerancia)v|=1<<id;
+      }
+      return v;
+    }
+    function down(e){
+      if(!e.target.closest('.bl-key'))return;e.preventDefault();e.stopPropagation();
+      try{stage.setPointerCapture(e.pointerId)}catch{}
+      dedos.set(e.pointerId,toque(e));atualizar();
+    }
+    function move(e){if(!dedos.has(e.pointerId))return;e.preventDefault();e.stopPropagation();dedos.set(e.pointerId,toque(e));atualizar()}
+    function fim(e){if(dedos.delete(e.pointerId)){e.stopPropagation();atualizar()}}
+    function limpar(){dedos.clear();atualizar()}
+    function resize(){
+      const nova=orientacao();if(nova!==ori){ori=nova;limpar();valores=ler(core,ori)}desenhar();
+    }
+    stage.addEventListener('pointerdown',down);stage.addEventListener('pointermove',move);
+    for(const t of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(t,fim);
+    stage.addEventListener('contextmenu',e=>e.preventDefault());window.addEventListener('resize',resize);window.addEventListener('blur',limpar);
+    desenhar();
+    return {elemento:stage,limpar,destruir(){limpar();window.removeEventListener('resize',resize);window.removeEventListener('blur',limpar);stage.remove()}};
+  }
+  function editar({core,raiz=document.body,referencia=null,aoSalvar=()=>{},aoCancelar=()=>{}}){
+    estilos();if(document.querySelector('.bl-editor'))return;
+    const ori=orientacao(),r=(referencia||raiz).getBoundingClientRect();
+    const base=padrao(core,r.width||innerWidth,r.height||innerHeight);
+    let layout=JSON.parse(JSON.stringify({...base,...(ler(core,ori)||{})})),selecionado=null,arrasto=null;
+    const editor=document.createElement('section');editor.className='bl-editor';editor.setAttribute('role','dialog');editor.setAttribute('aria-modal','true');editor.setAttribute('aria-label','Posicionar botões');
+    editor.innerHTML='<div class="bl-editor-head"><strong>Posicionar botões</strong><small>Arraste cada botão. Toque para ajustar o tamanho.</small><button type="button" data-cancel>Cancelar</button><button type="button" data-save>Salvar</button></div><div class="bl-editor-area"><div class="bl-stage"></div></div><div class="bl-editor-foot"><label><span data-nome>Selecione um botão</span><input data-tamanho type="range" min="65" max="170" step="5" value="100" disabled aria-label="Tamanho do botão"></label><button type="button" data-reset>Restaurar padrão</button></div>';
+    const stage=editor.querySelector('.bl-stage'),slider=editor.querySelector('[data-tamanho]'),nome=editor.querySelector('[data-nome]'),botoes=new Map();
+    stage.style.pointerEvents='auto';
+    for(const i of itens(core)){const b=botao(i);stage.append(b);botoes.set(i.id,b)}
+    const desenhar=()=>{for(const [id,b] of botoes)posicionar(b,layout[id])};
+    function selecionar(id){
+      selecionado=id;for(const [n,b] of botoes)b.classList.toggle('bl-selected',n===id);
+      const b=botoes.get(id);nome.textContent=b?.textContent||'Selecione um botão';slider.disabled=!b;slider.value=String(layout[id]?.t||100);
+    }
+    stage.addEventListener('pointerdown',e=>{
+      const b=e.target.closest('[data-layout-id]');if(!b)return;e.preventDefault();e.stopPropagation();
+      const id=Number(b.dataset.layoutId),br=b.getBoundingClientRect();selecionar(id);
+      arrasto={id,p:e.pointerId,dx:e.clientX-(br.left+br.width/2),dy:e.clientY-(br.top+br.height/2)};
+      try{stage.setPointerCapture(e.pointerId)}catch{}
+    });
+    stage.addEventListener('pointermove',e=>{
+      if(!arrasto||arrasto.p!==e.pointerId)return;e.preventDefault();e.stopPropagation();
+      const sr=stage.getBoundingClientRect(),br=botoes.get(arrasto.id).getBoundingClientRect();
+      const mx=Math.min(49,br.width/2/sr.width*100),my=Math.min(49,br.height/2/sr.height*100);
+      const p=layout[arrasto.id];p.x=clamp((e.clientX-arrasto.dx-sr.left)/sr.width*100,mx,100-mx);p.y=clamp((e.clientY-arrasto.dy-sr.top)/sr.height*100,my,100-my);
+      posicionar(botoes.get(arrasto.id),p);
+    });
+    for(const t of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(t,e=>{if(arrasto?.p===e.pointerId)arrasto=null});
+    slider.oninput=()=>{if(selecionado===null)return;layout[selecionado].t=Number(slider.value);posicionar(botoes.get(selecionado),layout[selecionado])};
+    function fechar(){editor.remove();document.removeEventListener('keydown',teclas,true)}
+    function cancelar(){fechar();aoCancelar()}
+    function teclas(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancelar()}}
+    editor.querySelector('[data-cancel]').onclick=cancelar;
+    editor.querySelector('[data-save]').onclick=()=>{gravar(core,ori,layout);fechar();aoSalvar(layout)};
+    editor.querySelector('[data-reset]').onclick=()=>{layout=padrao(core,r.width||innerWidth,r.height||innerHeight);desenhar();selecionar(null)};
+    raiz.append(editor);document.addEventListener('keydown',teclas,true);desenhar();editor.querySelector('[data-save]').focus({preventScroll:true});
+    return {cancelar};
+  }
+  return {ler,padrao,montar,editar};
+})();
