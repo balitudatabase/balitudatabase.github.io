@@ -120,7 +120,7 @@ window.BalituTransmissaoTV=(()=>{
       direcional.onclick=()=>{BalituLayoutControle.alternarDirecional();montar();opcoes.hidden=true};
       menu.onclick=()=>{opcoes.hidden=!opcoes.hidden};
       el.querySelector('[data-posicionar]').onclick=()=>{
-        opcoes.hidden=true;layout?.limpar();BalituLayoutControle.editar({core:jogo.core,raiz:el,referencia:stage,grande:true,aoSalvar:montar});
+        opcoes.hidden=true;layout?.limpar();layout?.atualizar();BalituLayoutControle.editar({core:jogo.core,raiz:el,referencia:stage,grande:true,aoSalvar:montar});
       };
       el.querySelector('[data-voltar]').onclick=()=>{
         if(retornando)return;retornando=true;layout?.limpar();rede?.enviar(0);opcoes.hidden=true;
