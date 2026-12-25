@@ -97,17 +97,8 @@ function voltouParaPagina(){
 }
 // 2026-12-13 Botão "Retroceder": segura o botão e escolhe voltar 5 ou 10 s. TVs guardam fotos a cada 2 s para aliviar o emulador.
 // Na partida a 2 só volta se o amigo aceitar (jogar-junto.js, window.__jjRetroceder).
-const modoChromecast=new URLSearchParams(location.search).get('tela')==='chromecast';
-const perfilTVEmulacao=modoChromecast||/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent||'');
-{
-  const guia=document.getElementById('guiaChromecast'),link=document.getElementById('abrirChromecast');
-  if(modoChromecast&&guia){
-    guia.hidden=false;if(link)link.hidden=true;
-    const voltar=guia.querySelector('[data-voltar-chromecast]');if(voltar)voltar.hidden=false;
-    const texto=guia.querySelector('p');if(texto)texto.textContent='Neste modo, espelhe a tela pelo Google Home ou pelo Chrome no computador. Em Controle da TV → Controles do Chromecast, conecte os celulares dos jogadores.';
-    const antigo=guia.querySelector('a');if(antigo)antigo.hidden=true;
-  }else if(link&&guia)link.addEventListener('click',e=>{e.preventDefault();guia.hidden=!guia.hidden;if(!guia.hidden)guia.scrollIntoView({block:'nearest'})});
-}
+const parametrosTV=new URLSearchParams(location.search),modoChromecast=parametrosTV.get('tela')==='chromecast';
+const perfilTVEmulacao=modoChromecast||parametrosTV.get('tela')==='tv'||/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent||'');
 let modoLeveTV=true,graficosCompatTV=false;
 if(perfilTVEmulacao){
   try{modoLeveTV=localStorage.getItem('balitu-tv-modo-leve')!=='0';graficosCompatTV=localStorage.getItem('balitu-tv-graficos')==='compatível'}catch{}
@@ -709,7 +700,7 @@ function acompanharInicio(g,reserva){
   erro.fechar=fechar;
   atualizar();return erro;
 }
-async function play(full,reserva=selected?.id===modoReserva){if(!selected)return;const g=selected;window.gxBoot?.fechar();currentGame=g;gameStartedAt=0;const falhou=acompanharInicio(g,reserva);let recenteOk=true;
+async function play(full,reserva=selected?.id===modoReserva,transferencia=null){if(!selected)return;const g=selected;window.gxBoot?.fechar();currentGame=g;gameStartedAt=0;const falhou=acompanharInicio(g,reserva);let recenteOk=true;
  $('#player').hidden=false;
  if(full)balituTelaCheia($('#player'));
  registrarRecente(g).catch(()=>{recenteOk=false});
@@ -718,15 +709,16 @@ async function play(full,reserva=selected?.id===modoReserva){if(!selected)return
    const r=await fetch(urlSalvo(g,1,extra),{cache:'no-store',signal:AbortSignal.timeout(perfilTVEmulacao?7000:12000)});
    if(!r.ok)throw Error(r.status);return r.json()
  };
- let migracaoTerminou=false,consultaInicial=null;
- if(perfilTVEmulacao){
+ let migracaoTerminou=false,consultaInicial=null,migracaoOk=true,saved={},stateData=null,consultaSalvoOk=true;
+ if(perfilTVEmulacao&&!transferencia){
    legacySyncReady.then(()=>{migracaoTerminou=true});
    consultaInicial=info('').then(d=>({d,completa:migracaoTerminou})).catch(()=>null);
  }
- let migracaoOk=true;
- if(perfilTVEmulacao)migracaoOk=await Promise.race([legacySyncReady.then(()=>true),new Promise(r=>setTimeout(()=>r(false),4000))]);
- else await legacySyncReady;
- $('#pTitle').textContent=g.name;const playerFav=$('#playerFav'),isFavorite=favs().includes(g.id);playerFav.textContent=isFavorite?'★':'☆';playerFav.classList.toggle('is-favorite',isFavorite);playerFav.setAttribute('aria-label',isFavorite?'Remover dos favoritos':'Adicionar aos favoritos');playerFav.title=isFavorite?'Remover dos favoritos':'Favoritar jogo';$('#player').style.removeProperty('position');$('#player').hidden=false;$('#game').replaceChildren();let saved={},stateData=null,consultaSalvoOk=true;saveBlocked=!migracaoOk;$('#game').textContent='Abrindo o seu jogo salvo…';
+ if(perfilTVEmulacao&&!transferencia)migracaoOk=await Promise.race([legacySyncReady.then(()=>true),new Promise(r=>setTimeout(()=>r(false),4000))]);
+ else if(!transferencia)await legacySyncReady;
+ $('#pTitle').textContent=g.name;const playerFav=$('#playerFav'),isFavorite=favs().includes(g.id);playerFav.textContent=isFavorite?'★':'☆';playerFav.classList.toggle('is-favorite',isFavorite);playerFav.setAttribute('aria-label',isFavorite?'Remover dos favoritos':'Adicionar aos favoritos');playerFav.title=isFavorite?'Remover dos favoritos':'Favoritar jogo';$('#player').style.removeProperty('position');$('#player').hidden=false;$('#game').replaceChildren();saveBlocked=!migracaoOk;$('#game').textContent='Abrindo o seu jogo salvo…';
+ if(transferencia){saved={exists:true,updatedAt:Date.now()};stateData=transferencia.estado;saveBlocked=true}
+ else {
  // 2026-12-11: o jogo salvo é baixado aqui antes de o jogo começar. Se não der (internet, login vencido), o jogo abre do início mas NÃO salva por cima do seu progresso.
  // O jogo salvo é procurado antes de o jogo começar. Se não der (internet, login vencido), o jogo abre do início mas NÃO salva por cima do seu progresso.
  if(consultaInicial){
@@ -760,14 +752,16 @@ async function play(full,reserva=selected?.id===modoReserva){if(!selected)return
    else{stateData=outro;saved={...saved,updatedAt:antes.updatedAt};if(!guardou)saveBlocked=true}
   }
  }
+ }
  falhou.etapa('Carregando o emulador…');
  vigiarJogo(g);
  avisouConta='';$('#game').replaceChildren();window.EJS_player='#game';window.EJS_core=g.core;configurarControleVirtual(g);window.EJS_gameUrl='/api/games/file?id='+encodeURIComponent(g.id)+arcadeNome(g)+(g.core==='psx'?'&n=/jogo.chd':'');window.EJS_gameName=g.name;window.EJS_gameID='balitu-'+g.id;delete window.EJS_loadStateURL;   /* vazio ('') quebrava o Atari ao abrir (2026-12-14) */window.EJS_Buttons={...(window.EJS_Buttons||{}),quickSave:false,quickLoad:false,exitEmulation:false};window.EJS_onSaveState=salvarNoBotao;window.EJS_onLoadState=carregarNoBotao;prepararMotor(g,reserva);window.EJS_startOnLoaded=true;window.EJS_language='pt-BR';gameStartedAt=0;lastCloudSave=Date.now();window.EJS_onGameStart=async()=>{
   if(stateData){falhou.etapa('Restaurando seu progresso…');try{if(!await colocarPonto(stateData,vale)){
     saveBlocked=true;
     if(vale())falhou('O jogo não respondeu. Seu progresso foi preservado.');
+    transferencia?.falhou(Error('A TV não conseguiu restaurar a partida.'));
     return;
-  }avisoJogo('▶ Continuando de onde você parou (salvo '+quando(saved.updatedAt)+').')}catch{saveBlocked=true}}
+  }if(transferencia)saveBlocked=false;else avisoJogo('▶ Continuando de onde você parou (salvo '+quando(saved.updatedAt)+').')}catch{saveBlocked=true;if(transferencia){transferencia.falhou(Error('Não foi possível restaurar a partida na TV.'));falhou('Não foi possível restaurar a partida.');return}}}
    if(saveBlocked)avisoJogo(migracaoOk?'⚠ Não consegui abrir o seu jogo salvo agora (internet ou login). O jogo não vai salvar por cima do seu progresso.':'A sincronização dos jogos salvos ainda está em andamento. O salvamento automático está pausado nesta sessão para proteger seu progresso.',true);
    if(!recenteOk){avisoJogo('⚠ A lista “Continue” não sincronizou agora. Vou tentar novamente.');registrarRecente(g).catch(()=>{})}
   if(!migracaoOk&&consultaSalvoOk&&(!saved.exists||stateData)){
@@ -787,9 +781,10 @@ async function play(full,reserva=selected?.id===modoReserva){if(!selected)return
    gm.restart=function(){try{if(gameStartedAt&&!saveBlocked&&currentGame){const st=estadoDoJogo();if(st){fetch(urlSalvo(currentGame,0,'&antes=1'),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:st.slice()}).catch(()=>{});avisoJogo('↺ Jogo reiniciado. O ponto de antes ficou guardado: ao abrir o jogo de novo, escolha "Voltar ao jogo anterior".')}}}catch{}return r0()};
    emu.on?.('exit',()=>{mbLimparControle();clearInterval(saveTimer);gameStartedAt=0});}catch{}
     clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),perfilTVEmulacao?60000:20000);fotosRetro=[];proximaFotoTV=0;clearInterval(fotosT);fotosT=setInterval(tirarFotoRetro,intervaloFotoRetro);vigiarRetroNoPad();setTimeout(mbDesenhar,1500);
+    transferencia?.pronto();
  };const s=document.createElement('script');
  s.src=window.EJS_pathtodata+'loader.js';
- s.onerror=()=>falhou('Não foi possível carregar o emulador.');
+ s.onerror=()=>{falhou('Não foi possível carregar o emulador.');transferencia?.falhou(Error('Não foi possível carregar o emulador na TV.'))};
  document.body.append(s)}
 $('#play').onclick=()=>play(false);$('#playFull').onclick=()=>play(true);
 $('#exitGame').onclick=async()=>{const b=$('#exitGame');b.disabled=true;b.title='Salvando o jogo…';for(let i=0;i<40&&saving;i++)await new Promise(r=>setTimeout(r,250));await saveGame(true);clearInterval(saveTimer);gameStartedAt=0;try{if(document.fullscreenElement)document.exitFullscreen()}catch{}location.reload()};document.addEventListener('visibilitychange',()=>{if(document.hidden)salvarAoSair();else voltouParaPagina()});addEventListener('pagehide',salvarAoSair);addEventListener('blur',()=>{if(document.hidden)salvarAoSair()});
@@ -987,10 +982,10 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
     if(painel){fechar(false);return}
     if(window.balituAbrirMenuCompartilhado?.(botao)){
       const volume=document.getElementById('jj-volume');
-      if(volume&&window.balituAbrirCast&&gameStartedAt&&!volume.querySelector('[data-jogar-cast]')){
-        const b=document.createElement('button');b.type='button';b.dataset.jogarCast='';b.textContent='📺 Jogar no Chromecast';
+      if(volume&&window.balituTransmitirTV&&gameStartedAt&&!volume.querySelector('[data-transmitir-tv]')){
+        const b=document.createElement('button');b.type='button';b.dataset.transmitirTv='';b.textContent='Transmitir para TV';
         b.style.cssText='display:block;width:100%;margin-top:10px;min-height:40px;border:1px solid #6a91b4;border-radius:999px;background:#192b43;color:#fff;font:800 14px system-ui;cursor:pointer';
-        b.onclick=e=>{e.stopPropagation();volume.fechar?.();window.balituAbrirCast()};volume.append(b);
+        b.onclick=e=>{e.stopPropagation();volume.fechar?.();window.balituTransmitirTV()};volume.append(b);
       }
       if(volume&&window.balituEditarLayout&&!volume.querySelector('[data-posicionar-layout]')){
         const b=document.createElement('button');b.type='button';b.dataset.posicionarLayout='';b.textContent='Posicionar botões';
@@ -1035,8 +1030,8 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
     if(window.balituEditarLayout){
       const b=document.createElement('button');b.type='button';b.dataset.posicionarLayout='';b.textContent='Posicionar botões';b.onclick=()=>{fechar(false);window.balituEditarLayout()};painel.querySelector('.gx-menu-acoes').append(b);
     }
-    if(window.balituAbrirCast&&gameStartedAt){
-      const b=document.createElement('button');b.type='button';b.dataset.jogarCast='';b.textContent='📺 Jogar no Chromecast';b.onclick=()=>{fechar(false);window.balituAbrirCast()};painel.querySelector('.gx-menu-acoes').append(b);
+    if(window.balituTransmitirTV&&gameStartedAt){
+      const b=document.createElement('button');b.type='button';b.dataset.transmitirTv='';b.textContent='Transmitir para TV';b.onclick=()=>{fechar(false);window.balituTransmitirTV()};painel.querySelector('.gx-menu-acoes').append(b);
     }
     const icones=window.BalituMenuIcones;
     icones?.grupo(painel.querySelector('.gx-menu-acoes'));
@@ -1056,16 +1051,17 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
 window.addEventListener('balitu-partida',iniciarFps);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pararFps();else iniciarFps()});
 window.addEventListener('pagehide',pararFps);
-if(!perfilTVEmulacao&&window.BalituCastJogo){
-  const pressionadosCast=new Set();
-  window.balituAbrirCast=()=>{
-    const emu=window.EJS_emulator;if(!currentGame||!gameStartedAt||!emu)return;
-    window.BalituCastJogo.abrir({jogo:currentGame,emu,entrada:mask=>{
-      for(let k=0;k<24;k++){
-        const on=!!(mask&(1<<k));if(on===pressionadosCast.has(k))continue;
-        if(on)pressionadosCast.add(k);else pressionadosCast.delete(k);
-        try{mbEnviando++;emu.gameManager?.simulateInput(0,k,window.BalituControles?.valor(k,on)??Number(on))}catch{}finally{mbEnviando--}
-      }
+if(!perfilTVEmulacao&&window.BalituTransmissaoTV){
+  window.balituTransmitirTV=()=>{
+    const emu=window.EJS_emulator,g=currentGame,bloqueioAnterior=saveBlocked;if(!g||!gameStartedAt||!emu)return;
+    window.BalituTransmissaoTV.abrirEnvio({jogo:g,emu,estado:async()=>{
+      for(let i=0;i<120&&saving;i++)await new Promise(r=>setTimeout(r,250));
+      if(saving||currentGame!==g)throw Error('Aguarde o salvamento atual terminar.');
+      return estadoDoJogo()?.slice();
+    },aoTransmitir:()=>{saveBlocked=true;clearInterval(saveTimer)},aoRetornar:bytes=>{
+      if(currentGame!==g)throw Error('O jogo no celular mudou.');
+      emu.gameManager.loadState(bytes);saveBlocked=bloqueioAnterior;gameStartedAt=Date.now()-5000;
+      clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),20000);emu.play?.();
     }});
   };
 }
