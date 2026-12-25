@@ -174,6 +174,7 @@ window.BalituControleCelular=(()=>{
       if(!tela)return;
       for(const s of salas){
         const card=tela.querySelector('[data-jogador="'+s.j+'"]');
+        if(!card)continue;
         card.querySelector('[role="status"]').textContent=s.erro||(s.ligado?'Controle conectado':'Aguardando o celular…');
         card.querySelector('[data-codigo]').textContent=s.codigo?s.codigo.slice(0,5)+' '+s.codigo.slice(5):'····· ·····';
       }
