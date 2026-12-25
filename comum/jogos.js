@@ -1030,7 +1030,7 @@ if(perfilTVEmulacao){
   teclaMenu.type='button';teclaMenu.id='gx-tv-open';teclaMenu.textContent='Controle da TV';
   teclaMenu.title='Abrir controles da TV';$('#exitGame').before(teclaMenu);
   let painel=null,estavaPausado=false,anterior=null,travasSuspensas=false,avisoTravas=null;
-  let controleCelular=null,celularBits=0,celularUsando=false;
+  let controleCelular=null,celularBits=0,celularUsando=false,celularGenerico=false;
   let controleCast=null,castBits=[0,0],castUsando=false,padAntesCast=null,padLayout=null,layoutBits=0;const castAtivos2=new Set();
   const atalhoRetroCelular=window.BalituControleCelular?.criarAtalhoRetro({abrir:abrirRetroCelular});
   const pressionadas=new Map(),acoesPorTecla=new Map(),ativas=new Set(),travadas=new Set(),ponteirosPad=new Map(),ponteirosJogo=new Map(),pulsos=new Map(),ponteirosTeste=new Map();
@@ -1356,8 +1356,8 @@ if(perfilTVEmulacao){
     // Cada origem mantem seus botoes ate a propria soltura.
     const novas=new Set(travasSuspensas?[]:travadas);
     if(celularUsando&&!travasSuspensas&&!atalhoRetroCelular?.bloqueado){
-      const ids=window.BalituControleCelular?.entradas||[];
-      ids.forEach((id,i)=>{if(celularBits&(1<<i))novas.add(id)});
+      if(celularGenerico){for(let k=0;k<24;k++)if(celularBits&(1<<k))novas.add(k)}
+      else {const ids=window.BalituControleCelular?.entradas||[];ids.forEach((id,i)=>{if(celularBits&(1<<i))novas.add(id)})}
     }
     if(castUsando&&!travasSuspensas)for(let k=0;k<24;k++)if(castBits[0]&(1<<k))novas.add(k);
     if(!travasSuspensas)for(let k=0;k<24;k++)if(layoutBits&(1<<k))novas.add(k);
@@ -1411,6 +1411,11 @@ if(perfilTVEmulacao){
       aviso='Histórico ativado agora. Continue jogando para criar pontos.';
     }
     api.open({central:true,aviso});return api.isOpen()?api:null;
+  }
+  function bitsRetroCelular(v){
+    if(!celularGenerico)return v;
+    const a=window.BalituControles?.tv(currentGame?.core)?.acoes||[],ids=[4,5,6,7,a[0],a[1],3,2];
+    return ids.reduce((n,id,i)=>n|(Number.isInteger(id)&&(v&(1<<id))?1<<i:0),0);
   }
   let nitido=true,padAtivo=false,pad=null;
   try{nitido=localStorage.getItem('balitu-tv-pixels')!=='off';padAtivo=localStorage.getItem('balitu-tv-pad')==='on'}catch{}
@@ -1483,7 +1488,7 @@ if(perfilTVEmulacao){
     const fps=document.createElement('button');fps.type='button';fps.dataset.tv='fps';rotuloFps(fps);
     acoes.querySelector('[data-tv="resume"]').after(fps);
     const mapear=document.createElement('button');mapear.type='button';mapear.dataset.tv='mapear';mapear.textContent='Mapear controle';fps.after(mapear);
-    if(String(currentGame?.core).toLowerCase()==='nes'&&window.BalituControleCelular){
+    if(currentGame?.core&&window.BalituControleCelular){
       const b=document.createElement('button');b.type='button';b.dataset.tv='celular';b.textContent=controleCelular?'Controle do celular':'Jogar com celular';mapear.after(b);
     }
     if(modoChromecast&&window.BalituControleCelular?.abrirDupla){
@@ -1541,10 +1546,11 @@ if(perfilTVEmulacao){
       if(a==='celular'){
         controleCast?.desconectar();
         if(controleCelular){controleCelular.mostrar();return}
+        celularGenerico=String(currentGame?.core).toLowerCase()!=='nes';
         controleCelular=window.BalituControleCelular.abrirTV({
-          raiz:player,aoEntrada:v=>{celularBits=v;if(celularUsando&&!travasSuspensas)atalhoRetroCelular?.receber(v);atualizarEntradas()},
+          raiz:player,core:currentGame?.core||'nes',aoEntrada:v=>{celularBits=v;if(celularUsando&&!travasSuspensas)atalhoRetroCelular?.receber(bitsRetroCelular(v));atualizarEntradas()},
           aoJogar:()=>{celularUsando=true;fechar()},
-          aoFim:()=>{controleCelular=null;celularUsando=false;celularBits=0;atalhoRetroCelular?.limpar();atualizarEntradas();const b=painel?.querySelector('[data-tv="celular"]');if(b)b.textContent='Jogar com celular'}
+          aoFim:()=>{controleCelular=null;celularUsando=false;celularBits=0;celularGenerico=false;atalhoRetroCelular?.limpar();atualizarEntradas();const b=painel?.querySelector('[data-tv="celular"]');if(b)b.textContent='Jogar com celular'}
         });return;
       }
       if(a==='chromecast'){
