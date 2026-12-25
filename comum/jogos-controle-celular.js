@@ -70,6 +70,10 @@ window.BalituControleCelular=(()=>{
       atual.onopen=()=>mandar({t:'entrar',papel,chave:segredo});
       atual.onmessage=e=>{
         let m;try{m=JSON.parse(e.data)}catch{return}
+        if(m.t==='erro'){
+          encerrada=true;clearInterval(batida);clearInterval(vigia);pronto=false;par=false;fecharPeer();liberar();estado(m.erro||'Pareamento recusado.');
+          try{atual.close(1000,'Recusado')}catch{}return;
+        }
         if(m.t==='pronto'){pronto=true;tentativa=0;estado()}
         if(m.t==='par'){
           const mudou=par!==!!m.ligado;par=!!m.ligado;
