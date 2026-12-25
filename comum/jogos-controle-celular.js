@@ -4,6 +4,16 @@ window.BalituControleCelular=(()=>{
   const bits={cima:1,baixo:2,esquerda:4,direita:8,a:16,b:32,start:64,select:128};
   const entradas=[4,5,6,7,8,0,3,2];
   function chave(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')}
+  // Duas áreas de toque se sobrepõem entre A e B. O polegar pode rolar
+  // de uma para a outra mantendo ambos durante a passagem pelo meio.
+  function bitsDaFace(x,y,larguraToque=0,alturaToque=0,largura=1){
+    if(x<-.1||x>1.1||y<-.1||y>1.1)return 0;
+    const a=Math.hypot(x-.75,y-.34),b=Math.hypot(x-.25,y-.54);
+    const raio=.36+Math.min(.04,Math.max(0,Math.max(larguraToque,alturaToque)/Math.max(1,largura)-.05)*.45);
+    if(a<=raio&&b<=raio)return 48;
+    if(Math.min(a,b)>.57)return 0;
+    return a<b?16:32;
+  }
   // Start + Select abre o menu de retrocesso. Enquanto ele estiver aberto,
   // os botões do celular navegam pelo menu e não chegam ao jogo.
   function criarAtalhoRetro({abrir}){
@@ -156,5 +166,5 @@ window.BalituControleCelular=(()=>{
     function desconectar(){++geracao;conexao?.fechar();conexao=null;sessao=null;ligado=false;aoEntrada(0);esconder();aoFim()}
     mostrar();return {mostrar,desconectar,get elemento(){return tela},get conectado(){return ligado},fecharTela:()=>{esconder();if(!ligado)desconectar()}};
   }
-  return {bits,entradas,chave,rede,abrirTV,criarAtalhoRetro};
+  return {bits,entradas,chave,rede,abrirTV,criarAtalhoRetro,bitsDaFace};
 })();
