@@ -1027,6 +1027,7 @@ if(perfilTVEmulacao){
   teclaMenu.type='button';teclaMenu.id='gx-tv-open';teclaMenu.textContent='Controle da TV';
   teclaMenu.title='Abrir controles da TV';$('#exitGame').before(teclaMenu);
   let painel=null,estavaPausado=false,anterior=null,travasSuspensas=false,avisoTravas=null;
+  let controleCelular=null,celularBits=0,celularUsando=false;
   const pressionadas=new Map(),acoesPorTecla=new Map(),ativas=new Set(),travadas=new Set(),ponteirosPad=new Map(),ponteirosJogo=new Map(),pulsos=new Map(),ponteirosTeste=new Map();
   let contadorPulso=0;
   const direcionais=[[4,'Cima'],[5,'Baixo'],[6,'Esquerda'],[7,'Direita']];
@@ -1349,6 +1350,10 @@ if(perfilTVEmulacao){
   function atualizarEntradas(){
     // Cada origem mantem seus botoes ate a propria soltura.
     const novas=new Set(travasSuspensas?[]:travadas);
+    if(celularUsando&&!travasSuspensas){
+      const ids=window.BalituControleCelular?.entradas||[];
+      ids.forEach((id,i)=>{if(celularBits&(1<<i))novas.add(id)});
+    }
     if(!travasSuspensas)for(const n of gestos?.fixos||[])novas.add(n);
     for(const a of gestos?.momentaneos.values()||[])for(const n of a)novas.add(n);
     for(const n of acoesPorTecla.values())if(n!==null)novas.add(n);
@@ -1449,6 +1454,9 @@ if(perfilTVEmulacao){
     const fps=document.createElement('button');fps.type='button';fps.dataset.tv='fps';rotuloFps(fps);
     acoes.querySelector('[data-tv="resume"]').after(fps);
     const mapear=document.createElement('button');mapear.type='button';mapear.dataset.tv='mapear';mapear.textContent='Mapear controle';fps.after(mapear);
+    if(String(currentGame?.core).toLowerCase()==='nes'&&window.BalituControleCelular){
+      const b=document.createElement('button');b.type='button';b.dataset.tv='celular';b.textContent=controleCelular?'Controle do celular':'Jogar com celular';mapear.after(b);
+    }
     const segurar=document.createElement('button');segurar.type='button';segurar.dataset.tv='travas';segurar.textContent='Segurar bot\u00f5es';mapear.after(segurar);
     const av=document.createElement('button');av.type='button';av.dataset.tv='avancado';av.textContent='Avan\u00e7ado';av.setAttribute('aria-pressed',String(!!window.balituAvancadoAtivo?.()));segurar.after(av);
     if(gestos){
@@ -1495,6 +1503,14 @@ if(perfilTVEmulacao){
       if(a==='resume'){fechar();return}
       if(a==='fps'){alternarFps();rotuloFps(b);fechar();return}
       if(a==='mapear'){abrirMapa();return}
+      if(a==='celular'){
+        if(controleCelular){controleCelular.mostrar();return}
+        controleCelular=window.BalituControleCelular.abrirTV({
+          raiz:player,aoEntrada:v=>{celularBits=v;atualizarEntradas()},
+          aoJogar:()=>{celularUsando=true;fechar()},
+          aoFim:()=>{controleCelular=null;celularUsando=false;celularBits=0;atualizarEntradas();const b=painel?.querySelector('[data-tv="celular"]');if(b)b.textContent='Jogar com celular'}
+        });return;
+      }
       if(a==='gestos'&&gestos){gestos.abrir(()=>painel?.querySelector('[data-tv="gestos"]')?.focus());return}
       if(a==='travas'){area.hidden=!area.hidden;atualizarTravas();if(!area.hidden)listaTravas.querySelector('button')?.focus();return}
       if(a==='fechar-travas'){area.hidden=true;atualizarTravas();segurar.focus();return}
@@ -1523,13 +1539,14 @@ if(perfilTVEmulacao){
       }
       if(a==='pixels'){nitido=!nitido;try{localStorage.setItem('balitu-tv-pixels',nitido?'on':'off')}catch{}aplicarImagem();b.setAttribute('aria-pressed',String(nitido));b.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');return}
       if(a==='pad'){padAtivo=!padAtivo;try{localStorage.setItem('balitu-tv-pad',padAtivo?'on':'off')}catch{}atualizarPad();b.setAttribute('aria-pressed',String(padAtivo));b.textContent='Botões na tela '+(padAtivo?'· ligados':'· desligados');return}
-      if(a==='exit'){soltar();fechar(false);$('#exitGame').click();return}
+      if(a==='exit'){controleCelular?.desconectar();soltar();fechar(false);$('#exitGame').click();return}
       const k=Number(a);fechar();pulsarTV(k);
     });
     painel.querySelector('button').focus();
   }
   teclaMenu.onclick=abrir;
   window.addEventListener('balitu-tv-jogando',()=>{soltar();gestos?.carregar(currentGame?.core);player.classList.add('gx-tv-jogo-ativo');carregarPerfil();aplicarImagem();atualizarPad()});
+  window.addEventListener('pagehide',()=>controleCelular?.desconectar());
   const jogoEmFoco=()=>!!gameStartedAt&&!player.hidden&&!painel&&!mapeador&&!gestos?.aberto&&!document.getElementById('jj-volume')&&!document.getElementById('gxMenuJogoPainel');
   // O OK do controle pode chegar como ponteiro no navegador da TV.
   // Cada ponteiro e cada tecla mantem sua propria acao ate a soltura.
@@ -1645,6 +1662,10 @@ if(perfilTVEmulacao){
   },true);
   window.addEventListener('keydown',e=>{
     const k=nomeTecla(e),tokens=tokensEvento(e);
+    if(controleCelular?.elemento){
+      if(k==='Back'||k==='Escape'){consumir(e);controleCelular.fecharTela();painel?.querySelector('[data-tv="celular"]')?.focus();return}
+      navegarPainel(e,k,controleCelular.elemento);return;
+    }
     if(gestos?.tecla(e,k))return;
     if(jogoEmFoco()&&(k==='ContextMenu'||k==='Apps'||e.keyCode===93||(e.shiftKey&&k==='F10'))){consumir(e);return}
     if(capturada.some(t=>tokens.includes(t))){consumir(e);return}
