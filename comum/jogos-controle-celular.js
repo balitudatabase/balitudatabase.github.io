@@ -168,7 +168,7 @@ window.BalituControleCelular=(()=>{
   }
   // Cada jogador recebe uma sala independente. O jogo roda no aparelho que exibe a tela.
   function abrirDupla({raiz,core,aoEntrada,aoJogar,aoFim}){
-    const salas=[0,1].map(j=>({j,rede:null,ligado:false,erro:'',codigo:'',geracao:0}));
+    const salas=[0,1].map(j=>({j,rede:null,ligado:false,erro:'',codigo:'',url:'',criando:false,geracao:0}));
     let tela=null,encerrado=false;
     function atualizar(){
       if(!tela)return;
@@ -179,21 +179,26 @@ window.BalituControleCelular=(()=>{
       }
       tela.querySelector('[data-dupla-jogar]').disabled=!salas[0].ligado;
     }
+    function desenharCodigo(s){
+      const card=tela?.querySelector('[data-jogador="'+s.j+'"]');if(!card||!s.url)return;
+      const qr=card.querySelector('[data-qr]');qr.replaceChildren();
+      if(window.qrcode){const q=qrcode(0,'M');q.addData(s.url);q.make();const img=document.createElement('img');img.src=q.createDataURL(4,12);img.alt='QR do jogador '+(s.j+1);qr.append(img)}
+      const link=card.querySelector('[data-link]');link.href=s.url;link.hidden=false;
+    }
     async function criar(s){
-      const geracao=++s.geracao;s.rede?.fechar();s.rede=null;s.ligado=false;s.codigo='';s.erro='Criando código…';aoEntrada(s.j,0);atualizar();
+      const geracao=++s.geracao;s.rede?.fechar();s.rede=null;s.ligado=false;s.codigo=s.url='';s.criando=true;s.erro='Criando código…';aoEntrada(s.j,0);atualizar();
       const qr=tela?.querySelector('[data-jogador="'+s.j+'"] [data-qr]');qr?.replaceChildren();
       try{
         const r=await fetch(BASE+'/criar',{method:'POST'}),v=await r.json();if(!r.ok)throw Error(v.erro||'Falha ao criar código.');
         if(encerrado||geracao!==s.geracao)return;
         s.codigo=v.codigo;s.erro='';
-        const url='https://balitudatabase.github.io/controle-chromecast.html?core='+encodeURIComponent(core)+'#'+v.codigo;
-        if(qr&&window.qrcode){const q=qrcode(0,'M');q.addData(url);q.make();const img=document.createElement('img');img.src=q.createDataURL(4,12);img.alt='QR do jogador '+(s.j+1);qr.replaceChildren(img)}
-        const link=tela?.querySelector('[data-jogador="'+s.j+'"] [data-link]');if(link){link.href=url;link.hidden=false}
+        s.url='https://balitudatabase.github.io/controle-chromecast.html?core='+encodeURIComponent(core)+'#'+v.codigo;desenharCodigo(s);
         s.rede=rede({papel:'tv',codigo:v.codigo,chave:v.chave,maxBits:0xffffff,
           aoEntrada:b=>{if(!encerrado&&geracao===s.geracao)aoEntrada(s.j,b)},
           aoEstado:e=>{if(encerrado||geracao!==s.geracao)return;s.ligado=e.ligado;s.erro=e.erro;atualizar()}});
         atualizar();
       }catch(e){if(!encerrado&&geracao===s.geracao){s.erro=e.message||'Falha ao conectar.';atualizar()}}
+      finally{if(geracao===s.geracao)s.criando=false}
     }
     function esconder(){tela?.remove();tela=null}
     function mostrar(){
@@ -205,7 +210,7 @@ window.BalituControleCelular=(()=>{
         const c=document.createElement('div');c.dataset.jogador=String(s.j);c.style.cssText='background:#182b46;border:1px solid #416789;border-radius:12px;padding:12px';
         c.innerHTML='<strong>Jogador '+(s.j+1)+'</strong><div data-qr style="display:grid;place-items:center;min-height:140px"></div><strong data-codigo style="display:block;letter-spacing:.1em"></strong><p role="status"></p><a data-link hidden target="_blank" rel="noopener" style="color:#9deeff">Abrir controle</a> <button type="button" data-novo>Novo código</button>';
         grade.append(c);c.querySelector('[data-novo]').onclick=()=>criar(s);
-        if(!s.codigo)criar(s);else{ s.codigo='';criar(s) }
+        if(s.codigo)desenharCodigo(s);else if(!s.criando)criar(s);
       }
       raiz.append(tela);tela.querySelector('[data-dupla-jogar]').onclick=()=>{if(salas[0].ligado){esconder();aoJogar()}};
       tela.querySelector('[data-dupla-voltar]').onclick=esconder;tela.querySelector('[data-dupla-sair]').onclick=desconectar;atualizar();
