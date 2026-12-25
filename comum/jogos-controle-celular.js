@@ -39,7 +39,7 @@ window.BalituControleCelular=(()=>{
   function rede({papel,codigo,chave:segredo,aoEstado=()=>{},aoEntrada=()=>{},aoEixos=()=>{},aoCanalPartida=null,aoPartida=null,base=BASE,maxBits=255}){
     let ws=null,pc=null,dc=null,par=false,pronto=false,encerrada=false,tentativa=0,reconectar=0,renegociar=0;
     let pendentes=[],cadeia=Promise.resolve(),seq=0,ultimaSeq=-1,ultimoBits=0,recebidoEm=0,bitsAtuais=0,ofertando=false;
-    let eixosAtuais=[0,0],ultimosEixos=[0,0];
+    let eixosAtuais=[0,0],ultimosEixos=[0,0],timerEixos=0,ultimoEixoEm=0;
     const estado=(erro='')=>aoEstado({ligado:pronto&&par,direto:dc?.readyState==='open',erro});
     const mandar=m=>{if(ws?.readyState===1)try{ws.send(JSON.stringify(m))}catch{}};
     function liberar(){
@@ -107,7 +107,11 @@ window.BalituControleCelular=(()=>{
     }
     function enviarEixos(x,y){
       eixosAtuais=[x,y].map(v=>Math.max(-32767,Math.min(32767,Math.round(v)||0)));
-      enviar(bitsAtuais);
+      const transmitir=()=>{timerEixos=0;ultimoEixoEm=Date.now();enviar(bitsAtuais)};
+      if(!eixosAtuais.some(Boolean)){clearTimeout(timerEixos);transmitir();return}
+      const espera=12-(Date.now()-ultimoEixoEm);
+      if(espera<=0){clearTimeout(timerEixos);transmitir()}
+      else if(!timerEixos)timerEixos=setTimeout(transmitir,espera);
     }
     function conectar(){
       if(encerrada)return;
@@ -150,7 +154,7 @@ window.BalituControleCelular=(()=>{
       }
     },100);
     conectar();
-    function fechar(){encerrada=true;clearTimeout(reconectar);clearTimeout(renegociar);clearInterval(batida);clearInterval(vigia);if(papel==='celular'){eixosAtuais=[0,0];enviar(0)}fecharPeer();liberar();try{ws?.close(1000,'Encerrado')}catch{}ws=null}
+    function fechar(){encerrada=true;clearTimeout(reconectar);clearTimeout(renegociar);clearTimeout(timerEixos);clearInterval(batida);clearInterval(vigia);if(papel==='celular'){eixosAtuais=[0,0];enviar(0)}fecharPeer();liberar();try{ws?.close(1000,'Encerrado')}catch{}ws=null}
     function enviarPartida(dados){
       if(!pronto||!par||ws?.readyState!==1)return false;
       try{ws.send(JSON.stringify({t:'partida',dados}));return true}catch{return false}
