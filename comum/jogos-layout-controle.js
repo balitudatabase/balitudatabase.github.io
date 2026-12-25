@@ -137,6 +137,7 @@ window.BalituLayoutControle=(()=>{
     estilos();const stage=document.createElement('div');stage.className='bl-stage'+(grande?' bl-grande':'');raiz.append(stage);
     let ori=orientacao(),valores=layout||ler(core,ori),mask=0;const dedos=new Map(),botoes=new Map(),stickDedos=new Map(),padDedos=new Map();
     const lista=itens(core),temAnalogico=[16,17,18,19].every(id=>lista.some(i=>i.id===id&&i.grupo==='analogo'));
+    const usarEventosToque=('ontouchstart' in window)||Number(navigator.maxTouchPoints)>0;
     const analogico=grande&&direcionalAtual()==='analogico',stickIds=temAnalogico?[19,18,17,16]:[4,5,6,7];
     let stick=null,fundoPad=null,eixos=[0,0],eixosEnviados=[0,0];
     if(analogico){
@@ -207,6 +208,7 @@ window.BalituLayoutControle=(()=>{
       return v;
     }
     function down(e){
+      if(usarEventosToque&&e.pointerType==='touch')return;
       if(stick&&e.target.closest('.bl-stick')){
         if(stickDedos.size)return;
         e.preventDefault();e.stopPropagation();try{stage.setPointerCapture(e.pointerId)}catch{}
@@ -221,12 +223,14 @@ window.BalituLayoutControle=(()=>{
       dedos.set(e.pointerId,toque(e));atualizar();
     }
     function move(e){
+      if(usarEventosToque&&e.pointerType==='touch')return;
       if(stickDedos.has(e.pointerId)){e.preventDefault();e.stopPropagation();moverStick(e);return}
       if(padDedos.has(e.pointerId)){e.preventDefault();e.stopPropagation();moverPad(e);return}
       if(!dedos.has(e.pointerId))return;e.preventDefault();e.stopPropagation();dedos.set(e.pointerId,toque(e));atualizar()
     }
     function centralizarStick(){if(stick){stick.firstElementChild.style.left='50%';stick.firstElementChild.style.top='50%'}}
     function fim(e){
+      if(usarEventosToque&&e.pointerType==='touch')return;
       if(stickDedos.delete(e.pointerId)){if(!stickDedos.size){eixos=[0,0];centralizarStick()}e.stopPropagation();atualizar()}
       if(padDedos.delete(e.pointerId)){e.stopPropagation();atualizar()}
       if(dedos.delete(e.pointerId)){e.stopPropagation();atualizar()}
