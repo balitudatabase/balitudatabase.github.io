@@ -118,5 +118,10 @@ window.BalituControles=(()=>{
     }
     return saida;
   }
-  return {chave,definirJogo,luta,curto,itens,listar,nome,tv,controlesPadrao,ajustarMenu,virtual,valor:(id,on)=>on?(id>=16&&id<=23?0x7fff:1):0};
+  function aplicarEixos(gm,x=0,y=0,jogador=0){
+    if(!gm?.simulateInput)return;
+    const eixo=n=>Math.max(0,Math.min(32767,Math.round(n)||0));
+    for(const [id,v] of [[16,x],[17,-x],[18,y],[19,-y]])gm.simulateInput(jogador,id,eixo(v));
+  }
+  return {chave,definirJogo,luta,curto,itens,listar,nome,tv,controlesPadrao,ajustarMenu,virtual,aplicarEixos,valor:(id,on)=>on?(id>=16&&id<=23?0x7fff:1):0};
 })();
