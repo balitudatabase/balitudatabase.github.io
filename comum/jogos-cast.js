@@ -120,7 +120,7 @@ window.BalituCastJogo=(()=>{
     if(s.sessao)try{void enviar(s,{tipo:'fim'}).catch(()=>{})}catch{}
     const tinhaSessao=!!s.sessao;s.sessao=null;
     if(s.pc){s.pc.onicecandidate=s.pc.onconnectionstatechange=null;try{s.pc.close()}catch{}s.pc=null}
-    s.midia?.fechar();s.midia=null;s.ice=[];s.fila=Promise.resolve();s.oferta=false;s.transmitindo=false;
+    s.midia?.fechar();s.midia=null;s.ice=[];s.fila=Promise.resolve();s.oferta=false;s.transmitindo=false;s.avisoAudio=false;
     if(pararCast&&tinhaSessao)try{s.ctx?.endCurrentSession(true)}catch{}
     s.ctx=null;s.evento=null;s.ouvir=null;
   }
@@ -209,8 +209,10 @@ window.BalituCastJogo=(()=>{
           }else if(m.tipo==='pronto'){
             clearTimeout(s.limite);if(!s.transmitindo){s.transmitindo=true;controles(s)}
             const aviso=s.el.querySelector('.bc-top small');
-            if(aviso&&!s.midia.temSom)aviso.textContent='· na TV, sem áudio disponível';
+            if(aviso&&s.avisoAudio)aviso.textContent='· áudio bloqueado na TV';
+            else if(aviso&&!s.midia.temSom)aviso.textContent='· na TV, sem áudio disponível';
           }else if(m.tipo==='aviso'){
+            s.avisoAudio=true;
             const aviso=s.el.querySelector('.bc-top small');if(aviso)aviso.textContent='· áudio bloqueado na TV';
           }else if(m.tipo==='erro')throw Error(m.mensagem||'O Chromecast recusou a transmissão.');
         }).catch(e=>falhar(s,e.message));
