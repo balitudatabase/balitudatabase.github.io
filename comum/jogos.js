@@ -1084,7 +1084,12 @@ if(!perfilTVEmulacao&&window.BalituTransmissaoTV){
 }
 // No celular, o controle personalizado substitui o controle virtual do emulador.
 if(!perfilTVEmulacao&&window.BalituLayoutControle){
-  let controleMovel=null,elementoMovel=null;const pressionadosMovel=new Set();
+  let controleMovel=null,elementoMovel=null,reforcoMovel=0;const pressionadosMovel=new Set();
+  function reenviarMoveis(){
+    if(!pressionadosMovel.size){clearInterval(reforcoMovel);reforcoMovel=0;return}
+    const gm=window.EJS_emulator?.gameManager;if(!gm)return;
+    for(const k of pressionadosMovel){try{mbEnviando++;gm.simulateInput(0,k,window.BalituControles?.valor(k,true)??1)}catch{}finally{mbEnviando--}}
+  }
   function entradasMoveis(mask){
     const gm=window.EJS_emulator?.gameManager;
     for(let k=0;k<24;k++){
@@ -1092,6 +1097,8 @@ if(!perfilTVEmulacao&&window.BalituLayoutControle){
       if(on)pressionadosMovel.add(k);else pressionadosMovel.delete(k);
       try{mbEnviando++;gm?.simulateInput(0,k,window.BalituControles?.valor(k,on)??Number(on))}catch{}finally{mbEnviando--}
     }
+    if(pressionadosMovel.size&&!reforcoMovel)reforcoMovel=setInterval(reenviarMoveis,40);
+    else if(!pressionadosMovel.size&&reforcoMovel){clearInterval(reforcoMovel);reforcoMovel=0}
   }
   function removerControleMovel(){
     controleMovel?.destruir();controleMovel=null;elementoMovel?.remove();elementoMovel=null;
