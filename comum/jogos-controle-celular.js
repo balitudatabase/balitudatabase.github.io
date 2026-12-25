@@ -4,6 +4,24 @@ window.BalituControleCelular=(()=>{
   const bits={cima:1,baixo:2,esquerda:4,direita:8,a:16,b:32,start:64,select:128};
   const entradas=[4,5,6,7,8,0,3,2];
   function chave(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')}
+  // Start + Select abre o menu de retrocesso. Enquanto ele estiver aberto,
+  // os botões do celular navegam pelo menu e não chegam ao jogo.
+  function criarAtalhoRetro({abrir}){
+    let anterior=0,menu=null,bloqueio=false;
+    function receber(v){
+      v&=255;const novos=v&~anterior;anterior=v;
+      if(menu&&!menu.isOpen()){menu=null;bloqueio=true}
+      if(bloqueio){if(!v)bloqueio=false;return}
+      if(!menu&&(v&192)===192){menu=abrir();if(menu){bloqueio=true;return}}
+      if(!menu)return;
+      if(novos&1)menu.move(-1);
+      if(novos&2)menu.move(1);
+      if(novos&(16|64)){menu.choose();menu=null;bloqueio=true}
+      else if(novos&(32|128)){menu.close();menu=null;bloqueio=true}
+    }
+    function limpar(){menu?.close();menu=null;anterior=0;bloqueio=false}
+    return {receber,limpar,get bloqueado(){return !!menu||bloqueio}};
+  }
   function rede({papel,codigo,chave:segredo,aoEstado=()=>{},aoEntrada=()=>{},base=BASE}){
     let ws=null,pc=null,dc=null,par=false,pronto=false,encerrada=false,tentativa=0,reconectar=0,renegociar=0;
     let pendentes=[],cadeia=Promise.resolve(),seq=0,ultimaSeq=-1,ultimoBits=0,recebidoEm=0,bitsAtuais=0,ofertando=false;
@@ -138,5 +156,5 @@ window.BalituControleCelular=(()=>{
     function desconectar(){++geracao;conexao?.fechar();conexao=null;sessao=null;ligado=false;aoEntrada(0);esconder();aoFim()}
     mostrar();return {mostrar,desconectar,get elemento(){return tela},get conectado(){return ligado},fecharTela:()=>{esconder();if(!ligado)desconectar()}};
   }
-  return {bits,entradas,chave,rede,abrirTV};
+  return {bits,entradas,chave,rede,abrirTV,criarAtalhoRetro};
 })();
