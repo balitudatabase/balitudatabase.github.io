@@ -15,6 +15,7 @@ window.BalituMenuIcones=(()=>{
     continuar:'<path d="M8 5l12 7-12 7Z"/>',
     sair:'<path d="M10 4H5v16h5m4-13 5 5-5 5m-6-5h11"/>',
     pixels:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    pad:'<rect x="3" y="3" width="18" height="15" rx="2"/><path d="M7 21h10M8 7v7m-3-3h6"/><circle cx="16" cy="10" r="2"/>',
     tela:'<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8m-4-3v3"/>',
     travas:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
     destravar:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2m-3.5 9v3"/>',
@@ -40,7 +41,7 @@ window.BalituMenuIcones=(()=>{
   };
   const tv={resume:'continuar',fps:'fps',mapear:'mapear',celular:'celular',chromecast:'cast',posicionar:'posicionar',
     travas:'travas','soltar-travas':'destravar','fechar-travas':'fechar',avancado:'avancado','barra-avancada':'barra',
-    gestos:'gestos',leve:'leve',graficos:'tela',retro:'retro',pixels:'pixels',pad:'tela',exit:'sair'};
+    gestos:'gestos',leve:'leve',graficos:'tela',retro:'retro',pixels:'pixels',pad:'pad',exit:'sair'};
   const acoes=['circulo','quadrado','selecionar','iniciar','cima','baixo','esquerda','direita','cruz','triangulo',
     'ombroE','ombroD','ombroE2','ombroD2','ombroE3','ombroD3','direita','esquerda','baixo','cima','direita','esquerda','baixo','cima'];
   const nomes={fechar:'Fechar menu',menos:'Diminuir volume',mais:'Aumentar volume',fps:'FPS',controles:'Meus botões',
@@ -50,10 +51,17 @@ window.BalituMenuIcones=(()=>{
     destravar:'Soltar todos'};
   const nomesTV={resume:'Continuar',chromecast:'Controles do Chromecast',posicionar:'Posicionar botões na tela',
     'fechar-travas':'Fechar lista',pad:'Botões na tela'};
+  function acao(b,id){
+    const nome=b.textContent.trim();
+    const porNome={'×':'cruz','✕':'cruz','□':'quadrado','○':'circulo','△':'triangulo','↑':'cima','↓':'baixo','←':'esquerda','→':'direita',
+      A:'circulo',B:'quadrado',X:'triangulo',Y:'cruz',C:'triangulo',Z:'quadrado',Start:'iniciar',Select:'selecionar',
+      L:'ombroE',R:'ombroD',L1:'ombroE',R1:'ombroD',L2:'ombroE2',R2:'ombroD2',L3:'ombroE3',R3:'ombroD3'};
+    return porNome[nome]||acoes[Number(id)]||'controles';
+  }
   function tipo(b){
     if(b.hasAttribute('data-icone-menu'))return b.dataset.iconeMenu;
-    if(b.hasAttribute('data-tv'))return tv[b.dataset.tv]||acoes[Number(b.dataset.tv)]||'controles';
-    if(b.hasAttribute('data-trava'))return acoes[Number(b.dataset.trava)]||'controles';
+    if(b.hasAttribute('data-tv'))return tv[b.dataset.tv]||acao(b,b.dataset.tv);
+    if(b.hasAttribute('data-trava'))return acao(b,b.dataset.trava);
     if(b.matches('[data-fps],.jj-vol-fps'))return 'fps';
     if(b.matches('[data-botoes],.jj-vol-mb'))return 'controles';
     if(b.hasAttribute('data-avancado'))return 'avancado';
