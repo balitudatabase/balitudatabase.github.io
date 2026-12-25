@@ -36,7 +36,7 @@ window.BalituControleCelular=(()=>{
     function limpar(){menu?.close();menu=null;anterior=0;bloqueio=false}
     return {receber,limpar,get bloqueado(){return !!menu||bloqueio}};
   }
-  function rede({papel,codigo,chave:segredo,aoEstado=()=>{},aoEntrada=()=>{},aoCanalPartida=null,base=BASE,maxBits=255}){
+  function rede({papel,codigo,chave:segredo,aoEstado=()=>{},aoEntrada=()=>{},aoCanalPartida=null,aoPartida=null,base=BASE,maxBits=255}){
     let ws=null,pc=null,dc=null,par=false,pronto=false,encerrada=false,tentativa=0,reconectar=0,renegociar=0;
     let pendentes=[],cadeia=Promise.resolve(),seq=0,ultimaSeq=-1,ultimoBits=0,recebidoEm=0,bitsAtuais=0,ofertando=false;
     const estado=(erro='')=>aoEstado({ligado:pronto&&par,direto:dc?.readyState==='open',erro});
@@ -115,6 +115,7 @@ window.BalituControleCelular=(()=>{
           estado();
         }
         if(m.t==='entrada')receber(m);
+        if(m.t==='partida'&&aoPartida)try{aoPartida(m.dados)}catch{}
         if(m.t==='sinal')cadeia=cadeia.then(()=>sinal(m.dados)).catch(()=>{fecharPeer();estado()});
       };
       atual.onclose=e=>{
@@ -132,7 +133,11 @@ window.BalituControleCelular=(()=>{
     const vigia=setInterval(()=>{if(ultimoBits&&Date.now()-recebidoEm>800){ultimoBits=0;aoEntrada(0)}},100);
     conectar();
     function fechar(){encerrada=true;clearTimeout(reconectar);clearTimeout(renegociar);clearInterval(batida);clearInterval(vigia);if(papel==='celular')enviar(0);fecharPeer();liberar();try{ws?.close(1000,'Encerrado')}catch{}ws=null}
-    return {enviar,fechar};
+    function enviarPartida(dados){
+      if(!pronto||!par||ws?.readyState!==1)return false;
+      try{ws.send(JSON.stringify({t:'partida',dados}));return true}catch{return false}
+    }
+    return {enviar,enviarPartida,fechar};
   }
   function abrirTV({raiz,core='nes',aoEntrada,aoJogar,aoFim}){
     const generico=String(core).toLowerCase()!=='nes';
