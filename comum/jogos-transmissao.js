@@ -109,14 +109,18 @@ window.BalituTransmissaoTV=(()=>{
     async function manter(){try{if(navigator.wakeLock&&!document.hidden)acordado=await navigator.wakeLock.request('screen')}catch{}}
     function joystick(){
       el.className='btv-overlay btv-joystick';el.removeAttribute('aria-modal');
-      el.innerHTML='<header class="btv-topo"><strong>🎮 Controle · na TV</strong><button data-menu>Menu</button></header><div class="btv-stage"></div><div class="btv-opcoes" hidden><button data-posicionar>Posicionar botões</button><button data-voltar>Voltar ao celular</button></div><div data-status role="status" style="position:absolute;bottom:2px;left:8px;font-size:12px;pointer-events:none"></div>';
+      el.innerHTML='<header class="btv-topo"><strong>🎮 Controle · na TV</strong><button data-menu>Menu</button></header><div class="btv-stage"></div><div class="btv-opcoes" hidden><button data-direcional></button><button data-posicionar>Posicionar botões</button><button data-voltar>Voltar ao celular</button></div><div data-status role="status" style="position:absolute;bottom:2px;left:8px;font-size:12px;pointer-events:none"></div>';
       const stage=el.querySelector('.btv-stage'),menu=el.querySelector('[data-menu]');opcoes=el.querySelector('.btv-opcoes');
-      layout=BalituLayoutControle.montar({raiz:stage,core:jogo.core,aoEntrada:v=>{if(!retornando)rede?.enviar(v)}});
+      const direcional=el.querySelector('[data-direcional]');
+      function montar(){
+        layout?.destruir();layout=BalituLayoutControle.montar({raiz:stage,core:jogo.core,grande:true,aoEntrada:v=>{if(!retornando)rede?.enviar(v)}});
+        direcional.textContent=BalituLayoutControle.direcionalAtual()==='setas'?'Usar analógico':'Usar setas';
+      }
+      montar();
+      direcional.onclick=()=>{BalituLayoutControle.alternarDirecional();montar();opcoes.hidden=true};
       menu.onclick=()=>{opcoes.hidden=!opcoes.hidden};
       el.querySelector('[data-posicionar]').onclick=()=>{
-        opcoes.hidden=true;layout?.limpar();BalituLayoutControle.editar({core:jogo.core,raiz:el,referencia:stage,aoSalvar:()=>{
-          layout?.destruir();layout=BalituLayoutControle.montar({raiz:stage,core:jogo.core,aoEntrada:v=>{if(!retornando)rede?.enviar(v)}})
-        }});
+        opcoes.hidden=true;layout?.limpar();BalituLayoutControle.editar({core:jogo.core,raiz:el,referencia:stage,grande:true,aoSalvar:montar});
       };
       el.querySelector('[data-voltar]').onclick=()=>{
         if(retornando)return;retornando=true;layout?.limpar();rede?.enviar(0);opcoes.hidden=true;
