@@ -1066,11 +1066,12 @@ window.addEventListener('pagehide',pararFps);
 if(!perfilTVEmulacao&&window.BalituTransmissaoTV){
   window.balituTransmitirTV=()=>{
     const emu=window.EJS_emulator,g=currentGame,bloqueioAnterior=saveBlocked;if(!g||!gameStartedAt||!emu)return;
+    clearInterval(saveTimer);
     window.BalituTransmissaoTV.abrirEnvio({jogo:g,emu,estado:async()=>{
       for(let i=0;i<120&&saving;i++)await new Promise(r=>setTimeout(r,250));
       if(saving||currentGame!==g)throw Error('Aguarde o salvamento atual terminar.');
       return estadoDoJogo()?.slice();
-    },salvar:bytes=>salvarPontoTransmissao(g,bytes),aoTransmitir:()=>{saveBlocked=true;clearInterval(saveTimer)},aoRetornar:bytes=>{
+    },salvar:bytes=>salvarPontoTransmissao(g,bytes),aoCancelar:()=>{if(currentGame===g){clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),20000)}},aoTransmitir:()=>{saveBlocked=true;clearInterval(saveTimer)},aoRetornar:bytes=>{
       if(currentGame!==g)throw Error('O jogo no celular mudou.');
       emu.gameManager.loadState(bytes);saveBlocked=bloqueioAnterior;gameStartedAt=Date.now()-5000;
       clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),20000);emu.play?.();
@@ -1920,8 +1921,8 @@ if(perfilTVEmulacao&&window.BalituTransmissaoTV&&parametrosTV.get('receber')==='
     iniciar:(g,estado,pronto,falhou)=>{
       if(currentGame){falhou(Error('Feche a partida atual antes de receber outra.'));return}
       selected=g;games.set(g.id,g);void play(false,false,{estado,pronto,falhou}).catch(falhou);
-    },entrada,salvar:bytes=>salvarPontoTransmissao(currentGame,bytes),pausar:()=>{entrada(0);window.EJS_emulator?.pause?.()},
-    estado:()=>estadoDoJogo()?.slice(),retomar:()=>window.EJS_emulator?.play?.(),
+    },entrada,salvar:bytes=>salvarPontoTransmissao(currentGame,bytes),pausar:()=>{entrada(0);clearInterval(saveTimer);window.EJS_emulator?.pause?.()},
+    estado:()=>estadoDoJogo()?.slice(),retomar:()=>{window.EJS_emulator?.play?.();clearInterval(saveTimer);saveTimer=setInterval(()=>saveGame(false),60000)},
     parar:()=>{entrada(0);saveBlocked=true;clearInterval(saveTimer);gameStartedAt=0;window.EJS_emulator?.pause?.()}
   }),0);
 }
