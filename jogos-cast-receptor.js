@@ -30,11 +30,15 @@
       p.ontrack=e=>{
         if(peer!==p)return;
         if(!midia.getTracks().some(t=>t.id===e.track.id))midia.addTrack(e.track);
-        video.play().catch(()=>{
+        if(e.track.kind==='video')setTimeout(()=>{
           if(peer!==p)return;
-          video.muted=true;
-          video.play().then(()=>enviar({tipo:'aviso',mensagem:'O Chromecast bloqueou o áudio.'})).catch(()=>enviar({tipo:'erro',mensagem:'O Chromecast não conseguiu reproduzir a imagem.'}));
-        });
+          video.play().catch(erro=>{
+            if(peer!==p||erro?.name==='AbortError')return;
+            if(erro?.name!=='NotAllowedError'){enviar({tipo:'erro',mensagem:'O Chromecast não conseguiu reproduzir a imagem.'});return}
+            video.muted=true;
+            video.play().then(()=>enviar({tipo:'aviso',mensagem:'O Chromecast bloqueou o áudio.'})).catch(()=>enviar({tipo:'erro',mensagem:'O Chromecast não conseguiu reproduzir a imagem.'}));
+          });
+        },0);
       };
       p.onconnectionstatechange=()=>{
         if(peer===p&&p.connectionState==='failed'){
