@@ -387,7 +387,12 @@ Promise.all([load(),flixPuxarDaConta()]).then(()=>{if(catalog&&catalog.length)re
       title.textContent = poster.state === 'ready' ? (organizando ? 'Gêneros do Telegram organizados' : 'Busca de capas concluída') : (organizando ? 'Organizando gêneros do Telegram' : 'Buscando capas e pôsteres');
       detail.textContent = organizando ? `${Number(poster.done) || 0} de ${Number(poster.total) || 0} filmes do Telegram organizados por gênero` : `${Number(poster.found) || 0} capas encontradas · ${Number(poster.done) || 0} de ${Number(poster.total) || 0} filmes do Telegram analisados`;
       pollFast = poster.state !== 'ready';
-    } else if (Number(status.total) > 0 && status.state !== 'ready') {
+    } else if (status.state === 'ready') {
+      value = 100;
+      title.textContent = 'Catálogo do Telegram atualizado';
+      detail.textContent = count ? `${count} filmes encontrados` : 'Nenhum filme do Telegram encontrado';
+      pollFast = false;
+    } else if (Number(status.total) > 0) {
       value = Math.max(0, Math.min(100, Math.round(100 * (Number(status.letters) || 0) / Number(status.total))));
       title.textContent = 'Indexando filmes do Telegram';
       detail.textContent = `${Number(status.letters) || 0} de ${Number(status.total) || 0} canais processados${count ? ` · ${count} filmes encontrados` : ''}`;
