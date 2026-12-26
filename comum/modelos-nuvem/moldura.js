@@ -42,6 +42,7 @@ function navTabs(grants = []) {
 
 function moreTabs(grants = [], role = '') {
   const tabs = [{href:'/meu-status.html',icon:'status',label:'Meu status',on:p=>p==='/meu-status.html'}];
+  tabs.push({href:'/musicas.html',icon:'music',label:'Músicas',on:p=>p==='/musicas.html'});
   if (grants.includes('photos')) {
     tabs.push({href:'/pessoas.html',icon:'people',label:'Rostos',on:p=>p==='/pessoas.html'});
     tabs.push({href:'/novidades.html',icon:'status',label:'Novidades',on:p=>p==='/novidades.html'});
@@ -57,7 +58,6 @@ function moreTabs(grants = [], role = '') {
   if (grants.includes('files')) {
     tabs.push({href:'/drive.html',icon:'drive',label:'Arquivos',on:p=>p==='/drive.html'});
     tabs.push({href:'/backups.html',icon:'backup',label:'Backups',on:p=>p==='/backups.html'});
-    tabs.push({href:'/musicas.html',icon:'music',label:'Músicas',on:p=>p==='/musicas.html'});
     tabs.push({href:'/paginas.html',icon:'words',label:'Páginas',on:p=>p==='/paginas.html'});
   }
   if (role === 'master') {
