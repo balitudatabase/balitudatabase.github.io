@@ -421,3 +421,10 @@ button.gx-menu-icone.gx-menu-icone[hidden]{display:none!important}
 #gx-tv-menu button.gx-menu-icone .gx-menu-icone-label{font-size:clamp(8px,.6vw,10px)}
 #jj-volume.gx-menu-icones>.gx-menu-icones-linha{margin-top:10px}
 .bc-options.gx-menu-icones-linha{width:max-content;max-width:calc(100% - 16px);padding:8px}
+@media(pointer:coarse) and (max-width:700px){
+  .gx-menu-icones-linha{gap:6px!important;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+  button.gx-menu-icone.gx-menu-icone{flex-basis:62px!important;width:62px!important;min-width:62px!important;height:68px!important;min-height:68px!important}
+  button.gx-menu-icone.gx-menu-icone .gx-menu-icone-label{font-size:9px;line-height:1.15}
+  #jj-volume{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  #jj-volume button:not(.gx-menu-icone){min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+}
