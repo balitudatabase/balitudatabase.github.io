@@ -427,6 +427,7 @@ Promise.all([load(),flixPuxarDaConta()]).then(()=>{if(catalog&&catalog.length)re
       backdrop: imageUrl(item.backdrop || item.cover || item.poster, streamBase),
       telegram: true,
       telegramId: id,
+      driveId: String(item.driveId || ''),
       episodes: [episode]
     };
   }
