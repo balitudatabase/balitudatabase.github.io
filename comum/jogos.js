@@ -629,6 +629,10 @@ function prepararAudioTV(){
 function prepararMotor(g,reserva){
   window.EJS_pathtodata='https://cdn.emulatorjs.org/4.2.3/data/';
   window.EJS_forceLegacyCores=false;
+  const navegadorLimitado=perfilTVEmulacao||navigator.maxTouchPoints>0||/(?:android|iphone|ipad|ipod)/i.test(navigator.userAgent||'');
+  // Avoid keeping large ROMs duplicated in EmulatorJS IndexedDB on phones and TVs.
+  window.EJS_disableDatabases=navegadorLimitado||reserva;
+  window.EJS_disableLocalStorage=navegadorLimitado||reserva;
   if(perfilTVEmulacao){
     document.documentElement.classList.toggle('gx-tv-leve',modoLeveTV);
     prepararAudioTV();
@@ -649,8 +653,6 @@ function prepararMotor(g,reserva){
     window.EJS_threads=false;
   }
   if(!reserva)return;
-  window.EJS_disableDatabases=true;
-  window.EJS_disableLocalStorage=true;
   // O pacote npm fornece os scripts separados e os núcleos em pacotes próprios.
   const base='https://cdn.jsdelivr.net/npm/@emulatorjs/';
   window.EJS_pathtodata=base+'emulatorjs@4.2.3/data/';
