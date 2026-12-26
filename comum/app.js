@@ -359,7 +359,7 @@ function open(index) {
 function showVideo(item, attempt, tvCompatible = false) {
   const tv = tvCompatible || (galleryTV && attempt > 0);
   const video = document.createElement('video'); video.controls = true; video.autoplay = true; video.playsInline = true; video.preload = galleryTV ? 'auto' : 'metadata'; video.poster = thumb(item.id);
-  video.src = videoSource(item.id, tv) + (attempt ? `${tv ? '&' : '&'}t=${attempt}` : '');
+  video.src = videoSource(item.id, tv) + (attempt ? `&t=${attempt}` : '');
   video.onerror = () => waitForVideo(item, attempt, tv);
   media.replaceChildren(video);
 }
