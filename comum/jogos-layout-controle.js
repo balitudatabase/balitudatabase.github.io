@@ -263,12 +263,16 @@ window.BalituLayoutControle=(()=>{
       const nova=orientacao();if(nova!==ori){ori=nova;limpar();valores=ler(core,ori)}desenhar();
     }
     stage.addEventListener('pointerdown',down);stage.addEventListener('pointermove',move);
-    for(const t of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(t,fim);
+    // A soltura pode chegar fora da camada quando o navegador perde a captura
+    // durante multitouch. Escutar no window garante que cada pointerId encerre
+    // apenas a entrada que ele próprio abriu.
+    const eventosFimPonteiro=['pointerup','pointercancel','lostpointercapture'];
+    for(const t of eventosFimPonteiro)window.addEventListener(t,fim,true);
     if(!usarPonteiros)for(const t of ['touchstart','touchmove','touchend','touchcancel'])stage.addEventListener(t,toqueNativo,{passive:false});
     stage.addEventListener('contextmenu',e=>e.preventDefault());window.addEventListener('resize',resize);window.addEventListener('blur',limpar);
     const observador=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;observador?.observe(stage);
     desenhar();
-    return {elemento:stage,limpar,atualizar:resize,destruir(){limpar();observador?.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('blur',limpar);stage.remove()}};
+    return {elemento:stage,limpar,atualizar:resize,destruir(){limpar();observador?.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('blur',limpar);for(const t of eventosFimPonteiro)window.removeEventListener(t,fim,true);stage.remove()}};
   }
   function editar({core,raiz=document.body,referencia=null,grande=false,aoSalvar=()=>{},aoCancelar=()=>{}}){
     estilos();if(document.querySelector('.bl-editor'))return;
