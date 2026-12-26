@@ -1843,18 +1843,18 @@ const galConta = (e, media) => media === 'photos' ? (e.fotos || 0) : media === '
 const galFiltro = media => media === 'photos' ? (x => !x[3]) : media === 'videos' ? (x => x[3]) : (() => true);
 // Vídeos das Fotos: tocam direto do PC quando ele está ligado, com um link assinado na hora que vale 2 horas.
 let pcDesligadoEm = 0; const fotoLinks = new Map();
-async function fotoPc(s, it) {
-  const guardado = fotoLinks.get(it[1] + '|' + it[2]);
+async function fotoPc(s, it, tv = false) {
+  const chave = (tv ? 'tv|' : '') + it[1] + '|' + it[2], guardado = fotoLinks.get(chave);
   if (guardado && Date.now() - guardado.em < 3600000) return guardado;
   let p = null; try { p = JSON.parse(s.entries['/__fotos_pc__']?.x || 'null'); } catch {}
   if (!p?.base || !p.chave || p.ate < Date.now() + 60000 || Date.now() - pcDesligadoEm < 20000) return null;
   const exp = Math.min(p.ate, Date.now() + 2 * 3600000), b = t => new TextEncoder().encode(t);
   const k = await crypto.subtle.importKey('raw', b(p.chave), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
   const sig = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC', k, b(`${it[1]}|${it[2]}|${exp}`))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const q = `?t=${it[1]}&s=${it[2]}&ate=${p.ate}&exp=${exp}&sig=${sig}`;
+  const q = `?t=${it[1]}&s=${it[2]}&ate=${p.ate}&exp=${exp}&sig=${sig}${tv ? '&tv=1' : ''}`;
   let d; try { const r = await fetch(p.base + '/nuvem/video-status' + q, {signal: AbortSignal.timeout(10000)}); if (!r.ok) return null; d = await r.json(); } catch { pcDesligadoEm = Date.now(); return null; }
   const link = {em: Date.now(), state: d.state, progress: d.progress, url: p.base + '/nuvem/video' + q};
-  if (d.state === 'ready') fotoLinks.set(it[1] + '|' + it[2], link);
+  if (d.state === 'ready') fotoLinks.set(chave, link);
   return link;
 }
 async function galPorCaminho(s, g, token) {
@@ -1895,12 +1895,12 @@ async function galeriaApi(s, path, url, request, localOnly = false) {
     const e = g.meses[m[1]], it = (await galIndice(g, m[1]))[Number(m[2])];
     if (/^\/api\/video/.test(path)) {
       if (!it?.[3]) return json({error: 'Vídeo não encontrado.'}, 404);
-      const qs = `t=${it[1]}&s=${it[2]}&n=${encodeURIComponent(it[0])}`;
+      const tv = q.get('tv') === '1', qs = `t=${it[1]}&s=${it[2]}&n=${encodeURIComponent(it[0])}${tv ? '&tv=1' : ''}`;
       if (path === '/api/video-status') {
         const rPc = await pcFetch(s, `/nuvem/galeria-item?kind=video-status&${qs}`, request, 12000);
         if (rPc && rPc.ok) return rPc;
         fotoLinks.delete(it[1] + '|' + it[2]);   // confere de novo se o PC responde
-        const v = await fotoPc(s, it);
+        const v = await fotoPc(s, it, tv);
         return v ? json({state: v.state, progress: v.progress}) : json({error: 'O PC está desligado.'}, 503);
       }
       const stResp = await pcFetch(s, `/nuvem/galeria-item?kind=video-status&${qs}`, request, 12000);
@@ -1914,7 +1914,7 @@ async function galeriaApi(s, path, url, request, localOnly = false) {
           return json({state: st.state, progress: st.progress || 0}, 409);
         }
       }
-      const v = await fotoPc(s, it);
+      const v = await fotoPc(s, it, tv);
       if (v?.state === 'ready') return Response.redirect(v.url, 302);
       if (v && (v.state === 'waiting' || v.state === 'converting')) return json({state: v.state, progress: v.progress || 0}, 409);
       return json({error: 'Vídeo indisponível agora.'}, 503);
