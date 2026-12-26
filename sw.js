@@ -324,11 +324,6 @@ function organizarRodapeApps(text) {
   return text.replace('</body>', row + '</body>');
 }
 function inicioComEstudio(text, state) {
-  if (!text.includes('id="movi-footer-link"')) {
-    const link = '<div id="movi-footer-link" style="text-align:center;margin:20px 0 4px;font-size:13px"><a href="/movi/" style="color:var(--muted,#9fb0d9)">Movi · Contador de exercícios</a></div>';
-    const footer = '<div style="text-align:center;margin:6px 0 0;font-size:10.5px';
-    text = text.includes(footer) ? text.replace(footer, link + footer) : text.replace('</body>', link + '</body>');
-  }
   // Também atualiza o nome nas cópias antigas da página inicial.
   text = text.replaceAll('<b>Balitu Books</b>', '<b>Gibiteca</b>')
              .replaceAll('<span>Balitu Books</span>', '<span>Gibiteca</span>');
@@ -2175,6 +2170,22 @@ async function inglesProgresso(s, request) {
 async function flixApi(s, path, url, request) {
   if (!path.startsWith('/balituflix/')) return null;
   if (path === '/balituflix/api/progresso') return flixProgresso(s, request);
+  if (path === '/balituflix/api/telegram/catalog' && request.method === 'GET') {
+    const conta = contaDaPagina(s);
+    if (!conta || !conta.grants.includes('balituflix')) return json({error: 'Acesso não autorizado.'}, 403);
+    const cfg = await nuvemConfig();
+    const snapshot = cfg?.telegramCatalog;
+    const local = await pcFetch(s, path + url.search, request, 1500).catch(() => null);
+    if (local?.ok) {
+      const live = await local.clone().json().catch(() => null);
+      if (Array.isArray(live?.items) && live?.status?.state !== 'error') return local;
+    }
+    if (Array.isArray(snapshot?.items)) {
+      const items = snapshot.items.filter(x => x && /^[a-f0-9]{24}$/i.test(String(x.id || '')) && String(x.title || '').trim());
+      return json({status: {state: 'ready', cached: true, total: items.length}, updated: Number(snapshot.updated) || 0, items});
+    }
+    return local || null;
+  }
   if (path === '/balituflix/api/catalog') {
     const rPc = await pcFetch(s, '/balituflix/api/catalog', request, 7000);
     if (rPc && rPc.ok) return rPc;
