@@ -1511,7 +1511,8 @@ if(perfilTVEmulacao){
     for(const p of ponteirosJogo.values())if(p.acao!==null)novas.add(p.acao);
     for(const n of pulsos.values())novas.add(n);
     for(const k of ativas)if(!novas.has(k)){enviar(k,0);ativas.delete(k)}
-    for(const k of novas)if(!ativas.has(k)){enviar(k,1);ativas.add(k)}
+    const ordemNovas=mbSelectFisico&&novas.has(2)?[2,...[...novas].filter(k=>k!==2)]:novas;
+    for(const k of ordemNovas)if(!ativas.has(k)){enviar(k,1);ativas.add(k)}
     for(let k=0;k<24;k++){
       const on=castUsando&&!travasSuspensas&&!!(castBits[1]&(1<<k));
       if(on&&!castAtivos2.has(k)){enviar(k,1,1);castAtivos2.add(k)}
