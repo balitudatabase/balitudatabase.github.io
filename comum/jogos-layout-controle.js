@@ -162,7 +162,7 @@ window.BalituLayoutControle=(()=>{
       if(fundoPad)posicionarStick(fundoPad,{...base,...valores},r.width,r.height);
     }
     function atualizar(){
-      let n=0;for(const v of dedos.values())n|=v;for(const v of stickDedos.values())n|=v;for(const v of padDedos.values())n|=v;
+      let n=0;for(const v of dedos.values())n|=v.fixo|v.sobre;for(const v of stickDedos.values())n|=v;for(const v of padDedos.values())n|=v;
       for(const [id,b] of botoes)b.classList.toggle('bl-on',!!(n&(1<<id)));
       stick?.classList.toggle('bl-on',stickDedos.size>0);
       const mudou=n!==mask;
@@ -199,7 +199,7 @@ window.BalituLayoutControle=(()=>{
         }
         if(!v&&melhor>0)v=1<<proximo;
       }
-      padDedos.set(e.pointerId,(padDedos.get(e.pointerId)||0)|v);atualizar();
+      padDedos.set(e.pointerId,v);atualizar();
     }
     function toque(e){
       let v=0;
@@ -210,9 +210,12 @@ window.BalituLayoutControle=(()=>{
       }
       return v;
     }
-    function adicionarDedo(id,e){
-      const v=toque(e);if(!v)return;
-      dedos.set(id,(dedos.get(id)||0)|v);atualizar();
+    function atualizarDedo(id,e,fixar=false){
+      const v=toque(e),estado=dedos.get(id);
+      if(!estado){if(!v)return;dedos.set(id,{fixo:fixar?v:0,sobre:fixar?0:v});atualizar();return}
+      if(fixar){estado.fixo|=v;estado.sobre&=~estado.fixo}
+      else estado.sobre=v&~estado.fixo;
+      atualizar();
     }
     function capturar(e){try{stage.setPointerCapture?.(e.pointerId)}catch{}}
     function down(e){
@@ -228,17 +231,17 @@ window.BalituLayoutControle=(()=>{
       }
       if(!e.target.closest('.bl-key'))return;e.preventDefault();e.stopPropagation();
       capturar(e);
-      adicionarDedo(e.pointerId,e);
+      atualizarDedo(e.pointerId,e,true);
     }
     function move(e){
       if(!usarPonteiros&&e.pointerType==='touch')return;
-      if(stickDedos.has(e.pointerId)){e.preventDefault();e.stopPropagation();moverStick(e);adicionarDedo(e.pointerId,e);return}
-      if(padDedos.has(e.pointerId)){e.preventDefault();e.stopPropagation();moverPad(e);adicionarDedo(e.pointerId,e);return}
+      if(stickDedos.has(e.pointerId)){e.preventDefault();e.stopPropagation();moverStick(e);atualizarDedo(e.pointerId,e);return}
+      if(padDedos.has(e.pointerId)){e.preventDefault();e.stopPropagation();moverPad(e);atualizarDedo(e.pointerId,e);return}
       if(!dedos.has(e.pointerId))return;e.preventDefault();e.stopPropagation();
       const alvo=document.elementFromPoint?.(e.clientX,e.clientY)||e.target;
       if(stick&&alvo?.closest?.('.bl-stick'))moverStick(e);
       else if(fundoPad&&(alvo?.closest?.('.bl-dpad-bg')||alvo?.closest?.('.bl-key[data-grupo="direcao"]')))moverPad(e);
-      adicionarDedo(e.pointerId,e)
+      atualizarDedo(e.pointerId,e)
     }
     function centralizarStick(){if(stick){stick.firstElementChild.style.left='50%';stick.firstElementChild.style.top='50%'}}
     function fim(e){
@@ -258,16 +261,16 @@ window.BalituLayoutControle=(()=>{
           const alvo=document.elementFromPoint(t.clientX,t.clientY)||t.target;
           if(stick&&alvo?.closest?.('.bl-stick')){if(!stickDedos.size)moverStick(p);continue}
           if(fundoPad&&(alvo?.closest?.('.bl-dpad-bg')||alvo?.closest?.('.bl-key[data-grupo="direcao"]'))){moverPad(p);continue}
-          if(alvo?.closest?.('.bl-key'))adicionarDedo(id,p);
+          if(alvo?.closest?.('.bl-key'))atualizarDedo(id,p,true);
           continue;
         }
         const alvo=document.elementFromPoint(t.clientX,t.clientY)||t.target;
-        if(stickDedos.has(id)){moverStick(p);adicionarDedo(id,p)}
-        else if(padDedos.has(id)){moverPad(p);adicionarDedo(id,p)}
+        if(stickDedos.has(id)){moverStick(p);atualizarDedo(id,p)}
+        else if(padDedos.has(id)){moverPad(p);atualizarDedo(id,p)}
         else if(dedos.has(id)){
           if(stick&&alvo?.closest?.('.bl-stick'))moverStick(p);
           else if(fundoPad&&(alvo?.closest?.('.bl-dpad-bg')||alvo?.closest?.('.bl-key[data-grupo="direcao"]')))moverPad(p);
-          adicionarDedo(id,p);
+          atualizarDedo(id,p);
         }
       }
     }
