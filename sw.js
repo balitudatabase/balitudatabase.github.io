@@ -2182,7 +2182,7 @@ async function flixApi(s, path, url, request) {
     }
     if (Array.isArray(snapshot?.items)) {
       const items = snapshot.items.filter(x => x && /^[a-f0-9]{24}$/i.test(String(x.id || '')) && String(x.title || '').trim());
-      return json({status: {state: 'ready', cached: true, total: items.length}, updated: Number(snapshot.updated) || 0, items});
+      return json({status: {state: 'ready', cached: true, total: Number(snapshot.total) || items.length}, updated: Number(snapshot.updated) || 0, items});
     }
     return local || null;
   }
