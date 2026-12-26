@@ -227,7 +227,7 @@ window.BalituLayoutControle=(()=>{
       }
       if(fundoPad&&(e.target.closest('.bl-dpad-bg')||e.target.closest('.bl-key[data-grupo="direcao"]'))){
         e.preventDefault();e.stopPropagation();capturar(e);
-        moverPad(e);return;
+        moverPad(e);atualizarDedo(e.pointerId,e,true);return;
       }
       if(!e.target.closest('.bl-key'))return;e.preventDefault();e.stopPropagation();
       capturar(e);
@@ -260,7 +260,7 @@ window.BalituLayoutControle=(()=>{
         if(e.type==='touchstart'){
           const alvo=document.elementFromPoint(t.clientX,t.clientY)||t.target;
           if(stick&&alvo?.closest?.('.bl-stick')){if(!stickDedos.size)moverStick(p);continue}
-          if(fundoPad&&(alvo?.closest?.('.bl-dpad-bg')||alvo?.closest?.('.bl-key[data-grupo="direcao"]'))){moverPad(p);continue}
+          if(fundoPad&&(alvo?.closest?.('.bl-dpad-bg')||alvo?.closest?.('.bl-key[data-grupo="direcao"]'))){moverPad(p);atualizarDedo(id,p,true);continue}
           if(alvo?.closest?.('.bl-key'))atualizarDedo(id,p,true);
           continue;
         }
