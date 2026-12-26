@@ -141,7 +141,6 @@ window.BalituLayoutControle=(()=>{
     // Em navegadores modernos, cada dedo tem seu próprio pointerId. Capturar
     // esses ponteiros evita que um segundo toque encerre a entrada do primeiro.
     const usarPonteiros=typeof window.PointerEvent==='function';
-    const manterAteSoltar=lista.filter(i=>i.grupo==='acoes'||i.grupo==='centro'||i.grupo==='ombros').reduce((n,i)=>n|(1<<i.id),0);
     const analogico=grande&&direcionalAtual()==='analogico',stickIds=temAnalogico?[19,18,17,16]:[4,5,6,7];
     let stick=null,fundoPad=null,eixos=[0,0],eixosEnviados=[0,0];
     if(analogico){
@@ -230,7 +229,7 @@ window.BalituLayoutControle=(()=>{
       if(!usarPonteiros&&e.pointerType==='touch')return;
       if(stickDedos.has(e.pointerId)){e.preventDefault();e.stopPropagation();moverStick(e);return}
       if(padDedos.has(e.pointerId)){e.preventDefault();e.stopPropagation();moverPad(e);return}
-      if(!dedos.has(e.pointerId))return;e.preventDefault();e.stopPropagation();dedos.set(e.pointerId,toque(e)|(dedos.get(e.pointerId)&manterAteSoltar));atualizar()
+      if(!dedos.has(e.pointerId))return;e.preventDefault();e.stopPropagation();dedos.set(e.pointerId,toque(e));atualizar()
     }
     function centralizarStick(){if(stick){stick.firstElementChild.style.left='50%';stick.firstElementChild.style.top='50%'}}
     function fim(e){
@@ -255,7 +254,7 @@ window.BalituLayoutControle=(()=>{
         }
         if(stickDedos.has(id))moverStick(p);
         else if(padDedos.has(id))moverPad(p);
-        else if(dedos.has(id)){dedos.set(id,toque(p)|(dedos.get(id)&manterAteSoltar));atualizar()}
+        else if(dedos.has(id)){dedos.set(id,toque(p));atualizar()}
       }
     }
     function limpar(){dedos.clear();stickDedos.clear();padDedos.clear();eixos=[0,0];centralizarStick();atualizar()}
