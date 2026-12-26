@@ -410,6 +410,7 @@ Promise.all([load(),flixPuxarDaConta()]).then(()=>{if(catalog&&catalog.length)re
       number: 1,
       telegram: true,
       telegramId: id,
+      driveId: String(item.driveId || ''),
       size: Number(item.size) || 0
     };
     if (Number(item.date) > 0) episode.added = Number(item.date);
