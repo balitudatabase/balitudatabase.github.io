@@ -381,13 +381,13 @@ async function driveFile(id, request, type, soPedaco = false) {
     if (size > 0) h.set('Content-Length', String(size));
     return new Response(null, {status: 200, headers: h});
   }
-  if (!range && !/audio|video/.test(type || '')) {
+  if (!soPedaco && !range && !/audio|video/.test(type || '')) {
     const hit = await (await caches.open('balitu-arquivos')).match(chaveCache(id));
     if (hit) return hit;
   }
   if (String(id).startsWith('pc:')) {
     const rBlob = await pcFetch(s, '/nuvem/espelho-blob?b=' + encodeURIComponent(id.slice(3)), request, 20000);
-    if (rBlob && rBlob.ok && !range && !/audio|video/.test(type || '')) {
+    if (rBlob && rBlob.ok && !soPedaco && !range && !/audio|video/.test(type || '')) {
       const copy = rBlob.clone();
       caches.open('balitu-arquivos').then(c => c.put(chaveCache(id), copy)).catch(() => {});
     }
@@ -433,7 +433,7 @@ async function driveFile(id, request, type, soPedaco = false) {
           }
         }
         const resp = new Response(r.body, {status: r.status, headers: h});
-        if (!range && !/audio|video/.test(type || '') && r.status === 200) {
+        if (!soPedaco && !range && !/audio|video/.test(type || '') && r.status === 200) {
           const copy = resp.clone(); caches.open('balitu-arquivos').then(c => c.put(id, copy)).catch(() => {});
         }
         return resp;
@@ -448,7 +448,7 @@ async function driveFile(id, request, type, soPedaco = false) {
   }
   const rPc = await pcFetch(s, proxyPath, request, 45000);
   if (rPc && (rPc.ok || rPc.status === 206)) {
-    if (!range && !/audio|video/.test(type || '') && rPc.status === 200) {
+    if (!soPedaco && !range && !/audio|video/.test(type || '') && rPc.status === 200) {
       const copy = rPc.clone(); caches.open('balitu-arquivos').then(c => c.put(id, copy)).catch(() => {});
     }
     return rPc;
@@ -1709,11 +1709,10 @@ async function gamesApi(s, path, url, request) {
     const g = cat.byId.get(P.get('id') || '');
     if (!g) return json({error: 'Jogo não encontrado'}, 404);
     // PlayStation virou .chd (2026-12-14) no mesmo arquivo do Drive: um ZIP antigo guardado no aparelho é jogado fora.
-    if (g.k === 'psx' && request.method !== 'HEAD') try {
-      const c = await caches.open('balitu-arquivos'), hit = await c.match(chaveCache(g.r));
-      if (hit) { const rd = hit.body.getReader(), {value} = await rd.read(); rd.cancel().catch(() => {}); if (value && value[0] === 0x50 && value[1] === 0x4b) await c.delete(chaveCache(g.r)); }
-    } catch {}
-    return (await driveFile(g.r, request, g.k === 'psx' ? 'application/octet-stream' : 'application/zip')) || offline();
+    // Large ROMs stay out of Cache Storage while the emulator loads them.
+    // Remove a copy left by an earlier version of the game loader.
+    if (request.method === 'GET') try { await (await caches.open('balitu-arquivos')).delete(chaveCache(g.r)); } catch {}
+    return (await driveFile(g.r, request, g.k === 'psx' ? 'application/octet-stream' : 'application/zip', true)) || offline();
   }
   return null;
 }
