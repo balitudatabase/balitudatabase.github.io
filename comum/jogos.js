@@ -112,6 +112,7 @@ function voltouParaPagina(){
 const parametrosTV=new URLSearchParams(location.search),modoChromecast=parametrosTV.get('tela')==='chromecast';
 const perfilTVEmulacao=modoChromecast||parametrosTV.get('tela')==='tv'||/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent||'');
 const celularEmulacao=navigator.maxTouchPoints>0||/(?:android|iphone|ipad|ipod)/i.test(navigator.userAgent||'');
+const LIMITE_ROM_CELULAR=256*1024*1024;
 let modoLeveTV=true,graficosCompatTV=false;
 if(perfilTVEmulacao){
   try{modoLeveTV=localStorage.getItem('balitu-tv-modo-leve')!=='0';graficosCompatTV=localStorage.getItem('balitu-tv-graficos')==='compatível'}catch{}
@@ -550,6 +551,16 @@ function perguntarRomGrande(g,bytes){return new Promise(ok=>{
   $('#game').replaceChildren(cx);cx.querySelector('[data-r="voltar"]').focus({preventScroll:true});
   cx.onclick=e=>{const b=e.target.closest('[data-r]');if(b){cx.remove();ok(b.dataset.r==='tentar')}};
 })}
+async function permitirRomGrandeNoCelular(g,falhou){
+ if(!celularEmulacao||g.core!=='psx')return true;
+ try{
+   const url='/api/games/file?id='+encodeURIComponent(g.id)+arcadeNome(g)+'&n=/jogo.chd';
+   const r=await fetch(url,{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(20000)}),bytes=Number(r.headers.get('Content-Length')||0);
+   if(!r.ok||bytes<=LIMITE_ROM_CELULAR)return true;
+   falhou.pausar(true);$('#game').replaceChildren();
+   const tentar=await perguntarRomGrande(g,bytes);falhou.pausar(false);return tentar;
+ }catch{falhou.pausar(false);return true}
+}
 async function baixarSalvo(g,extra){for(let i=0;i<3;i++){try{const r=await fetch(urlSalvo(g,0,extra),{cache:'no-store',signal:AbortSignal.timeout(20000)});if(r.ok){const b=new Uint8Array(await r.arrayBuffer());if(b.length)return b}}catch{}await new Promise(r=>setTimeout(r,1500))}return null}
 // Botões "Salvar" e "Carregar" do menu do emulador: agora também usam a conta (antes gravavam só no navegador do celular).
 let pontoManual=null;
@@ -775,16 +786,8 @@ async function play(full,reserva=selected?.id===modoReserva,transferencia=null){
  }
  }
  falhou.etapa('Carregando o emulador…');
- if(celularEmulacao&&g.core==='psx'){
-   try{
-     const urlRom='/api/games/file?id='+encodeURIComponent(g.id)+arcadeNome(g)+(g.core==='psx'?'&n=/jogo.chd':'');
-     const r=await fetch(urlRom,{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(20000)}),bytes=Number(r.headers.get('Content-Length')||0);
-     if(r.ok&&bytes>256*1024*1024){
-       falhou.pausar(true);$('#game').replaceChildren();
-       const tentar=await perguntarRomGrande(g,bytes);falhou.pausar(false);
-       if(!tentar){falhou.fechar();currentGame=null;$('#player').hidden=true;$('#game').replaceChildren();return}
-     }
-   }catch{}
+ if(!await permitirRomGrandeNoCelular(g,falhou)){
+   falhou.fechar();currentGame=null;$('#player').hidden=true;$('#game').replaceChildren();return;
  }
  vigiarJogo(g);
  avisouConta='';$('#game').replaceChildren();window.EJS_player='#game';window.EJS_core=g.core;configurarControleVirtual(g);window.EJS_gameUrl='/api/games/file?id='+encodeURIComponent(g.id)+arcadeNome(g)+(g.core==='psx'?'&n=/jogo.chd':'');window.EJS_gameName=g.name;window.EJS_gameID='balitu-'+g.id;delete window.EJS_loadStateURL;   /* vazio ('') quebrava o Atari ao abrir (2026-12-14) */window.EJS_Buttons={...(window.EJS_Buttons||{}),quickSave:false,quickLoad:false,exitEmulation:false};window.EJS_onSaveState=salvarNoBotao;window.EJS_onLoadState=carregarNoBotao;prepararMotor(g,reserva);window.EJS_startOnLoaded=true;window.EJS_language='pt-BR';gameStartedAt=0;lastCloudSave=Date.now();window.EJS_onGameStart=async()=>{
