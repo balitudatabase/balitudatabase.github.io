@@ -1648,141 +1648,32 @@ if(perfilTVEmulacao){
     if(painel||!gameStartedAt)return;
     travasSuspensas=true;soltar(true);anterior=document.activeElement;estavaPausado=!!motor()?.paused;
     if(!estavaPausado)try{motor()?.pause?.()}catch{}
-    painel=document.createElement('div');painel.id='gx-tv-menu';painel.setAttribute('role','dialog');
-    painel.setAttribute('aria-modal','true');painel.setAttribute('aria-label','Controle da TV');
-    painel.innerHTML='<div class="gx-tv-card"><h2>Controle da TV</h2><p>Configure os bot\u00f5es do controle e teste cada a\u00e7\u00e3o no mapa. Voltar abre ou fecha este menu.</p><div class="gx-tv-actions"><button data-tv="resume">\u25b6 Continuar</button><button data-tv="pixels">Pixels n\u00edtidos</button><button data-tv="pad">Bot\u00f5es na tela</button><button data-tv="exit">Sair e salvar</button></div></div>';
-    const acoes=painel.querySelector('.gx-tv-actions');
-    const ancora=acoes.querySelector('[data-tv="pixels"]');
-    for(const [id,nome] of acoesDoJogo().filter(([id])=>id<4||id>7)){
-      const b=document.createElement('button');b.type='button';b.dataset.tv=String(id);b.textContent=nome;ancora.before(b);
-    }
-    const fps=document.createElement('button');fps.type='button';fps.dataset.tv='fps';rotuloFps(fps);
-    acoes.querySelector('[data-tv="resume"]').after(fps);
-    const mapear=document.createElement('button');mapear.type='button';mapear.dataset.tv='mapear';mapear.textContent='Mapear controle';fps.after(mapear);
-    if(currentGame?.core&&window.BalituControleCelular){
-      const b=document.createElement('button');b.type='button';b.dataset.tv='celular';b.textContent=controleCelular?'Controle do celular':'Jogar com celular';mapear.after(b);
-    }
-    if(window.BalituControleCelular?.abrirDupla){
-      const b=document.createElement('button');b.type='button';b.dataset.tv='dupla';b.textContent='Controles dos jogadores';mapear.after(b);
-    }
-    if(window.BalituLayoutControle){
-      const b=document.createElement('button');b.type='button';b.dataset.tv='posicionar';b.textContent='Posicionar botões na tela';mapear.after(b);
-    }
-    const segurar=document.createElement('button');segurar.type='button';segurar.dataset.tv='travas';segurar.textContent='Segurar bot\u00f5es';mapear.after(segurar);
-    const av=document.createElement('button');av.type='button';av.dataset.tv='avancado';av.textContent='Avan\u00e7ado';av.setAttribute('aria-pressed',String(!!window.balituAvancadoAtivo?.()));segurar.after(av);
-    if(gestos){
-      const b=document.createElement('button');b.type='button';b.dataset.tv='gestos';b.textContent='Gestos do controle';av.after(b);
-    }
-    if(window.balituAvancadoAtivo?.()){
-      const barra=document.createElement('button');barra.type='button';barra.dataset.tv='barra-avancada';barra.textContent='Abrir barra avan\u00e7ada';av.after(barra);
-    }
-    const leve=document.createElement('button');leve.type='button';leve.dataset.tv='leve';
-    const nomeLeve=()=>{leve.textContent='Modo leve '+(modoLeveTV?'· ligado':'· desligado');leve.setAttribute('aria-pressed',String(modoLeveTV))};
-    nomeLeve();acoes.append(leve);
-    const grafico=document.createElement('button');grafico.type='button';grafico.dataset.tv='graficos';
-    const nomeGrafico=()=>{grafico.textContent='Gráficos compatíveis '+(graficosCompatTV?'· ligados':'· desligados');grafico.setAttribute('aria-pressed',String(graficosCompatTV))};
-    nomeGrafico();acoes.append(grafico);
-    const retro=document.createElement('button');retro.type='button';retro.dataset.tv='retro';
-    const nomeRetro=()=>{retro.textContent='Retroceder '+(retroTVAtivo?'· ligado':'· desligado');retro.setAttribute('aria-pressed',String(retroTVAtivo))};
-    nomeRetro();acoes.append(retro);
-    const dados=document.createElement('p');dados.setAttribute('role','status');
-    dados.textContent='O modo leve e os gráficos compatíveis entram em vigor ao abrir o jogo novamente.';
-    acoes.after(dados);
-    const area=document.createElement('section');area.className='gx-tv-travas-area';area.hidden=true;
-    area.innerHTML='<h3>Segurar bot\u00f5es</h3><p>Escolha os bot\u00f5es que devem ficar pressionados ao continuar o jogo. Voc\u00ea pode selecionar mais de um.</p><div class="gx-tv-actions"></div><div class="gx-tv-actions"><button type="button" data-tv="soltar-travas">Soltar todos</button><button type="button" data-tv="fechar-travas">Fechar lista</button></div>';
-    const listaTravas=area.querySelector('.gx-tv-actions');
-    for(const [k,nome] of window.BalituControles?.listar(currentGame?.core,true)||acoesDoJogo()){
-      const b=document.createElement('button');b.type='button';b.dataset.trava=String(k);b.textContent=nome;listaTravas.append(b);
-    }
-    const atualizarTravas=()=>{
-      for(const b of listaTravas.querySelectorAll('[data-trava]'))b.setAttribute('aria-pressed',String(travadas.has(Number(b.dataset.trava))));
-      segurar.textContent='Segurar bot\u00f5es'+(travadas.size?' \u00b7 '+travadas.size+' ativo(s)':'');
-      segurar.setAttribute('aria-expanded',String(!area.hidden));
-    };
-    atualizarTravas();dados.after(area);
+    painel=document.createElement("div");painel.id="gx-tv-menu";painel.setAttribute("role","dialog");
+    painel.setAttribute("aria-modal","true");painel.setAttribute("aria-label","Controle da TV");
+    painel.innerHTML='<div class="gx-tv-card"><h2>Controle da TV</h2><p>O jogo está configurado para rodar com o melhor desempenho disponível. Retroceder continua ativo: segure SELECT e pressione START.</p><div class="gx-tv-actions"><button type="button" data-tv="resume">▶ Continuar</button><button type="button" data-tv="celular">Jogar com celular</button><button type="button" data-tv="exit">Sair e salvar</button></div></div>';
     player.append(painel);
-    const px=painel.querySelector('[data-tv="pixels"]');px.setAttribute('aria-pressed',String(nitido));px.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');
-    const pb=painel.querySelector('[data-tv="pad"]');pb.setAttribute('aria-pressed',String(padAtivo));pb.textContent='Botões na tela '+(padAtivo?'· ligados':'· desligados');
-    if(window.BalituMenuIcones){
-      const decorar=()=>{if(painel)for(const linha of painel.querySelectorAll('.gx-tv-actions'))window.BalituMenuIcones.grupo(linha)};
-      decorar();
-      const vigia=new MutationObserver(decorar);
-      vigia.observe(painel,{childList:true,characterData:true,subtree:true});
-      painel._pararIcones=()=>vigia.disconnect();
-    }
-    painel.addEventListener('click',e=>{
-      const trava=e.target.closest('[data-trava]');
-      if(trava){
-        const k=Number(trava.dataset.trava);if(travadas.has(k))travadas.delete(k);else travadas.add(k);
-        atualizarTravas();return;
-      }
-      const b=e.target.closest('[data-tv]');if(!b)return;
+    if(!window.BalituControleCelular?.abrirTV)painel.querySelector('[data-tv="celular"]')?.remove();
+    if(window.BalituMenuIcones){const linha=painel.querySelector('.gx-tv-actions');if(linha)window.BalituMenuIcones.grupo(linha)}
+    painel.addEventListener("click",e=>{
+      const b=e.target.closest("[data-tv]");if(!b)return;
       const a=b.dataset.tv;
-      if(a==='resume'){fechar();return}
-      if(a==='fps'){alternarFps();rotuloFps(b);fechar();return}
-      if(a==='mapear'){abrirMapa();return}
-      if(a==='celular'){
+      if(a==="resume"){fechar();return}
+      if(a==="celular"){
         controleCast?.desconectar();
         if(controleCelular){controleCelular.mostrar();return}
-        celularGenerico=String(currentGame?.core).toLowerCase()!=='nes';
+        celularGenerico=String(currentGame?.core).toLowerCase()!=="nes";
         controleCelular=window.BalituControleCelular.abrirTV({
-          raiz:player,core:currentGame?.core||'nes',aoEntrada:v=>{celularBits=v;if(celularUsando&&!travasSuspensas)atalhoRetroCelular?.receber(bitsRetroCelular(v));atualizarEntradas()},
+          raiz:player,core:currentGame?.core||"nes",
+          aoEntrada:v=>{celularBits=v;if(celularUsando&&!travasSuspensas)atalhoRetroCelular?.receber(bitsRetroCelular(v));atualizarEntradas()},
           aoEixos:(x,y)=>{celularEixos=[x,y];atualizarEntradas()},
-          aoJogar:()=>{celularUsando=true;fechar()},
-          aoFim:()=>{controleCelular=null;celularUsando=false;celularBits=0;celularEixos=[0,0];celularGenerico=false;atalhoRetroCelular?.limpar();atualizarEntradas();const b=painel?.querySelector('[data-tv="celular"]');if(b)b.textContent='Jogar com celular'}
+          aoJogar:()=>{celularUsando=true;atualizarControleExterno();fechar();atualizarEntradas()},
+          aoFim:()=>{controleCelular=null;celularUsando=false;celularBits=0;celularEixos=[0,0];celularGenerico=false;atalhoRetroCelular?.limpar();atualizarControleExterno();atualizarEntradas()}
         });return;
       }
-      if(a==='dupla'){
-        controleCelular?.desconectar();
-        if(controleCast){controleCast.mostrar();return}
-        controleCast=window.BalituControleCelular.abrirDupla({raiz:player,core:currentGame?.core||'nes',permitirLocal:navigator.maxTouchPoints>0,
-          aoEntrada:(j,v)=>{castBits[j]=v;atualizarEntradas()},
-          aoEixos:(j,x,y)=>{castEixos[j]=[x,y];atualizarEntradas()},
-          aoJogar:local=>{castUsando=true;player.classList.toggle('gx-chromecast-local',local);if(local&&padAntesCast===null){padAntesCast=padAtivo;padAtivo=true;atualizarPad()}else if(!local&&padAntesCast!==null){padAtivo=padAntesCast;padAntesCast=null;atualizarPad()}fechar();atualizarEntradas()},
-          aoFim:()=>{controleCast=null;castUsando=false;castBits=[0,0];castEixos=[[0,0],[0,0]];player.classList.remove('gx-chromecast-local');if(padAntesCast!==null){padAtivo=padAntesCast;padAntesCast=null;atualizarPad()}atualizarEntradas()}});return;
-      }
-      if(a==='posicionar'){
-        window.BalituLayoutControle.editar({core:currentGame?.core||'nes',raiz:document.fullscreenElement||player,referencia:pad||player,
-          aoSalvar:()=>{
-            if(!modoChromecast){padAtivo=true;try{localStorage.setItem('balitu-tv-pad','on')}catch{}}
-            atualizarPad();const b=painel?.querySelector('[data-tv="pad"]');if(b){b.setAttribute('aria-pressed',String(padAtivo));b.textContent='Botões na tela '+(padAtivo?'· ligados':'· desligados')}
-          }});
-        return;
-      }
-      if(a==='gestos'&&gestos){gestos.abrir(()=>painel?.querySelector('[data-tv="gestos"]')?.focus());return}
-      if(a==='travas'){area.hidden=!area.hidden;atualizarTravas();if(!area.hidden)listaTravas.querySelector('button')?.focus();return}
-      if(a==='fechar-travas'){area.hidden=true;atualizarTravas();segurar.focus();return}
-      if(a==='soltar-travas'){travadas.clear();atualizarTravas();return}
-      if(a==='avancado'){fechar();window.balituAlternarAvancado?.();return}
-      if(a==='barra-avancada'){fechar();window.balituFocarBarraAvancada?.();return}
-      if(a==='leve'){
-        try{localStorage.setItem('balitu-tv-modo-leve',modoLeveTV?'0':'1');modoLeveTV=!modoLeveTV;nomeLeve();dados.textContent='Preferência salva. Saia e abra o jogo novamente para aplicar.'}
-        catch{dados.textContent='Não foi possível salvar a preferência neste navegador.'}
-        return;
-      }
-      if(a==='graficos'){
-        try{localStorage.setItem('balitu-tv-graficos',graficosCompatTV?'auto':'compatível');graficosCompatTV=!graficosCompatTV;nomeGrafico();dados.textContent='Preferência salva. Saia e abra o jogo novamente para aplicar.'}
-        catch{dados.textContent='Não foi possível salvar a preferência neste navegador.'}
-        return;
-      }
-      if(a==='retro'){
-        try{
-          localStorage.setItem('balitu-tv-retro',retroTVAtivo?'0':'1');
-          retroTVAtivo=!retroTVAtivo;
-          if(!retroTVAtivo)fotosRetro=[];
-          nomeRetro();vigiarRetroNoPad();
-          dados.textContent=retroTVAtivo?'Retroceder ligado. Os pontos temporários serão guardados ao continuar.':'Retroceder desligado para poupar memória. Os salvamentos da conta continuam ativos.';
-        }catch{dados.textContent='Não foi possível salvar a preferência neste navegador.'}
-        return;
-      }
-      if(a==='pixels'){nitido=!nitido;try{localStorage.setItem('balitu-tv-pixels',nitido?'on':'off')}catch{}aplicarImagem();b.setAttribute('aria-pressed',String(nitido));b.textContent='Pixels nítidos '+(nitido?'· ligado':'· desligado');return}
-      if(a==='pad'){padAtivo=!padAtivo;try{localStorage.setItem('balitu-tv-pad',padAtivo?'on':'off')}catch{}atualizarPad();b.setAttribute('aria-pressed',String(padAtivo));b.textContent='Botões na tela '+(padAtivo?'· ligados':'· desligados');return}
-      if(a==='exit'){controleCelular?.desconectar();controleCast?.desconectar();soltar();fechar(false);$('#exitGame').click();return}
-      const k=Number(a);fechar();pulsarTV(k);
+      if(a==="exit"){controleCelular?.desconectar();controleCast?.desconectar();soltar();fechar(false);$("#exitGame").click()}
     });
-    painel.querySelector('button').focus();
-  }
-  teclaMenu.onclick=abrir;
+    painel.querySelector("[data-tv=resume]")?.focus();
+  }  teclaMenu.onclick=abrir;
   window.addEventListener('balitu-tv-jogando',()=>{soltar();gestos?.carregar(currentGame?.core);player.classList.add('gx-tv-jogo-ativo');carregarPerfil();aplicarImagem();atualizarPad()});
   window.addEventListener('pagehide',()=>{controleCelular?.desconectar();controleCast?.desconectar()});
   const jogoEmFoco=()=>!!gameStartedAt&&!player.hidden&&!painel&&!mapeador&&!gestos?.aberto&&!document.getElementById('jj-volume')&&!document.getElementById('gxMenuJogoPainel');
