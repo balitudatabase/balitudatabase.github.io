@@ -410,12 +410,14 @@ body.mj-aberto{overflow:hidden}
 #gxMenuJogoPainel{width:min(390px,calc(100vw - 16px))}
 #gx-tv-menu .gx-tv-card{width:min(1500px,100%)}
 #gx-tv-menu .gx-tv-actions.gx-menu-icones-linha{margin:12px 0}
-button.gx-menu-icone.gx-menu-icone{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 46px!important;width:46px!important;min-width:46px!important;height:46px!important;min-height:46px!important;padding:8px!important;margin:0!important;border:1px solid #587da8!important;border-radius:11px!important;background:#203754!important;color:#f2f7ff!important;cursor:pointer;touch-action:manipulation;box-sizing:border-box}
-button.gx-menu-icone.gx-menu-icone svg{display:block;width:25px;height:25px;flex:none;pointer-events:none}
+button.gx-menu-icone.gx-menu-icone{display:inline-flex!important;flex-direction:column!important;align-items:center;justify-content:center;gap:2px!important;flex:0 0 54px!important;width:54px!important;min-width:54px!important;height:60px!important;min-height:60px!important;padding:4px 2px!important;margin:0!important;border:1px solid #587da8!important;border-radius:11px!important;background:#203754!important;color:#f2f7ff!important;cursor:pointer;touch-action:manipulation;box-sizing:border-box}
+button.gx-menu-icone.gx-menu-icone svg{display:block;width:23px;height:23px;flex:none;pointer-events:none}
+button.gx-menu-icone.gx-menu-icone .gx-menu-icone-label{display:block;width:100%;overflow:hidden;color:inherit;font:600 8px/1.1 system-ui,sans-serif;text-align:center;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
 button.gx-menu-icone.gx-menu-icone[aria-pressed="true"]{background:#106a78!important;border-color:#70e8f1!important;color:#fff!important}
 button.gx-menu-icone.gx-menu-icone:focus{outline:3px solid #58e7ff!important;outline-offset:1px!important}
 button.gx-menu-icone.gx-menu-icone[hidden]{display:none!important}
-#gx-tv-menu button.gx-menu-icone.gx-menu-icone{flex-basis:clamp(48px,3.4vw,68px)!important;width:clamp(48px,3.4vw,68px)!important;min-width:clamp(48px,3.4vw,68px)!important;height:clamp(48px,3.4vw,68px)!important;min-height:clamp(48px,3.4vw,68px)!important}
-#gx-tv-menu button.gx-menu-icone svg{width:clamp(26px,1.8vw,36px);height:clamp(26px,1.8vw,36px)}
+#gx-tv-menu button.gx-menu-icone.gx-menu-icone{flex-basis:clamp(54px,4vw,72px)!important;width:clamp(54px,4vw,72px)!important;min-width:clamp(54px,4vw,72px)!important;height:clamp(60px,4.8vw,82px)!important;min-height:clamp(60px,4.8vw,82px)!important}
+#gx-tv-menu button.gx-menu-icone svg{width:clamp(23px,1.8vw,34px);height:clamp(23px,1.8vw,34px)}
+#gx-tv-menu button.gx-menu-icone .gx-menu-icone-label{font-size:clamp(8px,.6vw,10px)}
 #jj-volume.gx-menu-icones>.gx-menu-icones-linha{margin-top:10px}
 .bc-options.gx-menu-icones-linha{width:max-content;max-width:calc(100% - 16px);padding:8px}
