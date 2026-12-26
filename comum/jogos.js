@@ -1673,7 +1673,8 @@ if(perfilTVEmulacao){
       if(a==="exit"){controleCelular?.desconectar();controleCast?.desconectar();soltar();fechar(false);$("#exitGame").click()}
     });
     painel.querySelector("[data-tv=resume]")?.focus();
-  }  teclaMenu.onclick=abrir;
+  }
+  teclaMenu.onclick=abrir;
   window.addEventListener('balitu-tv-jogando',()=>{
     soltar();gestos?.carregar(currentGame?.core);player.classList.add('gx-tv-jogo-ativo');carregarPerfil();aplicarImagem();atualizarPad();
     document.getElementById('gx-tv-retro-dica')?.remove();
