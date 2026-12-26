@@ -1,7 +1,4 @@
-// Gerado pelo SINCRONIZAR-CODIGO-COMUM.mjs a partir de lib/nav-html.mjs e lib/balituflix-abertura.mjs. Não edite aqui.
-(function(){
-const n = (function(){
-// Moldura comum de todas as páginas do Balitu Database: a barra de navegação de baixo, os ícones e o visual Neon.
+// Gerado pelo SINCRONIZAR-CODIGO-COMUM.mjs a partir de lib/nav-html.mjs e lib/balituflix-abertura.mjs. Não edite aqui.\n(function(){\nconst n = (function(){\n// Moldura comum de todas as páginas do Balitu Database: a barra de navegação de baixo, os ícones e o visual Neon.
 // Esta é a ÚNICA definição da barra. O servidor a coloca em toda página que entrega; o nav.js do navegador
 // só a pede em /api/nav quando alguma página chegou sem ela.
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -135,11 +132,7 @@ function withNavigation(html, account, grants = [], pathname = '/') {
   if (skinFor(key) && !html.includes('fonts.googleapis.com/css2?family=Chakra+Petch')) html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, skinFor(key) + '</head>') : html.replace('</style>', '</style>' + skinFor(key));
   return html;
 }
-
-return {withNavigation, navHtml, navCss, memoriaDaConta};
-})();
-const a = (function(){
-// Abertura da BalituFlix (2026-12-12): o símbolo do Balitu aparece na hora, como a vinheta da Netflix, e só sai
+\nreturn {withNavigation, navHtml, navCss, memoriaDaConta};\n})();\nconst a = (function(){\n// Abertura da BalituFlix (2026-12-12): o símbolo do Balitu aparece na hora, como a vinheta da Netflix, e só sai
 // quando o catálogo e as capas da primeira tela estão prontos. O resto das capas continua baixando por trás.
 // Vai embutida na página (sem arquivo à parte) para aparecer antes de qualquer download e valer também na nuvem.
 const css = `
@@ -218,8 +211,4 @@ function comAbertura(page) {
   return page.replace('</head>', () => `<style id="bf-ab-css">${css}</style></head>`)
     .replace(/<body([^>]*)>/, (m) => `${m}<div id="bf-ab" role="status" aria-label="Carregando a BalituFlix">${simbolo}<div class="bf-n" aria-hidden="true">BALITU<b>FLIX</b></div><div class="bf-b" role="progressbar" aria-label="Carregamento inicial" aria-valuemin="0" aria-valuemax="100" aria-valuenow="6"><i></i></div><div class="bf-pct">6%</div></div><script>(${abertura.toString()})()</script>`);
 }
-
-return {comAbertura};
-})();
-return {...n, ...a};
-})()
+\nreturn {comAbertura};\n})();\nreturn {...n, ...a};\n})()\n
