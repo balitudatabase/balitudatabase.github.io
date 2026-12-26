@@ -1159,11 +1159,22 @@ if(!perfilTVEmulacao&&window.BalituLayoutControle){
   if(navigator.maxTouchPoints>0)window.balituAlternarDirecional=()=>{BalituLayoutControle.alternarDirecional();montarControleMovel()};
   if(navigator.maxTouchPoints>0)window.balituEditarLayout=()=>{
     if(!currentGame||!gameStartedAt)return;
+    const existente=document.querySelector('.bl-editor');
+    if(existente){existente.querySelector('[data-save]')?.focus({preventScroll:true});return existente}
     const p=document.getElementById('player'),emu=window.EJS_emulator,pausado=!!emu?.paused;
-    controleMovel?.limpar();controleMovel?.atualizar();if(!pausado)try{emu?.pause?.()}catch{}
     const voltar=()=>{if(!pausado)try{emu?.play?.()}catch{}};
-    BalituLayoutControle.editar({core:currentGame.core,raiz:document.fullscreenElement||p,referencia:elementoMovel||p,grande:true,
-      aoSalvar:()=>{montarControleMovel();voltar()},aoCancelar:voltar});
+    try{
+      controleMovel?.limpar();controleMovel?.atualizar();
+      const editor=BalituLayoutControle.editar({core:currentGame.core,raiz:document.fullscreenElement||p,referencia:elementoMovel||p,grande:true,
+        aoSalvar:()=>{montarControleMovel();voltar()},aoCancelar:voltar});
+      if(!editor){voltar();return}
+      if(!pausado)try{emu?.pause?.()}catch{}
+      return editor;
+    }catch(error){
+      document.querySelector('.bl-editor')?.remove();voltar();
+      console.error('NÃ£o foi possÃ­vel abrir as configuraÃ§Ãµes do controle.',error);
+      return null;
+    }
   };
   window.addEventListener('balitu-partida',montarControleMovel);
   window.addEventListener('pagehide',removerControleMovel);
