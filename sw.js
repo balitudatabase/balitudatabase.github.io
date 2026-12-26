@@ -2231,7 +2231,7 @@ async function flixApi(s, path, url, request) {
       const archived = await driveFile(item.driveId, request, String(item.mime || 'video/mp4'));
       if (archived && (archived.ok || archived.status === 206)) return archived;
     }
-    return await pcFetch(s, path + url.search, request, 3600000).catch(() => null);
+    return null;
   }
   if (path === '/balituflix/api/telegram/catalog' && request.method === 'GET') {
     const conta = contaDaPagina(s);
@@ -2416,6 +2416,8 @@ async function handle(request) {
   }
   if (path.startsWith('/balituflix/telegram/') || path.startsWith('/balituflix/api/telegram/')) {
     if (!contaDaPagina(s)?.grants?.includes('balituflix')) return json({error:'Acesso ao BalituFlix necessário.'}, 403);
+    const nuvem = await flixApi(s, path, url, request).catch(() => null);
+    if (nuvem) return nuvem;
     const live = await pcFetch(s, path + url.search, request, path.startsWith('/balituflix/telegram/media/') ? 3600000 : 25000);
     return live || (isNav ? offlinePage(path) : offline());
   }
