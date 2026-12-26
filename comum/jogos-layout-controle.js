@@ -138,9 +138,9 @@ window.BalituLayoutControle=(()=>{
     estilos();const stage=document.createElement('div');stage.className='bl-stage'+(grande?' bl-grande':'');raiz.append(stage);
     let ori=orientacao(),valores=layout||ler(core,ori),mask=0;const dedos=new Map(),botoes=new Map(),stickDedos=new Map(),padDedos=new Map();
     const lista=itens(core),temAnalogico=[16,17,18,19].every(id=>itens(core,true).some(i=>i.id===id&&i.grupo==='analogo'));
-    // Telas de toque usam Touch Events: cada dedo fica com seu identificador.
-    // Pointer Events ficam para mouse e caneta, sem captura compartilhada.
-    const usarPonteiros=typeof window.PointerEvent==='function'&&!(navigator.maxTouchPoints>0);
+    // Pointer Events mantêm um pointerId independente para cada dedo.
+    // Use Touch Events apenas em navegadores antigos sem Pointer Events.
+    const usarPonteiros=typeof window.PointerEvent==='function';
     const analogico=grande&&direcionalAtual()==='analogico',stickIds=temAnalogico?[19,18,17,16]:[4,5,6,7];
     let stick=null,fundoPad=null,eixos=[0,0],eixosEnviados=[0,0];
     if(analogico){
