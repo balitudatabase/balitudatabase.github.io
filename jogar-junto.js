@@ -573,6 +573,7 @@
     '.jj-chamado button{border:0;border-radius:99px;padding:8px 13px;font:800 13px system-ui,sans-serif;cursor:pointer;flex:none}.jj-chamado .jj-ouvir{background:#2ad17a;color:#04121a}.jj-chamado .jj-fechar{background:transparent;color:#ffb3bd;padding:6px}' +
     '@keyframes jjPulo{from{transform:translate(-50%,-14px);opacity:0}}.jj-tv.jj-cheia{position:fixed!important;inset:0!important;z-index:2147483600!important}' +
     '#jj-volume{position:fixed;z-index:2147483647;box-sizing:border-box;width:min(300px,calc(100vw - 16px));padding:14px 16px;border-radius:14px;border:1px solid #ffffff38;background:#0b0f22;color:#eaf2ff;box-shadow:0 14px 40px #000c;font:15px/1.35 system-ui,sans-serif}#jj-volume label{display:flex;justify-content:space-between;font-weight:700}#jj-volume div{display:flex;align-items:center;gap:10px}#jj-volume input{flex:1;min-width:0;height:44px;margin:0;accent-color:#ffb02e;touch-action:none}#jj-volume small{display:block;color:#b9c4e6;font-size:12.5px}' +
+    '#jj-volume{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#jj-volume button{min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#jj-volume input{touch-action:pan-x}' +
     '.jj-tv-top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#0b0f22}.jj-tv-top b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jj-tv-sair{background:#ff5b6e;color:#fff}' +
     '.jj-tv video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}.jj-tv iframe.jj-motor{flex:1;min-height:0;width:100%;border:0;background:#000;display:block}' +
     '.jj-tv-msg{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);text-align:center;background:#0b0f22e6;padding:14px 18px;border-radius:14px;max-width:85vw}' +
@@ -1442,13 +1443,23 @@
     }
     document.querySelectorAll('.jj-aviso').forEach(function (a) { a.remove(); });
     (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(cx);
-    var b = botao.getBoundingClientRect(); cx.style.top = Math.round(b.bottom + 8) + 'px';
-    cx.style.left = Math.round(Math.max(8, Math.min(b.left + b.width / 2 - cx.offsetWidth / 2, window.innerWidth - cx.offsetWidth - 8))) + 'px';
+    var viewport = window.visualViewport;
+    function posicionar() {
+      var b = botao.getBoundingClientRect(), vx = viewport ? viewport.offsetLeft : 0, vy = viewport ? viewport.offsetTop : 0;
+      var vw = viewport ? viewport.width : window.innerWidth, vh = viewport ? viewport.height : window.innerHeight;
+      cx.style.maxHeight = Math.max(120, vh - 16) + 'px'; cx.style.overflowY = 'auto';
+      var w = cx.offsetWidth || Math.min(300, vw - 16), h = cx.offsetHeight || 160;
+      var x = Math.max(vx + 8, Math.min(b.left + b.width / 2 - w / 2, vx + vw - w - 8));
+      var abaixo = b.bottom + 8, y = abaixo + h <= vy + vh - 8 ? abaixo : b.top - h - 8;
+      y = Math.max(vy + 8, Math.min(y, vy + vh - h - 8));
+      cx.style.left = Math.round(x) + 'px'; cx.style.top = Math.round(y) + 'px';
+    }
+    posicionar();
     function fora(e) { if (!cx.contains(e.target) && !botao.contains(e.target)) cx.fechar(); }
     var vigia = setInterval(function () { var pl = document.getElementById('player'); if (a ? assistindo !== a : (partida !== p || (so && (!pl || pl.hidden)))) cx.fechar(); }, 500);
     // Tocou no jogo ou no menu do emulador (que ficam na janelinha): some o volume e o menu do emulador fecha sozinho em 3 s.
     function saiu() { tirar(); }
-    function tirar() { clearInterval(vigia); document.removeEventListener('pointerdown', fora, true); window.removeEventListener('blur', saiu); cx.remove(); }
+    function tirar() { clearInterval(vigia); document.removeEventListener('pointerdown', fora, true); window.removeEventListener('blur', saiu); window.removeEventListener('resize', posicionar); if (viewport && viewport.removeEventListener) { viewport.removeEventListener('resize', posicionar); viewport.removeEventListener('scroll', posicionar); } cx.remove(); }
     cx.fechar = function () { tirar(); try { emu.menu.close(); } catch (x) {} if (p && partida === p) try { focar(p); } catch (x) {} };
     cx.querySelector('input').oninput = function () {
       var x = Number(this.value); cx.querySelector('output').textContent = x + '%';
@@ -1458,7 +1469,8 @@
       if (!p.voz.jogoOn && x > 0) { p.voz.jogoOn = true; redesenharVoz(p); }
       p.voz.volAtual = null; volumeDoJogo(p);
     };
-    document.addEventListener('pointerdown', fora, true); window.addEventListener('blur', saiu);
+    document.addEventListener('pointerdown', fora, true); window.addEventListener('blur', saiu); window.addEventListener('resize', posicionar);
+    if (viewport && viewport.addEventListener) { viewport.addEventListener('resize', posicionar); viewport.addEventListener('scroll', posicionar); }
     if (document.documentElement.classList.contains('gx-tv')) cx.querySelector('input').focus();
   }
   window.balituAbrirMenuCompartilhado = function (botao) {
