@@ -371,6 +371,7 @@ function waitForVideo(item, attempt, tvCompatible = false) {
   const retry = text => {
     note.textContent = text;
     const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Tentar reproduzir novamente';
+    button.style.cssText = 'margin-top:10px;padding:9px 14px;border:1px solid #56cde5;border-radius:10px;background:#183450;color:#eef8ff;font:600 14px system-ui;cursor:pointer';
     button.onclick = () => { stopVideoPoll(); showVideo(item, 0, tv); };
     note.append(document.createElement('br'), button);
   };
