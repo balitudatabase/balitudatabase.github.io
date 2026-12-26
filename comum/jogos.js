@@ -662,7 +662,6 @@ function prepararMotor(g,reserva){
     window.EJS_DEBUG_XX=false;
     // Alguns navegadores de TV não disponibilizam WebGL 2.
     try{
-      if(localStorage.getItem('balitu-tv-graficos')==='compatível')window.EJS_forceLegacyCores=true;
       const tela=document.createElement('canvas');tela.width=tela.height=1;
       const gl=window.EJS_forceLegacyCores?null:tela.getContext('webgl2');
       if(!gl)window.EJS_forceLegacyCores=true;
@@ -1674,7 +1673,13 @@ if(perfilTVEmulacao){
     });
     painel.querySelector("[data-tv=resume]")?.focus();
   }  teclaMenu.onclick=abrir;
-  window.addEventListener('balitu-tv-jogando',()=>{soltar();gestos?.carregar(currentGame?.core);player.classList.add('gx-tv-jogo-ativo');carregarPerfil();aplicarImagem();atualizarPad()});
+  window.addEventListener('balitu-tv-jogando',()=>{
+    soltar();gestos?.carregar(currentGame?.core);player.classList.add('gx-tv-jogo-ativo');carregarPerfil();aplicarImagem();atualizarPad();
+    document.getElementById('gx-tv-retro-dica')?.remove();
+    const dica=document.createElement('small');dica.id='gx-tv-retro-dica';dica.textContent='START + SELECT abre Retroceder';
+    dica.style.cssText='position:fixed;z-index:2147483300;right:max(12px,env(safe-area-inset-right));top:max(72px,env(safe-area-inset-top));padding:6px 9px;border:1px solid #72dff477;border-radius:10px;background:#091326df;color:#dff8ff;font:600 11px/1.2 system-ui,sans-serif;pointer-events:none;box-shadow:0 3px 12px #0007';
+    (document.fullscreenElement||player).append(dica);setTimeout(()=>dica.remove(),9000);
+  });
   window.addEventListener('pagehide',()=>{controleCelular?.desconectar();controleCast?.desconectar()});
   const jogoEmFoco=()=>!!gameStartedAt&&!player.hidden&&!painel&&!mapeador&&!gestos?.aberto&&!document.getElementById('jj-volume')&&!document.getElementById('gxMenuJogoPainel');
   // O OK do controle pode chegar como ponteiro no navegador da TV.
