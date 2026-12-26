@@ -1658,7 +1658,7 @@ if(perfilTVEmulacao){
         celularGenerico=String(currentGame?.core).toLowerCase()!=="nes";
         controleCelular=window.BalituControleCelular.abrirTV({
           raiz:player,core:currentGame?.core||"nes",
-          aoEntrada:v=>{celularBits=v;const entrada=bitsRetroCelular(v);mbSelectEntrada=!!(entrada&(1<<2));mbAtualizarSelect();if(celularUsando&&!travasSuspensas)atalhoRetroCelular?.receber(entrada);atualizarEntradas()},
+          aoEntrada:v=>{celularBits=v;const entrada=bitsRetroCelular(v);mbSelectEntrada=celularGenerico?!!(entrada&(1<<2)):!!(v&128);mbAtualizarSelect();if(celularUsando&&!travasSuspensas)atalhoRetroCelular?.receber(entrada);atualizarEntradas()},
           aoEixos:(x,y)=>{celularEixos=[x,y];atualizarEntradas()},
           aoJogar:()=>{celularUsando=true;atualizarControleExterno();fechar();atualizarEntradas()},
           aoFim:()=>{controleCelular=null;celularUsando=false;celularBits=0;celularEixos=[0,0];celularGenerico=false;mbSelectEntrada=false;mbAtualizarSelect();atalhoRetroCelular?.limpar();atualizarControleExterno();atualizarEntradas()}
