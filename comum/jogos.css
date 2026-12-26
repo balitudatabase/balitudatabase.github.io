@@ -380,6 +380,22 @@ body.mj-aberto{overflow:hidden}
 #guiaChromecast a{color:#8fe8ff}
 .gx-chromecast-local .ejs_virtualGamepad_parent{display:none!important}
 .gx-controle-externo #gx-tv-pad,.gx-controle-externo .ejs_virtualGamepad_parent{display:none!important;pointer-events:none!important}
+/* Em tela cheia paisagem, controles de toque menores preservam espaço para a partida. */
+@media (orientation:landscape){
+  #player:fullscreen #balitu-pad-mobile .bl-key,
+  #player:-webkit-full-screen #balitu-pad-mobile .bl-key,
+  #player.gx-cheia #balitu-pad-mobile .bl-key{transform:translate(-50%,-50%) scale(.62)!important}
+  #player:fullscreen #balitu-pad-mobile .bl-stick,
+  #player:-webkit-full-screen #balitu-pad-mobile .bl-stick,
+  #player.gx-cheia #balitu-pad-mobile .bl-stick,
+  #player:fullscreen #balitu-pad-mobile .bl-dpad-bg,
+  #player:-webkit-full-screen #balitu-pad-mobile .bl-dpad-bg,
+  #player.gx-cheia #balitu-pad-mobile .bl-dpad-bg{transform:translate(-50%,-50%) scale(.62)!important}
+}
+/* Libera os toques para o menu de volume enquanto ele estiver aberto. */
+#player:fullscreen:has(#gxMenuJogoPainel) #balitu-pad-mobile,
+#player:-webkit-full-screen:has(#gxMenuJogoPainel) #balitu-pad-mobile,
+#player.gx-cheia:has(#gxMenuJogoPainel) #balitu-pad-mobile{visibility:hidden!important;pointer-events:none!important}
 .gx-tv #gx-tv-pad .gx-tv-pad-direcao button:nth-child(1){grid-area:1/2}
 .gx-tv #gx-tv-pad .gx-tv-pad-direcao button:nth-child(2){grid-area:2/1}
 .gx-tv #gx-tv-pad .gx-tv-pad-direcao button:nth-child(3){grid-area:3/2}
