@@ -52,6 +52,10 @@ window.BalituMenuIcones=(()=>{
     destravar:'Soltar todos'};
   const nomesTV={resume:'Continuar',dupla:'Controles dos jogadores',posicionar:'Posicionar botões na tela',
     'fechar-travas':'Fechar lista',pad:'Botões na tela'};
+  const rotulos={fechar:'Fechar',menos:'Vol-',mais:'Vol+',fps:'FPS',controles:'Botões',mapear:'Mapear',
+    avancado:'Avançado',posicionar:'Mover',cast:'TV',barra:'Barra',continuar:'Continuar',sair:'Sair',
+    travas:'Segurar',tela:'Gráficos',pixels:'Pixels',retro:'Retroceder',leve:'Modo leve',gestos:'Gestos',
+    celular:'Celular',destravar:'Soltar'};
   function acao(b,id){
     const nome=b.textContent.trim();
     const porNome={'×':'cruz','✕':'cruz','□':'quadrado','○':'circulo','△':'triangulo','↑':'cima','↓':'baixo','←':'esquerda','→':'direita',
@@ -78,7 +82,8 @@ window.BalituMenuIcones=(()=>{
   }
   function aplicar(b,t=tipo(b)){
     if(!t||!formas[t])return;
-    const texto=b.textContent.trim(),anterior=b.getAttribute('aria-label');
+    const jaIconizado=!!b.querySelector('.gx-menu-icone-label');
+    const texto=jaIconizado?'':b.textContent.trim(),anterior=b.getAttribute('aria-label');
     let nome=texto||anterior||nomes[t]||t;
     if(b.hasAttribute('data-tv')&&!Number.isFinite(Number(b.dataset.tv)))nome=nomesTV[b.dataset.tv]||nomes[t]||texto||anterior||t;
     if(b.matches('[data-transmitir-tv]'))nome=nomes.cast;
@@ -91,6 +96,9 @@ window.BalituMenuIcones=(()=>{
     if(tipoAnterior!==t||!b.querySelector('svg[data-menu-svg]')){
       b.innerHTML='<svg data-menu-svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+formas[t]+'</svg>';
     }
+    let rotulo=b.querySelector('.gx-menu-icone-label');
+    if(!rotulo){rotulo=document.createElement('span');rotulo.className='gx-menu-icone-label';rotulo.setAttribute('aria-hidden','true');b.append(rotulo)}
+    rotulo.textContent=rotulos[t]||nome;
   }
   function grupo(el){
     if(!el)return;el.classList.add('gx-menu-icones-linha');
