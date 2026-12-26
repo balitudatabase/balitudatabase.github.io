@@ -1899,7 +1899,7 @@ async function galeriaApi(s, path, url, request, localOnly = false) {
       if (path === '/api/video-status') {
         const rPc = await pcFetch(s, `/nuvem/galeria-item?kind=video-status&${qs}`, request, 12000);
         if (rPc && rPc.ok) return rPc;
-        fotoLinks.delete(it[1] + '|' + it[2]);   // confere de novo se o PC responde
+        fotoLinks.delete((tv ? 'tv|' : '') + it[1] + '|' + it[2]);   // confere de novo se o PC responde
         const v = await fotoPc(s, it, tv);
         return v ? json({state: v.state, progress: v.progress}) : json({error: 'O PC está desligado.'}, 503);
       }
