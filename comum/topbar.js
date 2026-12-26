@@ -6,7 +6,7 @@
   add('link', { rel: 'manifest', href: '/manifest.webmanifest' });
   add('link', { rel: 'apple-touch-icon', href: '/icons/icone-192.png' });
   if (!document.querySelector('meta[name=theme-color]')) add('meta', { name: 'theme-color', content: '#070a1a' });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js?rev=mobile-rom-memory-20261226', { scope: '/', updateViaCache: 'none' }).then(reg => reg.update().catch(() => {})).catch(() => {});
 })();
 (() => {
   if (window.__balituTop || window.top !== window) return; window.__balituTop = true;
