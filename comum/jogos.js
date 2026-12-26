@@ -111,6 +111,7 @@ function voltouParaPagina(){
 // Na partida a 2 só volta se o amigo aceitar (jogar-junto.js, window.__jjRetroceder).
 const parametrosTV=new URLSearchParams(location.search),modoChromecast=parametrosTV.get('tela')==='chromecast';
 const perfilTVEmulacao=modoChromecast||parametrosTV.get('tela')==='tv'||/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent||'');
+const celularEmulacao=navigator.maxTouchPoints>0||/(?:android|iphone|ipad|ipod)/i.test(navigator.userAgent||'');
 let modoLeveTV=true,graficosCompatTV=false;
 if(perfilTVEmulacao){
   try{modoLeveTV=localStorage.getItem('balitu-tv-modo-leve')!=='0';graficosCompatTV=localStorage.getItem('balitu-tv-graficos')==='compatível'}catch{}
@@ -629,7 +630,7 @@ function prepararAudioTV(){
 function prepararMotor(g,reserva){
   window.EJS_pathtodata='https://cdn.emulatorjs.org/4.2.3/data/';
   window.EJS_forceLegacyCores=false;
-  const navegadorLimitado=perfilTVEmulacao||navigator.maxTouchPoints>0||/(?:android|iphone|ipad|ipod)/i.test(navigator.userAgent||'');
+  const navegadorLimitado=perfilTVEmulacao||celularEmulacao;
   // Avoid keeping large ROMs duplicated in EmulatorJS IndexedDB on phones and TVs.
   window.EJS_disableDatabases=navegadorLimitado||reserva;
   window.EJS_disableLocalStorage=!!reserva;
