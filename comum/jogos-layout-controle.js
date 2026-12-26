@@ -214,18 +214,20 @@ window.BalituLayoutControle=(()=>{
       const v=toque(e);if(!v)return;
       dedos.set(id,(dedos.get(id)||0)|v);atualizar();
     }
+    function capturar(e){try{stage.setPointerCapture?.(e.pointerId)}catch{}}
     function down(e){
       if(!usarPonteiros&&e.pointerType==='touch')return;
       if(stick&&e.target.closest('.bl-stick')){
         if(stickDedos.size)return;
-        e.preventDefault();e.stopPropagation();
+        e.preventDefault();e.stopPropagation();capturar(e);
         moverStick(e);return;
       }
       if(fundoPad&&(e.target.closest('.bl-dpad-bg')||e.target.closest('.bl-key[data-grupo="direcao"]'))){
-        e.preventDefault();e.stopPropagation();
+        e.preventDefault();e.stopPropagation();capturar(e);
         moverPad(e);return;
       }
       if(!e.target.closest('.bl-key'))return;e.preventDefault();e.stopPropagation();
+      capturar(e);
       adicionarDedo(e.pointerId,e);
     }
     function move(e){
@@ -233,7 +235,7 @@ window.BalituLayoutControle=(()=>{
       if(stickDedos.has(e.pointerId)){e.preventDefault();e.stopPropagation();moverStick(e);adicionarDedo(e.pointerId,e);return}
       if(padDedos.has(e.pointerId)){e.preventDefault();e.stopPropagation();moverPad(e);adicionarDedo(e.pointerId,e);return}
       if(!dedos.has(e.pointerId))return;e.preventDefault();e.stopPropagation();
-      const alvo=e.target;
+      const alvo=document.elementFromPoint?.(e.clientX,e.clientY)||e.target;
       if(stick&&alvo?.closest?.('.bl-stick'))moverStick(e);
       else if(fundoPad&&(alvo?.closest?.('.bl-dpad-bg')||alvo?.closest?.('.bl-key[data-grupo="direcao"]')))moverPad(e);
       adicionarDedo(e.pointerId,e)
@@ -277,7 +279,7 @@ window.BalituLayoutControle=(()=>{
     // A soltura pode chegar fora da camada quando o navegador perde a captura
     // durante multitouch. Escutar no window garante que cada pointerId encerre
     // apenas a entrada que ele próprio abriu.
-    const eventosFimPonteiro=['pointerup','pointercancel','lostpointercapture'];
+    const eventosFimPonteiro=['pointerup','pointercancel'];
     for(const t of eventosFimPonteiro)window.addEventListener(t,fim,true);
     if(!usarPonteiros)for(const t of ['touchstart','touchmove','touchend','touchcancel'])stage.addEventListener(t,toqueNativo,{passive:false});
     stage.addEventListener('contextmenu',e=>e.preventDefault());window.addEventListener('resize',resize);window.addEventListener('blur',limpar);
