@@ -86,7 +86,7 @@ window.BalituLayoutControle=(()=>{
       .bl-key[data-grupo="direcao"],.bl-key[data-grupo="analogo"]{--bl-base:clamp(37px,9vmin,68px);border-radius:12px}
       .bl-key.bl-on,.bl-key.bl-locked{border:3px solid #ffd54a!important;box-shadow:0 0 0 2px #ffd54a55,0 0 14px #ffd54a88!important}
       .bl-key[hidden]{display:none!important}
-      .bl-editor{position:fixed;inset:0;z-index:2147483600;background:#0a1428e8;color:#ecf6ff;font:600 15px system-ui,sans-serif;box-sizing:border-box;touch-action:none}
+      .bl-editor{position:fixed;inset:0;height:100vh;height:100dvh;overflow:hidden;z-index:2147483600;background:#0a1428e8;color:#ecf6ff;font:600 15px system-ui,sans-serif;box-sizing:border-box;touch-action:none}
       .bl-editor-head,.bl-editor-foot{position:absolute;left:0;right:0;z-index:2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;background:#12243eea}
       .bl-editor-head{top:0}.bl-editor-foot{bottom:0}
       .bl-editor-head strong{font-size:19px}.bl-editor-head small{color:#bdcde5;flex:1}
@@ -94,8 +94,8 @@ window.BalituLayoutControle=(()=>{
       .bl-editor-area .bl-stage{pointer-events:auto}
       .bl-editor .bl-key{cursor:grab;pointer-events:auto}
       .bl-editor .bl-key.bl-selected{outline:3px solid #ffcf62;outline-offset:2px}
-      .bl-editor button:not(.bl-key){background:#254466;border:1px solid #6492ba;border-radius:9px;padding:8px 12px;color:white;font:700 14px system-ui;cursor:pointer}
-      .bl-editor [data-save]{background:#08778b!important}.bl-editor input{accent-color:#52deed;max-width:150px}
+      .bl-editor button:not(.bl-key){min-height:44px;background:#254466;border:1px solid #6492ba;border-radius:9px;padding:8px 12px;color:white;font:700 14px system-ui;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+      .bl-editor [data-save]{background:#08778b!important}.bl-editor input{accent-color:#52deed;max-width:150px;min-height:40px;touch-action:pan-x}
       .bl-editor-foot label{display:flex;align-items:center;gap:8px;flex:1}
       .bl-host{position:absolute!important;inset:0;touch-action:none}
       .bl-grande .bl-key{--bl-base:var(--bl-u,58px);border-radius:50%;background:#283c64e8;border:2px solid #94bde9;box-shadow:0 4px 0 #0b162b;color:#f3f8ff;cursor:pointer;font-size:calc(var(--bl-u,58px)*.43)}
@@ -112,6 +112,15 @@ window.BalituLayoutControle=(()=>{
       #gx-tv-pad.bl-host .bl-key{min-width:0;min-height:0;width:calc(var(--bl-base,clamp(42px,10vmin,76px))*var(--bl-scale,1));height:calc(var(--bl-base,clamp(42px,10vmin,76px))*var(--bl-scale,1));border-radius:50%;background:#183452bf}
       #gx-tv-pad.bl-host .bl-key[data-grupo="direcao"],#gx-tv-pad.bl-host .bl-key[data-grupo="analogo"]{--bl-base:clamp(37px,9vmin,68px);border-radius:12px}
       #gx-tv-pad.bl-host .bl-key[data-grupo="centro"],#gx-tv-pad.bl-host .bl-key[data-grupo="ombros"]{--bl-base:clamp(35px,8vmin,62px);border-radius:18px}
+      @media (pointer:coarse) and (max-width:700px){
+        .bl-editor-head{top:env(safe-area-inset-top,0px);gap:6px;padding:8px 10px}
+        .bl-editor-head strong{font-size:16px}
+        .bl-editor-head small{flex:1 0 100%;font-size:12px;line-height:1.3}
+        .bl-editor-foot{bottom:env(safe-area-inset-bottom,0px);gap:8px;padding:8px 10px}
+        .bl-editor-foot label{flex:1 1 100%;min-height:44px;flex-wrap:wrap}
+        .bl-editor-foot label input{flex:1;min-width:120px;max-width:none}
+        .bl-editor-foot button{flex:1 1 100%;min-height:46px}
+      }
     `;document.head.append(s);
   }
   function botao(i){
