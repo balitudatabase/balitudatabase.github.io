@@ -31,7 +31,8 @@ let current = 0, zoom = 1, pinchDistance = 0, markedDuplicates = new Set(), isMa
 
 const original = id => `/api/media?id=${encodeURIComponent(id)}`;
 const preview = id => `/api/preview?id=${encodeURIComponent(id)}`;
-const videoSource = id => `/api/video?id=${encodeURIComponent(id)}`;
+const galleryTV = /(?:web0s|webos|netcast|tizen|smart-tv|smarttv|hbbtv)/i.test(navigator.userAgent || '');
+const videoSource = (id, tv = false) => `/api/video?id=${encodeURIComponent(id)}${tv ? '&tv=1' : ''}`;
 const thumb = id => `/api/thumb?id=${encodeURIComponent(id)}`;
 const dayFormat = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const monthFormat = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
@@ -333,7 +334,7 @@ function open(index) {
     big.src = preview(item.id);
     const next = items[index + 1]; if (next && !next.video) new Image().src = preview(next.id);
   }
-  const link = document.createElement('a'); link.href = original(item.id); link.download = item.name; link.className = 'caption-download'; link.textContent = '⬇ Original';
+  const link = document.createElement('a'); link.href = original(item.id); link.download = item.name; link.className = 'caption-download'; link.textContent = '⬇ Original'; link.hidden = galleryTV && item.video;
   const fav = document.createElement('button'); fav.type = 'button'; fav.className = 'caption-fav'; const isFav = favorites.has(item.id); fav.textContent = isFav ? '♥ Favorita' : '♡ Favoritar'; fav.setAttribute('aria-pressed', String(isFav));
   fav.onclick = async () => { const on = !favorites.has(item.id); try { const r = await fetch('/api/favorites', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: item.id, on }) }); if (!r.ok) throw 0; if (on) favorites.add(item.id); else favorites.delete(item.id); fav.textContent = on ? '♥ Favorita' : '♡ Favoritar'; toast(on ? 'Adicionada às favoritas.' : 'Removida das favoritas.'); } catch { toast('Não foi possível salvar agora.'); } };
   caption.replaceChildren(document.createTextNode(`${item.name} · ${formatDay(item.date)} · `), link, document.createTextNode(' '), fav);
@@ -355,35 +356,44 @@ function open(index) {
   viewer.classList.add('open'); viewer.setAttribute('aria-hidden', 'false');
   if (index >= items.length - 5) load('next');
 }
-function showVideo(item, attempt) {
-  const video = document.createElement('video'); video.controls = true; video.autoplay = true; video.playsInline = true; video.preload = 'metadata'; video.poster = thumb(item.id);
-  video.src = videoSource(item.id) + (attempt ? `&t=${attempt}` : '');
-  video.onerror = () => waitForVideo(item, attempt);
+function showVideo(item, attempt, tvCompatible = false) {
+  const tv = tvCompatible || (galleryTV && attempt > 0);
+  const video = document.createElement('video'); video.controls = true; video.autoplay = true; video.playsInline = true; video.preload = galleryTV ? 'auto' : 'metadata'; video.poster = thumb(item.id);
+  video.src = videoSource(item.id, tv) + (attempt ? `${tv ? '&' : '&'}t=${attempt}` : '');
+  video.onerror = () => waitForVideo(item, attempt, tv);
   media.replaceChildren(video);
 }
 // Formatos que o navegador não toca (HEVC, AVI, MKV…) são convertidos pelo
 // servidor. Enquanto isso, mostra o andamento e toca assim que ficar pronto.
-function waitForVideo(item, attempt) {
+function waitForVideo(item, attempt, tvCompatible = false) {
+  const tv = tvCompatible || galleryTV;
   const note = document.createElement('div'); note.className = 'video-wait'; note.textContent = 'Preparando o vídeo para tocar no navegador…'; media.replaceChildren(note);
+  const retry = text => {
+    note.textContent = text;
+    const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Tentar reproduzir novamente';
+    button.onclick = () => { stopVideoPoll(); showVideo(item, 0, tv); };
+    note.append(document.createElement('br'), button);
+  };
   const check = async () => {
     if (!viewer.classList.contains('open') || items[current]?.id !== item.id) return;
     try {
-      const response = await fetch('/api/video-status?id=' + encodeURIComponent(item.id));
+      const response = await fetch('/api/video-status?id=' + encodeURIComponent(item.id) + (tv ? '&tv=1' : ''));
       if (!response.ok) {
         if (response.status === 503 || String(item.id).startsWith('g~')) {
           note.textContent = 'Este vídeo precisa do PC ligado para tocar.';
           return;
         }
+        if (tv) { retry('Não consegui preparar este vídeo para a TV. Tente reproduzir novamente.'); return; }
         // Servidor ainda na versão antiga (sem conversão): toca o arquivo original.
         const video = document.createElement('video'); video.controls = true; video.autoplay = true; video.playsInline = true; video.src = original(item.id); media.replaceChildren(video); return;
       }
       const status = await response.json();
       if (items[current]?.id !== item.id) return;
-      if (status.state === 'ready') { if (attempt < 2) showVideo(item, attempt + 1); else note.textContent = 'Este vídeo não pôde ser reproduzido aqui. Use "Original" para baixá-lo.'; return; }
-      if (status.state === 'error' || status.state === 'missing') { note.textContent = 'Não foi possível converter este vídeo. Use "Original" para baixá-lo.'; return; }
+      if (status.state === 'ready') { if (attempt < 2) showVideo(item, attempt + 1, tv); else retry('A TV não conseguiu abrir a versão preparada. Tente novamente.'); return; }
+      if (status.state === 'error' || status.state === 'missing') { retry('Não consegui preparar este vídeo para reprodução. Tente novamente.'); return; }
       note.textContent = status.state === 'waiting' ? 'Vídeo na fila de conversão…' : `Convertendo vídeo… ${status.progress || 0}%`;
     } catch {}
-    videoPoll = setTimeout(check, 2500);
+    videoPoll = setTimeout(check, tv ? 1500 : 2500);
   };
   check();
 }
