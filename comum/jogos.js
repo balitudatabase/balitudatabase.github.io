@@ -256,7 +256,7 @@ function vigiarRetroNoPad(){
   um();retroPadT=setInterval(um,perfilTVEmulacao?3500:1500);
 }
 window.balituMenuRetroceder=menuRetroceder;window.balituRetroNoPad=retroNoPad;window.balituRetrocederAqui=retrocederAqui;
-(function(){const sair=document.getElementById('exitGame');if(!sair||document.getElementById('retroceder'))return;const b=document.createElement('button');b.id='retroceder';b.type='button';b.title='Segure e escolha voltar 5 ou 10 segundos';b.textContent='⏪ Retroceder';b.style.cssText='border:1px solid #ffffff40;border-radius:999px;padding:7px 12px;font:500 13px system-ui,sans-serif;cursor:pointer;background:#ffffff12;color:#e8ecff;white-space:nowrap';sair.before(b);menuRetroceder(b,retroceder)})();
+(function(){if(perfilTVEmulacao)return;const sair=document.getElementById('exitGame');if(!sair||document.getElementById('retroceder'))return;const b=document.createElement('button');b.id='retroceder';b.type='button';b.title='Segure e escolha voltar 5 ou 10 segundos';b.textContent='⏪ Retroceder';b.style.cssText='border:1px solid #ffffff40;border-radius:999px;padding:7px 12px;font:500 13px system-ui,sans-serif;cursor:pointer;background:#ffffff12;color:#e8ecff;white-space:nowrap';sair.before(b);menuRetroceder(b,retroceder)})();
 // ---------- Meus botões (2026-12-13, pedido do Alaor) ----------
 // Botões criados pela pessoa para o controle da tela: um toque aperta vários botões juntos (ex.: Y + B + → para o
 // Mario correr, pular e voar) ou em turbo (aperta e solta rápido). Ficam onde a pessoa arrastar, guardados por
