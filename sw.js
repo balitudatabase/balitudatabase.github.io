@@ -889,7 +889,7 @@ async function paginaComum(s, path, url) {
   const conta = contaDaPagina(s); if (!conta) return null;
   const liberadas = Array.isArray(conta.paginas) ? conta.paginas : Object.keys(s.entries || {}).filter(k => /html/.test(s.entries[k]?.t || '')).map(k => k.split('?')[0]);
   if (path === '/status-usuarios.html' && conta.role !== 'master') return json({error: 'Somente o usuário master pode ver estes status.'}, 403);
-  if (!['/balitu-books.html', '/meu-status.html', '/status-usuarios.html'].includes(path) &&
+  if (!['/balitu-books.html', '/meu-status.html', '/status-usuarios.html', '/musicas.html'].includes(path) &&
       !(['/balitu-minhocas.html', '/worms-pc.html'].includes(path) && conta.grants.includes('games')) &&
       !liberadas.includes(path)) return null;
   const [mol, r] = await Promise.all([molduraFn(), comumFetch(modelo)]);
