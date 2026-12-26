@@ -115,7 +115,6 @@ const celularEmulacao=navigator.maxTouchPoints>0||/(?:android|iphone|ipad|ipod)/
 const LIMITE_ROM_CELULAR=256*1024*1024;
 let modoLeveTV=true,graficosCompatTV=false;
 if(perfilTVEmulacao){
-  try{modoLeveTV=localStorage.getItem('balitu-tv-modo-leve')!=='0';graficosCompatTV=localStorage.getItem('balitu-tv-graficos')==='compatível'}catch{}
   document.documentElement.classList.add('gx-tv');
   const link=document.createElement('link');
   link.rel='preconnect';link.href='https://cdn.emulatorjs.org';link.crossOrigin='anonymous';
@@ -124,7 +123,6 @@ if(perfilTVEmulacao){
 const intervaloFotoRetro=perfilTVEmulacao?4000:1000;
 const maxFotosRetro=perfilTVEmulacao?5:12;
 let retroTVAtivo=true;
-if(perfilTVEmulacao){retroTVAtivo=false;try{retroTVAtivo=localStorage.getItem('balitu-tv-retro')==='1'}catch{}}
 let proximaFotoTV=0,custoFotoTV=0;
 let fotosRetro=[],fotosT=0;
 function tirarFotoRetro(){
@@ -193,6 +191,13 @@ function menuRetroceder(btn,fazer){
 // 2026-12-13 (Alaor): o botão fica no controle da tela, embaixo, entre "Rápido" e "Lento". No PC (sem controle na
 // tela) continua na barra de cima. Também serve para a janelinha do jogo a 2 (jogar-junto.js chama com o documento dela).
 function retroNoPad(doc,fazer){
+  if(perfilTVEmulacao){
+    let b=doc.getElementById('gxRetroTrigger');
+    if(!b){b=doc.createElement('button');b.id='gxRetroTrigger';b.type='button';b.tabIndex=-1;b.setAttribute('aria-hidden','true');
+      b.style.cssText='position:fixed!important;left:-10000px!important;top:-10000px!important;width:1px!important;height:1px!important;padding:0!important;opacity:0!important;pointer-events:none!important';
+      (doc.body||doc.documentElement).append(b);menuRetroceder(b,fazer)}
+    return true;
+  }
   const pai=doc.querySelector('.ejs_virtualGamepad_parent'),bot=doc.querySelector('.ejs_virtualGamepad_bottom');
   if(!pai||!bot||!pai.offsetParent&&doc.defaultView.getComputedStyle(pai).display==='none'||!(doc.querySelector('.ejs_virtualGamepad_left')||{}).offsetWidth){doc.getElementById('gxRetroPad')?.remove();return false}
   let b=doc.getElementById('gxRetroPad');
@@ -245,10 +250,6 @@ function vigiarRetroNoPad(){
   clearInterval(retroPadT);
   const um=()=>{
     const t=document.getElementById('retroceder');
-    if(perfilTVEmulacao&&!retroTVAtivo&&!emPartidaA2()){
-      if(t)t.style.setProperty('display','none','important');
-      document.getElementById('gxRetroPad')?.remove();return;
-    }
     const ok=retroNoPad(document,retroceder);
     if(t){if(ok)t.style.setProperty('display','none','important');else t.style.removeProperty('display')}
   };
@@ -281,7 +282,7 @@ function mbGravar(l){try{localStorage.setItem(mbChave(),JSON.stringify(l))}catch
 let mbSelectFisico=false,mbSelectEntrada=false,mbSelectToque=false,mbEnviando=0;const mbDocsSelect=new WeakSet();
 function mbAtualizarSelect(){mbSelectFisico=mbSelectEntrada||mbSelectToque}
 const retroControle={down:new Map(),pending:new Map(),pulse:new Map(),blocked:new Set(),menu:null,esperaSoltar:false,combo:false};
-function retroMenuDisponivel(doc){if(!doc)return null;const btn=doc.getElementById('gxRetroPad')||doc.getElementById('retroceder')||(doc!==document&&(document.getElementById('gxRetroPad')||document.getElementById('retroceder')));return btn?._balituRetroMenu||null}
+function retroMenuDisponivel(doc){if(!doc)return null;const btn=doc.getElementById('gxRetroTrigger')||doc.getElementById('gxRetroPad')||doc.getElementById('retroceder')||(doc!==document&&(document.getElementById('gxRetroTrigger')||document.getElementById('gxRetroPad')||document.getElementById('retroceder')));return btn?._balituRetroMenu||null}
 function retroEnviar(original,player,index,value){if(typeof original!=='function')return;mbEnviando++;try{original(player,index,value)}catch{}finally{mbEnviando--}}
 function retroSoltarPulso(index){const pulse=retroControle.pulse.get(index);if(!pulse)return;clearTimeout(pulse.timer);retroControle.pulse.delete(index);retroEnviar(pulse.original,pulse.player,index,0)}
 function retroPulso(original,player,index){retroSoltarPulso(index);retroEnviar(original,player,index,1);const pulse={original,player,timer:0};pulse.timer=setTimeout(()=>{if(retroControle.pulse.get(index)!==pulse)return;retroControle.pulse.delete(index);retroEnviar(original,player,index,0)},40);retroControle.pulse.set(index,pulse)}
@@ -305,7 +306,7 @@ function retroEntrada(player,index,value,original,doc){
   if(i!==2&&i!==3)return false;
   if(down&&retroControle.down.get(2)&&retroControle.down.get(3)&&!retroControle.combo){
     api=retroMenuDisponivel(doc);
-    if(api){retroControle.combo=true;for(const k of [2,3]){const pending=retroControle.pending.get(k);if(pending){clearTimeout(pending.timer);if(pending.delivered)retroEnviar(pending.original,pending.player,k,0);retroControle.pending.delete(k)}retroSoltarPulso(k)}retroControle.menu=api;retroControle.esperaSoltar=true;api.open();return true}
+     if(api){retroControle.combo=true;for(const k of [2,3]){const pending=retroControle.pending.get(k);if(pending){clearTimeout(pending.timer);if(pending.delivered)retroEnviar(pending.original,pending.player,k,0);retroControle.pending.delete(k)}retroSoltarPulso(k)}retroControle.menu=api;retroControle.esperaSoltar=true;api.open({central:true});return true}
   }
   const pending=retroControle.pending.get(i);
   // Select é modificador: sozinho vira um toque ao soltar, sem disparar a ação do jogo durante a combinação.
