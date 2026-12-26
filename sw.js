@@ -324,11 +324,6 @@ function organizarRodapeApps(text) {
   return text.replace('</body>', row + '</body>');
 }
 function inicioComEstudio(text, state) {
-  if (!text.includes('id="movi-footer-link"')) {
-    const link = '<div id="movi-footer-link" style="text-align:center;margin:20px 0 4px;font-size:13px"><a href="/movi/" style="color:var(--muted,#9fb0d9)">Movi · Contador de exercícios</a></div>';
-    const footer = '<div style="text-align:center;margin:6px 0 0;font-size:10.5px';
-    text = text.includes(footer) ? text.replace(footer, link + footer) : text.replace('</body>', link + '</body>');
-  }
   // Também atualiza o nome nas cópias antigas da página inicial.
   text = text.replaceAll('<b>Balitu Books</b>', '<b>Gibiteca</b>')
              .replaceAll('<span>Balitu Books</span>', '<span>Gibiteca</span>');
@@ -355,12 +350,19 @@ function offlinePage(path) {
 const driveSizes = new Map();
 async function driveSize(id, token) {
   if (driveSizes.has(id)) return driveSizes.get(id);
-  try {
-    let n = 0;
-    if (token) { const r = await fetch(DRIVE + id + '?fields=size&supportsAllDrives=true', {headers: {Authorization: 'Bearer ' + token}}); n = r.ok ? Number((await r.json()).size) : 0; }
-    else { const r = await porteiroFetch(id, {headers: {Range: 'bytes=0-0'}}); n = r && r.status === 206 ? Number((r.headers.get('Content-Range') || '').split('/')[1]) || 0 : 0; }
-    if (n > 0) { driveSizes.set(id, n); return n; }
+  let n = 0;
+  if (token) try {
+    const r = await fetch(DRIVE + id + '?fields=size&supportsAllDrives=true', {headers: {Authorization: 'Bearer ' + token}});
+    if (r.ok) n = Number((await r.json()).size) || 0;
   } catch {}
+  if (!n && PORTEIRO) {
+    let r = null;
+    try {
+      r = await porteiroFetch(id, {headers: {Range: 'bytes=0-0'}});
+      if (r?.status === 206) n = Number((r.headers.get('Content-Range') || '').split('/')[1]) || 0;
+    } catch {} finally { try { await r?.body?.cancel(); } catch {} }
+  }
+  if (n > 0) { driveSizes.set(id, n); return n; }
   return 0;
 }
 let imagensAtivas = 0; const imagensFila = [];
@@ -370,6 +372,15 @@ async function driveFile(id, request, type, soPedaco = false) {
   if (!id) return null;
   const s = await loadState();
   const range = request?.headers?.get('Range');
+  // O EmulatorJS faz HEAD antes do GET para descobrir o tamanho e calcular o progresso.
+  // Responder HEAD com GET iniciava uma segunda transferência completa de ROMs grandes.
+  if (request?.method === 'HEAD' && !String(id).startsWith('pc:')) {
+    const token = s?.token && Date.now() < Number(s.tokenExp || 0) ? s.token : '';
+    const size = await driveSize(id, token);
+    const h = new Headers({'Content-Type': type || 'application/octet-stream', 'Accept-Ranges': 'bytes'});
+    if (size > 0) h.set('Content-Length', String(size));
+    return new Response(null, {status: 200, headers: h});
+  }
   if (!range && !/audio|video/.test(type || '')) {
     const hit = await (await caches.open('balitu-arquivos')).match(chaveCache(id));
     if (hit) return hit;
@@ -1698,7 +1709,7 @@ async function gamesApi(s, path, url, request) {
     const g = cat.byId.get(P.get('id') || '');
     if (!g) return json({error: 'Jogo não encontrado'}, 404);
     // PlayStation virou .chd (2026-12-14) no mesmo arquivo do Drive: um ZIP antigo guardado no aparelho é jogado fora.
-    if (g.k === 'psx') try {
+    if (g.k === 'psx' && request.method !== 'HEAD') try {
       const c = await caches.open('balitu-arquivos'), hit = await c.match(chaveCache(g.r));
       if (hit) { const rd = hit.body.getReader(), {value} = await rd.read(); rd.cancel().catch(() => {}); if (value && value[0] === 0x50 && value[1] === 0x4b) await c.delete(chaveCache(g.r)); }
     } catch {}
