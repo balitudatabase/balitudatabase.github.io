@@ -113,7 +113,7 @@ const parametrosTV=new URLSearchParams(location.search),modoChromecast=parametro
 const perfilTVEmulacao=modoChromecast||parametrosTV.get('tela')==='tv'||/(?:web0s|webos|hbbtv|smarttv|smart tv|netcast|lg browser)/i.test(navigator.userAgent||'');
 const celularEmulacao=navigator.maxTouchPoints>0||/(?:android|iphone|ipad|ipod)/i.test(navigator.userAgent||'');
 const LIMITE_ROM_CELULAR=256*1024*1024;
-let modoLeveTV=true,graficosCompatTV=false;
+let modoLeveTV=true;
 if(perfilTVEmulacao){
   document.documentElement.classList.add('gx-tv');
   const link=document.createElement('link');
@@ -122,7 +122,7 @@ if(perfilTVEmulacao){
 }
 const intervaloFotoRetro=perfilTVEmulacao?4000:1000;
 const maxFotosRetro=perfilTVEmulacao?5:12;
-let retroTVAtivo=true;
+const retroTVAtivo=true;
 let proximaFotoTV=0,custoFotoTV=0;
 let fotosRetro=[],fotosT=0;
 function tirarFotoRetro(){
@@ -1559,13 +1559,7 @@ if(perfilTVEmulacao){
   const focarJogo=()=>{jogo.tabIndex=-1;jogo.focus({preventScroll:true})};
   function abrirRetroCelular(){
     const api=retroMenuDisponivel(document);if(!api)return null;
-    let aviso='';
-    if(!retroTVAtivo){
-      retroTVAtivo=true;try{localStorage.setItem('balitu-tv-retro','1')}catch{}
-      proximaFotoTV=0;tirarFotoRetro();vigiarRetroNoPad();
-      aviso='Histórico ativado agora. Continue jogando para criar pontos.';
-    }
-    api.open({central:true,aviso});return api.isOpen()?api:null;
+    api.open({central:true});return api.isOpen()?api:null;
   }
   function bitsRetroCelular(v){
     if(!celularGenerico)return v;
