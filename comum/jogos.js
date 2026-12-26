@@ -1663,10 +1663,10 @@ if(perfilTVEmulacao){
         celularGenerico=String(currentGame?.core).toLowerCase()!=="nes";
         controleCelular=window.BalituControleCelular.abrirTV({
           raiz:player,core:currentGame?.core||"nes",
-          aoEntrada:v=>{celularBits=v;if(celularUsando&&!travasSuspensas)atalhoRetroCelular?.receber(bitsRetroCelular(v));atualizarEntradas()},
+          aoEntrada:v=>{celularBits=v;const entrada=bitsRetroCelular(v);mbSelectEntrada=!!(entrada&(1<<2));mbAtualizarSelect();if(celularUsando&&!travasSuspensas)atalhoRetroCelular?.receber(entrada);atualizarEntradas()},
           aoEixos:(x,y)=>{celularEixos=[x,y];atualizarEntradas()},
           aoJogar:()=>{celularUsando=true;atualizarControleExterno();fechar();atualizarEntradas()},
-          aoFim:()=>{controleCelular=null;celularUsando=false;celularBits=0;celularEixos=[0,0];celularGenerico=false;atalhoRetroCelular?.limpar();atualizarControleExterno();atualizarEntradas()}
+          aoFim:()=>{controleCelular=null;celularUsando=false;celularBits=0;celularEixos=[0,0];celularGenerico=false;mbSelectEntrada=false;mbAtualizarSelect();atalhoRetroCelular?.limpar();atualizarControleExterno();atualizarEntradas()}
         });return;
       }
       if(a==="exit"){controleCelular?.desconectar();controleCast?.desconectar();soltar();fechar(false);$("#exitGame").click()}
