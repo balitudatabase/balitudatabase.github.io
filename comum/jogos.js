@@ -775,6 +775,17 @@ async function play(full,reserva=selected?.id===modoReserva,transferencia=null){
  }
  }
  falhou.etapa('Carregando o emulador…');
+ if(celularEmulacao&&g.core==='psx'){
+   try{
+     const urlRom='/api/games/file?id='+encodeURIComponent(g.id)+arcadeNome(g)+(g.core==='psx'?'&n=/jogo.chd':'');
+     const r=await fetch(urlRom,{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(20000)}),bytes=Number(r.headers.get('Content-Length')||0);
+     if(r.ok&&bytes>256*1024*1024){
+       falhou.pausar(true);$('#game').replaceChildren();
+       const tentar=await perguntarRomGrande(g,bytes);falhou.pausar(false);
+       if(!tentar){falhou.fechar();currentGame=null;$('#player').hidden=true;$('#game').replaceChildren();return}
+     }
+   }catch{}
+ }
  vigiarJogo(g);
  avisouConta='';$('#game').replaceChildren();window.EJS_player='#game';window.EJS_core=g.core;configurarControleVirtual(g);window.EJS_gameUrl='/api/games/file?id='+encodeURIComponent(g.id)+arcadeNome(g)+(g.core==='psx'?'&n=/jogo.chd':'');window.EJS_gameName=g.name;window.EJS_gameID='balitu-'+g.id;delete window.EJS_loadStateURL;   /* vazio ('') quebrava o Atari ao abrir (2026-12-14) */window.EJS_Buttons={...(window.EJS_Buttons||{}),quickSave:false,quickLoad:false,exitEmulation:false};window.EJS_onSaveState=salvarNoBotao;window.EJS_onLoadState=carregarNoBotao;prepararMotor(g,reserva);window.EJS_startOnLoaded=true;window.EJS_language='pt-BR';gameStartedAt=0;lastCloudSave=Date.now();window.EJS_onGameStart=async()=>{
   if(stateData){falhou.etapa('Restaurando seu progresso…');try{if(!await colocarPonto(stateData,vale)){
