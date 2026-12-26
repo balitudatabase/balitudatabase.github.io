@@ -467,15 +467,20 @@ function readerBook(s, id) {
 
 // ---------- Dados ao vivo (Firebase Firestore) ----------
 // Vários pedidos ao mesmo tempo (ex.: os rostinhos) usam a mesma renovação do login, em vez de renovar um por um.
-let fbRenovando = null;
-function fbToken() {
-  if (!fbRenovando) fbRenovando = fbTokenUm().finally(() => { fbRenovando = null; });
+let fbRenovando = null, fbForcando = null;
+function fbToken(forcar = false) {
+  if (forcar) {
+    if (!fbForcando) { const anterior = fbRenovando; fbForcando = Promise.resolve(anterior).catch(() => null).then(() => fbTokenUm(true)).finally(() => { fbForcando = null; fbRenovando = null; }); }
+    return fbForcando;
+  }
+  if (fbForcando) return fbForcando;
+  if (!fbRenovando) fbRenovando = fbTokenUm(false).finally(() => { fbRenovando = null; });
   return fbRenovando;
 }
-async function fbTokenUm() {
+async function fbTokenUm(forcar = false) {
   const s = await loadState();
   if (!s?.fb?.refreshToken) return null;
-  if (s.fb.idToken && Date.now() < s.fb.exp) return s.fb.idToken;
+  if (!forcar && s.fb.idToken && Date.now() < s.fb.exp) return s.fb.idToken;
   const r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + FB_KEY, {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(s.fb.refreshToken)});
   if (!r.ok) return null;
   const j = await r.json();
@@ -497,7 +502,9 @@ async function contaNovaPronta(s) {
 async function fsCall(method, path, body) {
   const t = await fbToken();
   if (!t) throw new Error('sem sessão');
-  const r = await fetch(FS + path, {method, headers: {Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  const enviar = token => fetch(FS + path, {method, headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  let r = await enviar(t);
+  if (r.status === 401) { const novo = await fbToken(true); if (!novo) throw new Error('sem sessão'); r = await enviar(novo); }
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('Firestore ' + r.status);
   return r.json();
@@ -1188,7 +1195,14 @@ async function adminLive(s, path, request) {
     s.adminPending = [...(s.adminPending || []), change]; saveState();
     const L = await adminListing(s);
     return json(path === '/api/master/permissions' ? {ok: true, user, permissions, passwordChanged: false} : L);
-  } catch (e) { return json({error: 'Não consegui salvar na nuvem agora. Tente de novo.'}, 503); }
+  } catch (e) {
+    const motivo = String(e?.message || ''), m = /^Firestore (\d{3})$/.exec(motivo);
+    const error = motivo === 'sem sessão' || m?.[1] === '401' ? 'Sua sessão com a nuvem expirou. Saia e entre novamente.'
+      : m?.[1] === '403' ? 'A nuvem recusou o acesso à lista de usuários (403).'
+      : m ? `A nuvem respondeu com erro ${m[1]}. Tente novamente.`
+      : 'Não consegui carregar a lista de usuários na nuvem. Tente novamente.';
+    return json({error}, 503);
+  }
 }
 
 // Capas (BalituFlix e audiolivros): o endereço traz versão e largura (?v=...&w=...), que mudam
