@@ -140,7 +140,7 @@ window.BalituLayoutControle=(()=>{
     const lista=itens(core),temAnalogico=[16,17,18,19].every(id=>itens(core,true).some(i=>i.id===id&&i.grupo==='analogo'));
     // Em navegadores modernos, cada dedo tem seu próprio pointerId. Capturar
     // esses ponteiros evita que um segundo toque encerre a entrada do primeiro.
-    const usarPonteiros=typeof window.PointerEvent==='function';
+    const usarPonteiros=typeof window.PointerEvent==='function'&&!(navigator.maxTouchPoints>0);
     const analogico=grande&&direcionalAtual()==='analogico',stickIds=temAnalogico?[19,18,17,16]:[4,5,6,7];
     let stick=null,fundoPad=null,eixos=[0,0],eixosEnviados=[0,0];
     if(analogico){
@@ -214,15 +214,14 @@ window.BalituLayoutControle=(()=>{
       if(!usarPonteiros&&e.pointerType==='touch')return;
       if(stick&&e.target.closest('.bl-stick')){
         if(stickDedos.size)return;
-        e.preventDefault();e.stopPropagation();try{stage.setPointerCapture(e.pointerId)}catch{}
+        e.preventDefault();e.stopPropagation();
         moverStick(e);return;
       }
       if(fundoPad&&(e.target.closest('.bl-dpad-bg')||e.target.closest('.bl-key[data-grupo="direcao"]'))){
-        e.preventDefault();e.stopPropagation();try{stage.setPointerCapture(e.pointerId)}catch{}
+        e.preventDefault();e.stopPropagation();
         moverPad(e);return;
       }
       if(!e.target.closest('.bl-key'))return;e.preventDefault();e.stopPropagation();
-      try{stage.setPointerCapture(e.pointerId)}catch{}
       dedos.set(e.pointerId,toque(e));atualizar();
     }
     function move(e){
@@ -261,7 +260,7 @@ window.BalituLayoutControle=(()=>{
     function resize(){
       const nova=orientacao();if(nova!==ori){ori=nova;limpar();valores=ler(core,ori)}desenhar();
     }
-    stage.addEventListener('pointerdown',down);stage.addEventListener('pointermove',move);
+    stage.addEventListener('pointerdown',down);window.addEventListener('pointermove',move,true);
     // A soltura pode chegar fora da camada quando o navegador perde a captura
     // durante multitouch. Escutar no window garante que cada pointerId encerre
     // apenas a entrada que ele próprio abriu.
@@ -271,7 +270,7 @@ window.BalituLayoutControle=(()=>{
     stage.addEventListener('contextmenu',e=>e.preventDefault());window.addEventListener('resize',resize);window.addEventListener('blur',limpar);
     const observador=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;observador?.observe(stage);
     desenhar();
-    return {elemento:stage,limpar,atualizar:resize,destruir(){limpar();observador?.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('blur',limpar);for(const t of eventosFimPonteiro)window.removeEventListener(t,fim,true);stage.remove()}};
+    return {elemento:stage,limpar,atualizar:resize,destruir(){limpar();observador?.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('blur',limpar);window.removeEventListener('pointermove',move,true);for(const t of eventosFimPonteiro)window.removeEventListener(t,fim,true);stage.remove()}};
   }
   function editar({core,raiz=document.body,referencia=null,grande=false,aoSalvar=()=>{},aoCancelar=()=>{}}){
     estilos();if(document.querySelector('.bl-editor'))return;
