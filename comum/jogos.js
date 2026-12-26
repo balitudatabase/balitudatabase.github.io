@@ -543,6 +543,13 @@ function perguntarContinuar(g,saved,antes){return new Promise(ok=>{
   $('#game').replaceChildren(cx);cx.querySelector('.sim').focus({preventScroll:true});
   cx.onclick=e=>{const b=e.target.closest('[data-r]');if(b){cx.remove();ok(b.dataset.r)}};
 })}
+function perguntarRomGrande(g,bytes){return new Promise(ok=>{
+  const mb=(bytes/1048576).toFixed(0),cx=document.createElement('div');
+  cx.className='gx-continuar';cx.setAttribute('role','dialog');cx.setAttribute('aria-label','Jogo grande para celular');
+  cx.innerHTML='<h2>Jogo grande para celular</h2><p>'+esc(g.name)+' ocupa '+mb+' MB. O navegador precisa manter o arquivo inteiro na memória para abrir o jogo. Alguns celulares fecham a guia com jogos desse tamanho.</p><button type="button" data-r="voltar" class="sim">Voltar à lista de jogos</button><button type="button" data-r="tentar" class="menor">Tentar mesmo assim</button>';
+  $('#game').replaceChildren(cx);cx.querySelector('[data-r="voltar"]').focus({preventScroll:true});
+  cx.onclick=e=>{const b=e.target.closest('[data-r]');if(b){cx.remove();ok(b.dataset.r==='tentar')}};
+})}
 async function baixarSalvo(g,extra){for(let i=0;i<3;i++){try{const r=await fetch(urlSalvo(g,0,extra),{cache:'no-store',signal:AbortSignal.timeout(20000)});if(r.ok){const b=new Uint8Array(await r.arrayBuffer());if(b.length)return b}}catch{}await new Promise(r=>setTimeout(r,1500))}return null}
 // Botões "Salvar" e "Carregar" do menu do emulador: agora também usam a conta (antes gravavam só no navegador do celular).
 let pontoManual=null;
