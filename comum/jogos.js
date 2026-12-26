@@ -674,7 +674,7 @@ function acompanharInicio(g,reserva){
   retry.textContent=reserva?'Tentar novamente':'Tentar outro carregamento';
   retry.onclick=()=>location.replace(location.pathname+'?jogar='+encodeURIComponent(g.id)+(reserva?'':'&reserva='+encodeURIComponent(g.id)));
   player.append(tela);
-  const inicio=Date.now(); let etapa='Verificando seu jogo salvo…', falha='',ultimoTexto='',ultimoPct=-1;
+  const inicio=Date.now(); let etapa='Verificando seu jogo salvo…', falha='',ultimoTexto='',ultimoPct=-1,marcaAvanco='',ultimoAvanco=inicio;
   function progresso(n){
     if(n===null){track.classList.add('indefinido');track.removeAttribute('aria-valuenow');pct.textContent='';ultimoPct=-1;return}
     n=Math.max(0,Math.min(100,n));track.classList.remove('indefinido');
@@ -683,6 +683,8 @@ function acompanharInicio(g,reserva){
   function atualizar(){
     if(currentGame!==g||gameStartedAt){fechar();return}
     const texto=document.querySelector('#game .ejs_loading_text')?.textContent?.trim()||'';
+    const sinal=texto||etapa, agora=Date.now();
+    if(sinal!==marcaAvanco){marcaAvanco=sinal;ultimoAvanco=agora}
     let mensagem=etapa, n=null;
     if(texto){
       const pc=/(\d{1,3})%/.exec(texto), mb=/([\d.]+)\s*MB/i.exec(texto);
@@ -691,12 +693,14 @@ function acompanharInicio(g,reserva){
       else mensagem='Preparando o emulador…';
       if(pc)n=Number(pc[1]);else if(mb)mensagem+=' '+Number(mb[1]).toFixed(0)+' MB';
     }
+    const travado=!falha&&agora-ultimoAvanco>=90000;
     if(falha)mensagem=falha;
+    else if(travado)mensagem='O carregamento parou de avançar. Confira a conexão e tente novamente.';
     if(mensagem!==ultimoTexto){status.textContent=mensagem;ultimoTexto=mensagem}
     if(falha){track.classList.remove('indefinido');track.removeAttribute('aria-valuenow');pct.textContent=''}
     else if(n!==null){if(n<ultimoPct)ultimoPct=-1;progresso(n)}
     else if(ultimoPct!==-1||!track.classList.contains('indefinido'))progresso(null);
-    retry.hidden=!falha&&Date.now()-inicio<15000;
+    retry.hidden=!falha&&!travado;
   }
   const timer=setInterval(atualizar,perfilTVEmulacao?750:250);
   function fechar(){clearInterval(timer);tela.remove()}
