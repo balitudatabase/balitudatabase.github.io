@@ -324,11 +324,6 @@ function organizarRodapeApps(text) {
   return text.replace('</body>', row + '</body>');
 }
 function inicioComEstudio(text, state) {
-  if (!text.includes('id="movi-footer-link"')) {
-    const link = '<div id="movi-footer-link" style="text-align:center;margin:20px 0 4px;font-size:13px"><a href="/movi/" style="color:var(--muted,#9fb0d9)">Movi · Contador de exercícios</a></div>';
-    const footer = '<div style="text-align:center;margin:6px 0 0;font-size:10.5px';
-    text = text.includes(footer) ? text.replace(footer, link + footer) : text.replace('</body>', link + '</body>');
-  }
   // Também atualiza o nome nas cópias antigas da página inicial.
   text = text.replaceAll('<b>Balitu Books</b>', '<b>Gibiteca</b>')
              .replaceAll('<span>Balitu Books</span>', '<span>Gibiteca</span>');
@@ -2172,9 +2167,72 @@ async function inglesProgresso(s, request) {
   inglesFila = vez.catch(() => {});
   try { await vez; return json({ok: true}); } catch { return json({error: 'Não consegui guardar agora.'}, 503); }
 }
+function cloudMusicFolderId(folder) { return 'cloud-folder:' + encodeURIComponent(folder); }
+function musicCatalogResponse(catalog, url) {
+  if (!catalog || !Array.isArray(catalog.root) || !catalog.collections) return null;
+  const collectionName = url.searchParams.get('collection') || '';
+  if (!collectionName) return json({path: 'Músicas', parent: null, entries: catalog.root});
+  const collection = catalog.collections[collectionName];
+  if (!collection) return json({error: 'Coleção de músicas não encontrada.'}, 404);
+  const rawId = url.searchParams.get('id') || '';
+  let folder = '';
+  if (rawId) {
+    if (!rawId.startsWith('cloud-folder:')) return null;
+    try { folder = decodeURIComponent(rawId.slice('cloud-folder:'.length)); } catch { return json({error: 'Pasta inválida.'}, 400); }
+  }
+  if (collection.folders) {
+    const entries = collection.folders[folder];
+    if (!Array.isArray(entries)) return json({error: 'Pasta de músicas não encontrada.'}, 404);
+    const parentFolder = folder.includes('/') ? folder.slice(0, folder.lastIndexOf('/')) : '';
+    const parent = folder ? cloudMusicFolderId(parentFolder) : null;
+    const path = String(collection.name || 'Músicas') + (folder ? ' · ' + folder.split('/').join(' · ') : '');
+    return json({path, parent, atCollectionRoot: !folder, entries});
+  }
+  if (folder) return json({error: 'Pasta de músicas não encontrada.'}, 404);
+  return json({path: String(collection.name || 'Músicas'), parent: null, atCollectionRoot: true, entries: Array.isArray(collection.entries) ? collection.entries : []});
+}
+async function musicApi(s, path, url, request) {
+  const cfg = await nuvemConfig().catch(() => null), catalog = cfg?.musicCatalog;
+  if (path === '/api/music/list' && request.method === 'GET') {
+    const cached = musicCatalogResponse(catalog, url);
+    if (cached) return cached;
+    return await pcFetch(s, path + url.search, request, 1800).catch(() => null);
+  }
+  if (path === '/api/music/file' && ['GET', 'HEAD'].includes(request.method)) {
+    const id = url.searchParams.get('id') || '', item = catalog?.files?.[id];
+    if (item) {
+      const r = await driveFile(id, request, String(item.mime || 'audio/mpeg'));
+      if (r && (r.ok || r.status === 206)) return r;
+    }
+    return await pcFetch(s, path + url.search, request, 15000).catch(() => null);
+  }
+  if (path.startsWith('/balitu-musicas/') && ['GET', 'HEAD'].includes(request.method)) {
+    let rel = '';
+    try { rel = decodeURIComponent(path.slice('/balitu-musicas/'.length)).replace(/\\/g, '/'); } catch {}
+    const item = catalog?.radio?.[rel];
+    if (item?.driveId) {
+      const r = await driveFile(item.driveId, request, String(item.mime || 'audio/mpeg'));
+      if (r && (r.ok || r.status === 206)) return r;
+    }
+    return await pcFetch(s, path + url.search, request, 15000).catch(() => null);
+  }
+  return null;
+}
+
 async function flixApi(s, path, url, request) {
   if (!path.startsWith('/balituflix/')) return null;
   if (path === '/balituflix/api/progresso') return flixProgresso(s, request);
+  const telegramMedia = /^\/balituflix\/telegram\/media\/([a-f0-9]{24})$/i.exec(path);
+  if (telegramMedia && ['GET', 'HEAD'].includes(request.method)) {
+    if (!contaDaPagina(s)?.grants?.includes('balituflix')) return json({error: 'Acesso ao BalituFlix necessário.'}, 403);
+    const snapshot = (await nuvemConfig().catch(() => null))?.telegramCatalog;
+    const item = snapshot?.items?.find(x => String(x.id || '').toLowerCase() === telegramMedia[1].toLowerCase());
+    if (item?.driveId && /^[A-Za-z0-9_-]{10,}$/.test(String(item.driveId))) {
+      const archived = await driveFile(item.driveId, request, String(item.mime || 'video/mp4'));
+      if (archived && (archived.ok || archived.status === 206)) return archived;
+    }
+    return await pcFetch(s, path + url.search, request, 3600000).catch(() => null);
+  }
   if (path === '/balituflix/api/telegram/catalog' && request.method === 'GET') {
     const conta = contaDaPagina(s);
     if (!conta || !conta.grants.includes('balituflix')) return json({error: 'Acesso não autorizado.'}, 403);
@@ -2186,7 +2244,7 @@ async function flixApi(s, path, url, request) {
       if (Array.isArray(live?.items) && live?.status?.state !== 'error') return local;
     }
     if (Array.isArray(snapshot?.items)) {
-      const items = snapshot.items.filter(x => x && /^[a-f0-9]{24}$/i.test(String(x.id || '')) && String(x.title || '').trim());
+      const items = snapshot.items.filter(x => x && /^[a-f0-9]{24}$/i.test(String(x.id || '')) && String(x.title || '').trim() && /^[A-Za-z0-9_-]{10,}$/.test(String(x.driveId || '')));
       return json({status: {state: 'ready', cached: true, total: Number(snapshot.total) || items.length}, updated: Number(snapshot.updated) || 0, items});
     }
     return local || null;
@@ -2441,6 +2499,8 @@ async function handle(request) {
   { const t = await trapLive(s, path, request); if (t) return t; }
   // Jogos: catálogo, capas e ROMs direto do Drive.
   { const g = await gamesApi(s, path, url, request); if (g) return g; }
+  // Músicas e rádio: catálogo e áudio direto do Drive, com o PC apenas como fonte de atualização.
+  { const m = await musicApi(s, path, url, request); if (m) return m; }
   { const g = await gibisApi(s, path, url, request); if (g) return g; }
   // BalituFlix: catálogo e vídeos direto do Drive da Ulbra ou do PC.
   { const f = await flixApi(s, path, url, request); if (f) return f; }
