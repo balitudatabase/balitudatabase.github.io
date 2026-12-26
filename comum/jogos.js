@@ -632,7 +632,7 @@ function prepararMotor(g,reserva){
   const navegadorLimitado=perfilTVEmulacao||navigator.maxTouchPoints>0||/(?:android|iphone|ipad|ipod)/i.test(navigator.userAgent||'');
   // Avoid keeping large ROMs duplicated in EmulatorJS IndexedDB on phones and TVs.
   window.EJS_disableDatabases=navegadorLimitado||reserva;
-  window.EJS_disableLocalStorage=navegadorLimitado||reserva;
+  window.EJS_disableLocalStorage=!!reserva;
   if(perfilTVEmulacao){
     document.documentElement.classList.toggle('gx-tv-leve',modoLeveTV);
     prepararAudioTV();
