@@ -496,6 +496,7 @@ let mbA2=false;setInterval(()=>{const a2=emPartidaA2();if(a2!==mbA2){mbA2=a2;mbD
 // 2026-12-15 (pedido do Alaor): "Meus botões" saiu da barra de cima e foi para dentro do "☰ Menu" do jogo, logo depois de
 // "Configurações do Controle" (mesmo visual dos outros botões do menu). Na partida a 2 o Menu mostra o volume e o botão vai junto.
 function mbNoMenu(){
+  if(perfilTVEmulacao)return;
   const barra=document.querySelector('#game .ejs_menu_bar');if(!barra)return;
   const modelo=[...barra.querySelectorAll('.ejs_menu_button')].find(x=>/controle|control/i.test(x.textContent))||barra.querySelector('.ejs_menu_button');
   let b=barra.querySelector('#mbMenuBtn');
@@ -1172,7 +1173,7 @@ if(perfilTVEmulacao){
   teclaMenu.type='button';teclaMenu.id='gx-tv-open';teclaMenu.textContent='Controle da TV';
   teclaMenu.title='Abrir controles da TV';$('#exitGame').before(teclaMenu);
   let painel=null,estavaPausado=false,anterior=null,travasSuspensas=false,avisoTravas=null;
-  let controleCelular=null,celularBits=0,celularUsando=false,celularGenerico=false;
+  let controleCelular=null,celularBits=0,celularUsando=false,celularGenerico=false,controleFisicoConectado=false;
   let controleCast=null,castBits=[0,0],castUsando=false,padAntesCast=null,padLayout=null,layoutBits=0;const castAtivos2=new Set();
   let celularEixos=[0,0],castEixos=[[0,0],[0,0]],eixosAplicados=[[0,0],[0,0]];
   const atalhoRetroCelular=window.BalituControleCelular?.criarAtalhoRetro({abrir:abrirRetroCelular});
@@ -1579,7 +1580,7 @@ if(perfilTVEmulacao){
       for(const [id,p] of ponteirosPad)if(pad.contains(p.botao))ponteirosPad.delete(id);
       atualizarEntradas();pad.remove();pad=null;
     }
-    if(!padAtivo||!gameStartedAt)return;
+    if(!padAtivo||!gameStartedAt||controleFisicoConectado||celularUsando||castUsando)return;
     pad=document.createElement('div');pad.id='gx-tv-pad';
     if(window.BalituLayoutControle?.ler(currentGame?.core)){
       pad.classList.add('bl-host');player.append(pad);
@@ -1614,6 +1615,21 @@ if(perfilTVEmulacao){
     }
     player.append(pad);
   }
+  function atualizarControleExterno(){
+    const externo=controleFisicoConectado||celularUsando||castUsando;
+    player.classList.toggle('gx-controle-externo',externo);
+    atualizarPad();
+  }
+  function verificarControleFisico(){
+    let conectado=false;
+    try{conectado=Array.from(navigator.getGamepads?.()||[]).some(g=>g?.connected)}catch{}
+    if(conectado===controleFisicoConectado)return;
+    controleFisicoConectado=conectado;atualizarControleExterno();
+  }
+  window.addEventListener('gamepadconnected',verificarControleFisico);
+  window.addEventListener('gamepaddisconnected',verificarControleFisico);
+  const vigiaGamepad=setInterval(verificarControleFisico,1200);
+  window.addEventListener('pagehide',()=>clearInterval(vigiaGamepad),{once:true});
   function aplicarImagem(){
     const core=currentGame?.core||'';
     player.classList.toggle('gx-tv-pixel',nitido&&/^(nes|snes|gb|gbc|gba|segaMD|segaGG|atari2600)$/i.test(core));
