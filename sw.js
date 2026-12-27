@@ -2506,19 +2506,18 @@ async function handle(request) {
     if (Number(s.created || 0) < MANIFEST_MIN_CREATED) await refreshManifest(s);
     else if (Date.now() - manifestCheckAt > 2 * 60000) refreshManifest(s);
   }
-  if (['/api/master/status-users','/api/meu-status','/api/meu-status/tempo'].includes(path)) {
-    const endpoint = path === '/api/master/status-users' ? '/uso/admin' : path === '/api/meu-status' ? '/uso/meu' : '/uso/tempo';
-    const method = path === '/api/meu-status/tempo' ? 'POST' : 'GET';
-    if (request.method !== method) return json({error: 'Metodo nao permitido.'}, 405);
-    return tempoPorteiro(s, request, url, endpoint);
-  }
   if (path === '/api/master/status-users') {
-    if (request.method !== 'GET') return json({error: 'Método não permitido.'}, 405);
-    return tempoMaster(s, url);
+    if (request.method !== 'GET') return json({error: 'Metodo nao permitido.'}, 405);
+    return tempoPorteiro(s, request, url, '/uso/admin');
   }
-  if (path === '/api/meu-status' && request.method === 'GET') return tempoLer(s, url);
-  if (path === '/api/meu-status/tempo' && request.method === 'POST') return tempoGravar(s, request);
-  if (path === '/api/ingles/progresso') return inglesProgresso(s, request);
+  if (path === '/api/meu-status') {
+    if (request.method !== 'GET') return json({error: 'Metodo nao permitido.'}, 405);
+    return tempoPorteiro(s, request, url, '/uso/meu');
+  }
+  if (path === '/api/meu-status/tempo') {
+    if (request.method !== 'POST') return json({error: 'Metodo nao permitido.'}, 405);
+    return tempoPorteiro(s, request, url, '/uso/tempo');
+  }  if (path === '/api/ingles/progresso') return inglesProgresso(s, request);
   // Chamadas internas que só fazem sentido no PC: respondem em silêncio (sem aviso na tela).
   if (path === '/api/database-activity') return new Response(null, {status: 204});
   // Jogar junto: a página pega o login do site para entrar no saguão (quem está online) e na partida em rede.
