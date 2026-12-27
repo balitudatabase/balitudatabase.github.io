@@ -3,7 +3,7 @@
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   
   const fmt=seconds=>{const total=Math.floor(Number(seconds||0)),minutes=Math.floor(total/60),hours=Math.floor(minutes/60);if(hours>=24)return Math.floor(hours/24)+' d '+(hours%24)+' h';if(hours)return hours+' h '+(minutes%60)+' min';if(minutes)return minutes+' min'+(total%60?' '+total%60+' s':'');return total+' s'};
-  let period='hoje',selected='',users=[];
+  let period='hoje',selected='',users=[];const periodCache=new Map();
   async function request(url,timeoutMs=45000){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);try{const response=await fetch(url,{cache:'no-store',credentials:'same-origin',signal:controller.signal});const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Não foi possível carregar os status.');return data}catch(error){if(error.name==='AbortError')throw Error('A consulta demorou demais. Toque em Atualizar para tentar novamente.');throw error}finally{clearTimeout(timer)}}
   const usedSeconds=user=>Math.max(0,Number(user.total)||0,(Number(user.jogos)||0)+(Number(user.leituras)||0)+(Number(user.atividades)||0));
   function drawTotals(){const total=users.reduce((sum,user)=>sum+usedSeconds(user),0),games=users.reduce((sum,user)=>sum+(Number(user.jogos)||0),0),readings=users.reduce((sum,user)=>sum+(Number(user.leituras)||0),0),activities=users.reduce((sum,user)=>sum+(Number(user.atividades)||0),0);$('#total').textContent=fmt(total);$('#total-jogos').textContent=fmt(games);$('#total-leituras').textContent=fmt(readings);$('#total-atividades').textContent=fmt(activities)}
@@ -39,17 +39,20 @@
     const data=await request('/api/master/status-users?period='+encodeURIComponent(period)+'&user='+encodeURIComponent(user),20000);
     if(id===version)drawDetail(data);
   }
-  async function loadAll(){
+  async function loadAll(force=false){
     const id=++version;
     refresh.disabled=true;$('#erro').hidden=true;
     try{
-      const data=await request('/api/master/status-users?period='+encodeURIComponent(period));
+      let cached=force?null:periodCache.get(period);
+      if(!cached){const data=await request('/api/master/status-users?period='+encodeURIComponent(period));cached={data,loadedAt:Date.now()};periodCache.set(period,cached)}
       if(id!==version)return;
+      const data=cached.data;
       users=(Array.isArray(data.users)?data.users:[]).filter(user=>user.playing||usedSeconds(user)>0);
       if(!users.some(u=>u.user===selected))selected=users.find(u=>u.playing)?.user||users.find(u=>u.jogos)?.user||users[0]?.user||'';
       drawTotals();drawGames();drawUsers();drawSelect();
-      $('#atualizado').textContent=users.length+' contas · atualizado às '+new Date().toLocaleTimeString('pt-BR');
-      if(selected)await loadDetail(selected,id).catch(error=>{if(id===version)detailFailed(selected,error)});
+      $('#atualizado').textContent=users.length+' contas · consultado às '+new Date(cached.loadedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · toque em Atualizar para consultar de novo';
+      if(data.indisponiveis)showError(Error(data.indisponiveis+' conta(s) não respondeu(ram) à consulta. Os tempos exibidos podem estar incompletos.'));
+      if(selected){const selectedData=users.find(user=>user.user===selected);if(selectedData?.groups)drawDetail(selectedData);else await loadDetail(selected,id).catch(error=>{if(id===version)detailFailed(selected,error)})}
       else{$('#conta-atual').textContent='Nenhum usuário usou o site neste período.';for(const category of ['jogos','leituras','atividades'])$('#lista-'+category).innerHTML='<li class="vazio">Sem uso registrado neste período.</li>'}
     }catch(error){if(id===version)summaryFailed(error)}
     finally{if(id===version)refresh.disabled=false}
@@ -57,12 +60,12 @@
   async function choose(user){
     if(!user)return;
     const id=++version;selected=user;drawUsers();select.value=user;refresh.disabled=false;$('#erro').hidden=true;
+    const fromSummary=users.find(item=>item.user===user);if(fromSummary?.groups){drawDetail(fromSummary);return}
     $('#conta-atual').textContent='Carregando '+user+'…';
     for(const category of ['jogos','leituras','atividades'])$('#lista-'+category).replaceChildren();
     try{await loadDetail(user,id)}catch(error){if(id===version)detailFailed(user,error)}
   }
   buttons.forEach(button=>button.addEventListener('click',()=>{period=button.dataset.period;buttons.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));void loadAll()}));
-  select.addEventListener('change',()=>void choose(select.value));refresh.addEventListener('click',()=>void updateCloudWorker().then(loadAll));
-  const update=()=>{if(!document.hidden&&period==='hoje'&&!refresh.disabled)void loadAll()};
-  setInterval(update,30000);document.addEventListener('visibilitychange',update);void updateCloudWorker().then(loadAll);
+  select.addEventListener('change',()=>void choose(select.value));refresh.addEventListener('click',()=>void updateCloudWorker().then(()=>loadAll(true)));
+  void updateCloudWorker().then(()=>loadAll());
 })();
