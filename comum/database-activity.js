@@ -62,7 +62,6 @@ window.__balituTempoAtivo = true;
 
   function current() {
     const path = location.pathname.toLowerCase();
-    if (path === '/meu-status.html') return null;
     if (path === '/jogos.html') {
       const player = document.getElementById('player'), title = readText('#pTitle').split(/\s+(?:Salvo|Salvando)\b/i)[0];
       if (player && !player.hidden && title) {
