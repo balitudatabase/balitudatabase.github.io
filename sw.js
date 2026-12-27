@@ -481,7 +481,7 @@ async function fbTokenUm(forcar = false) {
   const s = await loadState();
   if (!s?.fb?.refreshToken) return null;
   if (!forcar && s.fb.idToken && Date.now() < s.fb.exp) return s.fb.idToken;
-  const r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + FB_KEY, {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(s.fb.refreshToken)});
+  const r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + FB_KEY, {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(s.fb.refreshToken), signal: AbortSignal.timeout(12000)});
   if (!r.ok) return null;
   const j = await r.json();
   s.fb.idToken = j.id_token; s.fb.refreshToken = j.refresh_token || s.fb.refreshToken; s.fb.exp = Date.now() + (Number(j.expires_in || 3600) - 120) * 1000;
@@ -502,7 +502,7 @@ async function contaNovaPronta(s) {
 async function fsCall(method, path, body) {
   const t = await fbToken();
   if (!t) throw new Error('sem sessão');
-  const enviar = token => fetch(FS + path, {method, headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  const enviar = token => fetch(FS + path, {method, headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000)});
   let r = await enviar(t);
   if (r.status === 401) { const novo = await fbToken(true); if (!novo) throw new Error('sem sessão'); r = await enviar(novo); }
   if (r.status === 404) return null;
