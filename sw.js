@@ -1444,7 +1444,8 @@ async function gibisLive() {
   const version = catalogId + '@' + catalogAt;
   if (gibisCatalog && gibisCatalogId === version) return gibisCatalog;
   const data = await driveJson(catalogId, catalogAt);
-  const collections = Array.isArray(data.collections) ? data.collections : [];
+  const collections = (Array.isArray(data.collections) ? data.collections : []).filter(group => String(group?.name || '').trim().toLowerCase() !== 'sticker');
+  if (Array.isArray(data.collections)) data.collections = collections;
   const allowed = new Map(), covers = new Map();
   for (const group of collections) for (const book of group.books || []) {
     if (book.type === 'images') { for (const id of book.pages || []) if (id) allowed.set(id, 'image/jpeg'); }
