@@ -660,7 +660,18 @@ async function tempoMaster(s, url) {
       }
     }));
     return json({period, users: summaries.filter(user => user.total > 0 || user.playing)}, 200, {'Cache-Control': 'no-store'});
-  } catch { return json({error: 'Não foi possível carregar seu status agora.'}, 503, {'Cache-Control': 'no-store'}); }
+  } catch (error) {
+    const reason = String(error?.message || ''), firestoreCode = /Firestore (\d{3})/.exec(reason)?.[1];
+    const noSession = reason === 'sem sessão' || firestoreCode === '401';
+    const errorMessage = noSession ? 'Sua sessão na nuvem expirou. Entre novamente para consultar o uso das contas.'
+      : firestoreCode === '403' ? 'A nuvem recusou o acesso à lista de contas (403).'
+      : firestoreCode === '429' ? 'A nuvem está limitando as consultas. Toque em Atualizar daqui a pouco.'
+      : firestoreCode ? `A nuvem respondeu com erro ${firestoreCode} ao consultar as contas.`
+      : /AbortError|TimeoutError|timed out/i.test(reason) ? 'A nuvem demorou para responder. Toque em Atualizar para tentar novamente.'
+      : /Failed to fetch|NetworkError/i.test(reason) ? 'Não foi possível conectar ao serviço de dados da nuvem.'
+      : 'Falha ao consultar a lista de contas na nuvem.';
+    return json({error: errorMessage}, noSession ? 401 : 503, {'Cache-Control': 'no-store'});
+  }
 }
 
 let liveBooks = null, liveBooksAt = 0, liveProgress = null, liveProgressAt = 0;
