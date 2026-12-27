@@ -608,10 +608,18 @@ async function tempoLerPeriodoUsuario(user, period) {
     return {updatedAt: data.updatedAt, groups: data.total};
   }
   const span = period === 'hoje' ? 1 : Number(period) || 7, today = tempoDiaAtual(), groups = tempoGruposVazios(); let updatedAt = null, playing = null;
-  for (let offset = span - 1; offset >= 0; offset--) {
-    const day = new Intl.DateTimeFormat('sv-SE', {timeZone: 'America/Sao_Paulo'}).format(new Date(Date.now() - offset * 86400000));
-    const stored = await fsCall('GET', '/progresso/' + encodeURIComponent(user) + '/livros/' + encodeURIComponent('tempo~' + day));
-    const doc = docJson(stored);
+  const days = Array.from({length: span}, (_, index) => new Intl.DateTimeFormat('sv-SE', {timeZone: 'America/Sao_Paulo'}).format(new Date(Date.now() - (span - index - 1) * 86400000)));
+  const rows = new Array(days.length); let cursor = 0;
+  await Promise.all(Array.from({length: Math.min(6, days.length)}, async () => {
+    while (true) {
+      const index = cursor++;
+      if (index >= days.length) return;
+      const day = days[index];
+      const stored = await fsCall('GET', '/progresso/' + encodeURIComponent(user) + '/livros/' + encodeURIComponent('tempo~' + day));
+      rows[index] = {day, stored, doc: docJson(stored)};
+    }
+  }));
+  for (const {day, stored, doc} of rows) {
     if (day === today) playing = jogoRecente(doc?.sessions);
     if (!doc) continue;
     for (const category of tempoCategorias) for (const [item, seconds] of Object.entries(doc.groups?.[category] || {})) groups[category][item] = (Number(groups[category][item]) || 0) + (Number(seconds) || 0);
