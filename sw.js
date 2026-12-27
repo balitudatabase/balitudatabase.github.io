@@ -649,17 +649,24 @@ async function tempoMaster(s, url) {
       const data = await tempoLerPeriodoUsuario(selected, period);
       return json({user: selected, period, updatedAt: data.updatedAt, groups: data.groups}, 200, {'Cache-Control': 'no-store'});
     }
-    const summaries = await Promise.all(users.map(async user => {
-      // Uma falha isolada de leitura não pode derrubar o painel de todas as contas.
-      try {
-        const data = await tempoLerPeriodoUsuario(user, period), groups = data.groups || tempoGruposVazios();
-        const jogos = tempoTotalGrupo(groups.jogos), leituras = tempoTotalGrupo(groups.leituras), atividades = tempoTotalGrupo(groups.atividades);
-        return {user, updatedAt:data.updatedAt, games:groups.jogos || {}, playing:period==='hoje'?data.playing:null, jogos, leituras, atividades, total:jogos+leituras+atividades};
-      } catch {
-        return {user, updatedAt:null, games:{}, playing:null, jogos:0, leituras:0, atividades:0, total:0, indisponivel:true};
+    const summaries = new Array(users.length); let cursor = 0;
+    await Promise.all(Array.from({length: Math.min(4, users.length)}, async () => {
+      while (true) {
+        const index = cursor++;
+        if (index >= users.length) return;
+        const user = users[index];
+        try {
+          const data = await tempoLerPeriodoUsuario(user, period), groups = data.groups || tempoGruposVazios();
+          const jogos = tempoTotalGrupo(groups.jogos), leituras = tempoTotalGrupo(groups.leituras), atividades = tempoTotalGrupo(groups.atividades);
+          summaries[index] = {user, updatedAt:data.updatedAt, games:groups.jogos || {}, groups, playing:period==='hoje'?data.playing:null, jogos, leituras, atividades, total:jogos+leituras+atividades};
+        } catch (error) {
+          summaries[index] = {user, updatedAt:null, games:{}, groups:tempoGruposVazios(), playing:null, jogos:0, leituras:0, atividades:0, total:0, indisponivel:true, motivo:String(error?.message || '')};
+        }
       }
     }));
-    return json({period, users: summaries.filter(user => user.total > 0 || user.playing)}, 200, {'Cache-Control': 'no-store'});
+    const failures = summaries.filter(user => user?.indisponivel);
+    if (users.length && failures.length === users.length) throw new Error(failures[0].motivo || 'Falha ao consultar os tempos das contas.');
+    return json({period, indisponiveis:failures.length, users:summaries.filter(user => user.total > 0 || user.playing)}, 200, {'Cache-Control': 'no-store'});
   } catch (error) {
     const reason = String(error?.message || ''), firestoreCode = /Firestore (\d{3})/.exec(reason)?.[1];
     const noSession = reason === 'sem sessão' || firestoreCode === '401';
@@ -1173,8 +1180,23 @@ function applyChange(L, c) {
   else if (c.type === 'dismiss-reset') L.resets = (L.resets || []).filter(x => x.user !== user);
   else if (c.type === 'master-email-remove') L.masterEmails = (L.masterEmails || []).filter(e => e !== String(c.email || '').toLowerCase());
 }
+const adminDocsMemo = new Map(), adminDocsPending = new Map();
 async function adminListing(s) {
-  const docs = await fsList('usuarios');
+  const owner = String(s?.fb?.user || ''), now = Date.now(), memo = adminDocsMemo.get(owner); let docs;
+  if (memo && now - memo.at < 5 * 60 * 1000) docs = memo.docs;
+  else {
+    try {
+      let pending = adminDocsPending.get(owner);
+      if (!pending) {
+        pending = fsList('usuarios').then(rows => {adminDocsMemo.set(owner, {docs:rows, at:Date.now()}); return rows}).finally(() => adminDocsPending.delete(owner));
+        adminDocsPending.set(owner, pending);
+      }
+      docs = await pending;
+    } catch (error) {
+      if (memo && now - memo.at < 30 * 60 * 1000) docs = memo.docs;
+      else throw error;
+    }
+  }
   const painelDoc = docs.find(d => d.id === '_painel'), painel = painelDoc?.data || {areas: AREAS, master: 'jucabalitu', masterEmails: [], resets: []};
   const L = {areas: painel.areas || AREAS, master: painel.master, masterEmails: painel.masterEmails || [], resets: painel.resets || [], nuvem: true,
     quotaPadraoGb: painel.quotaPadraoGb || 1,
