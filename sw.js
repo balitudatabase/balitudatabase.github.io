@@ -2517,7 +2517,8 @@ async function handle(request) {
   if (path === '/api/meu-status/tempo') {
     if (request.method !== 'POST') return json({error: 'Metodo nao permitido.'}, 405);
     return tempoPorteiro(s, request, url, '/uso/tempo');
-  }  if (path === '/api/ingles/progresso') return inglesProgresso(s, request);
+  }
+  if (path === '/api/ingles/progresso') return inglesProgresso(s, request);
   // Chamadas internas que só fazem sentido no PC: respondem em silêncio (sem aviso na tela).
   if (path === '/api/database-activity') return new Response(null, {status: 204});
   // Jogar junto: a página pega o login do site para entrar no saguão (quem está online) e na partida em rede.
