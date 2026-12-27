@@ -2605,7 +2605,7 @@ async function handle(request) {
   }
   // Downloads de vídeo passam pelo mesmo domínio para que navegadores móveis respeitem
   // o botão de salvar e o Content-Disposition. O corpo segue em fluxo, sem bufferizar.
-  // O bot??o da p??gina busca o arquivo com fetch; n??o redirecione o Download Manager para o host privado do PC.
+  // Serve downloads through this service worker; a direct PC redirect is not a mobile download URL.
   if (DOWNLOAD_STREAM_RE.test(path) && request.method === 'GET') {
     const r = await pcFetch(s, path + url.search, request, 60 * 60 * 1000);
     if (r) {
@@ -2613,7 +2613,7 @@ async function handle(request) {
       if (r.ok && (/^(video|audio)\//.test(type) || type === 'application/octet-stream')) return r;
       if (!r.ok && type !== 'text/html') return r;
     }
-    return json({error: 'N??o foi poss??vel entregar o v??deo. Atualize a p??gina e tente novamente.'}, 503, {'Cache-Control': 'no-store'});
+    return json({error: 'Nao foi possivel entregar o video. Atualize a pagina e tente novamente.'}, 503, {'Cache-Control': 'no-store'});
   }
   // Streams binários diretos do PC (áudio/vídeo/APK/downloads): redireciona com ticket assinado.
   if (PC_STREAM_RE.test(path)) {
