@@ -95,7 +95,7 @@ window.BalituLayoutControle=(()=>{
       .bl-editor .bl-key{cursor:grab;pointer-events:auto}
       .bl-editor .bl-key.bl-selected{z-index:4;outline:3px solid #ffcf62;outline-offset:2px}
       .bl-editor button:not(.bl-key){min-height:44px;background:#254466;border:1px solid #6492ba;border-radius:9px;padding:8px 12px;color:white;font:700 14px system-ui;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-      .bl-editor [data-save]{background:#08778b!important}.bl-editor input{accent-color:#52deed;max-width:150px;min-height:40px;touch-action:pan-x}
+      .bl-editor [data-save]{background:#08778b!important}.bl-editor input{accent-color:#52deed;max-width:150px;min-height:40px;touch-action:pan-x}.bl-editor select{min-width:140px;max-width:210px;min-height:44px;padding:8px 10px;border:1px solid #6492ba;border-radius:9px;background:#1b3554;color:#f2f8ff;font:700 14px system-ui,sans-serif;touch-action:manipulation}
       .bl-editor-foot label{display:flex;align-items:center;gap:8px;flex:1}
       .bl-host{position:absolute!important;inset:0;touch-action:none}
       .bl-grande .bl-key{--bl-base:var(--bl-u,58px);border-radius:50%;background:#283c64e8;border:2px solid #94bde9;box-shadow:0 4px 0 #0b162b;color:#f3f8ff;cursor:pointer;font-size:calc(var(--bl-u,58px)*.43)}
@@ -118,7 +118,7 @@ window.BalituLayoutControle=(()=>{
         .bl-editor-head small{flex:1 0 100%;font-size:12px;line-height:1.3}
         .bl-editor-foot{bottom:env(safe-area-inset-bottom,0px);gap:8px;padding:8px 10px}
         .bl-editor-foot label{flex:1 1 100%;min-height:44px;flex-wrap:wrap}
-        .bl-editor-foot label input{flex:1;min-width:120px;max-width:none}
+        .bl-editor-foot label input{flex:1;min-width:120px;max-width:none}.bl-editor-foot select{flex:0 1 200px;max-width:none}
         .bl-editor-foot button{flex:1 1 100%;min-height:46px}
       }
     `;document.head.append(s);
@@ -306,8 +306,8 @@ window.BalituLayoutControle=(()=>{
     const base=gerarBase(),rascunhos={};
     let layout=JSON.parse(JSON.stringify({...base,...(ler(core,ori)||{})})),selecionado=null,arrasto=null;
     const editor=document.createElement('section');editor.className='bl-editor';editor.setAttribute('role','dialog');editor.setAttribute('aria-modal','true');editor.setAttribute('aria-label','Posicionar botões');
-    editor.innerHTML='<div class="bl-editor-head"><strong>Posicionar botões</strong><small>Arraste cada botão. Toque para ajustar o tamanho.</small><button type="button" data-cancel>Cancelar</button><button type="button" data-save>Salvar</button></div><div class="bl-editor-area"><div class="bl-stage"></div></div><div class="bl-editor-foot"><label><span data-nome>Selecione um botão</span><input data-tamanho type="range" min="65" max="170" step="5" value="100" disabled aria-label="Tamanho do botão"></label><button type="button" data-reset>Restaurar padrão</button></div>';
-    const area=editor.querySelector('.bl-editor-area'),stage=editor.querySelector('.bl-stage'),slider=editor.querySelector('[data-tamanho]'),nome=editor.querySelector('[data-nome]'),botoes=new Map();
+    editor.innerHTML='<div class="bl-editor-head"><strong>Posicionar botões</strong><small>Arraste cada botão. Toque para ajustar o tamanho.</small><button type="button" data-cancel>Cancelar</button><button type="button" data-save>Salvar</button></div><div class="bl-editor-area"><div class="bl-stage"></div></div><div class="bl-editor-foot"><label><select data-selecionar aria-label="Selecionar botão"><option value="">Selecione um botão</option></select><input data-tamanho type="range" min="65" max="170" step="5" value="100" disabled aria-label="Tamanho do botão"></label><button type="button" data-reset>Restaurar padrão</button></div>';
+    const area=editor.querySelector('.bl-editor-area'),stage=editor.querySelector('.bl-stage'),slider=editor.querySelector('[data-tamanho]'),seletor=editor.querySelector('[data-selecionar]'),botoes=new Map();
     if(grande)stage.classList.add('bl-grande');
     function ajustarArea(){
       r=(referencia||raiz).getBoundingClientRect();
@@ -316,7 +316,7 @@ window.BalituLayoutControle=(()=>{
     }
     ajustarArea();
     const lista=itens(core),extras=lista.filter(i=>i.extra);
-    let mostrarExtras=extras.some(i=>!!ler(core,ori)?.[i.id]);
+    let mostrarExtras=extras.some(i=>!!ler(core,ori)?.[i.id]);for(const i of lista){const option=document.createElement("option");option.value=String(i.id);option.textContent=i.nome;option.disabled=!!i.extra&&!mostrarExtras;seletor.append(option)}
     if(extras.length){
       const rotulo=document.createElement('label'),opcao=document.createElement('input');
       opcao.type='checkbox';opcao.checked=mostrarExtras;opcao.style.width='auto';
@@ -324,7 +324,7 @@ window.BalituLayoutControle=(()=>{
       editor.querySelector('.bl-editor-foot').prepend(rotulo);
       opcao.onchange=()=>{
         mostrarExtras=opcao.checked;
-        for(const i of extras)botoes.get(i.id).hidden=!mostrarExtras;
+        for(const i of extras){botoes.get(i.id).hidden=!mostrarExtras;const option=seletor.querySelector("option[value=\""+i.id+"\"]");if(option)option.disabled=!mostrarExtras}
         if(!mostrarExtras&&extras.some(i=>i.id===selecionado))selecionar(null);
       };
     }
@@ -333,7 +333,7 @@ window.BalituLayoutControle=(()=>{
     let previaStick=null,fundoPad=null;
     if(grande&&direcionalAtual()==='analogico'){
       previaStick=document.createElement('div');previaStick.className='bl-stick';previaStick.dataset.stickPreview='';
-      previaStick.innerHTML='<span class="bl-stick-knob"></span>';stage.append(previaStick);
+      previaStick.innerHTML='<span class="bl-stick-knob"></span>';stage.append(previaStick);const option=document.createElement('option');option.value='stick';option.textContent='Analógico';seletor.append(option);
     }else if(grande){fundoPad=document.createElement('div');fundoPad.className='bl-dpad-bg';stage.append(fundoPad)}
     for(const i of lista){
       const b=botao(i);b.hidden=(!!i.extra&&!mostrarExtras)||(temAnalogico&&[16,17,18,19].includes(i.id))||(!!previaStick&&[4,5,6,7].includes(i.id));
@@ -346,11 +346,13 @@ window.BalituLayoutControle=(()=>{
       if(fundoPad)posicionarStick(fundoPad,layout,r.width,r.height);
     };
     function selecionar(id){
-      selecionado=id;for(const [n,b] of botoes)b.classList.toggle('bl-selected',n===id);
+      selecionado=id;seletor.value=id===null?'':String(id);
+      for(const [n,b] of botoes){b.classList.toggle('bl-selected',n===id);b.style.zIndex=n===id?'4':''}
       if(previaStick)previaStick.style.outline=id==='stick'?'3px solid #ffcf62':'';
-      if(id==='stick'){nome.textContent='Analógico';slider.disabled=false;slider.value=String(layout[4]?.t||100);return}
-      const b=botoes.get(id);nome.textContent=b?.textContent||'Selecione um botão';slider.disabled=!b;slider.value=String(layout[id]?.t||100);
+      if(id==='stick'){slider.disabled=false;slider.value=String(layout[4]?.t||100);return}
+      const b=botoes.get(id);slider.disabled=!b;slider.value=String(layout[id]?.t||100);
     }
+    seletor.onchange=()=>selecionar(seletor.value===''?null:seletor.value==='stick'?'stick':Number(seletor.value));
     stage.addEventListener('pointerdown',e=>{
       if(previaStick&&e.target.closest('[data-stick-preview]')){
         e.preventDefault();e.stopPropagation();selecionar('stick');
