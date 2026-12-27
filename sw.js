@@ -646,7 +646,7 @@ async function tempoMaster(s, url) {
         return {user, updatedAt:null, games:{}, playing:null, jogos:0, leituras:0, atividades:0, total:0, indisponivel:true};
       }
     }));
-    return json({period, users: summaries}, 200, {'Cache-Control': 'no-store'});
+    return json({period, users: summaries.filter(user => user.total > 0 || user.playing)}, 200, {'Cache-Control': 'no-store'});
   } catch { return json({error: 'Não foi possível carregar seu status agora.'}, 503, {'Cache-Control': 'no-store'}); }
 }
 
