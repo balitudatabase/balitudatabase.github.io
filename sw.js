@@ -324,11 +324,6 @@ function organizarRodapeApps(text) {
   return text.replace('</body>', row + '</body>');
 }
 function inicioComEstudio(text, state) {
-  if (!text.includes('id="movi-footer-link"')) {
-    const link = '<div id="movi-footer-link" style="text-align:center;margin:20px 0 4px;font-size:13px"><a href="/movi/" style="color:var(--muted,#9fb0d9)">Movi · Contador de exercícios</a></div>';
-    const footer = '<div style="text-align:center;margin:6px 0 0;font-size:10.5px';
-    text = text.includes(footer) ? text.replace(footer, link + footer) : text.replace('</body>', link + '</body>');
-  }
   // Também atualiza o nome nas cópias antigas da página inicial.
   text = text.replaceAll('<b>Balitu Books</b>', '<b>Gibiteca</b>')
              .replaceAll('<span>Balitu Books</span>', '<span>Gibiteca</span>');
@@ -524,6 +519,27 @@ const fsPut = (path, data) => fsCall('PATCH', path, {fields: {json: {stringValue
 
 // Tempo pessoal de uso (2026-12-20): um documento por conta e dia evita misturar contas
 // e mantém as leituras do status pequenas. Atualizações concorrentes são conferidas no Firestore.
+async function tempoPorteiro(s, request, url, endpoint) {
+  const token = await fbToken().catch(() => null);
+  if (!token) return json({error: 'Entre no site de novo para consultar seu status.'}, 401, {'Cache-Control': 'no-store'});
+  const headers = {'X-Balitu-Cloud-Auth': token};
+  let body;
+  if (request.method === 'POST') {
+    let payload; try { payload = await request.json(); } catch { return json({error: 'Registro invalido.'}, 400); }
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return json({error: 'Registro invalido.'}, 400);
+    body = JSON.stringify({...payload, user: s?.fb?.user || s?.user || s?.email || s?.fb?.email || ''});
+    headers['Content-Type'] = 'application/json';
+  }
+  try {
+    const response = await fetch(PORTEIRO + endpoint + url.search, {method: request.method, headers, body, cache: 'no-store', signal: AbortSignal.timeout(15000)});
+    const data = await response.json().catch(() => ({error: 'Resposta invalida do servico de registro.'}));
+    const extra = {'Cache-Control': 'no-store'};
+    const retry = response.headers.get('Retry-After'); if (retry) extra['Retry-After'] = retry;
+    return json(data, response.status, extra);
+  } catch {
+    return json({error: 'Nao foi possivel conectar ao servico de registro agora. Tente atualizar.'}, 503, {'Cache-Control': 'no-store'});
+  }
+}
 const tempoCategorias = ['jogos', 'leituras', 'atividades'];
 const tempoGruposVazios = () => ({jogos: {}, leituras: {}, atividades: {}});
 const tempoDiaAtual = () => new Intl.DateTimeFormat('sv-SE', {timeZone: 'America/Sao_Paulo'}).format(new Date());
@@ -2490,7 +2506,12 @@ async function handle(request) {
     if (Number(s.created || 0) < MANIFEST_MIN_CREATED) await refreshManifest(s);
     else if (Date.now() - manifestCheckAt > 2 * 60000) refreshManifest(s);
   }
-  if (['/api/master/status-users','/api/meu-status','/api/meu-status/tempo'].includes(path) && !s.fb?.user) await contaNovaPronta(s);
+  if (['/api/master/status-users','/api/meu-status','/api/meu-status/tempo'].includes(path)) {
+    const endpoint = path === '/api/master/status-users' ? '/uso/admin' : path === '/api/meu-status' ? '/uso/meu' : '/uso/tempo';
+    const method = path === '/api/meu-status/tempo' ? 'POST' : 'GET';
+    if (request.method !== method) return json({error: 'Metodo nao permitido.'}, 405);
+    return tempoPorteiro(s, request, url, endpoint);
+  }
   if (path === '/api/master/status-users') {
     if (request.method !== 'GET') return json({error: 'Método não permitido.'}, 405);
     return tempoMaster(s, url);
