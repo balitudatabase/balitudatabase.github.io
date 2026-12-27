@@ -610,7 +610,7 @@ async function tempoLerPeriodoUsuario(user, period) {
   const span = period === 'hoje' ? 1 : Number(period) || 7, today = tempoDiaAtual(), groups = tempoGruposVazios(); let updatedAt = null, playing = null;
   const days = Array.from({length: span}, (_, index) => new Intl.DateTimeFormat('sv-SE', {timeZone: 'America/Sao_Paulo'}).format(new Date(Date.now() - (span - index - 1) * 86400000)));
   const rows = new Array(days.length); let cursor = 0;
-  await Promise.all(Array.from({length: Math.min(6, days.length)}, async () => {
+  await Promise.all(Array.from({length: Math.min(3, days.length)}, async () => {
     while (true) {
       const index = cursor++;
       if (index >= days.length) return;
@@ -672,7 +672,7 @@ async function tempoMaster(s, url) {
     const noSession = reason === 'sem sessão' || firestoreCode === '401';
     const errorMessage = noSession ? 'Sua sessão na nuvem expirou. Entre novamente para consultar o uso das contas.'
       : firestoreCode === '403' ? 'A nuvem recusou o acesso à lista de contas (403).'
-      : firestoreCode === '429' ? 'A nuvem está limitando as consultas. Toque em Atualizar daqui a pouco.'
+      : firestoreCode === '429' ? 'A cota diária gratuita do Firebase foi atingida. Os dados voltam quando a cota for renovada.'
       : firestoreCode ? `A nuvem respondeu com erro ${firestoreCode} ao consultar as contas.`
       : /AbortError|TimeoutError|timed out/i.test(reason) ? 'A nuvem demorou para responder. Toque em Atualizar para tentar novamente.'
       : /Failed to fetch|NetworkError/i.test(reason) ? 'Não foi possível conectar ao serviço de dados da nuvem.'
