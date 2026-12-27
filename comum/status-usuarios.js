@@ -32,6 +32,7 @@
   let version=0;
   const showError=error=>{$('#erro').textContent=error.message||'Não foi possível carregar o status.';$('#erro').hidden=false};
   const summaryFailed=error=>{showError(error);$('#atualizado').textContent='Não foi possível carregar os dados das contas.';$('#partidas').innerHTML='<p class="vazio">Dados indisponíveis. Toque em Atualizar para tentar novamente.</p>';$('#usuarios').innerHTML='<p class="vazio">Não foi possível consultar as contas neste momento.</p>';select.innerHTML='<option value="">Dados indisponíveis</option>';select.value='';$('#conta-atual').textContent='Aguardando uma consulta bem-sucedida.';for(const category of ['jogos','leituras','atividades'])$('#lista-'+category).innerHTML='<li class="vazio">Dados indisponíveis. Tente atualizar.</li>'};
+  async function updateCloudWorker(){if(location.hostname!=='balitudatabase.github.io'||!('serviceWorker'in navigator))return;try{const registration=await navigator.serviceWorker.getRegistration('/');if(!registration)return;const previous=navigator.serviceWorker.controller;await Promise.race([registration.update().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,10000))]);const installing=registration.installing;if(installing)await Promise.race([new Promise(resolve=>{if(['activated','redundant'].includes(installing.state))return resolve();installing.addEventListener('statechange',()=>{if(['activated','redundant'].includes(installing.state))resolve()},{once:false})}),new Promise(resolve=>setTimeout(resolve,8000))]);if(previous&&registration.active&&previous!==registration.active&&navigator.serviceWorker.controller===previous)await Promise.race([new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true})),new Promise(resolve=>setTimeout(resolve,4000))])}catch{}}
   async function loadDetail(user,id){
     if(!user)return;
     $('#conta-atual').textContent='Carregando '+user+'…';
@@ -61,7 +62,7 @@
     try{await loadDetail(user,id)}catch(error){if(id===version)detailFailed(user,error)}
   }
   buttons.forEach(button=>button.addEventListener('click',()=>{period=button.dataset.period;buttons.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));void loadAll()}));
-  select.addEventListener('change',()=>void choose(select.value));refresh.addEventListener('click',()=>void loadAll());
+  select.addEventListener('change',()=>void choose(select.value));refresh.addEventListener('click',()=>void updateCloudWorker().then(loadAll));
   const update=()=>{if(!document.hidden&&period==='hoje'&&!refresh.disabled)void loadAll()};
-  setInterval(update,30000);document.addEventListener('visibilitychange',update);void loadAll();
+  setInterval(update,30000);document.addEventListener('visibilitychange',update);void updateCloudWorker().then(loadAll);
 })();
