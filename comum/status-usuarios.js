@@ -31,6 +31,7 @@
 
   let version=0;
   const showError=error=>{$('#erro').textContent=error.message||'Não foi possível carregar o status.';$('#erro').hidden=false};
+  const summaryFailed=error=>{showError(error);$('#atualizado').textContent='Não foi possível carregar os dados das contas.';$('#partidas').innerHTML='<p class="vazio">Dados indisponíveis. Toque em Atualizar para tentar novamente.</p>';$('#usuarios').innerHTML='<p class="vazio">Não foi possível consultar as contas neste momento.</p>';select.innerHTML='<option value="">Dados indisponíveis</option>';select.value='';$('#conta-atual').textContent='Aguardando uma consulta bem-sucedida.';for(const category of ['jogos','leituras','atividades'])$('#lista-'+category).innerHTML='<li class="vazio">Dados indisponíveis. Tente atualizar.</li>'};
   async function loadDetail(user,id){
     if(!user)return;
     $('#conta-atual').textContent='Carregando '+user+'…';
@@ -49,7 +50,7 @@
       $('#atualizado').textContent=users.length+' contas · atualizado às '+new Date().toLocaleTimeString('pt-BR');
       if(selected)await loadDetail(selected,id).catch(error=>{if(id===version)detailFailed(selected,error)});
       else{$('#conta-atual').textContent='Nenhum usuário usou o site neste período.';for(const category of ['jogos','leituras','atividades'])$('#lista-'+category).innerHTML='<li class="vazio">Sem uso registrado neste período.</li>'}
-    }catch(error){if(id===version)showError(error)}
+    }catch(error){if(id===version)summaryFailed(error)}
     finally{if(id===version)refresh.disabled=false}
   }
   async function choose(user){
