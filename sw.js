@@ -619,10 +619,15 @@ async function tempoLerPeriodoUsuario(user, period) {
   }
   return {today, updatedAt, groups, playing};
 }
-async function tempoLer(s) {
+async function tempoLer(s, url) {
   if (!s?.fb?.user) return json({error: 'Conta não identificada.'}, 401);
-  try { return json(await tempoLerUsuario(s.fb.user), 200, {'Cache-Control': 'no-store'}); }
-  catch { return json({error: 'Não foi possível carregar seu status agora.'}, 503, {'Cache-Control': 'no-store'}); }
+  const requested = url.searchParams.get('period') || 'hoje';
+  const period = ['hoje', '7', '30', 'total'].includes(requested) ? requested : 'hoje';
+  try { return json(await tempoLerPeriodoUsuario(s.fb.user, period), 200, {'Cache-Control': 'no-store'}); }
+  catch (error) {
+    const noSession = /sem sessão/i.test(String(error?.message || ''));
+    return json({error: noSession ? 'Sua sessão da nuvem expirou. Entre novamente para ver seu status.' : 'Não foi possível carregar seu status agora. Tente atualizar em alguns instantes.'}, noSession ? 401 : 503, {'Cache-Control': 'no-store'});
+  }
 }
 async function tempoMaster(s, url) {
   if (!s?.fb?.user) return json({error: 'Conta não identificada.'}, 401);
@@ -2444,7 +2449,7 @@ async function handle(request) {
     if (request.method !== 'GET') return json({error: 'Método não permitido.'}, 405);
     return tempoMaster(s, url);
   }
-  if (path === '/api/meu-status' && request.method === 'GET') return tempoLer(s);
+  if (path === '/api/meu-status' && request.method === 'GET') return tempoLer(s, url);
   if (path === '/api/meu-status/tempo' && request.method === 'POST') return tempoGravar(s, request);
   if (path === '/api/ingles/progresso') return inglesProgresso(s, request);
   // Chamadas internas que só fazem sentido no PC: respondem em silêncio (sem aviso na tela).
