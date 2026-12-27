@@ -324,11 +324,6 @@ function organizarRodapeApps(text) {
   return text.replace('</body>', row + '</body>');
 }
 function inicioComEstudio(text, state) {
-  if (!text.includes('id="movi-footer-link"')) {
-    const link = '<div id="movi-footer-link" style="text-align:center;margin:20px 0 4px;font-size:13px"><a href="/movi/" style="color:var(--muted,#9fb0d9)">Movi · Contador de exercícios</a></div>';
-    const footer = '<div style="text-align:center;margin:6px 0 0;font-size:10.5px';
-    text = text.includes(footer) ? text.replace(footer, link + footer) : text.replace('</body>', link + '</body>');
-  }
   // Também atualiza o nome nas cópias antigas da página inicial.
   text = text.replaceAll('<b>Balitu Books</b>', '<b>Gibiteca</b>')
              .replaceAll('<span>Balitu Books</span>', '<span>Gibiteca</span>');
@@ -2610,12 +2605,15 @@ async function handle(request) {
   }
   // Downloads de vídeo passam pelo mesmo domínio para que navegadores móveis respeitem
   // o botão de salvar e o Content-Disposition. O corpo segue em fluxo, sem bufferizar.
+  // O bot??o da p??gina busca o arquivo com fetch; n??o redirecione o Download Manager para o host privado do PC.
   if (DOWNLOAD_STREAM_RE.test(path) && request.method === 'GET') {
     const r = await pcFetch(s, path + url.search, request, 60 * 60 * 1000);
-    if (r) return r;
-    const redir = await pcMediaRedirect(s, path + url.search);
-    if (redir) return redir;
-    return offline();
+    if (r) {
+      const type = (r.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+      if (r.ok && (/^(video|audio)\//.test(type) || type === 'application/octet-stream')) return r;
+      if (!r.ok && type !== 'text/html') return r;
+    }
+    return json({error: 'N??o foi poss??vel entregar o v??deo. Atualize a p??gina e tente novamente.'}, 503, {'Cache-Control': 'no-store'});
   }
   // Streams binários diretos do PC (áudio/vídeo/APK/downloads): redireciona com ticket assinado.
   if (PC_STREAM_RE.test(path)) {
