@@ -3,15 +3,15 @@
   if(button.dataset.saving==='1')return;
   button.dataset.saving='1';
   const original=button.textContent;
-  button.textContent='Baixando?';
+  button.textContent='Baixando...';
   button.setAttribute('aria-busy','true');
-  $('message').textContent='Buscando o arquivo?';
+  $('message').textContent='Buscando o arquivo...';
   let response=null,handle=null;
-  const base=(String(j.title||'video').replace(/[\\/:*?"<>|\r\n]/g,'').trim().slice(0,120)||'video');
-  const suggested=base+(j.mode==='audio'?'.mp3':'.mp4');
+  const clean=value=>String(value||'').replace(/[<>:"|?*]/g,'').replace(/\//g,'').replace(/\\/g,'').replace(/[\r\n]/g,'').trim().slice(0,150);
+  const suggested=(clean(j.title)||'video')+(j.mode==='audio'?'.mp3':'.mp4');
   try{
     if(Number(j.bytes)>128*1024*1024){
-      if(typeof window.showSaveFilePicker!=='function')throw Error('Este navegador n?o suporta salvar v?deos grandes. Atualize o Chrome.');
+      if(typeof window.showSaveFilePicker!=='function')throw Error('Este navegador nao suporta salvar videos grandes. Atualize o Chrome.');
       handle=await window.showSaveFilePicker({suggestedName:suggested});
     }
     response=await fetch(j.download,{cache:'no-store'});
@@ -19,11 +19,11 @@
     if(!response.ok||type==='text/html'||type==='application/json'){
       const data=await response.clone().json().catch(()=>null);
       try{await response.body?.cancel()}catch{}
-      throw Error(data?.error||(type==='text/html'?'O servidor enviou uma p?gina no lugar do v?deo. Atualize e tente de novo.':'N?o foi poss?vel receber o v?deo do servidor.'));
+      throw Error(data?.error||(type==='text/html'?'O servidor retornou uma pagina HTML no lugar do video. Atualize e tente de novo.':'Nao foi possivel receber o video do servidor.'));
     }
     if(!/^(video|audio)\//.test(type)&&type!=='application/octet-stream'){
       try{await response.body?.cancel()}catch{}
-      throw Error('O servidor n?o entregou um arquivo de v?deo ou ?udio.');
+      throw Error('O servidor nao entregou um arquivo de video ou audio.');
     }
     const disposition=response.headers.get('Content-Disposition')||'';
     const encoded=/filename\*\s*=\s*(?:UTF-8'')?([^;]+)/i.exec(disposition);
@@ -31,7 +31,7 @@
     let filename=suggested;
     const raw=encoded?.[1]?.replace(/^"|"$/g,'')||plain?.[1];
     if(raw){try{filename=decodeURIComponent(raw)}catch{filename=raw}}
-    filename=filename.replace(/[\\/:*?"<>|\r\n]/g,'').trim().slice(0,150)||suggested;
+    filename=clean(filename)||suggested;
     if(!handle&&Number(j.bytes)>64*1024*1024&&typeof window.showSaveFilePicker==='function'&&response.body?.pipeTo){
       try{handle=await window.showSaveFilePicker({suggestedName:filename})}
       catch(error){if(error?.name==='AbortError'){try{await response.body?.cancel()}catch{};return}if(error?.name!=='NotAllowedError'&&error?.name!=='SecurityError')throw error}
@@ -42,9 +42,9 @@
       $('message').textContent='Arquivo salvo no aparelho.';
       return;
     }
-    if(Number(j.bytes)>128*1024*1024){try{await response.body?.cancel()}catch{};throw Error('O navegador n?o consegue salvar este arquivo grande. Atualize o Chrome e tente novamente.')}
+    if(Number(j.bytes)>128*1024*1024){try{await response.body?.cancel()}catch{};throw Error('O navegador nao consegue salvar este arquivo grande. Atualize o Chrome e tente novamente.')}
     const blob=await response.blob();
-    if(!blob.size)throw Error('O arquivo recebido est? vazio.');
+    if(!blob.size)throw Error('O arquivo recebido esta vazio.');
     const objectUrl=URL.createObjectURL(blob);
     const link=document.createElement('a');
     link.href=objectUrl;link.download=filename;link.style.display='none';
@@ -53,7 +53,7 @@
     $('message').textContent='Download enviado para o aparelho.';
   }catch(error){
     if(error?.name==='AbortError')$('message').textContent='';
-    else $('message').textContent=error?.message||'N?o foi poss?vel salvar o v?deo.';
+    else $('message').textContent=error?.message||'Nao foi possivel salvar o video.';
     try{await response?.body?.cancel()}catch{}
   }finally{
     button.textContent=original;
