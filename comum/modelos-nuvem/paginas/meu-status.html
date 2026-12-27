@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/style.css">
 <style>
 main{max-width:1080px;margin:0 auto;padding:18px 16px 90px;color:#eaf2ff}
-.status-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.status-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}.status-head>div{min-width:0}
 .status-head h1{margin:0;font-size:clamp(24px,5vw,34px)}.status-head p{margin:5px 0 0;color:#9fb0d9}
 .periodos{display:flex;gap:7px;overflow:auto;padding:3px 0 10px;margin-bottom:8px}
 .periodos button{flex:none;border:1px solid #2b3573;background:#0e1330;color:#eaf2ff;border-radius:10px;padding:10px 14px;font:600 14px system-ui;cursor:pointer}
@@ -25,7 +25,7 @@ main{max-width:1080px;margin:0 auto;padding:18px 16px 90px;color:#eaf2ff}
 .vazio{color:#9fb0d9;padding:14px 0}.atualizado{color:#9fb0d9;font-size:12px;margin:0 0 14px}
 .erro{border:1px solid #ff7b8a;color:#ffd6dc;background:#291621;border-radius:10px;padding:13px;margin:12px 0}
 .atualizar{border:1px solid #2b3573;background:#0e1330;color:#eaf2ff;border-radius:10px;padding:9px 13px;font:600 14px system-ui;cursor:pointer}.atualizar:disabled{opacity:.6;cursor:wait}
-@media(max-width:760px){.listas{grid-template-columns:1fr}.resumo{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.status-head{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.status-head>.atualizar{position:static;justify-self:start}.periodos{max-width:100%;margin-top:0}.listas{grid-template-columns:1fr}.resumo{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
 <body><main>
@@ -49,5 +49,5 @@ main{max-width:1080px;margin:0 auto;padding:18px 16px 90px;color:#eaf2ff}
   <article class="card"><h2>📚 Leituras</h2><p>Livros, gibis e audiolivros abertos na sua conta.</p><ul id="lista-leituras" class="lista"><li class="vazio">Carregando…</li></ul></article>
   <article class="card"><h2>✨ Atividades</h2><p>Tempo nas outras áreas do Balitu.</p><ul id="lista-atividades" class="lista"><li class="vazio">Carregando…</li></ul></article>
 </section>
-</main><script src="/meu-status.js?v=1" defer></script><script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
+</main><script src="/meu-status.js?v=2" defer></script><script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
 </html>
