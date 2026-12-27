@@ -1275,6 +1275,7 @@ async function adminLive(s, path, request) {
 // Capas (BalituFlix e audiolivros): o endereço traz versão e largura (?v=...&w=...), que mudam
 // com o tempo. Se a combinação exata não está na cópia, serve a mesma capa em outra versão.
 // ---------- Jogos ao vivo: catálogo, capas e ROMs vêm do Google Drive ----------
+// Music catalog cache refresh: 2026-12-27
 let nuvemCfg = null, nuvemCfgAt = 0, gamesCat = null, gamesCatId = '', gamesCatAt = 0;
 async function nuvemConfig() {
   if (nuvemCfg && Date.now() - nuvemCfgAt < 300000) return nuvemCfg;
