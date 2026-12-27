@@ -93,7 +93,7 @@ window.BalituLayoutControle=(()=>{
       .bl-editor-area{position:fixed;margin:0;overflow:hidden;touch-action:none}
       .bl-editor-area .bl-stage{pointer-events:auto}
       .bl-editor .bl-key{cursor:grab;pointer-events:auto}
-      .bl-editor .bl-key.bl-selected{outline:3px solid #ffcf62;outline-offset:2px}
+      .bl-editor .bl-key.bl-selected{z-index:4;outline:3px solid #ffcf62;outline-offset:2px}
       .bl-editor button:not(.bl-key){min-height:44px;background:#254466;border:1px solid #6492ba;border-radius:9px;padding:8px 12px;color:white;font:700 14px system-ui;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
       .bl-editor [data-save]{background:#08778b!important}.bl-editor input{accent-color:#52deed;max-width:150px;min-height:40px;touch-action:pan-x}
       .bl-editor-foot label{display:flex;align-items:center;gap:8px;flex:1}
