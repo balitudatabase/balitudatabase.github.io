@@ -1024,6 +1024,11 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
       if(volume){
         player.classList.add('gx-menu-aberto');
         volume.setAttribute('role','dialog');volume.setAttribute('aria-modal','true');volume.setAttribute('aria-label','Menu do jogo');
+        if(!volume.querySelector('.gx-menu-cabecalho')){
+          const cabecalho=document.createElement('div'),titulo=document.createElement('strong'),fecharBotao=document.createElement('button');
+          cabecalho.className='gx-menu-cabecalho';titulo.textContent='Menu do jogo';fecharBotao.type='button';fecharBotao.className='gx-menu-fechar';fecharBotao.textContent='×';fecharBotao.setAttribute('aria-label','Fechar menu');
+          fecharBotao.onclick=e=>{e.stopPropagation();volume.fechar?.();botao.focus({preventScroll:true})};cabecalho.append(titulo,fecharBotao);volume.prepend(cabecalho);
+        }
         if(!volume.__balituFecharMenu){
           const fecharOriginal=volume.fechar;
           volume.fechar=function(...args){player.classList.remove('gx-menu-aberto');return fecharOriginal?.apply(this,args)};
