@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090d1c">
+  <title>Rabiscalitu · Balitu Database</title>
+  <link rel="stylesheet" href="/rabiscalitu.css?v=1">
+</head>
+<body>
+  <main class="rb-app">
+    <header class="rb-head">
+      <a class="rb-brand" href="/" aria-label="Voltar ao início"><span class="rb-logo">R</span><span><b>Rabiscalitu</b><small>seu estúdio de desenho</small></span></a>
+      <div class="rb-head-actions">
+        <span id="saveState" class="rb-save" role="status">Preparando seu desenho…</span>
+        <button id="newProject" class="rb-button" type="button" title="Começar um desenho novo">Novo</button>
+        <button id="exportPng" class="rb-button rb-primary" type="button">Baixar PNG</button>
+      </div>
+    </header>
+
+    <section class="rb-workspace" aria-label="Editor de desenho">
+      <aside class="rb-tools rb-panel" aria-label="Ferramentas">
+        <div class="rb-panel-title"><span>Ferramentas</span><small>Escolha uma ação</small></div>
+        <div id="toolList" class="rb-tool-list">
+          <button class="rb-tool active" data-tool="pen" type="button" title="Caneta (P)"><span>✎</span><b>Caneta</b></button>
+          <button class="rb-tool" data-tool="pencil" type="button" title="Lápis (L)"><span>⌁</span><b>Lápis</b></button>
+          <button class="rb-tool" data-tool="marker" type="button" title="Marcador (M)"><span>▰</span><b>Marcador</b></button>
+          <button class="rb-tool" data-tool="airbrush" type="button" title="Aerógrafo (A)"><span>◌</span><b>Aerógrafo</b></button>
+          <button class="rb-tool" data-tool="eraser" type="button" title="Borracha (E)"><span>⌫</span><b>Borracha</b></button>
+          <button class="rb-tool" data-tool="bucket" type="button" title="Balde de tinta (B)"><span>▱</span><b>Balde</b></button>
+          <button class="rb-tool" data-tool="hand" type="button" title="Mover a tela (H) ou segure espaço"><span>✥</span><b>Mover tela</b></button>
+        </div>
+        <div class="rb-tool-help">Dica: segure <kbd>Espaço</kbd> para mover a folha.</div>
+      </aside>
+
+      <section class="rb-center">
+        <div class="rb-toolbar rb-panel">
+          <div class="rb-brush-control"><label for="brushSize">Tamanho <output id="brushSizeOut">8 px</output></label><input id="brushSize" type="range" min="1" max="100" value="8"></div>
+          <div class="rb-brush-control"><label for="brushOpacity">Opacidade <output id="brushOpacityOut">100%</output></label><input id="brushOpacity" type="range" min="5" max="100" value="100"></div>
+          <span class="rb-separator"></span>
+          <button id="undo" class="rb-icon-button" type="button" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
+          <button id="redo" class="rb-icon-button" type="button" title="Refazer (Ctrl+Y)" aria-label="Refazer">↷</button>
+          <span class="rb-separator rb-zoom-separator"></span>
+          <button id="zoomOut" class="rb-icon-button" type="button" title="Diminuir zoom">−</button>
+          <output id="zoomOutValue" class="rb-zoom-value">100%</output>
+          <button id="zoomIn" class="rb-icon-button" type="button" title="Aumentar zoom">+</button>
+          <button id="fitCanvas" class="rb-button rb-fit" type="button">Ajustar</button>
+        </div>
+
+        <div id="viewport" class="rb-viewport" aria-label="Área de desenho. Use a roda do mouse para aproximar ou afastar.">
+          <div id="board" class="rb-board" aria-label="Folha de desenho"></div>
+          <div class="rb-canvas-caption"><span id="canvasSizeLabel">1200 × 900 px</span><span>Rabiscalitu</span></div>
+        </div>
+        <div class="rb-bottom-tools">
+          <label class="rb-button rb-image-button">＋ Imagem de referência<input id="imageInput" type="file" accept="image/*" hidden></label>
+          <span class="rb-bottom-hint">A imagem entra em uma camada própria. Ajuste a transparência no painel de camadas.</span>
+        </div>
+      </section>
+
+      <aside class="rb-side">
+        <section class="rb-panel rb-color-panel">
+          <div class="rb-panel-title"><span>Cor</span><small>Escolha qualquer tonalidade</small></div>
+          <div class="rb-color-current"><span id="colorPreview"></span><input id="hexColor" value="#31d8d1" aria-label="Código hexadecimal da cor" maxlength="7" spellcheck="false"><label class="rb-native-color" title="Abrir seletor de cores"><span>Seletor</span><input id="nativeColor" type="color" value="#31d8d1" aria-label="Abrir seletor avançado de cores"></label></div>
+          <div id="colorPad" class="rb-color-pad" role="slider" aria-label="Saturação e luminosidade da cor" tabindex="0"><span id="colorKnob"></span></div>
+          <label class="rb-hue-label" for="hueRange">Tonalidade</label><input id="hueRange" class="rb-hue" type="range" min="0" max="359" value="176" aria-label="Tonalidade">
+          <div id="swatches" class="rb-swatches" aria-label="Cores recentes"></div>
+        </section>
+
+        <section class="rb-panel rb-layers-panel">
+          <div class="rb-panel-title"><span>Camadas</span><small>Do fundo para o traço</small></div>
+          <div class="rb-layer-actions">
+            <button id="addLayer" class="rb-button rb-small" type="button">＋ Camada</button>
+            <button id="moveLayerUp" class="rb-icon-button rb-small-icon" type="button" title="Subir camada" aria-label="Subir camada">↑</button>
+            <button id="moveLayerDown" class="rb-icon-button rb-small-icon" type="button" title="Descer camada" aria-label="Descer camada">↓</button>
+            <button id="deleteLayer" class="rb-icon-button rb-small-icon rb-danger" type="button" title="Apagar camada" aria-label="Apagar camada">×</button>
+          </div>
+          <div id="layerList" class="rb-layer-list" aria-label="Lista de camadas"></div>
+          <div class="rb-layer-opacity"><label for="layerOpacity">Opacidade da camada <output id="layerOpacityOut">100%</output></label><input id="layerOpacity" type="range" min="0" max="100" value="100"></div>
+          <p class="rb-layer-tip">Toque no nome para selecionar. O olho mostra ou esconde a camada.</p>
+        </section>
+
+        <section class="rb-panel rb-project-panel"><span class="rb-project-icon">✦</span><span><b>Salvo automaticamente</b><small>Este aparelho e esta conta</small></span></section>
+      </aside>
+    </section>
+
+    <div id="intro" class="rb-intro" aria-hidden="true"><div class="rb-intro-mark"><svg viewBox="0 0 120 120"><path d="M20 86c12-5 16-43 25-46 8-3 2 37 11 39 8 2 13-38 21-37 8 1 3 29 12 30 6 1 11-15 18-16"/><path d="M29 101h67"/></svg></div><b>Rabiscalitu</b><span>um espaço para suas ideias</span></div>
+    <div id="toast" class="rb-toast" role="status" aria-live="polite"></div>
+  </main>
+  <script src="/rabiscalitu.js?v=1" defer></script>
+</body>
+</html>
