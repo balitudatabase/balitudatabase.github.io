@@ -428,3 +428,19 @@ button.gx-menu-icone.gx-menu-icone[hidden]{display:none!important}
   #jj-volume{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
   #jj-volume button:not(.gx-menu-icone){min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 }
+
+/* Menu de jogo: grade legível e controles ocultos enquanto o painel está aberto. */
+#player.gx-menu-aberto #balitu-pad-mobile,
+#player.gx-menu-aberto .ejs_virtualGamepad_parent,
+#player.gx-menu-aberto #gx-tv-pad,
+#player.gx-menu-aberto #gxRetroPad{visibility:hidden!important;pointer-events:none!important}
+#gxMenuJogoPainel{max-height:min(72vh,620px);max-height:min(72dvh,620px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#gxMenuJogoPainel .gx-menu-secao,#jj-volume .gx-menu-secao{display:block;margin:14px 0 0;color:#a9bfd9;font:700 11px/1.3 system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+#gxMenuJogoPainel .gx-menu-acoes.gx-menu-icones-linha,
+#jj-volume.gx-menu-icones>.gx-menu-icones-linha{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px!important;width:100%;max-width:100%;min-width:0;margin-top:8px;padding:0;overflow:visible;touch-action:auto}
+#gxMenuJogoPainel .gx-menu-acoes button.gx-menu-icone,
+#jj-volume.gx-menu-icones button.gx-menu-icone{display:grid!important;grid-template-columns:22px minmax(0,1fr);align-items:center;justify-content:start;gap:8px!important;flex:initial!important;width:100%!important;min-width:0!important;height:auto!important;min-height:58px!important;padding:8px!important;border-radius:12px!important;text-align:left}
+#gxMenuJogoPainel .gx-menu-acoes button.gx-menu-icone svg,
+#jj-volume.gx-menu-icones button.gx-menu-icone svg{width:21px;height:21px;margin:auto}
+#gxMenuJogoPainel .gx-menu-acoes button.gx-menu-icone .gx-menu-icone-label,
+#jj-volume.gx-menu-icones button.gx-menu-icone .gx-menu-icone-label{width:auto;overflow:visible;font:700 11px/1.2 system-ui,sans-serif;text-align:left;text-overflow:clip;white-space:normal}
