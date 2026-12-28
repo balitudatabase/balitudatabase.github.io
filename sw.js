@@ -331,6 +331,12 @@ function inicioComEstudio(text, state) {
   if (text.includes('buscaTudo') && !text.includes('/portal-busca.js')) {
     text = text.replace('</body>', '<script src="/portal-busca.js?v=1" defer></script></body>');
   }
+  if (!text.includes('href="/rabiscalitu.html"')) {
+    const rabiscalitu = '<a class="it" href="/rabiscalitu.html"><span class="ic" style="background:linear-gradient(135deg,#43d9d2,#8170f8)">✎</span><span class="tx"><b>Rabiscalitu</b><small>Desenhe com camadas, pincéis e cores</small></span><em>›</em></a>';
+    const marker = '<h3>Seus acessos</h3><div class="list">';
+    if (text.includes(marker)) text = text.replace(marker, marker + rabiscalitu);
+    else text = text.replace('</body>', '<section style="margin:20px auto;max-width:680px;padding:14px"><div class="list">' + rabiscalitu + '</div></section></body>');
+  }
   if (String(state?.fb?.email || state?.email || '').trim().toLowerCase() !== PC_CONTROL_EMAIL) return text;
   if (text.includes('href="/balito-leitor/video-studio/"') || text.includes('href="' + BASE + '/balito-leitor/video-studio/"')) return text;
   const card = '<h3>IA generator</h3><div class="list"><a class="it" href="/balito-leitor/video-studio/"><span class="ic" style="background:linear-gradient(135deg,#6a4cce,#087eaa)">✦</span><span class="tx"><b>Balitu Video Studio</b><small>Gerar imagens e vídeos com IA</small></span><em>›</em></a></div>';
@@ -948,7 +954,7 @@ async function paginaComum(s, path, url) {
   const conta = contaDaPagina(s); if (!conta) return null;
   const liberadas = Array.isArray(conta.paginas) ? conta.paginas : Object.keys(s.entries || {}).filter(k => /html/.test(s.entries[k]?.t || '')).map(k => k.split('?')[0]);
   if (path === '/status-usuarios.html' && conta.role !== 'master') return json({error: 'Somente o usuário master pode ver estes status.'}, 403);
-  if (!['/balitu-books.html', '/meu-status.html', '/status-usuarios.html', '/musicas.html'].includes(path) &&
+  if (!['/balitu-books.html', '/meu-status.html', '/status-usuarios.html', '/musicas.html', '/rabiscalitu.html'].includes(path) &&
       !(['/balitu-minhocas.html', '/worms-pc.html'].includes(path) && conta.grants.includes('games')) &&
       !liberadas.includes(path)) return null;
   const [mol, r] = await Promise.all([molduraFn(), comumFetch(modelo)]);
