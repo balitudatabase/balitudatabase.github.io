@@ -64,10 +64,16 @@ window.BalituControles=(()=>{
     if(c==='snes'||c==='nds'){Object.assign(p,{0:'BUTTON_1',8:'BUTTON_2',1:'BUTTON_3',9:'BUTTON_4'})}
     if(c==='psx'||c==='psp'){Object.assign(p,{0:'BUTTON_1',1:'BUTTON_3',8:'BUTTON_2',9:'BUTTON_4'})}
     if(c==='n64'){Object.assign(p,{0:'BUTTON_1',1:'BUTTON_3',12:'LEFT_BOTTOM_SHOULDER'})}
+    if(c==='atari2600')Object.assign(p,{0:'BUTTON_1'});
+    if(c==='atari7800')Object.assign(p,{0:'BUTTON_1',8:'BUTTON_2',9:'BUTTON_3'});
+    if(c==='segams'||c==='segagg')Object.assign(p,{0:'BUTTON_1',8:'BUTTON_2'});
     if(['segamd','segacd','sega32x','segasaturn'].includes(c)){
       Object.assign(p,{0:'BUTTON_1',1:'BUTTON_3',8:'BUTTON_2',10:'BUTTON_4',9:'LEFT_TOP_SHOULDER',11:'RIGHT_TOP_SHOULDER'});
       if(c==='segasaturn')Object.assign(p,{9:'BUTTON_4',10:'LEFT_TOP_SHOULDER',11:'RIGHT_TOP_SHOULDER',12:'LEFT_BOTTOM_SHOULDER',13:'RIGHT_BOTTOM_SHOULDER'});
     }
+    if(c==='jaguar')Object.assign(p,{8:'BUTTON_1',0:'BUTTON_2',1:'BUTTON_3',2:'START',3:'SELECT'});
+    if(c==='ngp')Object.assign(p,{0:'BUTTON_1',8:'BUTTON_2'});
+    if(c==='3do')Object.assign(p,{1:'BUTTON_1',0:'BUTTON_2',8:'BUTTON_3'});
     if(c==='arcade')Object.assign(p,{0:'BUTTON_1',8:'BUTTON_2',1:'BUTTON_3',9:'BUTTON_4',10:'LEFT_TOP_SHOULDER',11:'RIGHT_TOP_SHOULDER'});
     const ids=new Set([...itens(core,true).map(x=>x.id),24,25,26,27,28,29]);
     const primeiro=Object.fromEntries([...ids].map(id=>[id,{value:teclas[id]||'',...(p[id]?{value2:p[id]}:{})}]));
