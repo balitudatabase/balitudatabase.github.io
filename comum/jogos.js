@@ -582,13 +582,13 @@ function balituTelaCheia(el){const d=document;if(d.fullscreenElement||d.webkitFu
 window.balituTelaCheia=balituTelaCheia;
 // O controle virtual é escolhido antes de iniciar o loader, para o emulador não mostrar um layout genérico
 // durante a abertura e trocá-lo depois que o núcleo termina de carregar.
-const ESQUEMAS_CONTROLE={snes:'snes',nes:'nes',n64:'n64',gb:'gb',gbc:'gb',gba:'gba',nds:'nds',psp:'psp',segaMD:'segaCD',segaCD:'segaCD',sega32x:'sega32x',segaSaturn:'segaSaturn',segaMS:'segaMS',segaGG:'segaGG',atari2600:'atari2600',atari7800:'atari7800',lynx:'lynx',jaguar:'jaguar',pce:'pce',ngp:'ngp',ws:'ws',vb:'vb',coleco:'coleco',pcfx:'pcfx','3do':'3do'};
+const ESQUEMAS_CONTROLE={snes:'snes',nes:'nes',n64:'n64',gb:'gb',gbc:'gb',gba:'gba',nds:'nds',psp:'psp',segamd:'segaMD',segacd:'segaCD',sega32x:'sega32x',segasaturn:'segaSaturn',segams:'segaMS',segagg:'segaGG',atari2600:'atari2600',atari7800:'atari7800',lynx:'lynx',jaguar:'jaguar',pce:'pce',ngp:'ngp',ws:'ws',vb:'vb',coleco:'coleco',pcfx:'pcfx','3do':'3do'};
 function configurarControleVirtual(g){
  const core=g.core,perfil=window.BalituControles;
  perfil?.definirJogo(g);
  if(perfil)window.EJS_defaultControls=perfil.controlesPadrao(core);else delete window.EJS_defaultControls;
  delete window.EJS_VirtualGamepadSettings;
- window.EJS_controlScheme=ESQUEMAS_CONTROLE[core]||(/^(fbalpha|fbneo|arcade|mame)/i.test(core||'')?'arcade':core);
+ window.EJS_controlScheme=ESQUEMAS_CONTROLE[String(core||'').toLowerCase()]||(/^(fbalpha|fbneo|arcade|mame)/i.test(core||'')?'arcade':core);
  if(perfil&&/^(psx|arcade|mame|fb[a-z0-9_]*)$/i.test(core||''))window.EJS_VirtualGamepadSettings=perfil.virtual(core);
 }
 document.addEventListener('click',e=>{if(e.target.closest?.('#telaCheia'))balituTelaCheia(document.getElementById('player'))});
