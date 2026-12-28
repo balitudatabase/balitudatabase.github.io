@@ -1012,6 +1012,7 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
   function fechar(focar){
     if(!painel)return;
     painel.remove();painel=null;botao.setAttribute('aria-expanded','false');
+    player.classList.remove('gx-menu-aberto');
     document.removeEventListener('pointerdown',fora,true);
     if(focar)botao.focus();
   }
@@ -1020,6 +1021,18 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
     if(painel){fechar(false);return}
     if(window.balituAbrirMenuCompartilhado?.(botao)){
       const volume=document.getElementById('jj-volume');
+      if(volume){
+        player.classList.add('gx-menu-aberto');
+        volume.setAttribute('role','dialog');volume.setAttribute('aria-modal','true');volume.setAttribute('aria-label','Menu do jogo');
+        if(!volume.__balituFecharMenu){
+          const fecharOriginal=volume.fechar;
+          volume.fechar=function(...args){player.classList.remove('gx-menu-aberto');return fecharOriginal?.apply(this,args)};
+          volume.__balituFecharMenu=true;
+        }
+        if(!volume.querySelector('.gx-menu-secao')){
+          const titulo=document.createElement('strong');titulo.className='gx-menu-secao';titulo.textContent='Ajustes rápidos';volume.append(titulo);
+        }
+      }else player.classList.remove('gx-menu-aberto');
       if(volume&&window.balituTransmitirTV&&gameStartedAt&&!volume.querySelector('[data-transmitir-tv]')){
         const b=document.createElement('button');b.type='button';b.dataset.transmitirTv='';b.textContent='Transmitir para TV';
         b.style.cssText='display:block;width:100%;margin-top:10px;min-height:40px;border:1px solid #6a91b4;border-radius:999px;background:#192b43;color:#fff;font:800 14px system-ui;cursor:pointer';
@@ -1046,8 +1059,9 @@ function rotuloFps(b){if(!b)return;const alvo=b.querySelector?.('.ejs_menu_text'
     }
     painel=document.createElement('div');painel.id='gxMenuJogoPainel';
     painel.className='gx-menu-painel';painel.setAttribute('role','dialog');painel.setAttribute('aria-label','Menu do jogo');
-    painel.innerHTML='<div class="gx-menu-titulo"><strong>Menu do jogo</strong><button type="button" data-fechar aria-label="Fechar menu">\u2715</button></div><label for="gxVolumeJogo">Volume do jogo <output></output></label><div class="gx-volume-controle"><button type="button" data-menos aria-label="Diminuir volume">\u2212</button><input id="gxVolumeJogo" type="range" min="0" max="100" step="5"><button type="button" data-mais aria-label="Aumentar volume">+</button></div><div class="gx-menu-acoes"><button type="button" data-fps hidden>FPS</button><button type="button" data-botoes hidden>Meus bot\u00f5es</button><button type="button" data-avancado>Avan\u00e7ado</button><button type="button" data-barra-avancada hidden>Abrir barra avan\u00e7ada</button></div>';
+    painel.innerHTML='<div class="gx-menu-titulo"><strong>Menu do jogo</strong><button type="button" data-fechar aria-label="Fechar menu">\u2715</button></div><label for="gxVolumeJogo">Volume do jogo <output></output></label><div class="gx-volume-controle"><button type="button" data-menos aria-label="Diminuir volume">\u2212</button><input id="gxVolumeJogo" type="range" min="0" max="100" step="5"><button type="button" data-mais aria-label="Aumentar volume">+</button></div><strong class="gx-menu-secao">Ajustes rápidos</strong><div class="gx-menu-acoes"><button type="button" data-fps hidden>FPS</button><button type="button" data-botoes hidden>Meus bot\u00f5es</button><button type="button" data-avancado>Avan\u00e7ado</button><button type="button" data-barra-avancada hidden>Abrir barra avan\u00e7ada</button></div>';
     barra.append(painel);botao.setAttribute('aria-expanded','true');
+    player.classList.add('gx-menu-aberto');
     const faixa=painel.querySelector('input'),saida=painel.querySelector('output');
     function mostrar(v,guardar){faixa.value=String(v);saida.textContent=v+'%';if(guardar)aplicarVolume(v,true)}
     mostrar(lerVolume(),false);
