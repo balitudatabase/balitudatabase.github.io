@@ -13,6 +13,7 @@ const icons = {
   reader: svg('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>'),
   games: svg('<rect x="2" y="8" width="20" height="10" rx="5"/><path d="M7 13h4M9 11v4M16 12h.01M18 14h.01"/>'),
   photos: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/>'),
+  draw: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m15 5 4 4"/>'),
   chess: svg('<circle cx="12" cy="6" r="3"/><path d="M9.5 9h5M10 9c0 4-2 6-3 9h10c-1-3-3-5-3-9M6 21h12"/>'),
   books: svg('<path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H11v17H5.5A2.5 2.5 0 0 0 3 22z"/><path d="M21 5.5A2.5 2.5 0 0 0 18.5 3H13v17h5.5a2.5 2.5 0 0 1 2.5 2z"/><path d="M6 7h2M6 11h2M16 7h2M16 11h2"/>'),
   voice: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
@@ -42,6 +43,7 @@ function navTabs(grants = []) {
 
 function moreTabs(grants = [], role = '') {
   const tabs = [{href:'/meu-status.html',icon:'status',label:'Meu status',on:p=>p==='/meu-status.html'}];
+  tabs.push({href:'/rabiscalitu.html',icon:'draw',label:'Rabiscalitu',on:p=>p==='/rabiscalitu.html'});
   tabs.push({href:'/musicas.html',icon:'music',label:'Músicas',on:p=>p==='/musicas.html'});
   if (grants.includes('photos')) {
     tabs.push({href:'/pessoas.html',icon:'people',label:'Rostos',on:p=>p==='/pessoas.html'});
