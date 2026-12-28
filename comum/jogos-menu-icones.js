@@ -52,8 +52,8 @@ window.BalituMenuIcones=(()=>{
     destravar:'Soltar todos'};
   const nomesTV={resume:'Continuar',dupla:'Controles dos jogadores',posicionar:'Posicionar botões na tela',
     'fechar-travas':'Fechar lista',pad:'Botões na tela'};
-  const rotulos={fechar:'Fechar',menos:'Vol-',mais:'Vol+',fps:'FPS',controles:'Botões',mapear:'Mapear',
-    avancado:'Avançado',posicionar:'Mover',cast:'TV',barra:'Barra',continuar:'Continuar',sair:'Sair',
+  const rotulos={fechar:'Fechar',menos:'Vol-',mais:'Vol+',fps:'Mostrar FPS',controles:'Controles',mapear:'Mapear',
+    avancado:'Mais opções',posicionar:'Mover botões',cast:'TV',barra:'Barra',continuar:'Continuar',sair:'Sair',
     travas:'Segurar',tela:'Gráficos',pixels:'Pixels',retro:'Retroceder',leve:'Modo leve',gestos:'Gestos',
     celular:'Celular',destravar:'Soltar'};
   function acao(b,id){
