@@ -11,7 +11,7 @@
   const projectKey = 'account:' + account;
   let dbPromise, layers = [], activeId = null, layerSeq = 0, tool = 'pen', color = '#31d8d1';
   let brushSize = 8, brushOpacity = 1, zoom = 1, panX = 0, panY = 0;
-  let pointer = null, spaceDown = false, saveTimer = 0, toastTimer = 0, hsv = {h:176,s:0.78,v:0.85};
+  let pointer = null, spaceDown = false, saveTimer = 0, toastTimer = 0, dirtyVersion = 0, hsv = {h:176,s:0.78,v:0.85};
   const undoStack = [], redoStack = [], historyLimit = 12;
 
   function db() {
@@ -59,7 +59,7 @@
       const eye = document.createElement('button'); eye.type = 'button'; eye.className = 'rb-layer-eye'; eye.title = layer.visible ? 'Esconder camada' : 'Mostrar camada'; eye.setAttribute('aria-label', eye.title); eye.textContent = layer.visible ? '◉' : '○';
       eye.addEventListener('click', e => { e.stopPropagation(); layer.visible = !layer.visible; layer.canvas.hidden = !layer.visible; renderLayerList(); queueSave(); });
       const name = document.createElement('button'); name.type = 'button'; name.className = 'rb-layer-name'; name.textContent = layer.name; name.title = 'Selecionar ou renomear camada';
-      name.addEventListener('click', () => { activeId = layer.id; renderLayerList(); updateLayerControls(); });
+      name.addEventListener('click', () => { activeId = layer.id; renderLayerList(); updateLayerControls(); queueSave(); });
       name.addEventListener('dblclick', () => { const value = prompt('Nome da camada:', layer.name); if (value?.trim()) { layer.name = value.trim().slice(0, 40); renderLayerList(); queueSave(); } });
       row.append(eye, name); layerList.append(row);
     });
@@ -74,13 +74,14 @@
   }
   function updateSave(text, cls = '') { saveState.textContent = text; saveState.className = 'rb-save' + (cls ? ' ' + cls : ''); }
   function canvasBlob(canvas) { return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('Falha ao preparar a camada.')), 'image/png')); }
-  function queueSave() { clearTimeout(saveTimer); updateSave('Alterações pendentes…', 'saving'); saveTimer = setTimeout(saveProject, 650); }
+  function queueSave() { dirtyVersion++; clearTimeout(saveTimer); updateSave('Alterações pendentes…', 'saving'); saveTimer = setTimeout(saveProject, 650); }
   async function saveProject() {
-    clearTimeout(saveTimer); updateSave('Salvando…', 'saving');
+    clearTimeout(saveTimer); const version = dirtyVersion; updateSave('Salvando…', 'saving');
     try {
       const savedLayers = await Promise.all(layers.map(async layer => ({id: layer.id, name: layer.name, visible: layer.visible, opacity: layer.opacity, image: await canvasBlob(layer.canvas)})));
+      if (version !== dirtyVersion) return;
       await idb('readwrite', store => store.put({version: 1, width: W, height: H, layers: savedLayers, activeId, tool, color, brushSize, brushOpacity, zoom, panX, panY, updatedAt: Date.now()}, projectKey));
-      updateSave('Salvo neste aparelho');
+      if (version === dirtyVersion) updateSave('Salvo neste aparelho');
     } catch (error) { updateSave('Falha ao salvar', 'error'); console.warn('Rabiscalitu:', error); }
   }
   function blobImage(blob) { return createImageBitmap(blob); }
@@ -105,7 +106,7 @@
     layers = []; addFreshLayer('Camada 1'); setColor(color, false); fitCanvas();
     return false;
   }
-  function setTool(next) { tool = next; document.querySelectorAll('.rb-tool').forEach(button => button.classList.toggle('active', button.dataset.tool === tool)); viewport.classList.toggle('pan', tool === 'hand' || spaceDown); }
+  function setTool(next) { tool = next; document.querySelectorAll('.rb-tool').forEach(button => button.classList.toggle('active', button.dataset.tool === tool)); viewport.classList.toggle('pan', tool === 'hand' || spaceDown); queueSave(); }
   function setColor(value, remember = true) {
     if (!/^#[0-9a-f]{6}$/i.test(value)) return;
     color = value.toLowerCase(); $('hexColor').value = color; $('nativeColor').value = color; $('colorPreview').style.background = color;
