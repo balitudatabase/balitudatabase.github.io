@@ -338,8 +338,11 @@ function inicioComEstudio(text, state) {
     else text = text.replace('</body>', '<section style="margin:20px auto;max-width:680px;padding:14px"><div class="list">' + rabiscalitu + '</div></section></body>');
   }
   if (String(state?.fb?.email || state?.email || '').trim().toLowerCase() !== PC_CONTROL_EMAIL) return text;
-  if (text.includes('href="/balito-leitor/video-studio/"') || text.includes('href="' + BASE + '/balito-leitor/video-studio/"')) return text;
-  const card = '<h3>IA generator</h3><div class="list"><a class="it" href="/balito-leitor/video-studio/"><span class="ic" style="background:linear-gradient(135deg,#6a4cce,#087eaa)">✦</span><span class="tx"><b>Balitu Video Studio</b><small>Gerar imagens e vídeos com IA</small></span><em>›</em></a></div>';
+  const video = '<a class="it" href="/balito-leitor/video-studio/"><span class="ic" style="background:linear-gradient(135deg,#6a4cce,#087eaa)">✦</span><span class="tx"><b>Balitu Video Studio</b><small>Gerar imagens e vídeos com IA</small></span><em>›</em></a>';
+  const music = '<a class="it" href="/balito-leitor/music-studio/"><span class="ic" style="background:linear-gradient(135deg,#b34af0,#ec668b)">♫</span><span class="tx"><b>Balitu Music Studio</b><small>Criar músicas com IA e analisar referências</small></span><em>›</em></a>';
+  const links = (text.includes('/balito-leitor/video-studio/') ? '' : video) + (text.includes('/balito-leitor/music-studio/') ? '' : music);
+  if (!links) return text;
+  const card = '<h3>IA generator</h3><div class="list">' + links + '</div>';
   if (text.includes('<h3>Seus acessos</h3>')) return text.replace('<h3>Seus acessos</h3>', card + '<h3>Seus acessos</h3>');
   return text.replace('</body>', '<section style="margin:20px auto;max-width:680px;padding:14px">' + card + '</section></body>');
 }
@@ -919,6 +922,7 @@ async function paginaReader(s, url) {
   const cria = String(conta.user).toLowerCase() === 'jucabalitu';
   html = html.replace('<head>', '<head><script>window.BALITU_READER_CREATE=' + cria + ';window.BALITU_READER_CONTA=' + JSON.stringify((await hex('reader:' + conta.user)).slice(0, 16)) + ';</script>');
   if (cria) html = html.replace('</header>', '<a class="video-studio-link" href="/balito-leitor/video-studio/">🎬 Criar vídeo com IA</a></header>').replace('</head>', '<style>.video-studio-link{display:inline-flex;align-items:center;margin:8px 12px;padding:9px 14px;border:1px solid #58d8ff;border-radius:12px;color:#dff8ff;text-decoration:none;font-weight:700;background:linear-gradient(120deg,#102344,#25133d)}.video-studio-link:focus-visible{outline:2px solid #fff;outline-offset:3px}</style></head>');
+  if (cria) html = html.replace('</header>', '<a class="video-studio-link" href="/balito-leitor/music-studio/">&#9835; Criar m&#250;sica com IA</a></header>');
   if (!cria) html = html.replace('</head>', '<style>#start,#voicePicker,#dramaSetup,#productionPanel,#newReading,#retry{display:none!important}</style></head>').replace('<h2>Audiolivros e suas leituras</h2>', '<h2>Biblioteca de audiolivros</h2>');
   const tema = conta.tema === 'neon' ? 'meianoite' : (conta.tema || 'meianoite');
   html = html.replace(/<head([^>]*)>/i, h => h + '<script>document.documentElement.dataset.tema=' + JSON.stringify(tema) + '</script>').replace('</body>', '<script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script><script src="/jogar-junto.js?v=55" defer></script></body>');
@@ -2504,10 +2508,11 @@ async function handle(request) {
     if (!contaDaPagina(s)?.grants?.includes('balituflix')) return json({error:'Acesso ao BalituFlix necessário.'}, 403);
     return (await pcFetch(s, path, request, 150000)) || offline();
   }
-  if (path === '/balito-leitor/video-studio/' || path === '/balito-leitor/video-studio.html' || path.startsWith('/balito-leitor/api/video-studio/')) {
-    if (String(s.fb?.email || s.email || '').trim().toLowerCase() !== PC_CONTROL_EMAIL) return json({error: 'O estúdio de vídeo é exclusivo da sua conta.'}, 403);
+  if (path === '/balito-leitor/video-studio/' || path === '/balito-leitor/video-studio.html' || path.startsWith('/balito-leitor/api/video-studio/') || path === '/balito-leitor/music-studio/' || path === '/balito-leitor/music-studio.html' || path.startsWith('/balito-leitor/api/music-studio/')) {
+    if (String(s.fb?.email || s.email || '').trim().toLowerCase() !== PC_CONTROL_EMAIL) return json({error: 'Este estúdio é exclusivo da sua conta.'}, 403);
     if (request.method === 'GET' && (path === '/balito-leitor/video-studio/' || path === '/balito-leitor/video-studio.html')) return fetch('/video-studio.html', {cache: 'no-cache'});
-    return (await pcFetch(s, path + url.search, request)) || json({error: 'O PC não respondeu. Ligue o computador e o servidor Balitu para gerar vídeos.'}, 503);
+    if (request.method === 'GET' && (path === '/balito-leitor/music-studio/' || path === '/balito-leitor/music-studio.html')) return fetch('/music-studio.html', {cache: 'no-cache'});
+    return (await pcFetch(s, path + url.search, request)) || json({error: 'O PC não respondeu. Ligue o computador e o servidor Balitu para usar o estúdio.'}, 503);
   }
   // Atualiza o espelho (ex.: novo reader.js com Premium) automaticamente quando houver versão mais nova no Drive.
   if (isNav) {
