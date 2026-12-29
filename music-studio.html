@@ -78,7 +78,9 @@ function showAnalysis(){
   if(a.sections?.length){const details=el('details'),sum=el('summary','','Estrutura por trechos');details.append(sum);
     const timeline=el('div','timeline');
     for(const s of a.sections){const line=el('div','segment'), info=el('div'),bar=el('div','bar'),fill=el('i');fill.style.width=(s.energy==='alta'?100:s.energy==='baixa'?30:65)+'%';bar.append(fill);
-      info.append(el('span','',('Energia '+s.energy)+(s.instruments?.length?' · '+s.instruments.join(', '):'')),bar);
+      info.append(el('span','',('Energia '+s.energy)+(s.instruments?.length?' · '+s.instruments.join(', '):'')+(s.vocals?' · voz':'')),bar);
+      if(s.chords?.length){const chordDetails=el('details'),title=el('summary','','Acordes prováveis');
+        chordDetails.append(title,el('p','',s.chords.map(c=>time(c.start)+' '+c.chord).join(' · ')));info.append(chordDetails);}
       line.append(el('span','',time(s.start)+'–'+time(s.end)),el('b','',s.group),info);timeline.append(line)}
     details.append(timeline);box.append(details);
   }
