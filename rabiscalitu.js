@@ -102,7 +102,7 @@
     try{collab.ws.send(raw);return true}catch{return false}
   }
   function sendDrawingOp(op) { if(collab.connected&&collab.mode==='desenhar'&&!collab.remoteApplying)roomSend({t:'r-op',op}); }
-  function randomRoomCode() { const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',bytes=new Uint8Array(12);crypto.getRandomValues(bytes);return Array.from(bytes,n=>chars[n%chars.length]).join(''); }
+  function randomLiveId() { return crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase(); }
   async function siteToken() { try{const r=await fetch('/api/nuvem/meu-token',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return '';return String((await r.json()).token||'')}catch{return ''} }
   async function connectRoom(room,action,mode) {
     room=String(room||'').trim().toUpperCase();if(!/^[A-Z0-9_-]{12}$/.test(room)){collabStatus('Não consegui abrir esse desenho ao vivo.',true);return;}
@@ -408,6 +408,6 @@
   loadProject().then(()=>{
     const url=new URL(location.href);let room=url.searchParams.get('sala'),mode=url.searchParams.get('modo')==='desenhar'?'desenhar':'assistir';
     try{const direct=sessionStorage.getItem('balitu-rabiscalitu-watch');sessionStorage.removeItem('balitu-rabiscalitu-watch');if(!room&&/^[A-Z0-9_-]{12}$/.test(direct||'')){room=direct;mode='assistir';}}catch{}
-    if(room)connectRoom(room,'entrar',mode);else connectRoom(randomRoomCode(),'criar','desenhar');
+    if(room)connectRoom(room,'entrar',mode);else connectRoom(randomLiveId(),'criar','desenhar');
   });
 })();
