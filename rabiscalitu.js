@@ -84,8 +84,8 @@
     $('undo').disabled=on; $('redo').disabled=on;
     const locked=on&&(collab.mode==='assistir'||collab.syncing);
     viewport.classList.toggle('rb-watching',locked);
-    document.querySelectorAll('.rb-tool,#brushSize,#brushOpacity,#pressureEnabled,#hexColor,#nativeColor,#hueRange,#colorPad,#addLayer,#moveLayerUp,#moveLayerDown,#deleteLayer,#layerOpacity,#newProject,#imageInput').forEach(node=>{node.disabled=locked;});
-    layerList.inert=locked;$('swatches').inert=locked;$('colorPad').tabIndex=locked?-1:0;
+    document.querySelectorAll('.rb-tool,#brushSize,#brushOpacity,#pressureEnabled,#stylusOnly,#colorPickerToggle,#hexColor,#nativeColor,#hueRange,#colorPad,#addLayer,#moveLayerUp,#moveLayerDown,#deleteLayer,#layerOpacity,#newProject,#imageInput').forEach(node=>{node.disabled=locked;});
+    layerList.inert=locked;$('swatches').inert=locked;$('colorPopover').inert=locked;$('colorPad').tabIndex=locked?-1:0;if(locked)setColorPopover(false);
     $('collabChatDock').hidden=!on;$('collabChatPanel').hidden=!on||!collab.chatOpen;$('collabChatInput').disabled=!on||collab.syncing;$('collabChatToggle').setAttribute('aria-expanded',String(on&&collab.chatOpen));
     const badge=$('collabChatBadge');badge.hidden=!on||!collab.chatUnread;badge.textContent=String(collab.chatUnread);
     if(on) updateSave(collab.syncing?'Sincronizando sala…':collab.mode==='assistir'?'Assistindo ao vivo':'Transmitindo ao vivo');
@@ -245,6 +245,7 @@
     return false;
   }
   function setTool(next) { tool = next; document.querySelectorAll('.rb-tool').forEach(button => button.classList.toggle('active', button.dataset.tool === tool)); viewport.classList.toggle('pan', tool === 'hand' || spaceDown); queueSave(); }
+  function setColorPopover(open) { const button=$('colorPickerToggle'), panel=$('colorPopover'), visible=Boolean(open)&&!button.disabled; panel.hidden=!visible; button.setAttribute('aria-expanded',String(visible)); }
   function setColor(value, remember = true) {
     if (!/^#[0-9a-f]{6}$/i.test(value)) return;
     color = value.toLowerCase(); $('hexColor').value = color; $('nativeColor').value = color; $('colorPreview').style.background = color;
@@ -390,6 +391,10 @@
   $('collabChatClose').addEventListener('click',()=>{collab.chatOpen=false;collabUi();});
   $('collabChatForm').addEventListener('submit',sendChatMessage);
   $('imageInput').addEventListener('change',event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;if(!file.type.startsWith('image/')){showToast('Escolha um arquivo de imagem.');return;}const url=URL.createObjectURL(file),image=new Image();image.onload=()=>{const layer=makeLayer(file.name.replace(/\.[^.]+$/,'').slice(0,32)||'Referência',{opacity:1});const scale=Math.min(W/image.naturalWidth,H/image.naturalHeight,1),w=image.naturalWidth*scale,h=image.naturalHeight*scale;layer.canvas.getContext('2d').drawImage(image,(W-w)/2,(H-h)/2,w,h);URL.revokeObjectURL(url);layers.unshift(layer);activeId=layers[layers.length-1].id;syncLayers();queueSave();sendDrawingOp({type:'layer-add',index:0,layer:{id:layer.id,name:layer.name,visible:layer.visible,opacity:layer.opacity}});sendLayerImage(layer).catch(error=>{console.warn('Rabiscalitu imagem compartilhada:',error);showToast('A foto ficou salva neste aparelho, mas não sincronizou.');});showToast('Imagem adicionada em uma camada.');};image.onerror=()=>{URL.revokeObjectURL(url);showToast('Não foi possível abrir esta imagem.');};image.src=url;});
+  $('colorPickerToggle').addEventListener('click',()=>setColorPopover($('colorPopover').hidden));
+  $('colorPickerClose').addEventListener('click',()=>{setColorPopover(false);$('colorPickerToggle').focus();});
+  document.addEventListener('pointerdown',event=>{const panel=$('colorPopover'),button=$('colorPickerToggle');if(!panel.hidden&&!panel.contains(event.target)&&!button.contains(event.target))setColorPopover(false);});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('colorPopover').hidden){setColorPopover(false);$('colorPickerToggle').focus();}});
   $('nativeColor').addEventListener('input',e=>{setColor(e.target.value);rgbToHsv(color);queueSave();});
   $('hexColor').addEventListener('change',e=>{const val=e.target.value.trim();if(/^#[0-9a-f]{6}$/i.test(val)){setColor(val);rgbToHsv(color);queueSave();}else{e.target.value=color;showToast('Digite uma cor no formato #RRGGBB.');}});
   $('hueRange').addEventListener('input',e=>{hsv.h=Number(e.target.value);setColor(hsvHex(hsv.h,hsv.s,hsv.v));updateColorPad();queueSave();});

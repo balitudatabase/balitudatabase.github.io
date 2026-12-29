@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#090d1c">
   <title>Rabiscalitu · Balitu Database</title>
-  <link rel="stylesheet" href="/rabiscalitu.css?v=9">
+  <link rel="stylesheet" href="/rabiscalitu.css?v=10">
 </head>
 <body>
   <main class="rb-app">
@@ -21,9 +21,8 @@
     </header>
 
     <section class="rb-workspace" aria-label="Editor de desenho">
-      <aside class="rb-tools rb-panel" aria-label="Ferramentas">
-        <div class="rb-panel-title"><span>Ferramentas</span><small>Escolha uma ação</small></div>
-        <div id="toolList" class="rb-tool-list">
+      <section class="rb-center">
+        <div class="rb-toolbar rb-panel" role="toolbar" aria-label="Ferramentas e controles do desenho"><div id="toolList" class="rb-tool-list">
           <button class="rb-tool active" data-tool="pen" type="button" title="Caneta (P)"><span>✎</span><b>Caneta</b></button>
           <button class="rb-tool" data-tool="pencil" type="button" title="Lápis (L)"><span>⌁</span><b>Lápis</b></button>
           <button class="rb-tool" data-tool="marker" type="button" title="Marcador (M)"><span>▰</span><b>Marcador</b></button>
@@ -31,16 +30,12 @@
           <button class="rb-tool" data-tool="eraser" type="button" title="Borracha (E)"><span>⌫</span><b>Borracha</b></button>
           <button class="rb-tool" data-tool="bucket" type="button" title="Balde de tinta (B)"><span>▱</span><b>Balde</b></button>
           <button class="rb-tool" data-tool="hand" type="button" title="Mover a tela (H) ou segure espaço"><span>✥</span><b>Mover tela</b></button>
-        </div>
-        <div class="rb-tool-help">Segure <kbd>Espaço</kbd> para mover. Em celular/tablet, use dois dedos para aproximar.</div>
-      </aside>
-
-      <section class="rb-center">
-        <div class="rb-toolbar rb-panel">
+        </div><span class="rb-separator"></span>
           <div class="rb-brush-control"><label for="brushSize">Tamanho <output id="brushSizeOut">8 px</output></label><input id="brushSize" type="range" min="1" max="100" value="8"></div>
           <div class="rb-brush-control"><label for="brushOpacity">Opacidade <output id="brushOpacityOut">100%</output></label><input id="brushOpacity" type="range" min="5" max="100" value="100"></div>
           <label class="rb-pressure-toggle" title="A pressão da caneta compatível controla a espessura do traço"><input id="pressureEnabled" type="checkbox" checked><span>Pressão da caneta</span></label>
           <label class="rb-stylus-toggle" title="O dedo move a folha; a canetinha desenha"><input id="stylusOnly" type="checkbox" checked><span>Apenas canetinha</span></label>
+          <button id="colorPickerToggle" class="rb-color-trigger" type="button" aria-label="Escolher cor" title="Escolher cor" aria-expanded="false" aria-controls="colorPopover"><span id="colorPreview"></span></button>
           <span class="rb-separator"></span>
           <button id="undo" class="rb-icon-button" type="button" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
           <button id="redo" class="rb-icon-button" type="button" title="Refazer (Ctrl+Y)" aria-label="Refazer">↷</button>
@@ -50,6 +45,14 @@
           <button id="zoomIn" class="rb-icon-button" type="button" title="Aumentar zoom">+</button>
           <button id="fitCanvas" class="rb-button rb-fit" type="button">Ajustar</button>
         </div>
+
+        <section id="colorPopover" class="rb-color-popover rb-panel" hidden role="dialog" aria-label="Paleta de cores">
+          <header class="rb-color-popover-head"><div><b>Escolha a cor e a tonalidade</b><small>Toque no campo ou arraste o controle de tonalidade.</small></div><button id="colorPickerClose" class="rb-icon-button" type="button" aria-label="Fechar paleta">&times;</button></header>
+          <div class="rb-color-current"><input id="hexColor" value="#31d8d1" aria-label="Código hexadecimal da cor" maxlength="7" spellcheck="false"><label class="rb-native-color" title="Abrir seletor de cores"><span>Mais cores</span><input id="nativeColor" type="color" value="#31d8d1" aria-label="Abrir seletor avançado de cores"></label></div>
+          <div id="colorPad" class="rb-color-pad" role="slider" aria-label="Saturação e luminosidade da cor" tabindex="0"><span id="colorKnob"></span></div>
+          <label class="rb-hue-label" for="hueRange">Tonalidade</label><input id="hueRange" class="rb-hue" type="range" min="0" max="359" value="176" aria-label="Tonalidade">
+          <div id="swatches" class="rb-swatches" aria-label="Cores recentes"></div>
+        </section>
 
         <div id="viewport" class="rb-viewport" aria-label="Área de desenho. Use a roda do mouse para aproximar ou afastar.">
           <div id="board" class="rb-board" aria-label="Folha de desenho"></div>
@@ -72,13 +75,7 @@
       </section>
 
       <aside class="rb-side">
-        <section class="rb-panel rb-color-panel">
-          <div class="rb-panel-title"><span>Cor</span><small>Escolha qualquer tonalidade</small></div>
-          <div class="rb-color-current"><span id="colorPreview"></span><input id="hexColor" value="#31d8d1" aria-label="Código hexadecimal da cor" maxlength="7" spellcheck="false"><label class="rb-native-color" title="Abrir seletor de cores"><span>Seletor</span><input id="nativeColor" type="color" value="#31d8d1" aria-label="Abrir seletor avançado de cores"></label></div>
-          <div id="colorPad" class="rb-color-pad" role="slider" aria-label="Saturação e luminosidade da cor" tabindex="0"><span id="colorKnob"></span></div>
-          <label class="rb-hue-label" for="hueRange">Tonalidade</label><input id="hueRange" class="rb-hue" type="range" min="0" max="359" value="176" aria-label="Tonalidade">
-          <div id="swatches" class="rb-swatches" aria-label="Cores recentes"></div>
-        </section>
+        
 
         <section class="rb-panel rb-layers-panel">
           <div class="rb-panel-title"><span>Camadas</span><small>Do fundo para o traço</small></div>
@@ -101,6 +98,6 @@
     <div id="toast" class="rb-toast" role="status" aria-live="polite"></div>
   </main>
   <script src="/jogar-junto.js?v=55" defer></script>
-  <script src="/rabiscalitu.js?v=10" defer></script>
+  <script src="/rabiscalitu.js?v=11" defer></script>
 </body>
 </html>
