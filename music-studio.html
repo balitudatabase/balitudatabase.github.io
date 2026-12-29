@@ -70,7 +70,11 @@ function time(s){s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+Stri
 function keyName(k){if(!k)return '';return k.replace(' major',' maior').replace(' minor',' menor')}
 function showAnalysis(){
   const box=$('analysis'), ref=refs.find(r=>r.id===$('reference').value);box.replaceChildren();box.hidden=!ref;if(!ref)return;
-  const a=ref.analysis;if(!a){box.append(el('b','',labels[ref.status]||ref.status),el('p','',ref.error||ref.message));return}
+  const a=ref.analysis;if(!a){box.append(el('b','',labels[ref.status]||ref.status),el('p','',ref.error||ref.message));
+    if(ref.status==='failed'){const retry=el('button','secondary','Tentar análise novamente');retry.type='button';retry.onclick=async()=>{
+      retry.disabled=true;try{await post('references/'+ref.id+'/retry');chosen=ref.id;await loadRefs()}
+      catch(e){notice('uploadState',e.message,'error');retry.disabled=false}
+    };box.append(retry)}return}
   box.append(el('b','','Características estimadas'));
   const chips=el('div','chips');
   for(const v of [a.bpm?a.bpm+' BPM':'',keyName(a.key),time(a.duration),...(a.genres||[]),...(a.instruments||[]),a.vocals?'Voz detectada':'Sem voz detectada'].filter(Boolean))chips.append(el('span','chip',v));
@@ -130,15 +134,20 @@ $('upload').onclick=async()=>{
   const f=$('file').files[0];if(!f||uploading)return;uploading=true;$('upload').disabled=true;$('file').disabled=true;
   $('uploadProgress').hidden=false;$('uploadProgress').value=0;notice('uploadState','Iniciando envio…');
   try{
-    const ref=await post('references',{name:f.name,size:f.size}),size=ref.chunkSize;
-    for(let i=0;i<Math.ceil(f.size/size);i++){
+    const storageKey='balitu-music-upload:'+JSON.stringify([f.name,f.size,f.lastModified]);let ref=null;
+    try{const id=sessionStorage.getItem(storageKey);if(id)ref=await api('references/'+id)}catch{}
+    if(!ref){ref=await post('references',{name:f.name,size:f.size});try{sessionStorage.setItem(storageKey,ref.id)}catch{}}
+    const size=ref.chunkSize||3*1024*1024;
+    for(let i=0;ref.status==='uploading'&&i<Math.ceil(f.size/size);i++){
       const chunk=f.slice(i*size,Math.min(f.size,(i+1)*size));let sent=false;
       for(let attempt=0;attempt<3&&!sent;attempt++)try{
         await api('references/'+ref.id+'/chunks/'+i,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:chunk});sent=true;
       }catch(e){if(attempt===2)throw e;await wait(1000*(attempt+1))}
       const pct=Math.round((i*size+chunk.size)/f.size*100);$('uploadProgress').value=pct;notice('uploadState','Enviando áudio · '+pct+'%');
     }
-    await post('references/'+ref.id+'/complete');chosen=ref.id;notice('uploadState','Envio concluído. Analisando no PC…');
+    if(ref.status==='uploading')await post('references/'+ref.id+'/complete');
+    try{sessionStorage.removeItem(storageKey)}catch{}
+    chosen=ref.id;notice('uploadState','Envio concluído. Analisando no PC…');
     await loadRefs();
   }catch(e){notice('uploadState',e.message,'error')}
   finally{uploading=false;$('upload').disabled=false;$('file').disabled=false;$('uploadProgress').hidden=true}
