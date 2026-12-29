@@ -30,13 +30,14 @@
           <button class="rb-tool" data-tool="bucket" type="button" title="Balde de tinta (B)"><span>▱</span><b>Balde</b></button>
           <button class="rb-tool" data-tool="hand" type="button" title="Mover a tela (H) ou segure espaço"><span>✥</span><b>Mover tela</b></button>
         </div>
-        <div class="rb-tool-help">Dica: segure <kbd>Espaço</kbd> para mover a folha.</div>
+        <div class="rb-tool-help">Segure <kbd>Espaço</kbd> para mover. Em celular/tablet, use dois dedos para aproximar.</div>
       </aside>
 
       <section class="rb-center">
         <div class="rb-toolbar rb-panel">
           <div class="rb-brush-control"><label for="brushSize">Tamanho <output id="brushSizeOut">8 px</output></label><input id="brushSize" type="range" min="1" max="100" value="8"></div>
           <div class="rb-brush-control"><label for="brushOpacity">Opacidade <output id="brushOpacityOut">100%</output></label><input id="brushOpacity" type="range" min="5" max="100" value="100"></div>
+          <label class="rb-pressure-toggle" title="A pressão da caneta compatível controla a espessura do traço"><input id="pressureEnabled" type="checkbox" checked><span>Pressão da caneta</span></label>
           <span class="rb-separator"></span>
           <button id="undo" class="rb-icon-button" type="button" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
           <button id="redo" class="rb-icon-button" type="button" title="Refazer (Ctrl+Y)" aria-label="Refazer">↷</button>
@@ -49,11 +50,12 @@
 
         <div id="viewport" class="rb-viewport" aria-label="Área de desenho. Use a roda do mouse para aproximar ou afastar.">
           <div id="board" class="rb-board" aria-label="Folha de desenho"></div>
+          <div id="pixelGrid" class="rb-pixel-grid" aria-hidden="true"></div>
           <div class="rb-canvas-caption"><span id="canvasSizeLabel">1200 × 900 px</span><span>Rabiscalitu</span></div>
         </div>
         <div class="rb-bottom-tools">
-          <label class="rb-button rb-image-button">＋ Imagem de referência<input id="imageInput" type="file" accept="image/*" hidden></label>
-          <span class="rb-bottom-hint">A imagem entra em uma camada própria. Ajuste a transparência no painel de camadas.</span>
+          <label class="rb-button rb-image-button">＋ Foto para desenhar<input id="imageInput" type="file" accept="image/*" hidden></label>
+          <span class="rb-bottom-hint">A foto fica em uma camada abaixo do desenho; ajuste a opacidade em Camadas.</span>
         </div>
       </section>
 
