@@ -218,7 +218,7 @@
     try {
       const savedLayers = await Promise.all(layers.map(async layer => ({id: layer.id, name: layer.name, visible: layer.visible, opacity: layer.opacity, image: await canvasBlob(layer.canvas)})));
       if (version !== dirtyVersion) return;
-      await idb('readwrite', store => store.put({version: 1, width: W, height: H, layers: savedLayers, activeId, tool, color, brushSize, brushOpacity, pressureEnabled, stylusOnly, zoom, panX, panY, updatedAt: Date.now()}, projectKey));
+      await idb('readwrite', store => store.put({version: 1, width: W, height: H, layers: savedLayers, activeId, tool, color, brushSize, brushOpacity, pressureEnabled, stylusOnly, zoom, panX, panY, viewportWidth: viewport.clientWidth, viewportHeight: viewport.clientHeight, updatedAt: Date.now()}, projectKey));
       if (version === dirtyVersion) updateSave('Salvo neste aparelho');
     } catch (error) { updateSave('Falha ao salvar', 'error'); console.warn('Rabiscalitu:', error); }
   }
@@ -237,7 +237,7 @@
         color = /^#[0-9a-f]{6}$/i.test(saved.color || '') ? saved.color : '#31d8d1';
         brushSize = Math.max(1, Math.min(100, Number(saved.brushSize) || 8)); brushOpacity = Math.max(.05, Math.min(1, Number(saved.brushOpacity) || 1)); pressureEnabled = saved.pressureEnabled !== false; $("pressureEnabled").checked = pressureEnabled; stylusOnly = saved.stylusOnly !== false; $('stylusOnly').checked = stylusOnly;
         syncLayers(); setTool(tool); setColor(color, false); $('brushSize').value = String(brushSize); $('brushOpacity').value = String(Math.round(brushOpacity * 100)); updateBrushLabels();
-        if (Number.isFinite(saved.zoom) && Number.isFinite(saved.panX) && Number.isFinite(saved.panY)) { zoom = Math.max(.08, Math.min(64, saved.zoom)); panX = saved.panX; panY = saved.panY; applyView(); }
+        if (Number.isFinite(saved.zoom) && Number.isFinite(saved.panX) && Number.isFinite(saved.panY)) { zoom = Math.max(.08, Math.min(64, saved.zoom)); const r = viewport.getBoundingClientRect(); if (Number.isFinite(saved.viewportWidth) && Number.isFinite(saved.viewportHeight) && saved.viewportWidth > 0 && saved.viewportHeight > 0) { const centerX = (saved.viewportWidth / 2 - saved.panX) / zoom, centerY = (saved.viewportHeight / 2 - saved.panY) / zoom; panX = r.width / 2 - centerX * zoom; panY = r.height / 2 - centerY * zoom; } else { panX = (r.width - W * zoom) / 2; panY = (r.height - H * zoom) / 2; } applyView(); }
         updateSave('Seu último desenho foi aberto'); return true;
       }
     } catch (error) { console.warn('Rabiscalitu:', error); updateSave('Salvamento local indisponível', 'error'); showToast('O navegador bloqueou o armazenamento local.'); }
@@ -274,7 +274,7 @@
     if (pixelMode) { pixelGrid.style.backgroundSize = `${zoom}px ${zoom}px`; pixelGrid.style.backgroundPosition = `${panX}px ${panY}px`; pixelGrid.style.opacity = String(Math.min(.7,.35+zoom/180)); }
     positionRemoteCursors();
   }
-  function fitCanvas() { const r = viewport.getBoundingClientRect(); zoom = Math.min((r.width-40)/W, (r.height-40)/H, 1.4); panX = (r.width-W*zoom)/2; panY = (r.height-H*zoom)/2; applyView(); queueSave(); }
+  function fitCanvas() { const r = viewport.getBoundingClientRect(); zoom = Math.min(r.width/W, r.height/H, 1.4); panX = (r.width-W*zoom)/2; panY = (r.height-H*zoom)/2; applyView(); queueSave(); }
   function pointFromEvent(event) { const r = viewport.getBoundingClientRect(); return {x:(event.clientX-r.left-panX)/zoom, y:(event.clientY-r.top-panY)/zoom}; }
   function pushUndo(layer = activeLayer()) { if (!layer) return; undoStack.push({id:layer.id, image:layer.canvas.getContext('2d').getImageData(0,0,W,H)}); if(undoStack.length>historyLimit) undoStack.shift(); redoStack.length=0; }
   function restoreHistory(from, to) { const item = from.pop(); if (!item) return; const layer = layers.find(x => x.id === item.id); if (!layer) return; to.push({id:item.id,image:layer.canvas.getContext('2d').getImageData(0,0,W,H)}); layer.canvas.getContext('2d').putImageData(item.image,0,0); queueSave(); }
