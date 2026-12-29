@@ -728,3 +728,8 @@ html[data-tema="preto"] .bl-reading-remove{color:#ebebeb}
 @media (max-width: 300px) {
   #library .bl-shelf { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* O botao circular mantem o foco arredondado e nao usa o realce quadrado do toque. */
+#playerPanel #play{-webkit-appearance:none!important;appearance:none!important;-webkit-tap-highlight-color:transparent!important}
+#playerPanel #play:focus{outline:none!important;outline-offset:0!important}
+#playerPanel #play:focus-visible{outline:none!important;outline-offset:0!important;border-radius:50%!important;box-shadow:0 0 0 4px rgba(208,0,255,.3),0 0 0 7px rgba(208,0,255,.12),0 10px 34px rgba(208,0,255,.4)!important}
