@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#090d1c">
   <title>Rabiscalitu · Balitu Database</title>
-  <link rel="stylesheet" href="/rabiscalitu.css?v=15">
+  <link rel="stylesheet" href="/rabiscalitu.css?v=16">
 </head>
 <body>
   <main class="rb-app">
@@ -35,15 +35,15 @@
           
           <label class="rb-stylus-toggle" title="O dedo move a folha; a canetinha desenha"><input id="stylusOnly" type="checkbox" checked><span>Apenas canetinha</span></label>
           <button id="colorPickerToggle" class="rb-color-trigger" type="button" aria-label="Escolher cor" title="Escolher cor" aria-expanded="false" aria-controls="colorPopover"><span id="colorPreview"></span></button>
-          <button id="undo" class="rb-icon-button" type="button" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
-          <button id="redo" class="rb-icon-button" type="button" title="Refazer (Ctrl+Y)" aria-label="Refazer">↷</button>
+          
+          
           <button id="zoomOut" class="rb-icon-button" type="button" title="Diminuir zoom">−</button>
           <output id="zoomOutValue" class="rb-zoom-value">100%</output>
           <button id="zoomIn" class="rb-icon-button" type="button" title="Aumentar zoom">+</button>
           <button id="fitCanvas" class="rb-button rb-fit" type="button">Ajustar</button>
         </div> <div id="brushPresets" class="rb-brush-presets" role="group" aria-label="Tamanhos do traço" hidden><span class="rb-brush-presets-label">Tamanho (px)</span><button class="rb-size-option" type="button" data-brush-size="2" aria-label="2 pixels">2</button><button class="rb-size-option" type="button" data-brush-size="4" aria-label="4 pixels">4</button><button class="rb-size-option" type="button" data-brush-size="8" aria-label="8 pixels">8</button><button class="rb-size-option" type="button" data-brush-size="12" aria-label="12 pixels">12</button><button class="rb-size-option" type="button" data-brush-size="20" aria-label="20 pixels">20</button><button class="rb-size-option" type="button" data-brush-size="32" aria-label="32 pixels">32</button><button class="rb-size-option" type="button" data-brush-size="48" aria-label="48 pixels">48</button></div>
 
-        <section id="colorPopover" class="rb-color-popover rb-panel" hidden role="dialog" aria-label="Paleta de cores">
+        <div id="historyControls" class="rb-history-controls" role="group" aria-label="Histórico do desenho" hidden><button id="undo" class="rb-button rb-history-button" type="button" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶ Desfazer</button><button id="redo" class="rb-button rb-history-button" type="button" title="Refazer (Ctrl+Y)" aria-label="Refazer">↷ Refazer</button></div> <section id="colorPopover" class="rb-color-popover rb-panel" hidden role="dialog" aria-label="Paleta de cores">
           <header class="rb-color-popover-head"><div><b>Escolha a cor e a tonalidade</b><small>Toque no campo ou arraste o controle de tonalidade.</small></div><button id="colorPickerClose" class="rb-icon-button" type="button" aria-label="Fechar paleta">&times;</button></header>
           <div class="rb-color-current"><input id="hexColor" value="#31d8d1" aria-label="Código hexadecimal da cor" maxlength="7" spellcheck="false"><label class="rb-native-color" title="Abrir seletor de cores"><span>Mais cores</span><input id="nativeColor" type="color" value="#31d8d1" aria-label="Abrir seletor avançado de cores"></label></div>
           <div id="colorPad" class="rb-color-pad" role="slider" aria-label="Saturação e luminosidade da cor" tabindex="0"><span id="colorKnob"></span></div>
@@ -96,6 +96,6 @@
     <div id="toast" class="rb-toast" role="status" aria-live="polite"></div>
   </main>
   <script src="/jogar-junto.js?v=57" defer></script>
-  <script src="/rabiscalitu.js?v=15" defer></script>
+  <script src="/rabiscalitu.js?v=16" defer></script>
 </body>
 </html>
