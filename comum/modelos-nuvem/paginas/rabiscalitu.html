@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#090d1c">
   <title>Rabiscalitu · Balitu Database</title>
-  <link rel="stylesheet" href="/rabiscalitu.css?v=10">
+  <link rel="stylesheet" href="/rabiscalitu.css?v=11">
 <link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
 <body>
   <main class="rb-app">
@@ -22,7 +22,7 @@
 
     <section class="rb-workspace" aria-label="Editor de desenho">
       <section class="rb-center">
-        <div class="rb-toolbar rb-panel" role="toolbar" aria-label="Ferramentas e controles do desenho"><div id="toolList" class="rb-tool-list">
+        <div id="rbToolbar" class="rb-toolbar rb-panel" role="toolbar" aria-label="Ferramentas e controles do desenho">
           <button class="rb-tool active" data-tool="pen" type="button" title="Caneta (P)"><span>✎</span><b>Caneta</b></button>
           <button class="rb-tool" data-tool="pencil" type="button" title="Lápis (L)"><span>⌁</span><b>Lápis</b></button>
           <button class="rb-tool" data-tool="marker" type="button" title="Marcador (M)"><span>▰</span><b>Marcador</b></button>
@@ -30,16 +30,13 @@
           <button class="rb-tool" data-tool="eraser" type="button" title="Borracha (E)"><span>⌫</span><b>Borracha</b></button>
           <button class="rb-tool" data-tool="bucket" type="button" title="Balde de tinta (B)"><span>▱</span><b>Balde</b></button>
           <button class="rb-tool" data-tool="hand" type="button" title="Mover a tela (H) ou segure espaço"><span>✥</span><b>Mover tela</b></button>
-        </div><span class="rb-separator"></span>
           <div class="rb-brush-control"><label for="brushSize">Tamanho <output id="brushSizeOut">8 px</output></label><input id="brushSize" type="range" min="1" max="100" value="8"></div>
           <div class="rb-brush-control"><label for="brushOpacity">Opacidade <output id="brushOpacityOut">100%</output></label><input id="brushOpacity" type="range" min="5" max="100" value="100"></div>
           <label class="rb-pressure-toggle" title="A pressão da caneta compatível controla a espessura do traço"><input id="pressureEnabled" type="checkbox" checked><span>Pressão da caneta</span></label>
           <label class="rb-stylus-toggle" title="O dedo move a folha; a canetinha desenha"><input id="stylusOnly" type="checkbox" checked><span>Apenas canetinha</span></label>
           <button id="colorPickerToggle" class="rb-color-trigger" type="button" aria-label="Escolher cor" title="Escolher cor" aria-expanded="false" aria-controls="colorPopover"><span id="colorPreview"></span></button>
-          <span class="rb-separator"></span>
           <button id="undo" class="rb-icon-button" type="button" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
           <button id="redo" class="rb-icon-button" type="button" title="Refazer (Ctrl+Y)" aria-label="Refazer">↷</button>
-          <span class="rb-separator rb-zoom-separator"></span>
           <button id="zoomOut" class="rb-icon-button" type="button" title="Diminuir zoom">−</button>
           <output id="zoomOutValue" class="rb-zoom-value">100%</output>
           <button id="zoomIn" class="rb-icon-button" type="button" title="Aumentar zoom">+</button>
@@ -68,6 +65,7 @@
           </div>
           <div class="rb-canvas-caption"><span id="canvasSizeLabel">1200 × 900 px</span><span>Rabiscalitu</span></div>
         </div>
+        <div id="rbOverflowToolbar" class="rb-toolbar rb-overflow-toolbar rb-panel" role="toolbar" aria-label="Controles que n?o couberam acima" hidden></div>
         <div class="rb-bottom-tools">
           <label class="rb-button rb-image-button">＋ Foto para desenhar<input id="imageInput" type="file" accept="image/*" hidden></label>
           <span class="rb-bottom-hint">A foto fica em uma camada abaixo do desenho; ajuste a opacidade em Camadas.</span>
@@ -98,6 +96,6 @@
     <div id="toast" class="rb-toast" role="status" aria-live="polite"></div>
   </main>
   <script src="/jogar-junto.js?v=57" defer></script>
-  <script src="/rabiscalitu.js?v=11" defer></script>
+  <script src="/rabiscalitu.js?v=12" defer></script>
 <script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
 </html>
