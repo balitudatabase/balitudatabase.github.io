@@ -12,7 +12,7 @@
   let projectKey = personalProjectKey;
   let dbPromise, layers = [], activeId = null, layerSeq = 0, tool = 'pen', color = '#31d8d1';
   let brushSize = 8, brushOpacity = 1, zoom = 1, panX = 0, panY = 0;
-  let pointer = null, pinch = null, spaceDown = false, saveTimer = 0, toastTimer = 0, dirtyVersion = 0, pressureEnabled = true, stylusOnly = true, hsv = {h:176,s:0.78,v:0.85};
+  let pointer = null, pinch = null, spaceDown = false, saveTimer = 0, toastTimer = 0, dirtyVersion = 0, stylusOnly = true, hsv = {h:176,s:0.78,v:0.85};
   const touchPoints = new Map(), ignoredPointers = new Set();
   const collab = {ws:null, room:'', mode:'', action:'', id:'', members:new Map(), connected:false, syncing:false, pendingOps:[], snapshot:null, imageTransfers:new Map(), remoteCursors:new Map(), lastCursorAt:0, leaving:false, returnProjectKey:'', chatOpen:false, chatUnread:0};
   const undoStack = [], redoStack = [], historyLimit = matchMedia('(pointer: coarse)').matches ? 6 : 12;
@@ -84,7 +84,7 @@
     $('undo').disabled=on; $('redo').disabled=on;
     const locked=on&&(collab.mode==='assistir'||collab.syncing);
     viewport.classList.toggle('rb-watching',locked);
-    document.querySelectorAll('.rb-tool,#brushSize,#brushOpacity,#pressureEnabled,#stylusOnly,#colorPickerToggle,#hexColor,#nativeColor,#hueRange,#colorPad,#addLayer,#moveLayerUp,#moveLayerDown,#deleteLayer,#layerOpacity,#newProject,#imageInput').forEach(node=>{node.disabled=locked;});
+    document.querySelectorAll('.rb-tool,#brushSize,#brushOpacity,#stylusOnly,#colorPickerToggle,#hexColor,#nativeColor,#hueRange,#colorPad,#addLayer,#moveLayerUp,#moveLayerDown,#deleteLayer,#layerOpacity,#newProject,#imageInput').forEach(node=>{node.disabled=locked;});
     layerList.inert=locked;$('swatches').inert=locked;$('colorPopover').inert=locked;$('colorPad').tabIndex=locked?-1:0;if(locked)setColorPopover(false);
     $('collabChatDock').hidden=!on;$('collabChatPanel').hidden=!on||!collab.chatOpen;$('collabChatInput').disabled=!on||collab.syncing;$('collabChatToggle').setAttribute('aria-expanded',String(on&&collab.chatOpen));
     const badge=$('collabChatBadge');badge.hidden=!on||!collab.chatUnread;badge.textContent=String(collab.chatUnread);
@@ -151,7 +151,7 @@
   }
   async function sendSnapshot(to) {
     if(!collab.connected||!to)return;
-    const meta={layers:layers.map(layer=>({id:layer.id,name:layer.name,visible:layer.visible,opacity:layer.opacity})),activeId,tool,color,brushSize,brushOpacity,pressureEnabled};
+    const meta={layers:layers.map(layer=>({id:layer.id,name:layer.name,visible:layer.visible,opacity:layer.opacity})),activeId,tool,color,brushSize,brushOpacity,pressureEnabled:true};
     if(!roomSend({t:'r-snapshot-start',to,meta}))return;
     for(const layer of layers){const data=await blobToBase64(await canvasBlob(layer.canvas));for(let offset=0;offset<data.length;offset+=24000){while(collab.ws?.bufferedAmount>750000)await new Promise(resolve=>setTimeout(resolve,15));if(!roomSend({t:'r-snapshot-chunk',to,id:layer.id,data:data.slice(offset,offset+24000)}))return;}}
     roomSend({t:'r-snapshot-end',to});
@@ -165,8 +165,7 @@
       for(const info of snapshot.meta.layers||[]){if(!collab.connected||collab.room!==sessionRoom)return;const layer=makeLayer(info.name,{id:info.id,visible:info.visible,opacity:info.opacity});const data=(snapshot.blobs.get(info.id)||[]).join('');if(data){const image=await blobImage(base64Blob(data));if(!collab.connected||collab.room!==sessionRoom){image.close?.();return;}layer.canvas.getContext('2d').drawImage(image,0,0,W,H);image.close?.();}layers.push(layer);}
       if(!layers.length)layers.push(makeLayer('Camada 1'));
       activeId=layers.some(layer=>layer.id===snapshot.meta.activeId)?snapshot.meta.activeId:layers[layers.length-1].id;layerSeq=Math.max(layerSeq,layers.length);
-      tool=['pen','pencil','marker','airbrush','eraser','bucket','hand'].includes(snapshot.meta.tool)?snapshot.meta.tool:'pen';color=/^#[0-9a-f]{6}$/i.test(snapshot.meta.color||'')?snapshot.meta.color:color;brushSize=Math.max(1,Math.min(100,Number(snapshot.meta.brushSize)||8));brushOpacity=Math.max(.05,Math.min(1,Number(snapshot.meta.brushOpacity)||1));pressureEnabled=snapshot.meta.pressureEnabled!==false;
-      $('pressureEnabled').checked=pressureEnabled;$('brushSize').value=String(brushSize);$('brushOpacity').value=String(Math.round(brushOpacity*100));updateBrushLabels();setColor(color,false);setTool(tool);syncLayers();zoom=oldZoom;panX=oldPanX;panY=oldPanY;applyView();
+      tool=['pen','pencil','marker','airbrush','eraser','bucket','hand'].includes(snapshot.meta.tool)?snapshot.meta.tool:'pen';color=/^#[0-9a-f]{6}$/i.test(snapshot.meta.color||'')?snapshot.meta.color:color;brushSize=Math.max(1,Math.min(100,Number(snapshot.meta.brushSize)||8));brushOpacity=Math.max(.05,Math.min(1,Number(snapshot.meta.brushOpacity)||1));$('brushSize').value=String(brushSize);$('brushOpacity').value=String(Math.round(brushOpacity*100));updateBrushLabels();setColor(color,false);setTool(tool);syncLayers();zoom=oldZoom;panX=oldPanX;panY=oldPanY;applyView();
       undoStack.length=0;redoStack.length=0;
     } finally { collab.remoteApplying=false;collab.snapshot=null;collab.syncing=false; }
     const queued=collab.pendingOps.splice(0);for(const op of queued)await applyRemoteOp(op);queueSave();memberSummary();showToast('Desenho da sala sincronizado.');
@@ -218,7 +217,7 @@
     try {
       const savedLayers = await Promise.all(layers.map(async layer => ({id: layer.id, name: layer.name, visible: layer.visible, opacity: layer.opacity, image: await canvasBlob(layer.canvas)})));
       if (version !== dirtyVersion) return;
-      await idb('readwrite', store => store.put({version: 1, width: W, height: H, layers: savedLayers, activeId, tool, color, brushSize, brushOpacity, pressureEnabled, stylusOnly, zoom, panX, panY, viewportWidth: viewport.clientWidth, viewportHeight: viewport.clientHeight, updatedAt: Date.now()}, projectKey));
+      await idb('readwrite', store => store.put({version: 1, width: W, height: H, layers: savedLayers, activeId, tool, color, brushSize, brushOpacity, pressureEnabled: true, stylusOnly, zoom, panX, panY, viewportWidth: viewport.clientWidth, viewportHeight: viewport.clientHeight, updatedAt: Date.now()}, projectKey));
       if (version === dirtyVersion) updateSave('Salvo neste aparelho');
     } catch (error) { updateSave('Falha ao salvar', 'error'); console.warn('Rabiscalitu:', error); }
   }
@@ -235,7 +234,7 @@
         activeId = layers.some(x => x.id === saved.activeId) ? saved.activeId : layers[layers.length - 1].id;
         tool = ['pen','pencil','marker','airbrush','eraser','bucket','hand'].includes(saved.tool) ? saved.tool : 'pen';
         color = /^#[0-9a-f]{6}$/i.test(saved.color || '') ? saved.color : '#31d8d1';
-        brushSize = Math.max(1, Math.min(100, Number(saved.brushSize) || 8)); brushOpacity = Math.max(.05, Math.min(1, Number(saved.brushOpacity) || 1)); pressureEnabled = saved.pressureEnabled !== false; $("pressureEnabled").checked = pressureEnabled; stylusOnly = saved.stylusOnly !== false; $('stylusOnly').checked = stylusOnly;
+        brushSize = Math.max(1, Math.min(100, Number(saved.brushSize) || 8)); brushOpacity = Math.max(.05, Math.min(1, Number(saved.brushOpacity) || 1)); stylusOnly = saved.stylusOnly !== false; $('stylusOnly').checked = stylusOnly;
         syncLayers(); setTool(tool); setColor(color, false); $('brushSize').value = String(brushSize); $('brushOpacity').value = String(Math.round(brushOpacity * 100)); updateBrushLabels();
         if (Number.isFinite(saved.zoom) && Number.isFinite(saved.panX) && Number.isFinite(saved.panY)) { zoom = Math.max(.08, Math.min(64, saved.zoom)); const r = viewport.getBoundingClientRect(); if (Number.isFinite(saved.viewportWidth) && Number.isFinite(saved.viewportHeight) && saved.viewportWidth > 0 && saved.viewportHeight > 0) { const centerX = (saved.viewportWidth / 2 - saved.panX) / zoom, centerY = (saved.viewportHeight / 2 - saved.panY) / zoom; panX = r.width / 2 - centerX * zoom; panY = r.height / 2 - centerY * zoom; } else { panX = (r.width - W * zoom) / 2; panY = (r.height - H * zoom) / 2; } applyView(); }
         updateSave('Seu último desenho foi aberto'); return true;
@@ -286,7 +285,7 @@
     ctx.lineWidth = tool === 'pencil' ? Math.max(1, brushSize*.62) : tool === 'marker' ? brushSize*2.1 : tool === 'airbrush' ? brushSize*1.8 : brushSize;
     return ctx;
   }
-  function pressureAt(event) { return pressureEnabled && event.pointerType === 'pen' && Number(event.pressure) > 0 ? .14 + .86 * Math.max(0,Math.min(1,Number(event.pressure))) : 1; }
+  function pressureAt(event) { return event.pointerType === 'pen' && Number(event.pressure) > 0 ? .14 + .86 * Math.max(0,Math.min(1,Number(event.pressure))) : 1; }
   function airDab(ctx, p, pressure=1) { const radius=Math.max(2,brushSize*1.2*pressure), g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,radius);g.addColorStop(0,color);g.addColorStop(1,color+'00');ctx.globalAlpha=brushOpacity*.32;ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill(); }
   function drawSegment(ctx, a, b, pressureA=1, pressureB=1) {
     const pressure=(pressureA+pressureB)/2;
@@ -374,7 +373,7 @@
   document.querySelectorAll('.rb-tool').forEach(button=>button.addEventListener('click',()=>setTool(button.dataset.tool)));
   $('brushSize').addEventListener('input',e=>{brushSize=Number(e.target.value);updateBrushLabels();queueSave();});
   $('brushOpacity').addEventListener('input',e=>{brushOpacity=Number(e.target.value)/100;updateBrushLabels();queueSave();});
-  $('pressureEnabled').addEventListener('change',e=>{pressureEnabled=e.target.checked;queueSave();});
+  
   $('stylusOnly').addEventListener('change',e=>{stylusOnly=e.target.checked;queueSave();showToast(stylusOnly?'A canetinha desenha; o dedo move a folha.':'O toque e a canetinha podem desenhar.');});
   $('layerOpacity').addEventListener('input',e=>{const layer=activeLayer();layer.opacity=Number(e.target.value)/100;layer.canvas.style.opacity=String(layer.opacity);$('layerOpacityOut').value=e.target.value+'%';queueSave();});
   $('layerOpacity').addEventListener('change',()=>{const layer=activeLayer();sendDrawingOp({type:'layer-update',id:layer.id,opacity:layer.opacity});});
