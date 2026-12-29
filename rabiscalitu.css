@@ -33,3 +33,7 @@
 .rb-overflow-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px;width:100%;min-height:56px;height:auto;padding:8px;overflow:visible;touch-action:auto}.rb-overflow-toolbar[hidden]{display:none!important}.rb-overflow-toolbar::before{content:"Mais ferramentas e ajustes";display:block;flex:1 0 100%;color:var(--rb-muted);font-size:10px;font-weight:650}
 .rb-overflow-toolbar .rb-fit{margin-left:0}
 @media(max-width:540px){.rb-toolbar{min-height:60px}.rb-overflow-toolbar{gap:5px;padding:7px}.rb-overflow-toolbar::before{font-size:9px}}
+
+
+/* Quadro sem área escura ao redor */
+.rb-viewport{height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:4/3;background:#fff!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
