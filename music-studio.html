@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100d20">
+<title>Balitu Music Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#100d20;--panel:#1b1730;--line:#3e3658;--text:#f4efff;--muted:#b9afcc;--accent:#c494ff;--pink:#ff81bb;--green:#8ce6b8}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% 0,#39204b 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px 16px 56px}
+main{max-width:900px;margin:auto}a{color:var(--accent)}button,input,textarea,select{font:inherit}button,a,input,select,textarea{outline-offset:3px}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pink)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 24px}.top a{text-decoration:none;color:var(--muted)}.tag{color:var(--accent);font-size:12px;letter-spacing:.13em;font-weight:800;text-transform:uppercase}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}.hero h1{font-size:clamp(32px,7vw,58px);letter-spacing:-.055em;line-height:1.02;margin:7px 0 10px}.hero p{margin:0;color:var(--muted);max-width:610px}
+.wave{display:flex;align-items:center;gap:4px;height:70px;padding:0 10px;flex-shrink:0}.wave i{display:block;width:5px;border-radius:9px;background:linear-gradient(var(--pink),var(--accent));height:var(--h);animation:pulse 1.6s ease-in-out infinite alternate;animation-delay:var(--d)}@keyframes pulse{to{transform:scaleY(.55);opacity:.7}}
+@media(prefers-reduced-motion:reduce){.wave i{animation:none}}
+.panel{background:linear-gradient(150deg,#221c37,#171429);border:1px solid var(--line);border-radius:19px;padding:clamp(16px,4vw,25px);margin:14px 0;box-shadow:0 12px 35px #0003}
+h2{font-size:22px;margin:0 0 8px}h3{font-size:17px;margin:0}p{margin:6px 0 12px}.muted,small{color:var(--muted)}small{font-size:13px}.field{display:grid;gap:6px;margin:13px 0}label{font-weight:700}
+input,textarea,select{width:100%;min-width:0;border:1px solid #514566;background:#100e20;color:var(--text);border-radius:11px;padding:11px}textarea{resize:vertical;min-height:84px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.row .field{margin:0}
+button{cursor:pointer;border:0;border-radius:11px;padding:11px 16px;font-weight:750}.primary{background:linear-gradient(110deg,#c494ff,#ff81bb);color:#200e29}.secondary{background:#2b2442;color:var(--text);border:1px solid #55476e}button:disabled{opacity:.55;cursor:wait}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}.notice{padding:10px 12px;border:1px solid var(--line);border-radius:11px;margin:10px 0;color:var(--muted);overflow-wrap:anywhere}.notice.error{color:#ffc2d3;border-color:#813f59;background:#361b2b}.notice.ok{color:var(--green);border-color:#375c4c}
+progress{width:100%;height:12px;accent-color:var(--accent)}[hidden]{display:none!important}
+audio{display:block;width:100%;margin:10px 0 4px}.metrics,.chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.chip{padding:5px 10px;border-radius:99px;background:#302441;color:#e9d5ff;font-size:13px;border:1px solid #4b3664}
+.timeline{display:grid;gap:7px;margin-top:10px}.segment{display:grid;grid-template-columns:83px 26px 1fr;align-items:start;gap:9px;font-size:13px;color:var(--muted)}.segment b{color:var(--text)}.bar{height:7px;border-radius:10px;background:#372c49;margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--pink))}
+details summary{cursor:pointer;color:var(--accent);font-weight:700;margin-top:10px}.jobs{display:grid;gap:12px}.job{border:1px solid var(--line);background:#171329;border-radius:15px;padding:15px}.job-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.job h3{overflow-wrap:anywhere}.badge{border:1px solid #514363;background:#302441;border-radius:99px;padding:4px 9px;font-size:12px;white-space:nowrap}.badge.done{color:var(--green)}.badge.failed{color:#ffc2d3}.job p{font-size:14px;color:var(--muted);overflow-wrap:anywhere}.download{font-size:14px;font-weight:700;margin-right:14px}.empty{text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px;padding:15px}.foot{font-size:13px;color:var(--muted);margin:18px 2px}
+@media(max-width:560px){body{padding:12px 12px 38px}.wave{display:none}.row{grid-template-columns:1fr}.job-head{align-items:flex-start;flex-direction:column}.segment{grid-template-columns:72px 22px 1fr}}
+</style>
+</head>
+<body><main>
+<nav class="top"><a href="/">← Início</a><span class="tag">Balitu Database</span></nav>
+<header class="hero"><div><div class="tag">Estúdio de música com IA</div><h1>Balitu Music Studio</h1><p>Envie uma música para analisar o estilo ou descreva uma ideia. O PC cria uma faixa original e disponibiliza o áudio aqui.</p></div>
+<div class="wave" aria-hidden="true"><i style="--h:24px;--d:-.2s"></i><i style="--h:44px;--d:-.8s"></i><i style="--h:62px;--d:-.3s"></i><i style="--h:38px;--d:-1s"></i><i style="--h:55px;--d:-.5s"></i><i style="--h:25px;--d:-.9s"></i></div></header>
+<section class="panel" aria-labelledby="refTitle">
+<div class="tag">01 · Referência opcional</div><h2 id="refTitle">Analisar uma música</h2>
+<p class="muted">A análise estima ritmo, tonalidade, instrumentos e mudanças de energia ao longo da faixa.</p>
+<div class="field"><label for="file">Escolher áudio</label><input type="file" id="file" accept=".mp3,.wav,.flac,.ogg,.opus,.m4a,.aac,audio/*"><small>MP3, WAV, FLAC, OGG, Opus, M4A ou AAC. Até 64 MB e 10 minutos.</small></div>
+<audio id="preview" controls hidden></audio>
+<div class="actions"><button class="secondary" type="button" id="upload" disabled>Enviar e analisar</button></div>
+<div id="uploadState" class="notice" role="status" hidden></div><progress id="uploadProgress" max="100" value="0" hidden></progress>
+<div class="field"><label for="reference">Referência para a geração</label><select id="reference"><option value="">Sem referência</option></select></div>
+<div id="analysis" class="notice" hidden></div>
+</section>
+<section class="panel" aria-labelledby="createTitle">
+<div class="tag">02 · Composição</div><h2 id="createTitle">Criar música</h2>
+<form id="createForm">
+<div class="field"><label for="name">Nome da faixa</label><input id="name" maxlength="120" placeholder="Ex.: Noite na estrada"></div>
+<div class="field"><label for="prompt">Descrição do estilo</label><textarea id="prompt" maxlength="400" placeholder="Ex.: Som calmo, piano suave, baixo profundo e bateria leve"></textarea><small>Descreva a atmosfera e os instrumentos que deseja. A referência acrescenta características gerais.</small></div>
+<div class="row">
+<div class="field"><label for="duration">Duração</label><select id="duration"><option value="10">10 segundos · teste</option><option value="30">30 segundos</option><option value="60" selected>1 minuto</option><option value="90">1 min e 30 s</option><option value="120">2 minutos</option><option value="180">3 minutos</option></select></div>
+<div class="field"><label for="seed">Semente opcional</label><input id="seed" type="number" min="0" max="2147483647" step="1" placeholder="Aleatória"></div>
+</div>
+<details><summary>Voz e letra</summary><div class="field"><label for="lyrics">Letra opcional</label><textarea id="lyrics" maxlength="4096" rows="5" placeholder="Escreva sua letra aqui. Sem letra, a faixa será instrumental."></textarea><small>Você pode usar marcações como [Verso] e [Refrão].</small></div></details>
+<div class="actions"><button class="primary" id="create" type="submit">♫ Gerar música no PC</button></div>
+<div id="createState" class="notice" role="status" hidden></div>
+</form>
+</section>
+<section class="panel" aria-labelledby="jobsTitle"><div class="tag">03 · Biblioteca</div><h2 id="jobsTitle">Músicas geradas</h2><p class="muted">Acompanhe a fila, ouça e baixe as faixas em MP3 ou WAV.</p><div class="jobs" id="jobs"><div class="empty">Carregando biblioteca…</div></div></section>
+<p class="foot">A análise é estimada e pode variar conforme o áudio. A geração usa características gerais de estilo para criar música nova. O PC precisa estar ligado e conectado durante o processamento.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id), API='/balito-leitor/api/music-studio/';
+let refs=[], chosen='', uploading=false, previewUrl='', refSignature='', jobSignature='', polling=false;
+const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+function notice(id,msg,type=''){const n=$(id);n.hidden=!msg;n.className='notice'+(type?' '+type:'');n.textContent=msg||''}
+async function api(path,opts={}){const r=await fetch(API+path,{cache:'no-store',...opts});let j;try{j=await r.json()}catch{}if(!r.ok)throw Error(j?.error||'Não foi possível acessar o PC.');return j}
+const post=(path,data={})=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const labels={uploading:'Enviando',queued:'Na fila',analyzing:'Analisando',ready:'Pronta',preparing:'Preparando',generating:'Gerando',done:'Concluída',failed:'Falhou'};
+function time(s){s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function keyName(k){if(!k)return '';return k.replace(' major',' maior').replace(' minor',' menor')}
+function showAnalysis(){
+  const box=$('analysis'), ref=refs.find(r=>r.id===$('reference').value);box.replaceChildren();box.hidden=!ref;if(!ref)return;
+  const a=ref.analysis;if(!a){box.append(el('b','',labels[ref.status]||ref.status),el('p','',ref.error||ref.message));return}
+  box.append(el('b','','Características estimadas'));
+  const chips=el('div','chips');
+  for(const v of [a.bpm?a.bpm+' BPM':'',keyName(a.key),time(a.duration),...(a.genres||[]),...(a.instruments||[]),a.vocals?'Voz detectada':'Sem voz detectada'].filter(Boolean))chips.append(el('span','chip',v));
+  box.append(chips);
+  if(a.sections?.length){const details=el('details'),sum=el('summary','','Estrutura por trechos');details.append(sum);
+    const timeline=el('div','timeline');
+    for(const s of a.sections){const line=el('div','segment'), info=el('div'),bar=el('div','bar'),fill=el('i');fill.style.width=(s.energy==='alta'?100:s.energy==='baixa'?30:65)+'%';bar.append(fill);
+      info.append(el('span','',('Energia '+s.energy)+(s.instruments?.length?' · '+s.instruments.join(', '):'')),bar);
+      line.append(el('span','',time(s.start)+'–'+time(s.end)),el('b','',s.group),info);timeline.append(line)}
+    details.append(timeline);box.append(details);
+  }
+}
+async function loadRefs(){
+  const data=await api('references');refs=data.items||[];
+  const sig=JSON.stringify(refs.map(r=>[r.id,r.status,r.updatedAt]));
+  if(sig!==refSignature){const sel=$('reference'),previous=chosen||sel.value;sel.replaceChildren(new Option('Sem referência',''));
+    for(const r of refs.filter(r=>r.status!=='uploading'))sel.add(new Option(r.name+' · '+(labels[r.status]||r.status),r.id));
+    if(refs.some(r=>r.id===previous))sel.value=previous;refSignature=sig;showAnalysis();}
+  const active=refs.find(r=>r.id===chosen);
+  if(active&&!uploading){if(active.status==='ready'){notice('uploadState','Referência analisada e selecionada.','ok');chosen=''}
+    else if(active.status==='failed'){notice('uploadState',active.error||'Falha na análise.','error');chosen=''}
+    else notice('uploadState',active.message||'Analisando referência.');}
+}
+function renderJobs(items){
+  const box=$('jobs'),sig=JSON.stringify(items.map(j=>[j.id,j.status,j.message,j.error]));
+  if(sig===jobSignature)return;jobSignature=sig;box.replaceChildren();
+  if(!items.length){box.append(el('div','empty','Nenhuma música gerada ainda.'));return}
+  for(const j of items){const card=el('article','job'),head=el('div','job-head');
+    head.append(el('h3','',j.name),el('span','badge '+j.status,labels[j.status]||j.status));card.append(head);
+    card.append(el('p','',j.error||j.message||''),el('small','',j.duration+' s'+(j.bpm?' · '+j.bpm+' BPM':'')));
+    if(j.status==='done'&&j.audioUrl){const audio=el('audio');audio.controls=true;audio.preload='none';audio.src=j.audioUrl;card.append(audio);
+      const actions=el('div','actions');for(const [label,url,ext] of [['Baixar MP3',j.audioUrl,'mp3'],['Baixar WAV',j.wavUrl,'wav']]){
+        const a=el('a','download',label);a.href=url;a.download='balitu-musica-'+j.id.slice(0,8)+'.'+ext;actions.append(a)}
+      card.append(actions)}
+    if(j.status==='done'||j.status==='failed'){const b=el('button','secondary','Reutilizar opções');b.type='button';b.onclick=()=>{
+      $('name').value=j.name;$('prompt').value=j.prompt||'';$('lyrics').value=j.lyrics||'';$('duration').value=String(j.duration);
+      $('seed').value='';chosen='';$('reference').value=j.referenceId||'';showAnalysis();$('createForm').scrollIntoView({behavior:'smooth'});
+    };card.append(b)}
+    box.append(card);
+  }
+}
+async function loadJobs(){const data=await api('jobs');renderJobs(data.items||[])}
+async function refresh(){
+  if(polling)return;polling=true;
+  try{await Promise.all([loadRefs(),loadJobs()])}catch(e){if(!$('createState').textContent)notice('createState',e.message,'error')}
+  finally{polling=false}
+}
+$('reference').onchange=()=>{chosen=$('reference').value;showAnalysis()};
+$('file').onchange=()=>{const f=$('file').files[0];if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl='';
+  $('preview').hidden=true;$('upload').disabled=!f||uploading;notice('uploadState','');
+  if(f){if(f.size>64*1024*1024){$('upload').disabled=true;notice('uploadState','O arquivo ultrapassa 64 MB.','error');return}
+    previewUrl=URL.createObjectURL(f);$('preview').src=previewUrl;$('preview').hidden=false;}
+};
+$('upload').onclick=async()=>{
+  const f=$('file').files[0];if(!f||uploading)return;uploading=true;$('upload').disabled=true;$('file').disabled=true;
+  $('uploadProgress').hidden=false;$('uploadProgress').value=0;notice('uploadState','Iniciando envio…');
+  try{
+    const ref=await post('references',{name:f.name,size:f.size}),size=ref.chunkSize;
+    for(let i=0;i<Math.ceil(f.size/size);i++){
+      const chunk=f.slice(i*size,Math.min(f.size,(i+1)*size));let sent=false;
+      for(let attempt=0;attempt<3&&!sent;attempt++)try{
+        await api('references/'+ref.id+'/chunks/'+i,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:chunk});sent=true;
+      }catch(e){if(attempt===2)throw e;await wait(1000*(attempt+1))}
+      const pct=Math.round((i*size+chunk.size)/f.size*100);$('uploadProgress').value=pct;notice('uploadState','Enviando áudio · '+pct+'%');
+    }
+    await post('references/'+ref.id+'/complete');chosen=ref.id;notice('uploadState','Envio concluído. Analisando no PC…');
+    await loadRefs();
+  }catch(e){notice('uploadState',e.message,'error')}
+  finally{uploading=false;$('upload').disabled=false;$('file').disabled=false;$('uploadProgress').hidden=true}
+};
+$('createForm').onsubmit=async e=>{
+  e.preventDefault();const ref=$('reference').value;
+  if(ref&&refs.find(r=>r.id===ref)?.status!=='ready'){notice('createState','Aguarde a análise terminar antes de gerar.','error');return}
+  const prompt=$('prompt').value.trim();if(!ref&&!prompt){notice('createState','Escolha uma referência pronta ou descreva o estilo.','error');return}
+  const input={name:$('name').value,prompt,lyrics:$('lyrics').value,duration:Number($('duration').value),referenceId:ref||null};
+  if($('seed').value!=='')input.seed=Number($('seed').value);
+  $('create').disabled=true;notice('createState','Enviando pedido ao PC…');
+  try{await post('jobs',input);notice('createState','Pedido enviado. Acompanhe a geração na biblioteca.','ok');await loadJobs();}
+  catch(e){notice('createState',e.message,'error')}
+  finally{$('create').disabled=false}
+};
+void refresh();setInterval(()=>void refresh(),6000);
+</script>
+</body></html>
