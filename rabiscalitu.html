@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#090d1c">
   <title>Rabiscalitu · Balitu Database</title>
-  <link rel="stylesheet" href="/rabiscalitu.css?v=14">
+  <link rel="stylesheet" href="/rabiscalitu.css?v=15">
 </head>
 <body>
   <main class="rb-app">
@@ -41,7 +41,7 @@
           <output id="zoomOutValue" class="rb-zoom-value">100%</output>
           <button id="zoomIn" class="rb-icon-button" type="button" title="Aumentar zoom">+</button>
           <button id="fitCanvas" class="rb-button rb-fit" type="button">Ajustar</button>
-        </div>
+        </div> <div id="brushPresets" class="rb-brush-presets" role="group" aria-label="Tamanhos do traço" hidden><span class="rb-brush-presets-label">Tamanho (px)</span><button class="rb-size-option" type="button" data-brush-size="2" aria-label="2 pixels">2</button><button class="rb-size-option" type="button" data-brush-size="4" aria-label="4 pixels">4</button><button class="rb-size-option" type="button" data-brush-size="8" aria-label="8 pixels">8</button><button class="rb-size-option" type="button" data-brush-size="12" aria-label="12 pixels">12</button><button class="rb-size-option" type="button" data-brush-size="20" aria-label="20 pixels">20</button><button class="rb-size-option" type="button" data-brush-size="32" aria-label="32 pixels">32</button><button class="rb-size-option" type="button" data-brush-size="48" aria-label="48 pixels">48</button></div>
 
         <section id="colorPopover" class="rb-color-popover rb-panel" hidden role="dialog" aria-label="Paleta de cores">
           <header class="rb-color-popover-head"><div><b>Escolha a cor e a tonalidade</b><small>Toque no campo ou arraste o controle de tonalidade.</small></div><button id="colorPickerClose" class="rb-icon-button" type="button" aria-label="Fechar paleta">&times;</button></header>
@@ -96,6 +96,6 @@
     <div id="toast" class="rb-toast" role="status" aria-live="polite"></div>
   </main>
   <script src="/jogar-junto.js?v=57" defer></script>
-  <script src="/rabiscalitu.js?v=14" defer></script>
+  <script src="/rabiscalitu.js?v=15" defer></script>
 </body>
 </html>
