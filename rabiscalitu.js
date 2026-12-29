@@ -331,10 +331,14 @@
     if(wasDrawing)queueSave();
   }
   viewport.addEventListener('pointerdown',event=>{
-    if(event.button!==undefined&&event.button!==0)return;event.preventDefault();viewport.setPointerCapture(event.pointerId);
+    if(event.button!==undefined&&event.button!==0)return;
+    const touch=event.pointerType==='touch',insideBoard=board.contains(event.target);
+    if(touch&&!insideBoard&&touchPoints.size===0)return;
+    event.preventDefault();try{viewport.setPointerCapture(event.pointerId);}catch{}
     if(event.pointerType==='touch') {
       touchPoints.set(event.pointerId,{x:event.clientX,y:event.clientY});
       if(touchPoints.size>=2) {
+        for(const [id] of touchPoints)try{viewport.setPointerCapture(id);}catch{}
         if(pointer?.drawing)queueSave();pointer=null;
         const points=[...touchPoints.entries()].slice(-2),a=points[0][1],b=points[1][1],r=viewport.getBoundingClientRect(),cx=(a.x+b.x)/2-r.left,cy=(a.y+b.y)/2-r.top;
         pinch={ids:points.map(item=>item[0]),distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),zoom,worldX:(cx-panX)/zoom,worldY:(cy-panY)/zoom};viewport.classList.remove('panning');return;
