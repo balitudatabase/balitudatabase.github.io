@@ -266,17 +266,17 @@
     recent = [value, ...recent.filter(x => x !== value)].slice(0, 10); try { localStorage.setItem('rabiscalitu-colors:' + projectKey, JSON.stringify(recent)); } catch {}
     const box = $('swatches'); box.replaceChildren(); for (const c of recent) { const button = document.createElement('button'); button.type = 'button'; button.className = 'rb-swatch'; button.style.background = c; button.title = c.toUpperCase(); button.setAttribute('aria-label', 'Selecionar cor ' + c); button.addEventListener('click', () => { setColor(c); rgbToHsv(c); queueSave(); }); box.append(button); }
   }
-  function updateBrushPresets() { const row=$('brushPresets'); if(!row)return; const hasSize=['pen','pencil','marker','airbrush','eraser'].includes(tool); row.hidden=!hasSize; row.querySelectorAll('[data-brush-size]').forEach(button=>{const active=Number(button.dataset.brushSize)===brushSize;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));}); } function updateBrushLabels() { $('brushSizeOut').value = brushSize + ' px'; $('brushOpacityOut').value = Math.round(brushOpacity*100) + '%'; updateBrushPresets(); }
+  function updateBrushPresets() { const row=$('brushPresets'),history=$('historyControls'),hasHistory=undoStack.length>0||redoStack.length>0; if(row){const hasSize=['pen','pencil','marker','airbrush','eraser'].includes(tool);row.hidden=!hasSize||hasHistory;row.querySelectorAll('[data-brush-size]').forEach(button=>{const active=Number(button.dataset.brushSize)===brushSize;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});} if(history){history.hidden=!hasHistory;$('undo').disabled=!undoStack.length||collab.connected;$('redo').disabled=!redoStack.length||collab.connected;} } function updateBrushLabels() { $('brushSizeOut').value = brushSize + ' px'; $('brushOpacityOut').value = Math.round(brushOpacity*100) + '%'; updateBrushPresets(); }
   function applyView() {
     board.style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`; $('zoomOutValue').value = Math.round(zoom*100) + '%';
     const pixelMode = zoom >= 7; pixelGrid.classList.toggle('active', pixelMode);
     if (pixelMode) { pixelGrid.style.backgroundSize = `${zoom}px ${zoom}px`; pixelGrid.style.backgroundPosition = `${panX}px ${panY}px`; pixelGrid.style.opacity = String(Math.min(.7,.35+zoom/180)); }
     positionRemoteCursors();
   }
-  function fitCanvas() { const r = viewport.getBoundingClientRect(); zoom = Math.min(r.width/W, r.height/H, 1.4); panX = (r.width-W*zoom)/2; panY = (r.height-H*zoom)/2; applyView(); queueSave(); }
+  function fitCanvas() { const r = viewport.getBoundingClientRect(); zoom = Math.min(r.width/W, r.height/H, 1.4); panX = (r.width-W*zoom)/2; panY = (r.height-H*zoom)/2; applyView(); updateBrushPresets(); queueSave(); }
   function pointFromEvent(event) { const r = viewport.getBoundingClientRect(); return {x:(event.clientX-r.left-panX)/zoom, y:(event.clientY-r.top-panY)/zoom}; }
-  function pushUndo(layer = activeLayer()) { if (!layer) return; undoStack.push({id:layer.id, image:layer.canvas.getContext('2d').getImageData(0,0,W,H)}); if(undoStack.length>historyLimit) undoStack.shift(); redoStack.length=0; }
-  function restoreHistory(from, to) { const item = from.pop(); if (!item) return; const layer = layers.find(x => x.id === item.id); if (!layer) return; to.push({id:item.id,image:layer.canvas.getContext('2d').getImageData(0,0,W,H)}); layer.canvas.getContext('2d').putImageData(item.image,0,0); queueSave(); }
+  function pushUndo(layer = activeLayer()) { if (!layer) return; undoStack.push({id:layer.id, image:layer.canvas.getContext('2d').getImageData(0,0,W,H)}); if(undoStack.length>historyLimit) undoStack.shift(); redoStack.length=0; updateBrushPresets(); }
+  function restoreHistory(from, to) { const item = from.pop(); if (!item) return; const layer = layers.find(x => x.id === item.id); if (!layer) return; to.push({id:item.id,image:layer.canvas.getContext('2d').getImageData(0,0,W,H)}); layer.canvas.getContext('2d').putImageData(item.image,0,0); updateBrushPresets(); queueSave(); }
   function brushContext(layer) {
     const ctx = layer.canvas.getContext('2d', {willReadFrequently: tool === 'bucket'});
     ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
