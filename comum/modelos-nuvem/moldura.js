@@ -1,4 +1,4 @@
-// Gerado pelo SINCRONIZAR-CODIGO-COMUM.mjs a partir de lib/nav-html.mjs e lib/balituflix-abertura.mjs. Não edite aqui.
+// Gerado pelo SINCRONIZAR-CODIGO-COMUM.mjs a partir de lib/nav-html.mjs e lib/balituflix-abertura.mjs. Nao edite aqui.
 (function(){
 const n = (function(){
 // Moldura comum de todas as páginas do Balitu Database: a barra de navegação de baixo, os ícones e o visual Neon.
