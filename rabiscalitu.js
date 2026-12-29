@@ -14,7 +14,7 @@
   let brushSize = 8, brushOpacity = 1, zoom = 1, panX = 0, panY = 0;
   let pointer = null, pinch = null, spaceDown = false, saveTimer = 0, toastTimer = 0, dirtyVersion = 0, pressureEnabled = true, hsv = {h:176,s:0.78,v:0.85};
   const touchPoints = new Map();
-  const collab = {ws:null, room:'', mode:'', action:'', id:'', members:new Map(), connected:false, syncing:false, pendingOps:[], snapshot:null, imageTransfers:new Map(), remoteCursors:new Map(), lastCursorAt:0, leaving:false, returnProjectKey:''};
+  const collab = {ws:null, room:'', mode:'', action:'', id:'', members:new Map(), connected:false, syncing:false, pendingOps:[], snapshot:null, imageTransfers:new Map(), remoteCursors:new Map(), lastCursorAt:0, leaving:false, returnProjectKey:'', chatOpen:false, chatUnread:0};
   const undoStack = [], redoStack = [], historyLimit = matchMedia('(pointer: coarse)').matches ? 6 : 12;
 
   function db() {
@@ -88,6 +88,8 @@
     viewport.classList.toggle('rb-watching',locked);
     document.querySelectorAll('.rb-tool,#brushSize,#brushOpacity,#pressureEnabled,#hexColor,#nativeColor,#hueRange,#colorPad,#addLayer,#moveLayerUp,#moveLayerDown,#deleteLayer,#layerOpacity,#newProject,#imageInput').forEach(node=>{node.disabled=locked;});
     layerList.inert=locked;$('swatches').inert=locked;$('colorPad').tabIndex=locked?-1:0;
+    $('collabChatDock').hidden=!on;$('collabChatPanel').hidden=!on||!collab.chatOpen;$('collabChatInput').disabled=!on||collab.syncing;$('collabChatToggle').setAttribute('aria-expanded',String(on&&collab.chatOpen));
+    const badge=$('collabChatBadge');badge.hidden=!on||!collab.chatUnread;badge.textContent=String(collab.chatUnread);
     if(on) updateSave(collab.syncing?'Sincronizando sala…':'Sala compartilhada · conectado');
     else if(saveState.classList.contains('collab')) updateSave('Salvo neste aparelho');
   }
@@ -102,7 +104,7 @@
   async function connectRoom(room,action,mode) {
     room=String(room||'').trim().toUpperCase();if(!/^[A-Z0-9_-]{12}$/.test(room)){collabStatus('O código da sala precisa ter 12 caracteres.',true);return;}
     if(collab.ws&&collab.ws.readyState<2){collab.leaving=true;collab.ws.close();}
-    collab.room=room;collab.action=action;collab.mode=mode;collab.id='';collab.members.clear();collab.connected=false;collab.syncing=action==='entrar';collab.pendingOps=[];collab.snapshot=null;collab.imageTransfers.clear();collab.leaving=false;collabStatus('Conectando à sala…');collabUi();
+    collab.room=room;collab.action=action;collab.mode=mode;collab.id='';collab.members.clear();collab.connected=false;collab.syncing=action==='entrar';collab.pendingOps=[];collab.snapshot=null;collab.imageTransfers.clear();collab.remoteCursors.clear();collab.chatOpen=false;collab.chatUnread=0;$('collabChatMessages').replaceChildren();collab.leaving=false;collabStatus('Conectando à sala…');collabUi();
     const token=await siteToken();let guestName='';
     if(!token){if(action==='criar'){collab.syncing=false;collabStatus('Entre na sua conta Balitu para criar uma sala.',true);return;}guestName=String(new URL(location.href).searchParams.get('nome')||'').trim();if(!guestName)guestName=String(prompt('Qual nome devemos mostrar para você na sala?')||'').trim();guestName=guestName.replace(/[\u0000-\u001f<>"'`\\]/g,'').replace(/\s+/g,' ').slice(0,30);if(!guestName){collab.syncing=false;collabStatus('Digite um nome para entrar na sala.',true);return;}}
     const url=new URL('wss://balitu-porteiro.alaorfrangullysjunior.workers.dev/rabiscalitu-room');url.searchParams.set('sala',room);url.searchParams.set('acao',action);url.searchParams.set('modo',mode);if(token)url.searchParams.set('t',token);else url.searchParams.set('nome',guestName);
@@ -111,12 +113,25 @@
     collab.ws=ws;ws.onopen=()=>{if(collab.ws===ws)collabStatus('Conexão aberta. Entrando na sala…')};
     ws.onmessage=event=>{let message;try{message=JSON.parse(event.data)}catch{return}handleRoomMessage(message).catch(error=>{console.warn('Rabiscalitu sala:',error);collabStatus('Não consegui sincronizar este desenho.',true)})};
     ws.onerror=()=>{if(collab.ws===ws)collabStatus('A conexão com a sala falhou. Confira sua internet e tente novamente.',true)};
-    ws.onclose=()=>{if(collab.ws!==ws)return;const left=collab.leaving,restorePersonal=collab.action==='entrar';collab.ws=null;collab.connected=false;collab.syncing=false;collab.members.clear();clearRemoteCursors();collabUi();if(restorePersonal){clearTimeout(saveTimer);dirtyVersion++;projectKey=collab.returnProjectKey||personalProjectKey;loadProject().then(()=>{if(left)showToast('Você saiu da sala; seu desenho pessoal foi restaurado.');});}if(!left)collabStatus('A sala foi encerrada ou perdeu a conexão. Você pode criar outra.',true);};
+    ws.onclose=()=>{if(collab.ws!==ws)return;const left=collab.leaving,restorePersonal=collab.action==='entrar';collab.ws=null;collab.connected=false;collab.syncing=false;collab.members.clear();collab.chatOpen=false;collab.chatUnread=0;clearRemoteCursors();collabUi();if(restorePersonal){clearTimeout(saveTimer);dirtyVersion++;projectKey=collab.returnProjectKey||personalProjectKey;loadProject().then(()=>{if(left)showToast('Você saiu da sala; seu desenho pessoal foi restaurado.');});}if(!left)collabStatus('A sala foi encerrada ou perdeu a conexão. Você pode criar outra.',true);};
   }
   function memberSummary() { collabUi(); }
   function peerColor(id) { let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h} 82% 68%)`; }
   function positionRemoteCursors() { for(const entry of collab.remoteCursors.values())entry.node.style.transform=`translate(${panX+entry.x*zoom}px,${panY+entry.y*zoom}px)`; }
   function clearRemoteCursors() { for(const item of collab.remoteCursors.values())clearTimeout(item.timer);collab.remoteCursors.clear();$('collabCursors').replaceChildren(); }
+  function appendChatMessage(from,text,system=false) {
+    const node=document.createElement('div');node.className='rb-chat-message'+(system?' system':from?.id===collab.id?' mine':'');
+    if(system)node.textContent=String(text||'').slice(0,200);
+    else {const who=document.createElement('b'),body=document.createElement('span');who.textContent=String(from?.nome||'Artista').slice(0,40);body.textContent=String(text||'').slice(0,500);node.append(who,body);}
+    const list=$('collabChatMessages');list.append(node);while(list.children.length>80)list.firstElementChild.remove();list.scrollTop=list.scrollHeight;
+    if(!system&&from?.id!==collab.id&&!collab.chatOpen){collab.chatUnread=Math.min(99,collab.chatUnread+1);collabUi();}
+  }
+  function sendChatMessage(event) {
+    event.preventDefault();const input=$('collabChatInput'),text=input.value.trim().slice(0,500);
+    if(!text||!collab.connected)return;
+    if(!roomSend({t:'r-chat',text})){showToast('Mensagem não enviada. Confira a conexão.');return;}
+    input.value='';
+  }
   function showRemoteCursor(from,x,y) {
     if(!from?.id||from.id===collab.id)return;let entry=collab.remoteCursors.get(from.id);
     if(!entry){const node=document.createElement('div');node.className='rb-remote-cursor';node.style.setProperty('--cursor',peerColor(from.id));const label=document.createElement('span');label.textContent=String(from.nome||'Artista').slice(0,32);node.append(label);$('collabCursors').append(node);entry={node,x,y,timer:0};collab.remoteCursors.set(from.id,entry);}
@@ -184,9 +199,10 @@
   }
   async function handleRoomMessage(message) {
     if(message.t==='r-room'){
-      collab.connected=true;collab.id=message.id;collab.syncing=!!message.syncing;collab.members.clear();collab.members.set(message.id,{id:message.id,nome:'Você',mode:collab.mode});for(const peer of message.peers||[])collab.members.set(peer.id,peer);collabUi();collabStatus(collab.syncing?'Aguardando o desenho atual…':'Sala criada. Compartilhe um link para começar.');showToast(collab.mode==='assistir'?'Você está assistindo.':'Sala de desenho conectada.');return;
+      collab.connected=true;collab.id=message.id;collab.syncing=!!message.syncing;collab.members.clear();collab.members.set(message.id,{id:message.id,nome:'Você',mode:collab.mode});for(const peer of message.peers||[])collab.members.set(peer.id,peer);collabUi();appendChatMessage(null,'Conectado à sala. Use o botão Conversar para falar com todos.',true);collabStatus(collab.syncing?'Aguardando o desenho atual…':'Sala conectada. Compartilhe um link para assistir ou desenhar junto.');showToast(collab.mode==='assistir'?'Você está assistindo.':'Sala de desenho conectada.');return;
     }
-    if(message.t==='r-peer'){if(message.action==='entrou'&&message.peer)collab.members.set(message.peer.id,message.peer);if(message.action==='saiu')collab.members.delete(message.id);memberSummary();if(message.action==='entrou')showToast(`${message.peer?.nome||'Alguém'} entrou na sala.`);return;}
+    if(message.t==='r-peer'){const person=message.peer||collab.members.get(message.id);if(message.action==='entrou'&&message.peer)collab.members.set(message.peer.id,message.peer);if(message.action==='saiu')collab.members.delete(message.id);memberSummary();appendChatMessage(null,`${person?.nome||'Alguém'} ${message.action==='entrou'?'entrou na sala.':'saiu da sala.'}`,true);if(message.action==='entrou')showToast(`${message.peer?.nome||'Alguém'} entrou na sala.`);return;}
+    if(message.t==='r-chat'){appendChatMessage(message.from,message.text);return;}
     if(message.t==='r-snapshot-request'){await sendSnapshot(message.to);return;}
     if(message.t==='r-snapshot-start'){collab.syncing=true;collab.snapshot={meta:message.meta||{},blobs:new Map()};collabUi();return;}
     if(message.t==='r-snapshot-chunk'){if(collab.snapshot){const parts=collab.snapshot.blobs.get(message.id)||[];parts.push(message.data||'');collab.snapshot.blobs.set(message.id,parts);}return;}
@@ -371,6 +387,9 @@
   $('collabCode').addEventListener('input',event=>{event.target.value=event.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,12);});
   $('collabCopyWatch').addEventListener('click',()=>copyRoomLink('assistir'));
   $('collabCopyDraw').addEventListener('click',()=>copyRoomLink('desenhar'));
+  $('collabChatToggle').addEventListener('click',()=>{collab.chatOpen=!collab.chatOpen;collab.chatUnread=0;collabUi();if(collab.chatOpen)setTimeout(()=>$('collabChatInput').focus(),0);});
+  $('collabChatClose').addEventListener('click',()=>{collab.chatOpen=false;collabUi();});
+  $('collabChatForm').addEventListener('submit',sendChatMessage);
   $('collabLeave').addEventListener('click',()=>{collab.leaving=true;if(collab.ws)collab.ws.close(1000,'saiu da sala');else{collab.connected=false;collabUi();}});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('collabModal').hidden)$('collabModal').hidden=true;});
   $('imageInput').addEventListener('change',event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;if(!file.type.startsWith('image/')){showToast('Escolha um arquivo de imagem.');return;}const url=URL.createObjectURL(file),image=new Image();image.onload=()=>{const layer=makeLayer(file.name.replace(/\.[^.]+$/,'').slice(0,32)||'Referência',{opacity:1});const scale=Math.min(W/image.naturalWidth,H/image.naturalHeight,1),w=image.naturalWidth*scale,h=image.naturalHeight*scale;layer.canvas.getContext('2d').drawImage(image,(W-w)/2,(H-h)/2,w,h);URL.revokeObjectURL(url);layers.unshift(layer);activeId=layers[layers.length-1].id;syncLayers();queueSave();sendDrawingOp({type:'layer-add',index:0,layer:{id:layer.id,name:layer.name,visible:layer.visible,opacity:layer.opacity}});sendLayerImage(layer).catch(error=>{console.warn('Rabiscalitu imagem compartilhada:',error);showToast('A foto ficou salva neste aparelho, mas não sincronizou.');});showToast('Imagem adicionada em uma camada.');};image.onerror=()=>{URL.revokeObjectURL(url);showToast('Não foi possível abrir esta imagem.');};image.src=url;});
