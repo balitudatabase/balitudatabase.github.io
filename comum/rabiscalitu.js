@@ -385,7 +385,7 @@
   $('zoomIn').addEventListener('click',()=>{zoom=Math.min(64,zoom*1.2);applyView();queueSave();});$('zoomOut').addEventListener('click',()=>{zoom=Math.max(.08,zoom/1.2);applyView();queueSave();});$('fitCanvas').addEventListener('click',fitCanvas);
   $('newProject').addEventListener('click',async()=>{if(!confirm('Começar um desenho novo? O desenho atual salvo neste aparelho será substituído.'))return;layers=[];undoStack.length=0;redoStack.length=0;const item=addFreshLayer('Camada 1');fitCanvas();await saveProject();sendDrawingOp({type:'reset',id:item.id,name:item.name});showToast('Novo desenho pronto.');});
   $('exportPng').addEventListener('click',()=>{const out=document.createElement('canvas');out.width=W;out.height=H;const ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);for(const layer of layers)if(layer.visible){ctx.globalAlpha=layer.opacity;ctx.drawImage(layer.canvas,0,0);}ctx.globalAlpha=1;out.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='meu-desenho-rabiscalitu.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200);},'image/png');});
-  $('collabOpen').addEventListener('click',()=>window.dispatchEvent(new CustomEvent('balitu-online-open')));
+  
   $('collabChatToggle').addEventListener('click',()=>{collab.chatOpen=!collab.chatOpen;collab.chatUnread=0;collabUi();if(collab.chatOpen)setTimeout(()=>$('collabChatInput').focus(),0);});
   $('collabChatClose').addEventListener('click',()=>{collab.chatOpen=false;collabUi();});
   $('collabChatForm').addEventListener('submit',sendChatMessage);
