@@ -1355,7 +1355,7 @@ const headers = {'X-Balitu-Cloud-Auth': tok, 'X-Balitu-Sw': '20261222-master-dev
     try { init.body = await request.clone().arrayBuffer(); } catch {}
   }
   try {
-    const tempo = /\/balito-leitor\/api\/video-studio\/jobs\/[a-f0-9-]{36}\/video$/.test(pathAndSearch) ? 60 * 60 * 1000 : timeoutMs;
+    const tempo = /\/balito-leitor\/api\/(?:video-studio\/jobs\/[a-f0-9-]{36}\/video|music-studio\/jobs\/[a-f0-9-]{36}\/audio)(?:\?|$)/.test(pathAndSearch) ? 60 * 60 * 1000 : timeoutMs;
     init.signal = AbortSignal.timeout(tempo);
     const r = await fetch(pc.base + pathAndSearch, init);
     pcSession.checkedAt = Date.now();
@@ -2512,7 +2512,7 @@ async function handle(request) {
     if (String(s.fb?.email || s.email || '').trim().toLowerCase() !== PC_CONTROL_EMAIL) return json({error: 'Este estúdio é exclusivo da sua conta.'}, 403);
     if (request.method === 'GET' && (path === '/balito-leitor/video-studio/' || path === '/balito-leitor/video-studio.html')) return fetch('/video-studio.html', {cache: 'no-cache'});
     if (request.method === 'GET' && (path === '/balito-leitor/music-studio/' || path === '/balito-leitor/music-studio.html')) return fetch('/music-studio.html', {cache: 'no-cache'});
-    return (await pcFetch(s, path + url.search, request)) || json({error: 'O PC não respondeu. Ligue o computador e o servidor Balitu para usar o estúdio.'}, 503);
+    return (await pcFetch(s, path + url.search, request, path.includes('/music-studio/') ? 150000 : 25000)) || json({error: 'O PC não respondeu. Ligue o computador e o servidor Balitu para usar o estúdio.'}, 503);
   }
   // Atualiza o espelho (ex.: novo reader.js com Premium) automaticamente quando houver versão mais nova no Drive.
   if (isNav) {
