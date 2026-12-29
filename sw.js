@@ -29,13 +29,15 @@ PROPRIOS.add('/jogos-cast-receptor.js');
 PROPRIOS.add('/comum/jogos-controle-celular.js');
 PROPRIOS.add('/comum/jogos-controles.js');
 PROPRIOS.add('/comum/jogos-layout-controle.js');
+PROPRIOS.add('/rabiscalitu.css');
+PROPRIOS.add('/rabiscalitu.js');
 // Código comum (2026-12-14, etapa 1 do "site de verdade"): o código e o estilo que são iguais para todas as contas
 // (.js, .css, ícones) vêm da pasta comum/ deste site (feita pelo SINCRONIZAR-CODIGO-COMUM.mjs no PC), e não mais da
 // "foto" de cada conta. Assim uma mudança vale para todos de uma vez. Se faltar algo aqui, a foto continua de plano B.
 let comumLista = null, comumLidaEm = 0, comumLendo = null;
 function comum() {
   if (comumLista && Date.now() - comumLidaEm < 120000) return Promise.resolve(comumLista);
-if (!comumLendo) comumLendo = fetch('/comum/lista.json?rev=rabiscalitu-mobile-20261229', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => {
+if (!comumLendo) comumLendo = fetch('/comum/lista.json?rev=rabiscalitu-assets-20261229', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => {
     if (j?.arquivos) { comumLista = j.arquivos; comumLidaEm = Date.now(); }
     return comumLista || {};
   }, () => comumLista || {}).finally(() => { comumLendo = null; });
@@ -324,11 +326,6 @@ function organizarRodapeApps(text) {
   return text.replace('</body>', row + '</body>');
 }
 function inicioComEstudio(text, state) {
-  if (!text.includes('id="movi-footer-link"')) {
-    const link = '<div id="movi-footer-link" style="text-align:center;margin:20px 0 4px;font-size:13px"><a href="/movi/" style="color:var(--muted,#9fb0d9)">Movi · Contador de exercícios</a></div>';
-    const footer = '<div style="text-align:center;margin:6px 0 0;font-size:10.5px';
-    text = text.includes(footer) ? text.replace(footer, link + footer) : text.replace('</body>', link + '</body>');
-  }
   // Também atualiza o nome nas cópias antigas da página inicial.
   text = text.replaceAll('<b>Balitu Books</b>', '<b>Gibiteca</b>')
              .replaceAll('<span>Balitu Books</span>', '<span>Gibiteca</span>');
