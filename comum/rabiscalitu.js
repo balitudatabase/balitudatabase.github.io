@@ -414,6 +414,16 @@
   window.addEventListener('blur',()=>{spaceDown=false;viewport.classList.toggle('pan',tool==='hand');});
   window.addEventListener('resize',()=>{const r=viewport.getBoundingClientRect();if((panX>r.width||panY>r.height||panX+W*zoom<0||panY+H*zoom<0)&&r.width>0&&r.height>0)fitCanvas();});
 
+  const mainToolbar=$('rbToolbar'),overflowToolbar=$('rbOverflowToolbar'),toolbarItems=[...mainToolbar.children];
+  let toolbarLayoutFrame=0;
+  function layoutToolbar(){
+    toolbarItems.forEach(item=>mainToolbar.appendChild(item));overflowToolbar.hidden=true;
+    let moved=0;
+    while(mainToolbar.scrollWidth>mainToolbar.clientWidth+1&&moved<toolbarItems.length-1){const item=toolbarItems[toolbarItems.length-1-moved];overflowToolbar.insertBefore(item,overflowToolbar.firstChild);moved++;}
+    overflowToolbar.hidden=moved===0;
+  }
+  function queueToolbarLayout(){if(toolbarLayoutFrame)return;toolbarLayoutFrame=requestAnimationFrame(()=>{toolbarLayoutFrame=0;layoutToolbar();});}
+  queueToolbarLayout();window.addEventListener('resize',queueToolbarLayout,{passive:true});if('ResizeObserver' in window)new ResizeObserver(queueToolbarLayout).observe(mainToolbar);
   $('canvasSizeLabel').textContent=`${W} × ${H} px`;addSwatch(color);updateColorPad();updateBrushLabels();
   const intro=$('intro');if(reducedMotion)intro.classList.add('done');else setTimeout(()=>intro.classList.add('done'),1250);
   loadProject().then(()=>{
