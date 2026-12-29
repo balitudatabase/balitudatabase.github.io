@@ -599,11 +599,12 @@
     '.jj-linkbox small{color:#aab3d6}.jj-link-url{width:100%;box-sizing:border-box;border:1px solid #ffffff2a;border-radius:10px;background:#070a1a;color:#9ff0d4;padding:8px 10px;font:13px ui-monospace,monospace}' +
     '.jj-zap{border-radius:999px;padding:8px 13px;font:700 13px system-ui,sans-serif;background:#25d366;color:#04140a;text-decoration:none}.jj-conv .jj-share{background:#ffffff1c;color:#fff}' +
     '.jj-dica{padding:6px 12px;background:#0b0f22;color:#9fb0e8;font-size:12px;text-align:center}.jj-tv.toque .jj-dica{display:none}';
-  css += '.jj-fab.jj-online-ativo i{position:relative;box-shadow:0 0 6px rgba(42,209,122,.34);animation:jj-online-dot-pulso 2.8s ease-in-out infinite}'+
-    '.jj-fab.jj-online-ativo i::after{content:"";position:absolute;inset:-3px;border:1px solid rgba(42,209,122,.32);border-radius:50%;pointer-events:none;opacity:0;animation:jj-online-dot-onda 2.8s ease-out infinite}'+
-    '@keyframes jj-online-dot-pulso{0%,100%{transform:scale(.94);opacity:.82}50%{transform:scale(1.08);opacity:1}}'+
-    '@keyframes jj-online-dot-onda{0%{transform:scale(.7);opacity:.4}68%,100%{transform:scale(1.7);opacity:0}}'+
-    '@media(prefers-reduced-motion:reduce){.jj-fab.jj-online-ativo i,.jj-fab.jj-online-ativo i::after{animation:none}}';
+  css += '#bnav>.jj-fab.jj-na-nav{background:#000!important;color:#fff!important;border-color:rgba(255,255,255,.22)!important}'+
+    '#bnav>.jj-fab.jj-na-nav i{background:#898d94!important;box-shadow:none!important}'+
+    '#bnav>.jj-fab.jj-na-nav.jj-online-ativo i{background:#2ad17a!important;box-shadow:0 0 5px rgba(42,209,122,.4)!important}'+
+    '#bnav>.jj-fab.jj-na-nav.jj-online-ativo{animation:jj-online-botao-pulso 2.3s ease-in-out infinite}'+
+    '@keyframes jj-online-botao-pulso{0%,100%{filter:drop-shadow(0 0 1px rgba(42,209,122,.12))}50%{filter:drop-shadow(0 0 7px rgba(42,209,122,.5))}}'+
+    '@media(prefers-reduced-motion:reduce){#bnav>.jj-fab.jj-na-nav.jj-online-ativo{animation:none;filter:drop-shadow(0 0 3px rgba(42,209,122,.3))}}';
   function pronto(f) { if (document.body) f(); else addEventListener('DOMContentLoaded', f); }
   pronto(function () { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); });
   var avisoT = 0;
