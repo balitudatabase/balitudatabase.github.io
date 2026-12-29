@@ -12,7 +12,7 @@
   let projectKey = personalProjectKey;
   let dbPromise, layers = [], activeId = null, layerSeq = 0, tool = 'pen', color = '#31d8d1';
   let brushSize = 8, brushOpacity = 1, zoom = 1, panX = 0, panY = 0;
-  let pointer = null, pinch = null, spaceDown = false, saveTimer = 0, toastTimer = 0, dirtyVersion = 0, pressureEnabled = true, hsv = {h:176,s:0.78,v:0.85};
+  let pointer = null, pinch = null, spaceDown = false, saveTimer = 0, toastTimer = 0, dirtyVersion = 0, pressureEnabled = true, stylusOnly = true, hsv = {h:176,s:0.78,v:0.85};
   const touchPoints = new Map(), ignoredPointers = new Set();
   const collab = {ws:null, room:'', mode:'', action:'', id:'', members:new Map(), connected:false, syncing:false, pendingOps:[], snapshot:null, imageTransfers:new Map(), remoteCursors:new Map(), lastCursorAt:0, leaving:false, returnProjectKey:'', chatOpen:false, chatUnread:0};
   const undoStack = [], redoStack = [], historyLimit = matchMedia('(pointer: coarse)').matches ? 6 : 12;
@@ -218,7 +218,7 @@
     try {
       const savedLayers = await Promise.all(layers.map(async layer => ({id: layer.id, name: layer.name, visible: layer.visible, opacity: layer.opacity, image: await canvasBlob(layer.canvas)})));
       if (version !== dirtyVersion) return;
-      await idb('readwrite', store => store.put({version: 1, width: W, height: H, layers: savedLayers, activeId, tool, color, brushSize, brushOpacity, pressureEnabled, zoom, panX, panY, updatedAt: Date.now()}, projectKey));
+      await idb('readwrite', store => store.put({version: 1, width: W, height: H, layers: savedLayers, activeId, tool, color, brushSize, brushOpacity, pressureEnabled, stylusOnly, zoom, panX, panY, updatedAt: Date.now()}, projectKey));
       if (version === dirtyVersion) updateSave('Salvo neste aparelho');
     } catch (error) { updateSave('Falha ao salvar', 'error'); console.warn('Rabiscalitu:', error); }
   }
@@ -235,7 +235,7 @@
         activeId = layers.some(x => x.id === saved.activeId) ? saved.activeId : layers[layers.length - 1].id;
         tool = ['pen','pencil','marker','airbrush','eraser','bucket','hand'].includes(saved.tool) ? saved.tool : 'pen';
         color = /^#[0-9a-f]{6}$/i.test(saved.color || '') ? saved.color : '#31d8d1';
-        brushSize = Math.max(1, Math.min(100, Number(saved.brushSize) || 8)); brushOpacity = Math.max(.05, Math.min(1, Number(saved.brushOpacity) || 1)); pressureEnabled = saved.pressureEnabled !== false; $("pressureEnabled").checked = pressureEnabled;
+        brushSize = Math.max(1, Math.min(100, Number(saved.brushSize) || 8)); brushOpacity = Math.max(.05, Math.min(1, Number(saved.brushOpacity) || 1)); pressureEnabled = saved.pressureEnabled !== false; $("pressureEnabled").checked = pressureEnabled; stylusOnly = saved.stylusOnly !== false; $('stylusOnly').checked = stylusOnly;
         syncLayers(); setTool(tool); setColor(color, false); $('brushSize').value = String(brushSize); $('brushOpacity').value = String(Math.round(brushOpacity * 100)); updateBrushLabels();
         if (Number.isFinite(saved.zoom) && Number.isFinite(saved.panX) && Number.isFinite(saved.panY)) { zoom = Math.max(.08, Math.min(64, saved.zoom)); panX = saved.panX; panY = saved.panY; applyView(); }
         updateSave('Seu último desenho foi aberto'); return true;
@@ -327,8 +327,8 @@
   function endPointer(event) {
     if(event.pointerType==='touch') { if(ignoredPointers.delete(event.pointerId))return;touchPoints.delete(event.pointerId); if(pinch&&pinch.ids.includes(event.pointerId)){pinch=null;pointer=null;queueSave();} }
     if(!pointer||event.pointerId!==pointer.id)return;
-    const wasDrawing=pointer.drawing;if(wasDrawing)flushNetStroke();pointer=null;viewport.classList.remove('panning');
-    if(wasDrawing)queueSave();
+    const wasDrawing=pointer.drawing,wasMoving=pointer.moving;if(wasDrawing)flushNetStroke();pointer=null;viewport.classList.remove('panning');
+    if(wasDrawing||wasMoving)queueSave();
   }
   viewport.addEventListener('pointerdown',event=>{
     if(event.button!==undefined&&event.button!==0)return;
@@ -344,7 +344,7 @@
         pinch={ids:points.map(item=>item[0]),distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),zoom,worldX:(cx-panX)/zoom,worldY:(cy-panY)/zoom};viewport.classList.remove('panning');return;
       }
     }
-    const p=pointFromEvent(event),moving=tool==='hand'||spaceDown||(collab.connected&&(collab.mode==='assistir'||collab.syncing));
+    const p=pointFromEvent(event),moving=tool==='hand'||spaceDown||(stylusOnly&&event.pointerType==='touch')||(collab.connected&&(collab.mode==='assistir'||collab.syncing));
     pointer={id:event.pointerId,last:p,screen:{x:event.clientX,y:event.clientY},drawing:false,moving};
     if(moving){viewport.classList.add('panning');return;}
     if(collab.connected&&(collab.mode==='assistir'||collab.syncing))return;
@@ -374,6 +374,7 @@
   $('brushSize').addEventListener('input',e=>{brushSize=Number(e.target.value);updateBrushLabels();queueSave();});
   $('brushOpacity').addEventListener('input',e=>{brushOpacity=Number(e.target.value)/100;updateBrushLabels();queueSave();});
   $('pressureEnabled').addEventListener('change',e=>{pressureEnabled=e.target.checked;queueSave();});
+  $('stylusOnly').addEventListener('change',e=>{stylusOnly=e.target.checked;queueSave();showToast(stylusOnly?'A canetinha desenha; o dedo move a folha.':'O toque e a canetinha podem desenhar.');});
   $('layerOpacity').addEventListener('input',e=>{const layer=activeLayer();layer.opacity=Number(e.target.value)/100;layer.canvas.style.opacity=String(layer.opacity);$('layerOpacityOut').value=e.target.value+'%';queueSave();});
   $('layerOpacity').addEventListener('change',()=>{const layer=activeLayer();sendDrawingOp({type:'layer-update',id:layer.id,opacity:layer.opacity});});
   $('addLayer').addEventListener('click',()=>{const name=`Camada ${layerSeq+1}`,item=addFreshLayer(name);queueSave();sendDrawingOp({type:'layer-add',index:layers.indexOf(item),layer:{id:item.id,name:item.name,visible:item.visible,opacity:item.opacity}});});
