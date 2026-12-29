@@ -43,3 +43,6 @@
 
 /* O controle de canetinha acompanha o conteúdo e não estica pela barra. */
 .rb-toolbar .rb-stylus-toggle{flex:0 0 auto!important;width:auto!important;min-width:0!important;grid-column:auto!important;min-height:36px;padding:0 9px;white-space:nowrap}
+
+/* Tamanhos rápidos para a ferramenta de desenho selecionada. */
+.rb-brush-presets{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-height:34px;padding:2px 4px}.rb-brush-presets[hidden]{display:none!important}.rb-brush-presets-label{margin-right:2px;color:var(--rb-muted);font-size:10px;white-space:nowrap}.rb-size-option{flex:0 0 32px;width:32px;min-width:32px;height:30px;padding:0;border:1px solid #303f60;border-radius:8px;background:#0e172c;color:#cbd9f6;font-size:11px;font-weight:700;cursor:pointer}.rb-size-option:hover{border-color:#4ba7a9}.rb-size-option.active{border-color:#377b8a;background:#113141;color:#77fff0}
