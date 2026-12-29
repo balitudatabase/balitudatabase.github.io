@@ -599,6 +599,7 @@
     '.jj-linkbox small{color:#aab3d6}.jj-link-url{width:100%;box-sizing:border-box;border:1px solid #ffffff2a;border-radius:10px;background:#070a1a;color:#9ff0d4;padding:8px 10px;font:13px ui-monospace,monospace}' +
     '.jj-zap{border-radius:999px;padding:8px 13px;font:700 13px system-ui,sans-serif;background:#25d366;color:#04140a;text-decoration:none}.jj-conv .jj-share{background:#ffffff1c;color:#fff}' +
     '.jj-dica{padding:6px 12px;background:#0b0f22;color:#9fb0e8;font-size:12px;text-align:center}.jj-tv.toque .jj-dica{display:none}';
+  css += '.jj-fab.jj-online-ativo{border-color:rgba(42,209,122,.36);box-shadow:0 6px 22px #0008,0 0 9px rgba(42,209,122,.18)}'+ '#bnav>.jj-fab.jj-na-nav.jj-online-ativo{border-color:rgba(42,209,122,.36)!important;box-shadow:0 4px 14px #0007,0 0 9px rgba(42,209,122,.18)!important}';
   function pronto(f) { if (document.body) f(); else addEventListener('DOMContentLoaded', f); }
   pronto(function () { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); });
   var avisoT = 0;
@@ -737,6 +738,7 @@
       else { if (fab.parentNode !== document.body) document.body.appendChild(fab); fab.classList.remove('jj-na-barra', 'jj-na-nav'); }
       ativarArrastoBalao(fab);
       fab.innerHTML = barra ? '👥 Convidar' + (pessoas.length ? '<b class="jj-qtd">' + pessoas.length + '</b>' : '') : '<i></i>Online agora · ' + pessoas.length;
+      fab.classList.toggle('jj-online-ativo', !barra && pessoas.length > 0);
       fab.title = barra ? 'Convidar alguém para jogar com você' + (pessoas.length ? ' (' + pessoas.length + ' online agora)' : '') : 'Arraste para mover. Use Alt e as setas para mover pelo teclado.';
       posicionarBalao(fab);
       var painel = document.querySelector('.jj-painel');
