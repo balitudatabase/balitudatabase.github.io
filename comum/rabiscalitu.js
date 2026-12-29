@@ -84,7 +84,7 @@
     $('undo').disabled=on; $('redo').disabled=on;
     const locked=on&&(collab.mode==='assistir'||collab.syncing);
     viewport.classList.toggle('rb-watching',locked);
-    document.querySelectorAll('.rb-tool,#brushSize,#brushOpacity,#stylusOnly,#colorPickerToggle,#hexColor,#nativeColor,#hueRange,#colorPad,#addLayer,#moveLayerUp,#moveLayerDown,#deleteLayer,#layerOpacity,#newProject,#imageInput').forEach(node=>{node.disabled=locked;});
+    document.querySelectorAll('.rb-tool,#brushSize,#brushOpacity,#brushPresets button,#stylusOnly,#colorPickerToggle,#hexColor,#nativeColor,#hueRange,#colorPad,#addLayer,#moveLayerUp,#moveLayerDown,#deleteLayer,#layerOpacity,#newProject,#imageInput').forEach(node=>{node.disabled=locked;});
     layerList.inert=locked;$('swatches').inert=locked;$('colorPopover').inert=locked;$('colorPad').tabIndex=locked?-1:0;if(locked)setColorPopover(false);
     $('collabChatDock').hidden=!on;$('collabChatPanel').hidden=!on||!collab.chatOpen;$('collabChatInput').disabled=!on||collab.syncing;$('collabChatToggle').setAttribute('aria-expanded',String(on&&collab.chatOpen));
     const badge=$('collabChatBadge');badge.hidden=!on||!collab.chatUnread;badge.textContent=String(collab.chatUnread);
@@ -243,7 +243,7 @@
     layers = []; addFreshLayer('Camada 1'); setColor(color, false); fitCanvas();
     return false;
   }
-  function setTool(next) { tool = next; document.querySelectorAll('.rb-tool').forEach(button => button.classList.toggle('active', button.dataset.tool === tool)); viewport.classList.toggle('pan', tool === 'hand' || spaceDown); queueSave(); }
+  function setTool(next) { tool = next; document.querySelectorAll('.rb-tool').forEach(button => button.classList.toggle('active', button.dataset.tool === tool)); viewport.classList.toggle('pan', tool === 'hand' || spaceDown); updateBrushPresets(); queueSave(); }
   function setColorPopover(open) { const button=$('colorPickerToggle'), panel=$('colorPopover'), visible=Boolean(open)&&!button.disabled; panel.hidden=!visible; button.setAttribute('aria-expanded',String(visible)); }
   function setColor(value, remember = true) {
     if (!/^#[0-9a-f]{6}$/i.test(value)) return;
@@ -266,7 +266,7 @@
     recent = [value, ...recent.filter(x => x !== value)].slice(0, 10); try { localStorage.setItem('rabiscalitu-colors:' + projectKey, JSON.stringify(recent)); } catch {}
     const box = $('swatches'); box.replaceChildren(); for (const c of recent) { const button = document.createElement('button'); button.type = 'button'; button.className = 'rb-swatch'; button.style.background = c; button.title = c.toUpperCase(); button.setAttribute('aria-label', 'Selecionar cor ' + c); button.addEventListener('click', () => { setColor(c); rgbToHsv(c); queueSave(); }); box.append(button); }
   }
-  function updateBrushLabels() { $('brushSizeOut').value = brushSize + ' px'; $('brushOpacityOut').value = Math.round(brushOpacity*100) + '%'; }
+  function updateBrushPresets() { const row=$('brushPresets'); if(!row)return; const hasSize=['pen','pencil','marker','airbrush','eraser'].includes(tool); row.hidden=!hasSize; row.querySelectorAll('[data-brush-size]').forEach(button=>{const active=Number(button.dataset.brushSize)===brushSize;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));}); } function updateBrushLabels() { $('brushSizeOut').value = brushSize + ' px'; $('brushOpacityOut').value = Math.round(brushOpacity*100) + '%'; updateBrushPresets(); }
   function applyView() {
     board.style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`; $('zoomOutValue').value = Math.round(zoom*100) + '%';
     const pixelMode = zoom >= 7; pixelGrid.classList.toggle('active', pixelMode);
@@ -371,7 +371,7 @@
   viewport.addEventListener('wheel',event=>{event.preventDefault();const r=viewport.getBoundingClientRect(),anchor={x:event.clientX-r.left,y:event.clientY-r.top},world={x:(anchor.x-panX)/zoom,y:(anchor.y-panY)/zoom};zoom=Math.max(.08,Math.min(64,zoom*(event.deltaY<0?1.16:.86)));panX=anchor.x-world.x*zoom;panY=anchor.y-world.y*zoom;applyView();queueSave();},{passive:false});
 
   document.querySelectorAll('.rb-tool').forEach(button=>button.addEventListener('click',()=>setTool(button.dataset.tool)));
-  $('brushSize').addEventListener('input',e=>{brushSize=Number(e.target.value);updateBrushLabels();queueSave();});
+  $('brushSize').addEventListener('input',e=>{brushSize=Number(e.target.value);updateBrushLabels();queueSave();}); $('brushPresets').addEventListener('click',event=>{const button=event.target.closest('[data-brush-size]');if(!button||button.disabled)return;brushSize=Number(button.dataset.brushSize);$('brushSize').value=String(brushSize);updateBrushLabels();queueSave();});
   $('brushOpacity').addEventListener('input',e=>{brushOpacity=Number(e.target.value)/100;updateBrushLabels();queueSave();});
   
   $('stylusOnly').addEventListener('change',e=>{stylusOnly=e.target.checked;queueSave();showToast(stylusOnly?'A canetinha desenha; o dedo move a folha.':'O toque e a canetinha podem desenhar.');});
