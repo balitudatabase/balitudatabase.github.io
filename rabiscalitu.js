@@ -13,7 +13,7 @@
   let dbPromise, layers = [], activeId = null, layerSeq = 0, tool = 'pen', color = '#31d8d1';
   let brushSize = 8, brushOpacity = 1, zoom = 1, panX = 0, panY = 0;
   let pointer = null, pinch = null, spaceDown = false, saveTimer = 0, toastTimer = 0, dirtyVersion = 0, pressureEnabled = true, hsv = {h:176,s:0.78,v:0.85};
-  const touchPoints = new Map();
+  const touchPoints = new Map(), ignoredPointers = new Set();
   const collab = {ws:null, room:'', mode:'', action:'', id:'', members:new Map(), connected:false, syncing:false, pendingOps:[], snapshot:null, imageTransfers:new Map(), remoteCursors:new Map(), lastCursorAt:0, leaving:false, returnProjectKey:'', chatOpen:false, chatUnread:0};
   const undoStack = [], redoStack = [], historyLimit = matchMedia('(pointer: coarse)').matches ? 6 : 12;
 
@@ -325,7 +325,7 @@
     const now=performance.now();if(now-collab.lastCursorAt<100)return;collab.lastCursorAt=now;roomSend({t:'r-cursor',x:Math.max(0,Math.min(W,point.x)),y:Math.max(0,Math.min(H,point.y))});
   }
   function endPointer(event) {
-    if(event.pointerType==='touch') { touchPoints.delete(event.pointerId); if(pinch&&pinch.ids.includes(event.pointerId)){pinch=null;pointer=null;queueSave();} }
+    if(event.pointerType==='touch') { if(ignoredPointers.delete(event.pointerId))return;touchPoints.delete(event.pointerId); if(pinch&&pinch.ids.includes(event.pointerId)){pinch=null;pointer=null;queueSave();} }
     if(!pointer||event.pointerId!==pointer.id)return;
     const wasDrawing=pointer.drawing;if(wasDrawing)flushNetStroke();pointer=null;viewport.classList.remove('panning');
     if(wasDrawing)queueSave();
@@ -333,7 +333,7 @@
   viewport.addEventListener('pointerdown',event=>{
     if(event.button!==undefined&&event.button!==0)return;
     const touch=event.pointerType==='touch',insideBoard=board.contains(event.target);
-    if(touch&&!insideBoard&&touchPoints.size===0)return;
+    if(touch&&(ignoredPointers.size||(!insideBoard&&touchPoints.size===0))){ignoredPointers.add(event.pointerId);return;}
     event.preventDefault();try{viewport.setPointerCapture(event.pointerId);}catch{}
     if(event.pointerType==='touch') {
       touchPoints.set(event.pointerId,{x:event.clientX,y:event.clientY});
@@ -354,6 +354,7 @@
     sendRemoteCursor(p);
   });
   viewport.addEventListener('pointermove',event=>{
+    if(ignoredPointers.has(event.pointerId))return;
     if(event.pointerType==='touch'&&touchPoints.has(event.pointerId))touchPoints.set(event.pointerId,{x:event.clientX,y:event.clientY});
     if(pinch&&pinch.ids.includes(event.pointerId)) {
       const a=touchPoints.get(pinch.ids[0]),b=touchPoints.get(pinch.ids[1]);if(!a||!b)return;
@@ -365,7 +366,7 @@
     if(!pointer.drawing){if(collab.connected&&collab.mode==='desenhar')sendRemoteCursor(pointFromEvent(event));return;}const p=pointFromEvent(event),pressure=pressureAt(event);drawSegment(pointer.ctx,pointer.last,p,pointer.lastPressure,pressure);pointer.lastPressure=pressure;pointer.last=p;
     if(pointer.netStroke){pointer.netStroke.points.push([p.x,p.y,pressure]);if(pointer.netStroke.points.length>=20||performance.now()-pointer.netStroke.lastFlush>=55)flushNetStroke();sendRemoteCursor(p);}
   });
-  viewport.addEventListener('pointerup',event=>{if(event.pointerType==='touch'){touchPoints.delete(event.pointerId);if(pinch&&pinch.ids.includes(event.pointerId)){pinch=null;pointer=null;queueSave();}}if(pointer&&pointer.id===event.pointerId&&!pointer.moving&&tool==='bucket'&&!(collab.connected&&(collab.mode==='assistir'||collab.syncing))){const layer=activeLayer(),p=pointFromEvent(event);pushUndo(layer);bucketFill(p,layer,color,brushOpacity);sendDrawingOp({type:'bucket',layerId:layer.id,x:p.x,y:p.y,color,opacity:brushOpacity});}endPointer(event);});
+  viewport.addEventListener('pointerup',event=>{if(ignoredPointers.delete(event.pointerId))return;if(event.pointerType==='touch'){touchPoints.delete(event.pointerId);if(pinch&&pinch.ids.includes(event.pointerId)){pinch=null;pointer=null;queueSave();}}if(pointer&&pointer.id===event.pointerId&&!pointer.moving&&tool==='bucket'&&!(collab.connected&&(collab.mode==='assistir'||collab.syncing))){const layer=activeLayer(),p=pointFromEvent(event);pushUndo(layer);bucketFill(p,layer,color,brushOpacity);sendDrawingOp({type:'bucket',layerId:layer.id,x:p.x,y:p.y,color,opacity:brushOpacity});}endPointer(event);});
   viewport.addEventListener('pointercancel',endPointer);viewport.addEventListener('lostpointercapture',endPointer);
   viewport.addEventListener('wheel',event=>{event.preventDefault();const r=viewport.getBoundingClientRect(),anchor={x:event.clientX-r.left,y:event.clientY-r.top},world={x:(anchor.x-panX)/zoom,y:(anchor.y-panY)/zoom};zoom=Math.max(.08,Math.min(64,zoom*(event.deltaY<0?1.16:.86)));panX=anchor.x-world.x*zoom;panY=anchor.y-world.y*zoom;applyView();queueSave();},{passive:false});
 
