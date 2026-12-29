@@ -111,7 +111,7 @@
     collab.ws=ws;ws.onopen=()=>{if(collab.ws===ws)collabStatus('Conexão aberta. Entrando na sala…')};
     ws.onmessage=event=>{let message;try{message=JSON.parse(event.data)}catch{return}handleRoomMessage(message).catch(error=>{console.warn('Rabiscalitu sala:',error);collabStatus('Não consegui sincronizar este desenho.',true)})};
     ws.onerror=()=>{if(collab.ws===ws)collabStatus('A conexão com a sala falhou. Confira sua internet e tente novamente.',true)};
-    ws.onclose=()=>{if(collab.ws!==ws)return;const left=collab.leaving,restorePersonal=collab.action==='entrar';collab.ws=null;collab.connected=false;collab.syncing=false;collab.members.clear();clearRemoteCursors();collabUi();if(restorePersonal){projectKey=collab.returnProjectKey||personalProjectKey;loadProject().then(()=>{if(left)showToast('Você saiu da sala; seu desenho pessoal foi restaurado.');});}if(!left)collabStatus('A sala foi encerrada ou perdeu a conexão. Você pode criar outra.',true);};
+    ws.onclose=()=>{if(collab.ws!==ws)return;const left=collab.leaving,restorePersonal=collab.action==='entrar';collab.ws=null;collab.connected=false;collab.syncing=false;collab.members.clear();clearRemoteCursors();collabUi();if(restorePersonal){clearTimeout(saveTimer);dirtyVersion++;projectKey=collab.returnProjectKey||personalProjectKey;loadProject().then(()=>{if(left)showToast('Você saiu da sala; seu desenho pessoal foi restaurado.');});}if(!left)collabStatus('A sala foi encerrada ou perdeu a conexão. Você pode criar outra.',true);};
   }
   function memberSummary() { collabUi(); }
   function peerColor(id) { let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h} 82% 68%)`; }
