@@ -102,8 +102,9 @@
     room=String(room||'').trim().toUpperCase();if(!/^[A-Z0-9_-]{12}$/.test(room)){collabStatus('O código da sala precisa ter 12 caracteres.',true);return;}
     if(collab.ws&&collab.ws.readyState<2){collab.leaving=true;collab.ws.close();}
     collab.room=room;collab.action=action;collab.mode=mode;collab.id='';collab.members.clear();collab.connected=false;collab.syncing=action==='entrar';collab.pendingOps=[];collab.snapshot=null;collab.imageTransfers.clear();collab.leaving=false;collabStatus('Conectando à sala…');collabUi();
-    const token=await siteToken();if(!token){collab.syncing=false;collabStatus('Entre na sua conta Balitu e tente de novo.',true);return;}
-    const url=new URL('wss://balitu-porteiro.alaorfrangullysjunior.workers.dev/rabiscalitu-room');url.searchParams.set('sala',room);url.searchParams.set('acao',action);url.searchParams.set('modo',mode);url.searchParams.set('t',token);
+    const token=await siteToken();let guestName='';
+    if(!token){if(action==='criar'){collab.syncing=false;collabStatus('Entre na sua conta Balitu para criar uma sala.',true);return;}guestName=String(new URL(location.href).searchParams.get('nome')||'').trim();if(!guestName)guestName=String(prompt('Qual nome devemos mostrar para você na sala?')||'').trim();guestName=guestName.replace(/[\u0000-\u001f<>"'`\\]/g,'').replace(/\s+/g,' ').slice(0,30);if(!guestName){collab.syncing=false;collabStatus('Digite um nome para entrar na sala.',true);return;}}
+    const url=new URL('wss://balitu-porteiro.alaorfrangullysjunior.workers.dev/rabiscalitu-room');url.searchParams.set('sala',room);url.searchParams.set('acao',action);url.searchParams.set('modo',mode);if(token)url.searchParams.set('t',token);else url.searchParams.set('nome',guestName);
     let ws;try{ws=new WebSocket(url)}catch{collab.syncing=false;collabStatus('Não consegui abrir a conexão agora.',true);return;}
     collab.ws=ws;ws.onopen=()=>{if(collab.ws===ws)collabStatus('Conexão aberta. Entrando na sala…')};
     ws.onmessage=event=>{let message;try{message=JSON.parse(event.data)}catch{return}handleRoomMessage(message).catch(error=>{console.warn('Rabiscalitu sala:',error);collabStatus('Não consegui sincronizar este desenho.',true)})};
