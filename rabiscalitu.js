@@ -8,12 +8,13 @@
   let account = String(window.BALITU_ME?.user || localStorage.getItem('bal-nuvem-email') || 'visitante').trim().toLowerCase();
   if (/github\.io$/.test(location.hostname)) account = (localStorage.getItem('bal-nuvem-email') || account).trim().toLowerCase();
   account = account.replace(/[^a-z0-9@._+-]/g, '_') || 'visitante';
-  const projectKey = 'account:' + account;
+  const personalProjectKey = 'account:' + account;
+  let projectKey = personalProjectKey;
   let dbPromise, layers = [], activeId = null, layerSeq = 0, tool = 'pen', color = '#31d8d1';
   let brushSize = 8, brushOpacity = 1, zoom = 1, panX = 0, panY = 0;
   let pointer = null, pinch = null, spaceDown = false, saveTimer = 0, toastTimer = 0, dirtyVersion = 0, pressureEnabled = true, hsv = {h:176,s:0.78,v:0.85};
   const touchPoints = new Map();
-  const collab = {ws:null, room:'', mode:'', action:'', id:'', members:new Map(), connected:false, syncing:false, pendingOps:[], snapshot:null, imageTransfers:new Map(), remoteCursors:new Map(), lastCursorAt:0, leaving:false};
+  const collab = {ws:null, room:'', mode:'', action:'', id:'', members:new Map(), connected:false, syncing:false, pendingOps:[], snapshot:null, imageTransfers:new Map(), remoteCursors:new Map(), lastCursorAt:0, leaving:false, returnProjectKey:''};
   const undoStack = [], redoStack = [], historyLimit = matchMedia('(pointer: coarse)').matches ? 6 : 12;
 
   function db() {
@@ -106,10 +107,11 @@
     if(!token){if(action==='criar'){collab.syncing=false;collabStatus('Entre na sua conta Balitu para criar uma sala.',true);return;}guestName=String(new URL(location.href).searchParams.get('nome')||'').trim();if(!guestName)guestName=String(prompt('Qual nome devemos mostrar para você na sala?')||'').trim();guestName=guestName.replace(/[\u0000-\u001f<>"'`\\]/g,'').replace(/\s+/g,' ').slice(0,30);if(!guestName){collab.syncing=false;collabStatus('Digite um nome para entrar na sala.',true);return;}}
     const url=new URL('wss://balitu-porteiro.alaorfrangullysjunior.workers.dev/rabiscalitu-room');url.searchParams.set('sala',room);url.searchParams.set('acao',action);url.searchParams.set('modo',mode);if(token)url.searchParams.set('t',token);else url.searchParams.set('nome',guestName);
     let ws;try{ws=new WebSocket(url)}catch{collab.syncing=false;collabStatus('Não consegui abrir a conexão agora.',true);return;}
+    if(action==='entrar'){collab.returnProjectKey=personalProjectKey;projectKey='room:'+room+':'+account;}
     collab.ws=ws;ws.onopen=()=>{if(collab.ws===ws)collabStatus('Conexão aberta. Entrando na sala…')};
     ws.onmessage=event=>{let message;try{message=JSON.parse(event.data)}catch{return}handleRoomMessage(message).catch(error=>{console.warn('Rabiscalitu sala:',error);collabStatus('Não consegui sincronizar este desenho.',true)})};
     ws.onerror=()=>{if(collab.ws===ws)collabStatus('A conexão com a sala falhou. Confira sua internet e tente novamente.',true)};
-    ws.onclose=()=>{if(collab.ws!==ws)return;const left=collab.leaving;collab.ws=null;collab.connected=false;collab.syncing=false;collab.members.clear();clearRemoteCursors();collabUi();if(!left)collabStatus('A sala foi encerrada ou perdeu a conexão. Você pode criar outra.',true);};
+    ws.onclose=()=>{if(collab.ws!==ws)return;const left=collab.leaving,restorePersonal=collab.action==='entrar';collab.ws=null;collab.connected=false;collab.syncing=false;collab.members.clear();clearRemoteCursors();collabUi();if(restorePersonal){projectKey=collab.returnProjectKey||personalProjectKey;loadProject().then(()=>{if(left)showToast('Você saiu da sala; seu desenho pessoal foi restaurado.');});}if(!left)collabStatus('A sala foi encerrada ou perdeu a conexão. Você pode criar outra.',true);};
   }
   function memberSummary() { collabUi(); }
   function peerColor(id) { let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h} 82% 68%)`; }
@@ -140,10 +142,11 @@
   }
   async function applySnapshot() {
     const snapshot=collab.snapshot;if(!snapshot)return;
+    const sessionRoom=collab.room;
     collab.remoteApplying=true;
     try {
       const oldZoom=zoom,oldPanX=panX,oldPanY=panY;layers=[];
-      for(const info of snapshot.meta.layers||[]){const layer=makeLayer(info.name,{id:info.id,visible:info.visible,opacity:info.opacity});const data=(snapshot.blobs.get(info.id)||[]).join('');if(data){const image=await blobImage(base64Blob(data));layer.canvas.getContext('2d').drawImage(image,0,0,W,H);image.close?.();}layers.push(layer);}
+      for(const info of snapshot.meta.layers||[]){if(!collab.connected||collab.room!==sessionRoom)return;const layer=makeLayer(info.name,{id:info.id,visible:info.visible,opacity:info.opacity});const data=(snapshot.blobs.get(info.id)||[]).join('');if(data){const image=await blobImage(base64Blob(data));if(!collab.connected||collab.room!==sessionRoom){image.close?.();return;}layer.canvas.getContext('2d').drawImage(image,0,0,W,H);image.close?.();}layers.push(layer);}
       if(!layers.length)layers.push(makeLayer('Camada 1'));
       activeId=layers.some(layer=>layer.id===snapshot.meta.activeId)?snapshot.meta.activeId:layers[layers.length-1].id;layerSeq=Math.max(layerSeq,layers.length);
       tool=['pen','pencil','marker','airbrush','eraser','bucket','hand'].includes(snapshot.meta.tool)?snapshot.meta.tool:'pen';color=/^#[0-9a-f]{6}$/i.test(snapshot.meta.color||'')?snapshot.meta.color:color;brushSize=Math.max(1,Math.min(100,Number(snapshot.meta.brushSize)||8));brushOpacity=Math.max(.05,Math.min(1,Number(snapshot.meta.brushOpacity)||1));pressureEnabled=snapshot.meta.pressureEnabled!==false;
