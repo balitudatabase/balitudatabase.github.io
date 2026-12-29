@@ -40,3 +40,6 @@
 
 /* Remove o botão flutuante de conversa do quadro. */
 .rb-chat-toggle{display:none!important}
+
+/* O controle de canetinha acompanha o conteúdo e não estica pela barra. */
+.rb-toolbar .rb-stylus-toggle{flex:0 0 auto!important;width:auto!important;min-width:0!important;grid-column:auto!important;min-height:36px;padding:0 9px;white-space:nowrap}
