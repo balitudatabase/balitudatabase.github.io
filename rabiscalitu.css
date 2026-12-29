@@ -16,3 +16,6 @@
 @media(max-width:540px){.rb-tool-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;scroll-snap-type:none}.rb-tool{width:100%;min-width:0;min-height:54px;justify-content:center}}
 .rb-live-status{display:inline-flex;align-items:center;gap:6px;color:#8df1c5;font-size:10px;font-weight:700}.rb-live-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#36df9b;box-shadow:0 0 8px #36df9b}.rb-live-status.error{color:#ff9baa}.rb-live-status.error:before{background:#ff647a;box-shadow:0 0 8px #ff647a}.rb-live-count{color:var(--rb-muted);font-size:10px;white-space:nowrap}
 @media(max-width:800px){.rb-viewport{touch-action:pan-y;overscroll-behavior:auto}.rb-board canvas{touch-action:none}}
+.rb-stylus-toggle{display:flex;align-items:center;gap:5px;white-space:nowrap;color:#c3d3f2;font-size:10px;font-weight:650;cursor:pointer}.rb-stylus-toggle input{width:15px;height:15px;margin:0;accent-color:var(--rb-accent)}
+@media(max-width:800px){.rb-stylus-toggle{min-height:34px;padding:0 6px;border:1px solid #2c3b5b;border-radius:9px;background:#0e172c}}
+@media(max-width:540px){.rb-pressure-toggle,.rb-stylus-toggle{order:0;grid-column:span 3;width:100%;min-width:0;min-height:42px;justify-content:center;padding:0 4px;white-space:normal;text-align:center;font-size:9px}}
