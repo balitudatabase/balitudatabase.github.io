@@ -493,7 +493,8 @@
   function mandar(m) { if (ws && ws.readyState === 1) { ws.send(typeof m === 'string' ? m : JSON.stringify(m)); return true; } return false; }
   function jogoDe(g) { return g ? {id: g.id, name: g.name, console: g.console || '', core: g.core || ''} : null; }
   function jogandoAgora() { try { return !document.getElementById('player').hidden && typeof currentGame !== 'undefined' ? currentGame : null; } catch (e) { return null; } }
-  function contarOnde() { document.documentElement.classList.toggle('jj-partida', !!partida); mandar({t: 'onde', pagina: location.pathname, jogo: jogoDe(partida ? partida.jogo : jogandoAgora()), vendo: assistindo ? assistindo.alvo.email : ''}); }
+  function contarOnde() { document.documentElement.classList.toggle('jj-partida', !!partida); mandar({t: 'onde', pagina: location.pathname, jogo: jogoDe(partida ? partida.jogo : jogandoAgora()), vendo: assistindo ? assistindo.alvo.email : '', rabiscalitu: window.__rabiscalituOnlineRoom || ''}); }
+  window.addEventListener('rabiscalitu-presence', contarOnde);
   setInterval(contarOnde, 60000);
 
   function receber(m) {
@@ -527,6 +528,7 @@
   function limpo(nome) { return String(nome || '').replace(/^\s*\d{1,5}\s*[-._)]?\s+(?=\S)/, '').replace(/\s*[\[(][^\])]*[\])]/g, '').trim() || nome; }
   function onde(p) {
     if (p.convidado) return 'convidado pelo seu link';
+    if (p.rabiscalituRoom) return 'desenhando no Rabiscalitu';
     if (p.jogo && p.jogo.name) return 'jogando ' + limpo(p.jogo.name);
     var mapa = {'/jogos.html': 'nos Jogos', '/jogos': 'nos Jogos', '/balito-leitor/': 'no Reader', '/fotos.html': 'nas Fotos', '/balituflix/': 'no Flix', '/xadrez.html': 'no Xadrez', '/': 'no início'};
     return mapa[p.pagina] || 'no site';
@@ -539,7 +541,7 @@
      '#bnav>.jj-fab.jj-na-nav i{width:7px!important;height:7px!important;margin-right:0!important;flex:none!important}@media(max-width:480px){#bnav>.jj-fab.jj-na-nav{right:7px!important;height:26px!important;min-height:26px!important;padding:4px 8px!important;font-size:11px!important;gap:5px!important}}' +
     '.jj-painel{position:fixed;right:14px;bottom:calc(var(--jj-base,84px) + 50px);z-index:2147483000;width:min(340px,calc(100vw - 28px));max-height:60vh;overflow:auto;background:#0f1428f7;color:#eef1ff;border:1px solid #ffffff22;border-radius:18px;padding:14px;font:14px/1.4 system-ui,sans-serif;box-shadow:0 12px 40px #000a}' +
     '.jj-painel h3{margin:0 0 4px;font-size:16px}.jj-painel .jj-sub{margin:0 0 10px;color:#aab3d6;font-size:12.5px}' +
-    '.jj-p{display:block;padding:11px;margin:0 0 9px;border:1px solid #ffffff14;border-radius:14px;background:#ffffff08}.jj-p.jj-joga{border-color:#2ad17a40;background:linear-gradient(160deg,#2ad17a14,#ffffff06)}.jj-p-top{display:flex;align-items:center;gap:11px}.jj-p img,.jj-p .jj-av{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#2a3157;display:grid;place-items:center;font-weight:700;flex:none}' +
+    '.jj-p{display:block;padding:11px;margin:0 0 9px;border:1px solid #ffffff14;border-radius:14px;background:#ffffff08}.jj-p.jj-joga,.jj-p.jj-rabisco{border-color:#2ad17a55;background:linear-gradient(160deg,#2ad17a14,#ffffff06)}.jj-p-top{display:flex;align-items:center;gap:11px}.jj-p img,.jj-p .jj-av{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#2a3157;display:grid;place-items:center;font-weight:700;flex:none}' +
     '.jj-p .jj-p-tx{flex:1;min-width:0}.jj-p b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jj-p small{display:block;color:#9fb0e8;font-size:12.5px;line-height:1.35;margin-top:1px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.jj-p small em{font-style:normal;color:#d9f7e7;font-weight:600}.jj-vivo{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2ad17a;box-shadow:0 0 0 3px #2ad17a33;margin-right:6px;vertical-align:1px}' +
     '.jj-grupo{border:1px solid #2ad17a55;border-radius:16px;padding:6px 6px 0;margin:0 0 9px;background:#2ad17a0c}.jj-grupo .jj-p{margin:0 0 6px;border:0;background:transparent}.jj-meu{padding:8px 10px}.jj-plateia{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 0;font-size:12.5px;color:#bfe9d0}.jj-plateia b{font-weight:600;margin-right:6px}.jj-plateia img,.jj-plateia .jj-av{width:22px!important;height:22px!important;min-width:22px;border-radius:50%;object-fit:cover;font-size:11px!important;display:inline-grid;place-items:center}' +
     '.jj-p-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.jj-p-acoes .jj-larga{grid-column:1/-1}.jj-p .jj-p-acoes button:only-child{grid-column:1/-1}.jj-p .jj-p-acoes button{width:100%;margin:0;padding:10px 8px;border-radius:11px;font:700 13.5px system-ui,sans-serif;white-space:nowrap}.jj-p .jj-p-acoes .jj-b2{background:#ffffff17;color:#fff;border:1px solid #ffffff22}' +
@@ -751,15 +753,18 @@
       // Cartão por pessoa: foto + nome + onde está; embaixo, botões do mesmo tamanho (nada espremido ao lado do nome).
       var cartao = function (p) {
         var joga = !!(p.jogo && p.jogo.name && !p.convidado);
+        var desenho = !!p.rabiscalituRoom;
         var comigo = conversa && conversa.com.email === p.email;
         var falar = '<button type="button" class="jj-b2" data-falar="' + esc(p.email) + '"' + (partida ? ' disabled' : '') + '>' + (comigo ? '📞 Desligar' : '🎤 Conversar') + '</button>';
-        var acoes = joga
+        var acoes = desenho
+          ? '<button type="button" class="jj-b1" data-assistir-rabiscalitu="' + esc(p.rabiscalituRoom) + '">👀 Assistir</button>' + falar
+          : joga
           ? '<button type="button" class="jj-b2" data-ver="' + esc(p.email) + '"' + (partida || assistindo ? ' disabled' : '') + '>👀 Assistir</button>' +
             '<button type="button" class="jj-b1" data-pedir="' + esc(p.email) + '"' + (partida ? ' disabled' : '') + '>🎮 Pedir para jogar</button>' + falar.replace('jj-b2', 'jj-b2 jj-larga')
           : !naPaginaDeJogos ? falar.replace('jj-b2', 'jj-b1') + '<button type="button" class="jj-b2" data-jogos="1">🎮 Ir aos Jogos</button>'
           : falar + '<button type="button" class="jj-b1" data-chamar="' + esc(p.email) + '"' + (podeChamar ? '' : ' disabled') + '>🎮 Chamar para jogar</button>';
-        return '<div class="jj-p' + (joga ? ' jj-joga' : '') + '"><div class="jj-p-top">' + avatar(p) + '<div class="jj-p-tx"><b>' + esc(p.nome) + '</b><small>' +
-          (joga ? '<i class="jj-vivo"></i>Jogando <em>' + esc(limpo(p.jogo.name)) + '</em>' : esc(onde(p))) + '</small></div></div>' +
+        return '<div class="jj-p' + (desenho ? ' jj-rabisco' : joga ? ' jj-joga' : '') + '"><div class="jj-p-top">' + avatar(p) + '<div class="jj-p-tx"><b>' + esc(p.nome) + '</b><small>' +
+          (desenho ? '<i class="jj-vivo"></i>Desenhando <em>no Rabiscalitu</em>' : joga ? '<i class="jj-vivo"></i>Jogando <em>' + esc(limpo(p.jogo.name)) + '</em>' : esc(onde(p))) + '</small></div></div>' +
           '<div class="jj-p-acoes">' + acoes + '</div></div>';
       };
       // Grupo (2026-12-14, pedido do Alaor): quem joga e quem está assistindo ficam num balão só, com "Entrar no grupo".
@@ -777,7 +782,7 @@
       var lista = pessoas.filter(function (p) { return !noGrupo[p.email]; }).map(grupoHtml).join('') +
         (meus.length ? '<div class="jj-grupo jj-meu"><div class="jj-plateia">👀 Assistindo você: ' + meus.map(function (x) { return avatar(x) + '<b>' + esc(x.nome) + '</b>'; }).join('') + '</div></div>' : '');
       painel.innerHTML = '<div class="jj-cab"><h3>Quem está online <span>' + pessoas.length + '</span></h3><button type="button" class="jj-fechar" aria-label="Fechar">✕</button></div>' +
-        '<p class="jj-sub">' + (partida ? 'Você já está jogando a 2. Quem abrir o link agora entra para assistir.' : g ? 'Chame alguém para jogar <b>' + esc(limpo(g.name)) + '</b> com você.' : naPaginaDeJogos ? 'Converse por voz com quem está online enquanto escolhem um jogo, ou assista quem está jogando.' : 'Converse por voz ou assista quem está jogando.') + '</p>' + (!naPaginaDeJogos ? '' : barra ? botaoLink.replace('jj-link-btn', 'jj-link-btn jj-link-alto') : '') +
+        '<p class="jj-sub">' + (partida ? 'Você já está jogando a 2. Quem abrir o link agora entra para assistir.' : g ? 'Chame alguém para jogar <b>' + esc(limpo(g.name)) + '</b> com você.' : naPaginaDeJogos ? 'Converse por voz com quem está online enquanto escolhem um jogo, ou assista quem está jogando.' : 'Converse por voz, assista aos jogos e veja desenhos no Rabiscalitu.') + '</p>' + (!naPaginaDeJogos ? '' : barra ? botaoLink.replace('jj-link-btn', 'jj-link-btn jj-link-alto') : '') +
         (pessoas.length ? '<div class="jj-lista">' + lista + '</div>' : '<p class="jj-vazio">Ninguém mais está com o site aberto agora.</p>') +
         (barra || !naPaginaDeJogos ? '' : botaoLink);
       posicionarPainelBalao(fab);
@@ -787,9 +792,11 @@
       painel.querySelectorAll('[data-falar]').forEach(function (b) { b.onclick = function () { var p = pessoas.filter(function (x) { return x.email === b.dataset.falar; })[0]; if (conversa && conversa.com.email === b.dataset.falar) foneDesligar(true); else if (p) conversar(p); }; });
       painel.querySelectorAll('[data-pedir]').forEach(function (b) { b.onclick = function () { var p = pessoas.filter(function (x) { return x.email === b.dataset.pedir; })[0]; if (p) pedirParaJogar(p); }; });
       painel.querySelectorAll('[data-ver]').forEach(function (b) { b.onclick = function () { var p = pessoas.filter(function (x) { return x.email === b.dataset.ver; })[0]; if (p) assistir(p); }; });
+      painel.querySelectorAll('[data-assistir-rabiscalitu]').forEach(function (b) { b.onclick = function () { var room = String(b.dataset.assistirRabiscalitu || '').toUpperCase(); if (!/^[A-Z0-9_-]{12}$/.test(room)) return; try { sessionStorage.setItem('balitu-rabiscalitu-watch', room); location.href = '/rabiscalitu.html'; } catch (x) { aviso('Não consegui abrir o desenho neste aparelho.'); } }; });
       painel.querySelectorAll('[data-chamar]').forEach(function (b) { b.onclick = function () { var p = pessoas.filter(function (x) { return x.email === b.dataset.chamar; })[0]; if (p) chamar(p); }; });
     });
   }
+  window.addEventListener('balitu-online-open', function () { painelAberto = true; desenharOnline(); });
   // Em tela cheia o navegador só mostra o que está DENTRO do jogo: o painel, o link e os avisos de convite vão para lá
   // (e voltam ao sair). Sem isso o botão de convidar parecia não fazer nada.
   function acompanharTelaCheia() {
