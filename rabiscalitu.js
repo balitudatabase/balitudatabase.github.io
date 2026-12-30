@@ -15,7 +15,7 @@
   let editControlMode = 'brush';
   let pointer = null, pinch = null, spaceDown = false, saveTimer = 0, toastTimer = 0, dirtyVersion = 0, stylusOnly = true, hsv = {h:176,s:0.78,v:0.85};
   const touchPoints = new Map(), ignoredPointers = new Set();
-  const LIVE_ROOM_KEY = 'balitu-rabiscalitu-live', LIVE_ROOM_TTL = 24 * 60 * 60 * 1000;
+  const LIVE_ROOM_KEY = 'balitu-rabiscalitu-live';
   let pageLeaving = false;
   const collab = {ws:null, room:'', mode:'', action:'', id:'', host:false, resumeHost:false, everConnected:false, reconnectTimer:0, reconnectAttempt:0, members:new Map(), connected:false, syncing:false, pendingOps:[], snapshot:null, imageTransfers:new Map(), remoteCursors:new Map(), lastCursorAt:0, leaving:false, returnProjectKey:'', chatOpen:false, chatUnread:0};
   const undoStack = [], redoStack = [], historyLimit = matchMedia('(pointer: coarse)').matches ? 6 : 12;
@@ -89,7 +89,7 @@
   function readLiveRoom() {
     let saved = null;
     try { saved = JSON.parse(sessionStorage.getItem(LIVE_ROOM_KEY) || 'null'); } catch {}
-    if (!saved || !/^[A-Z0-9_-]{12}$/.test(String(saved.room || '')) || !['assistir','desenhar'].includes(saved.mode) || !Number.isFinite(Number(saved.at)) || Date.now() - Number(saved.at) > LIVE_ROOM_TTL) { clearLiveRoom(); return null; }
+    if (!saved || !/^[A-Z0-9_-]{12}$/.test(String(saved.room || '')) || !['assistir','desenhar'].includes(saved.mode) || !Number.isFinite(Number(saved.at))) { clearLiveRoom(); return null; }
     return saved;
   }
   function collabUi() {
@@ -226,7 +226,6 @@
     if(message.t==='r-snapshot-start'){collab.syncing=true;collab.snapshot={meta:message.meta||{},blobs:new Map()};collabUi();return;}
     if(message.t==='r-snapshot-chunk'){if(collab.snapshot){const parts=collab.snapshot.blobs.get(message.id)||[];parts.push(message.data||'');collab.snapshot.blobs.set(message.id,parts);}return;}
     if(message.t==='r-snapshot-end'){await applySnapshot();return;}
-    if(message.t==='r-ended'){collab.leaving=true;clearLiveRoom();collabStatus('A transmissão ao vivo foi encerrada.',true);try{collab.ws?.close()}catch{}return;}
     if(message.t==='r-op'){if(collab.syncing){collab.pendingOps.push(message.op);if(collab.pendingOps.length>2000)collab.pendingOps.splice(0,collab.pendingOps.length-1500);}else await applyRemoteOp(message.op);return;}
     if(message.t==='r-cursor')showRemoteCursor(message.from,message.x,message.y);
   }
