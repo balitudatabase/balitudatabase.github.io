@@ -10,7 +10,7 @@
   if (window.__jogarJunto) return; window.__jogarJunto = true;
   var WS = 'wss://balitu-porteiro.alaorfrangullysjunior.workers.dev';
   var ICE = [{urls: 'stun:stun.cloudflare.com:3478'}, {urls: 'stun:stun.l.google.com:19302'}];
-  var ws = null, eu = '', meuCid = '', meuNome = '', pessoas = [], tentativas = 0, pingT = 0, painelAberto = false;
+  var ws = null, eu = '', meuCid = '', meuNome = '', pessoas = [], tentativas = 0, pingT = 0, painelAberto = false, onlineCarregado = false, falhasToken = 0;
   var convitePendente = null;   // convite que eu mandei: {id, para, jogo}
   var partida = null;           // {id, papel: 'p1'|'p2', outro: {email, cid, nome}, pc, dc, jogo, ...}
   var naPaginaDeJogos = /\/jogos(\.html)?$/.test(location.pathname);
@@ -455,7 +455,9 @@
 
   // ---------- Login do site ----------
   function token() {
-    return fetch('/api/nuvem/meu-token', {cache: 'no-store', credentials: 'same-origin'}).then(function (r) { return r.ok ? r.json() : null; })
+    var opcoes = {cache: 'no-store', credentials: 'same-origin'};
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') opcoes.signal = AbortSignal.timeout(15000);
+    return fetch('/api/nuvem/meu-token', opcoes).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { return j && j.token ? j.token : null; }).catch(function () { return null; });
   }
   function dadosDoToken(t) {
@@ -482,12 +484,14 @@
   function conectar() {
     if (CONV) { conectarConvidado(); return; }
     token().then(function (t) {
-      if (!t) { setTimeout(conectar, 60000); return; }
+      if (!t) { onlineCarregado = false; desenharOnline(); var espera = [1000, 2500, 5000, 10000, 20000, 30000][Math.min(falhasToken++, 5)]; setTimeout(conectar, espera); return; }
+      falhasToken = 0;
       var d = dadosDoToken(t); eu = String(d.email || '').toLowerCase(); meuNome = primeiroNome(d.name || eu.split('@')[0]);
-      try { ws = new WebSocket(WS + '/saguao?t=' + encodeURIComponent(t)); } catch (e) { setTimeout(conectar, 30000); return; }
-      ws.onopen = function () { tentativas = 0; contarOnde(); clearInterval(pingT); pingT = setInterval(function () { mandar('ping'); }, 30000); };
+      try { ws = new WebSocket(WS + '/saguao?t=' + encodeURIComponent(t)); } catch (e) { setTimeout(conectar, 5000); return; }
+      var socket = ws, abrirTimer = setTimeout(function () { if (socket.readyState === WebSocket.CONNECTING) socket.close(); }, 9000);
+      ws.onopen = function () { clearTimeout(abrirTimer); tentativas = 0; contarOnde(); clearInterval(pingT); pingT = setInterval(function () { mandar('ping'); }, 30000); };
       ws.onmessage = function (e) { if (e.data === 'pong') return; var m; try { m = JSON.parse(e.data); } catch (x) { return; } receber(m); };
-      ws.onclose = function () { clearInterval(pingT); ws = null; setTimeout(conectar, Math.min(30000, 2000 * (++tentativas))); };
+      ws.onclose = function () { clearTimeout(abrirTimer); clearInterval(pingT); ws = null; onlineCarregado = false; pessoas = []; desenharOnline(); setTimeout(conectar, Math.min(12000, 2000 * (++tentativas))); };
     });
   }
   function mandar(m) { if (ws && ws.readyState === 1) { ws.send(typeof m === 'string' ? m : JSON.stringify(m)); return true; } return false; }
@@ -503,7 +507,7 @@
       if (CONV && m.email) { eu = m.email; meuNome = primeiroNome(m.nome); convAnfitriao = m.anfitriao || null; CONV.jogoLink = m.jogo || null; if (CONV.modo === 'jogar') convStatus('Pronto, ' + primeiroNome(m.nome) + '! Esperando ' + primeiroNome(convAnfitriao && convAnfitriao.nome) + ' começar' + (m.jogo && m.jogo.name ? ' o ' + limpo(m.jogo.name) : ' o jogo') + '…', 'ok'); else convPerguntar(); }
     }
     else if (m.t === 'online') {
-      pessoas = (m.pessoas || []).filter(function (p) { return p.email !== eu; }); desenharOnline(); pontoJogos();
+      onlineCarregado = true; pessoas = (m.pessoas || []).filter(function (p) { return p.email !== eu; }); desenharOnline(); pontoJogos();
       if (CONV && convAnfitriao && !partida && CONV.modo === 'jogar') { var la = pessoas.some(function (p) { return p.email === convAnfitriao.email; }); convStatus(la ? primeiroNome(convAnfitriao.nome) + ' já sabe que você chegou. Esperando ' + (primeiroNome(convAnfitriao.nome)) + ' começar…' : primeiroNome(convAnfitriao.nome) + ' não está com o site aberto agora. Assim que entrar, recebe o aviso de que você está esperando.', la ? 'ok' : ''); }
     }
     else if (m.t === 'convite') { if (CONV || (pedidoJogar && pedidoJogar.email === (m.de && m.de.email) && Date.now() < pedidoJogar.ate)) { pedidoJogar = null; aceitarConvite(m); } else mostrarConvite(m); }
@@ -651,9 +655,24 @@
     posBalao = {x: (x - 8) / Math.max(1, innerWidth - largura - 16), y: (y - 8) / Math.max(1, innerHeight - altura - 16)};
     if (!apenasMemoria) try { localStorage.setItem(chaveBalao, JSON.stringify(posBalao)); } catch (e) {}
   }
+  function alvoBalaoMusica() { return document.getElementById('musicPresence'); }
   function posicionarPainelBalao(fab) {
     var painel = document.querySelector('.jj-painel');
-    if (!painel || fab.parentNode !== document.body || !posBalao) return;
+    if (!painel) return;
+    if (fab.parentNode === alvoBalaoMusica()) {
+      var caixa = fab.getBoundingClientRect(), larguraMusica = Math.min(340, innerWidth - 16);
+      var playerMusica = document.getElementById('player'), navMusica = document.getElementById('bnav');
+      var limiteMusica = innerHeight;
+      if (navMusica && getComputedStyle(navMusica).position === 'fixed') limiteMusica = Math.min(limiteMusica, navMusica.getBoundingClientRect().top);
+      if (playerMusica && !playerMusica.hidden) limiteMusica = Math.min(limiteMusica, playerMusica.getBoundingClientRect().top);
+      var topoMusica = Math.min(caixa.bottom + 8, Math.max(8, limiteMusica - 48));
+      painel.style.width = larguraMusica + 'px';
+      painel.style.left = Math.max(8, Math.min(innerWidth - larguraMusica - 8, caixa.right - larguraMusica)) + 'px';
+      painel.style.top = topoMusica + 'px'; painel.style.right = 'auto'; painel.style.bottom = 'auto';
+      painel.style.maxHeight = Math.max(40, Math.min(innerHeight * 0.6, limiteMusica - topoMusica - 8)) + 'px';
+      return;
+    }
+    if (fab.parentNode !== document.body || !posBalao) return;
     var r = fab.getBoundingClientRect(), largura = Math.min(340, innerWidth - 16);
     painel.style.width = largura + 'px'; painel.style.right = 'auto'; painel.style.bottom = 'auto';
     var acima = Math.max(0, r.top - 16), abaixo = Math.max(0, innerHeight - r.bottom - 16), espaco = Math.max(acima, abaixo);
@@ -702,6 +721,7 @@
   // Fora dos Jogos: o balão sobe quando há um botão ou barra fixa no lugar dele e some com vídeo, janela ou foto em tela cheia.
   function lugarBalao() {
     var fab = document.querySelector('.jj-fab'); if (!fab || naPaginaDeJogos || document.hidden) return;
+    if (fab.parentNode === alvoBalaoMusica()) { fab.style.display = ''; posicionarPainelBalao(fab); return; }
     if (posBalao) { if (!arrastoBalao) posicionarBalao(fab); fab.style.display = ''; return; }
      var H = innerHeight, W = innerWidth, nav = document.getElementById('bnav'), some = !!nav && !nav.offsetHeight, base = 84;
      if (nav && fab.parentNode !== nav) { nav.appendChild(fab); fab.classList.add('jj-na-barra', 'jj-na-nav'); }
@@ -737,16 +757,23 @@
       var fab = document.querySelector('.jj-fab');
       if (!fab) { fab = document.createElement('button'); fab.type = 'button'; fab.className = 'jj-fab'; fab.onclick = function () { painelAberto = !painelAberto; desenharOnline(); }; document.body.appendChild(fab); }
       // Com o jogo aberto, o botão vai para a barra de cima do jogo (não fica por cima dos controles da tela).
-      var barra = barraDoJogo(), nav = document.getElementById('bnav');
-      if (barra) { if (fab.parentNode !== barra) barra.insertBefore(fab, document.getElementById('exitGame')); fab.classList.add('jj-na-barra'); fab.classList.remove('jj-na-nav'); }
+      var barra = barraDoJogo(), nav = document.getElementById('bnav'), musica = alvoBalaoMusica();
+      if (musica) {
+        if (fab.parentNode !== musica) musica.appendChild(fab);
+        fab.classList.add('jj-na-barra'); fab.classList.remove('jj-na-nav', 'jj-balao-movel');
+      }
+      else if (barra) { if (fab.parentNode !== barra) barra.insertBefore(fab, document.getElementById('exitGame')); fab.classList.add('jj-na-barra'); fab.classList.remove('jj-na-nav'); }
       else if (nav) { if (fab.parentNode !== nav) nav.appendChild(fab); fab.classList.add('jj-na-barra', 'jj-na-nav'); }
       else { if (fab.parentNode !== document.body) document.body.appendChild(fab); fab.classList.remove('jj-na-barra', 'jj-na-nav'); }
       ativarArrastoBalao(fab);
       fab.innerHTML = barra ? '👥 Convidar' + (pessoas.length ? '<b class="jj-qtd">' + pessoas.length + '</b>' : '') : '<i></i>Online agora · ' + pessoas.length;
-      fab.classList.toggle('jj-online-ativo', !barra && pessoas.length > 0);
-      fab.title = barra ? 'Convidar alguém para jogar com você' + (pessoas.length ? ' (' + pessoas.length + ' online agora)' : '') : 'Arraste para mover. Use Alt e as setas para mover pelo teclado.';
+      if (!barra && !onlineCarregado) fab.innerHTML = fab.innerHTML.replace(/\d+$/, '…');
+      fab.classList.toggle('jj-online-ativo', !barra && onlineCarregado && pessoas.length > 0);
+      fab.title = musica ? 'Ver pessoas online' : barra ? 'Convidar alguém para jogar com você' + (pessoas.length ? ' (' + pessoas.length + ' online agora)' : '') : 'Arraste para mover. Use Alt e as setas para mover pelo teclado.';
+      if (!barra && !onlineCarregado) fab.title = 'Conectando para mostrar quem est\u00e1 online.';
       posicionarBalao(fab);
       var painel = document.querySelector('.jj-painel');
+      fab.setAttribute('aria-expanded', String(painelAberto));
       if (!painelAberto) { if (painel) painel.remove(); lugarBalao(); return; }
       if (!painel) { painel = document.createElement('div'); painel.className = 'jj-painel'; document.body.appendChild(painel); }
       painel.classList.toggle('jj-alto', !!barra);
@@ -793,7 +820,13 @@
         (pessoas.length ? '<div class="jj-lista">' + lista + '</div>' : '<p class="jj-vazio">Ninguém mais está com o site aberto agora.</p>') +
         (barra || !naPaginaDeJogos ? '' : botaoLink);
       posicionarPainelBalao(fab);
-      painel.querySelector('.jj-fechar').onclick = function () { painelAberto = false; desenharOnline(); };
+       if (!onlineCarregado) {
+         var contagemOnline = painel.querySelector('.jj-cab h3 span');
+         if (contagemOnline) contagemOnline.textContent = '…';
+         var carregandoOnline = painel.querySelector('.jj-vazio');
+         if (carregandoOnline) carregandoOnline.textContent = 'Conectando para mostrar quem est\u00e1 online…';
+       }
+       painel.querySelector('.jj-fechar').onclick = function () { painelAberto = false; desenharOnline(); };
       painel.querySelectorAll('[data-jogos]').forEach(function (b) { b.onclick = function () { location.href = '/jogos.html'; }; });
       if (painel.querySelector('.jj-link-btn')) painel.querySelector('.jj-link-btn').onclick = function () { var j = jogoEscolhido(); if (!j) { aviso('Escolha um jogo primeiro.'); return; } if (!mandar({t: 'criar-link', jogo: jogoDe(j)})) aviso('Sem conexão com o saguão agora. Tente de novo em instantes.'); else aviso('Criando o link…'); };
       painel.querySelectorAll('[data-falar]').forEach(function (b) { b.onclick = function () { var p = pessoas.filter(function (x) { return x.email === b.dataset.falar; })[0]; if (conversa && conversa.com.email === b.dataset.falar) foneDesligar(true); else if (p) conversar(p); }; });
@@ -817,7 +850,7 @@
   });
   function barraDoJogo() { var pl = document.getElementById('player'); return pl && !pl.hidden ? pl.querySelector('.gx-player-top') : null; }
   // jj-vigia-barra (2026-12-13): quando o jogo abre/fecha, o balão 'Online agora' muda de lugar na hora (antes só mudava quando a lista de online mudava e ficava em cima dos botões do controle).
-  setInterval(function () { var fab = document.querySelector('.jj-fab'); if (!fab) return; var b = barraDoJogo(); if (b ? fab.parentNode !== b : fab.parentNode !== document.body) desenharOnline(); }, document.documentElement.classList.contains('gx-tv') ? 3000 : 700);
+  setInterval(function () { var fab = document.querySelector('.jj-fab'); if (!fab) return; var b = alvoBalaoMusica() || barraDoJogo(); if (b ? fab.parentNode !== b : fab.parentNode !== document.body) desenharOnline(); }, document.documentElement.classList.contains('gx-tv') ? 3000 : 700);
   // Botão "☰ Menu" (abre o menu do emulador: som, controle na tela, opções) bem à vista na barra de cima.
   function botaoMenu(emu) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'jj-menu-ejs'; b.innerHTML = '☰ Menu'; b.title = 'Som do jogo e meus botões';
@@ -3134,5 +3167,6 @@
   // Teste com uma conta só em duas abas (liga com localStorage 'balitu-jj-teste' = '1').
   try { if (localStorage.getItem('balitu-jj-teste') === '1') window.__jjTeste = {receber: receber, info: function () { return {eu: eu, cid: meuCid, partida: partida && {papel: partida.papel, estado: partida.pc.connectionState, dc: partida.dc && partida.dc.readyState}}; }, pendente: function (c) { convitePendente = c; }}; } catch (e) {}
 
+  if (comBalao) desenharOnline();
   conectar();
 })();
