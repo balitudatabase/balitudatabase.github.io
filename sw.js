@@ -927,7 +927,7 @@ async function paginaReader(s, url) {
   if (cria) html = html.replace('</header>', '<a class="video-studio-link" href="/balito-leitor/music-studio/">&#9835; Criar m&#250;sica com IA</a></header>');
   if (!cria) html = html.replace('</head>', '<style>#start,#voicePicker,#dramaSetup,#productionPanel,#newReading,#retry{display:none!important}</style></head>').replace('<h2>Audiolivros e suas leituras</h2>', '<h2>Biblioteca de audiolivros</h2>');
   const tema = conta.tema === 'neon' ? 'meianoite' : (conta.tema || 'meianoite');
-  html = html.replace(/<head([^>]*)>/i, h => h + '<script>document.documentElement.dataset.tema=' + JSON.stringify(tema) + '</script>').replace('</body>', '<script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script><script src="/jogar-junto.js?v=58" defer></script></body>');
+  html = html.replace(/<head([^>]*)>/i, h => h + '<script>document.documentElement.dataset.tema=' + JSON.stringify(tema) + '</script>').replace('</body>', '<script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script><script src="/jogar-junto.js?v=59" defer></script></body>');
   html = mol.withNavigation(html, {user: conta.user, role: conta.role, auto: !!conta.auto}, conta.grants, url.pathname);
   return new Response(rewrite(html, 'text/html'), {headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Balitu-Pagina': 'modelo'}});
 }
