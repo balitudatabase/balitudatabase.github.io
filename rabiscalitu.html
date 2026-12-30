@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#090d1c">
   <title>Rabiscalitu · Balitu Database</title>
-  <link rel="stylesheet" href="/rabiscalitu.css?v=19">
+  <link rel="stylesheet" href="/rabiscalitu.css?v=21">
 </head>
 <body>
   <main class="rb-app">
@@ -16,10 +16,16 @@
         <span id="collabStatus" class="rb-live-status" role="status" hidden></span><span id="collabMembers" class="rb-live-count" hidden></span>
       </div>
       <div class="rb-head-actions">
+        <button id="collabRequestDraw" class="rb-button rb-request-draw" type="button" hidden>Pedir para desenhar junto</button>
         <button id="newProject" class="rb-icon-button rb-header-icon" type="button" title="Novo desenho" aria-label="Novo desenho"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         <button id="exportPng" class="rb-icon-button rb-header-icon rb-primary" type="button" title="Baixar PNG" aria-label="Baixar PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg></button>
       </div>
     </header>
+
+    <section id="collabDrawRequest" class="rb-draw-request" hidden role="region" aria-live="polite" aria-label="Pedido para desenhar junto">
+      <div><b id="collabDrawRequestName">Alguém quer desenhar junto.</b><small>Você decide se libera a edição.</small></div>
+      <div class="rb-draw-request-actions"><button id="collabDrawAccept" class="rb-button rb-primary" type="button">Aceitar</button><button id="collabDrawDecline" class="rb-button" type="button">Recusar</button></div>
+    </section>
 
     <section class="rb-workspace" aria-label="Editor de desenho">
       <section class="rb-center">
@@ -32,7 +38,7 @@
           <div class="rb-color-current"><input id="hexColor" value="#31d8d1" aria-label="Código hexadecimal da cor" maxlength="7" spellcheck="false"><label class="rb-native-color" title="Abrir seletor de cores"><span>Mais cores</span><input id="nativeColor" type="color" value="#31d8d1" aria-label="Abrir seletor avançado de cores"></label></div>
           <div id="colorPad" class="rb-color-pad" role="slider" aria-label="Saturação e luminosidade da cor" tabindex="0"><span id="colorKnob"></span></div>
           <label class="rb-hue-label" for="hueRange">Tonalidade</label><input id="hueRange" class="rb-hue" type="range" min="0" max="359" value="176" aria-label="Tonalidade">
-          <div id="swatches" class="rb-swatches" aria-label="Cores recentes"></div>
+          <div class="rb-swatches-row"><div id="swatches" class="rb-swatches" aria-label="Cores recentes"></div><button id="colorPickerOk" class="rb-color-ok" type="button">OK</button></div>
         </section>
         <div id="rbToolbar" class="rb-toolbar rb-panel" role="toolbar" aria-label="Ferramentas de desenho">
           <button class="rb-tool active" data-tool="pen" type="button" title="Caneta (P)"><span>✎</span><b>Caneta</b></button>
@@ -96,6 +102,6 @@
     <div id="toast" class="rb-toast" role="status" aria-live="polite"></div>
   </main>
   <script src="/jogar-junto.js?v=58" defer></script>
-  <script src="/rabiscalitu.js?v=23" defer></script>
+  <script src="/rabiscalitu.js?v=25" defer></script>
 </body>
 </html>
