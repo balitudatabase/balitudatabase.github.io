@@ -15,7 +15,9 @@
   let editControlMode = 'brush';
   let pointer = null, pinch = null, spaceDown = false, saveTimer = 0, toastTimer = 0, dirtyVersion = 0, stylusOnly = true, hsv = {h:176,s:0.78,v:0.85};
   const touchPoints = new Map(), ignoredPointers = new Set();
-  const collab = {ws:null, room:'', mode:'', action:'', id:'', members:new Map(), connected:false, syncing:false, pendingOps:[], snapshot:null, imageTransfers:new Map(), remoteCursors:new Map(), lastCursorAt:0, leaving:false, returnProjectKey:'', chatOpen:false, chatUnread:0};
+  const LIVE_ROOM_KEY = 'balitu-rabiscalitu-live';
+  let pageLeaving = false;
+  const collab = {ws:null, room:'', mode:'', action:'', id:'', host:false, resumeHost:false, everConnected:false, reconnectTimer:0, reconnectAttempt:0, members:new Map(), connected:false, syncing:false, pendingOps:[], snapshot:null, imageTransfers:new Map(), remoteCursors:new Map(), lastCursorAt:0, leaving:false, returnProjectKey:'', chatOpen:false, chatUnread:0};
   const undoStack = [], redoStack = [], historyLimit = matchMedia('(pointer: coarse)').matches ? 6 : 12;
 
   function db() {
@@ -79,6 +81,17 @@
   }
   function updateSave(text, cls = '') { saveState.textContent = text; saveState.className = 'rb-save' + (cls ? ' ' + cls : '') + (collab.connected ? ' collab' : ''); }
   function collabStatus(text, error=false) { const status=$('collabStatus');status.textContent=text;status.hidden=false;status.classList.toggle('error',error); }
+  function saveLiveRoom() {
+    if (!collab.room || !collab.mode) return;
+    try { sessionStorage.setItem(LIVE_ROOM_KEY, JSON.stringify({room:collab.room,mode:collab.mode,host:!!collab.host,at:Date.now()})); } catch {}
+  }
+  function clearLiveRoom() { try { sessionStorage.removeItem(LIVE_ROOM_KEY); } catch {} }
+  function readLiveRoom() {
+    let saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(LIVE_ROOM_KEY) || 'null'); } catch {}
+    if (!saved || !/^[A-Z0-9_-]{12}$/.test(String(saved.room || '')) || !['assistir','desenhar'].includes(saved.mode) || !Number.isFinite(Number(saved.at))) { clearLiveRoom(); return null; }
+    return saved;
+  }
   function collabUi() {
     const on=collab.connected, viewers=Math.max(0,collab.members.size-1), summary=$('collabMembers');summary.hidden=!on;
     summary.textContent=!on?'':collab.syncing?'Carregando o desenho…':collab.mode==='assistir'?'Assistindo ao vivo':`Ao vivo · ${viewers} assistindo`;
@@ -93,7 +106,7 @@
     else if(saveState.classList.contains('collab')) updateSave('Salvo neste aparelho');
   }
   function publishLivePresence() {
-    const room=collab.connected&&collab.action==='criar'?collab.room:'';
+    const room=collab.connected&&collab.host?collab.room:'';
     window.__rabiscalituOnlineRoom=room;
     window.dispatchEvent(new CustomEvent('rabiscalitu-presence',{detail:{room}}));
   }
@@ -105,19 +118,25 @@
   function sendDrawingOp(op) { if(collab.connected&&collab.mode==='desenhar'&&!collab.remoteApplying)roomSend({t:'r-op',op}); }
   function randomLiveId() { return crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase(); }
   async function siteToken() { try{const r=await fetch('/api/nuvem/meu-token',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return '';return String((await r.json()).token||'')}catch{return ''} }
-  async function connectRoom(room,action,mode) {
+  async function connectRoom(room,action,mode,options={}) {
     room=String(room||'').trim().toUpperCase();if(!/^[A-Z0-9_-]{12}$/.test(room)){collabStatus('Não consegui abrir esse desenho ao vivo.',true);return;}
-    if(collab.ws&&collab.ws.readyState<2){collab.leaving=true;collab.ws.close();}
-    collab.room=room;collab.action=action;collab.mode=mode;collab.id='';collab.members.clear();collab.connected=false;collab.syncing=action==='entrar';publishLivePresence();collab.pendingOps=[];collab.snapshot=null;collab.imageTransfers.clear();collab.remoteCursors.clear();collab.chatOpen=false;collab.chatUnread=0;$('collabChatMessages').replaceChildren();collab.leaving=false;collabStatus(action==='criar'?'Ligando seu desenho ao Online agora…':'Abrindo o desenho ao vivo…');collabUi();
-    const token=await siteToken();let guestName='';
-    if(!token){if(action==='criar'){collab.syncing=false;collabStatus('Entre na sua conta Balitu para criar uma sala.',true);return;}guestName=String(new URL(location.href).searchParams.get('nome')||'').trim();if(!guestName)guestName=String(prompt('Qual nome devemos mostrar para você na sala?')||'').trim();guestName=guestName.replace(/[\u0000-\u001f<>"'`\\]/g,'').replace(/\s+/g,' ').slice(0,30);if(!guestName){collab.syncing=false;collabStatus('Digite um nome para entrar na sala.',true);return;}}
-    const url=new URL('wss://balitu-porteiro.alaorfrangullysjunior.workers.dev/rabiscalitu-room');url.searchParams.set('sala',room);url.searchParams.set('acao',action);url.searchParams.set('modo',mode);if(token)url.searchParams.set('t',token);else url.searchParams.set('nome',guestName);
-    let ws;try{ws=new WebSocket(url)}catch{collab.syncing=false;collabStatus('Não consegui abrir a conexão agora.',true);return;}
-    if(action==='entrar'){collab.returnProjectKey=personalProjectKey;projectKey='room:'+room+':'+account;}
+    const sameRoom=collab.room===room;
+    if(collab.ws&&collab.ws.readyState<2){const oldSocket=collab.ws;collab.ws=null;collab.leaving=true;oldSocket.close();}
+    collab.room=room;collab.action=action;collab.mode=mode;collab.resumeHost=!!options.resumeHost;collab.host=action==='criar'||collab.resumeHost;collab.everConnected=!!options.alreadyConnected||(sameRoom&&collab.everConnected);collab.reconnectAttempt=options.reconnect?collab.reconnectAttempt:0;collab.id='';collab.members.clear();collab.connected=false;collab.syncing=action==='entrar';publishLivePresence();collab.pendingOps=[];collab.snapshot=null;collab.imageTransfers.clear();collab.remoteCursors.clear();collab.chatOpen=false;collab.chatUnread=0;$('collabChatMessages').replaceChildren();collab.leaving=false;collabStatus(options.reconnect?'Reconectando à transmissão ao vivo…':action==='criar'?'Ligando seu desenho ao Online agora…':'Abrindo o desenho ao vivo…');collabUi();
+    const token=await siteToken();let guestName='';if(pageLeaving)return;
+    if(!token){if(action==='criar'||collab.resumeHost||collab.everConnected){collab.syncing=false;if(collab.everConnected)scheduleRoomReconnect();else clearLiveRoom();collabStatus('Entre na sua conta Balitu para retomar a transmissão.',true);return;}guestName=String(new URL(location.href).searchParams.get('nome')||'').trim();if(!guestName)guestName=String(prompt('Qual nome devemos mostrar para você na sala?')||'').trim();guestName=guestName.replace(/[\u0000-\u001f<>"'`\\]/g,'').replace(/\s+/g,' ').slice(0,30);if(!guestName){collab.syncing=false;collabStatus('Digite um nome para entrar na sala.',true);return;}}
+    const url=new URL('wss://balitu-porteiro.alaorfrangullysjunior.workers.dev/rabiscalitu-room');url.searchParams.set('sala',room);url.searchParams.set('acao',action);url.searchParams.set('modo',mode);if(collab.resumeHost)url.searchParams.set('retomar','1');if(token)url.searchParams.set('t',token);else url.searchParams.set('nome',guestName);
+    let ws;try{ws=new WebSocket(url)}catch{collab.syncing=false;collabStatus('Não consegui abrir a conexão agora.',true);if(collab.everConnected)scheduleRoomReconnect();else clearLiveRoom();return;}
+    if(action==='entrar'&&mode==='assistir'){collab.returnProjectKey=personalProjectKey;projectKey='room:'+room+':'+account;}
     collab.ws=ws;ws.onopen=()=>{if(collab.ws===ws)collabStatus('Conexão aberta. Entrando na sala…')};
     ws.onmessage=event=>{let message;try{message=JSON.parse(event.data)}catch{return}handleRoomMessage(message).catch(error=>{console.warn('Rabiscalitu sala:',error);collabStatus('Não consegui sincronizar este desenho.',true)})};
-    ws.onerror=()=>{if(collab.ws===ws)collabStatus('A conexão com a sala falhou. Confira sua internet e tente novamente.',true)};
-    ws.onclose=()=>{if(collab.ws!==ws)return;const left=collab.leaving,restorePersonal=collab.action==='entrar';collab.ws=null;collab.connected=false;collab.syncing=false;collab.members.clear();collab.chatOpen=false;collab.chatUnread=0;clearRemoteCursors();publishLivePresence();collabUi();if(restorePersonal){clearTimeout(saveTimer);dirtyVersion++;projectKey=collab.returnProjectKey||personalProjectKey;loadProject().then(()=>{if(left)showToast('Você saiu da sala; seu desenho pessoal foi restaurado.');});}if(!left)collabStatus('A transmissão ao vivo foi encerrada.',true);};
+    ws.onerror=()=>{if(collab.ws===ws){collabStatus('A conexão caiu. Tentando retomar a transmissão…');try{ws.close()}catch{}}};
+    ws.onclose=()=>{if(collab.ws!==ws)return;const left=collab.leaving,wasConnected=collab.everConnected,restorePersonal=collab.action==='entrar'&&collab.mode==='assistir';collab.ws=null;collab.connected=false;collab.members.clear();collab.chatOpen=false;collab.chatUnread=0;clearRemoteCursors();publishLivePresence();collabUi();if(left){clearLiveRoom();collab.syncing=false;if(restorePersonal){clearTimeout(saveTimer);dirtyVersion++;projectKey=collab.returnProjectKey||personalProjectKey;loadProject().then(()=>showToast('Você saiu da sala; seu desenho pessoal foi restaurado.'));}return;}if(pageLeaving)return;if(wasConnected){collab.syncing=false;collabStatus('Conexão interrompida. Retomando a transmissão…');scheduleRoomReconnect();return;}collab.syncing=false;collab.host=false;clearLiveRoom();collabStatus('Não foi possível conectar à transmissão. Tente entrar novamente.',true);collabUi();};
+  }
+  function scheduleRoomReconnect() {
+    if(pageLeaving||collab.reconnectTimer||!collab.room)return;
+    const wait=Math.min(30000,1000*Math.pow(2,Math.min(5,collab.reconnectAttempt++)));
+    collab.reconnectTimer=setTimeout(()=>{collab.reconnectTimer=0;if(pageLeaving||collab.connected||collab.ws?.readyState===WebSocket.OPEN)return;const room=collab.room,mode=collab.mode,resumeHost=collab.host&&mode==='desenhar';connectRoom(room,'entrar',mode,{resumeHost,alreadyConnected:true,reconnect:true});},wait);
   }
   function memberSummary() { collabUi(); }
   function peerColor(id) { let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h} 82% 68%)`; }
