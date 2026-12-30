@@ -92,6 +92,7 @@ window.BalituLayoutControle=(()=>{
       .bl-key[data-grupo="centro"],.bl-key[data-grupo="ombros"]{--bl-base:clamp(35px,8vmin,62px);border-radius:18px;font-size:clamp(10px,2.5vmin,17px)}
       .bl-key[data-grupo="direcao"],.bl-key[data-grupo="analogo"]{--bl-base:clamp(37px,9vmin,68px);border-radius:12px}
       .bl-key.bl-on,.bl-key.bl-locked{border:3px solid #ffd54a!important;box-shadow:0 0 0 2px #ffd54a55,0 0 14px #ffd54a88!important}
+      .bl-key.bl-locked,.bl-grande .bl-key.bl-locked{background:#58e2ed!important;color:#092036!important;border-color:#d8fbff!important;box-shadow:inset 0 0 0 2px #effeff,0 0 18px #58e2edaa!important}
       .bl-key[hidden]{display:none!important}
       .bl-editor{position:fixed;inset:0;height:100vh;height:100dvh;overflow:hidden;z-index:2147483600;background:#0a1428e8;color:#ecf6ff;font:600 15px system-ui,sans-serif;box-sizing:border-box;touch-action:none}
       .bl-editor-head,.bl-editor-foot{position:absolute;left:0;right:0;z-index:2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;background:#12243eea}
