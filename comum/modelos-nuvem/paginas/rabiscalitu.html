@@ -46,7 +46,7 @@
         </div>
         <div id="rbEditRow" class="rb-edit-row" hidden>
           <div id="brushControls" class="rb-brush-controls" role="group" aria-label="Tamanho e opacidade da ferramenta" hidden>
-            <div class="rb-brush-control"><label for="brushSize">Tamanho <output id="brushSizeOut">8 px</output></label><input id="brushSize" type="range" min="1" max="100" value="8"></div>
+            <div class="rb-brush-control rb-size-control"><label for="brushSize">Tamanho <output id="brushSizeOut">8 px</output></label><div class="rb-size-picker"><input id="brushSize" type="range" min="1" max="100" value="8" aria-label="Tamanho da ferramenta"><canvas id="brushPreview" class="rb-size-preview" width="116" height="68" aria-hidden="true" title="Prévia do tamanho escolhido"></canvas></div></div>
             <div class="rb-brush-control"><label for="brushOpacity">Opacidade <output id="brushOpacityOut">100%</output></label><input id="brushOpacity" type="range" min="5" max="100" value="100"></div>
           </div>
           <div id="historyControls" class="rb-history-controls" role="group" aria-label="Histórico do desenho" hidden><button id="undo" class="rb-button rb-history-button" type="button" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶ Desfazer</button><button id="redo" class="rb-button rb-history-button" type="button" title="Refazer (Ctrl+Y)" aria-label="Refazer">↷ Refazer</button></div>
