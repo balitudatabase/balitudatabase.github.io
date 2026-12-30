@@ -2099,7 +2099,7 @@
   // Na lista de quem está online, "🎤 Conversar" liga os microfones dos dois sem precisar de partida: dá para falar
   // enquanto escolhem o jogo. Os recados vão pelo mesmo "sinal" do saguão (id começa com "voz-"); a voz vai direto de um
   // aparelho para o outro. Quando a partida ou a transmissão entre os dois conecta, ela já tem voz própria e assume.
-  var conversa = null, foneCartao = null, foneToque = 0, FONE_ESPERA = 45000, FONE_VOLTA = 25000;
+  var conversa = null, foneCartao = null, foneToque = 0, FONE_ESPERA = 45000, FONE_VOLTA = 60000;
   function foneSinal(c, dados, cid) { return mandar({t: 'sinal', id: c.id, para: c.com.email, cid: cid === undefined ? (c.com.cid || '') : cid, dados: dados}); }
   function foneMic() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('sem microfone'));
@@ -2221,6 +2221,7 @@
   }
   function foneDesligar(avisarOutro) {
     var c = conversa; if (!c) return; conversa = null;
+    clearTimeout(foneRetomaT); foneRetomaT = 0; try { sessionStorage.removeItem('jj-conversa'); } catch (e) {}
     if (avisarOutro) foneSinal(c, {fim: true}, c.estado === 'chamando' ? '' : undefined);
     foneLimpar(c); foneDesenhar(); desenharOnline();
   }
@@ -2231,12 +2232,12 @@
     if (partida && partida.outro.email === email) partida.foneAntes = c.com;
     foneDesligar(false);
   }
-  var foneEspera = null, foneNaoVer = null, ultimaPartida = null;
+  var foneEspera = null, foneNaoVer = null, ultimaPartida = null, foneRetomaT = 0;
   function foneDepoisDaPartida(p) {
     if (!p.vozSegue) return;
     foneContinuar({email: p.outro.email, nome: p.outro.nome, foto: (p.foneAntes && p.foneAntes.foto) || p.outro.foto || '', micOn: p.micNoFim, ouvir: p.voz.ouvir, mic: p.micGuardado}, p.papel === 'p1');
   }
-  // Religa a conversa com a pessoa (um lado chama, o outro atende sozinho). Vale por 25 s, também se a página recarregar.
+  // Religa a conversa com a pessoa (um lado chama, o outro atende sozinho). A navegação pode levar até 1 min.
   function foneContinuar(g, chamo) {
     if (foneEspera && foneEspera.mic && foneEspera.mic !== g.mic) foneEspera.mic.stop();
     g.ate = Date.now() + FONE_VOLTA; foneEspera = g;
@@ -2301,9 +2302,15 @@
     try { sessionStorage.setItem('jj-conversa', JSON.stringify({email: c.com.email, nome: c.com.nome, foto: c.com.foto, micOn: c.micOn, ouvir: c.ouvir, em: Date.now()})); } catch (e) {}
     foneSinal(c, {mudando: true}); conversa = null; foneLimpar(c);
   });
+  // A página pode voltar do cache de navegação sem abrir um novo WebSocket nem receber outro "eu".
+  addEventListener('pageshow', function (e) { if (e.persisted) setTimeout(foneVoltar, 300); });
   function foneVoltar() {
-    var g = null; try { g = JSON.parse(sessionStorage.getItem('jj-conversa')); sessionStorage.removeItem('jj-conversa'); } catch (e) {}
-    if (g && g.email && Date.now() - g.em < FONE_VOLTA - 3000 && !conversa && !partida) conversar(g, true);
+    var g = null; try { g = JSON.parse(sessionStorage.getItem('jj-conversa')); } catch (e) {}
+    if (!g || !g.email || !g.em || Date.now() - Number(g.em) >= FONE_VOLTA - 3000) { try { sessionStorage.removeItem('jj-conversa'); } catch (e) {} return; }
+    if (conversa || partida) { try { sessionStorage.removeItem('jj-conversa'); } catch (e) {} return; }
+    if (!ws || ws.readyState !== 1) { if (!foneRetomaT) foneRetomaT = setTimeout(function () { foneRetomaT = 0; foneVoltar(); }, 700); return; }
+    try { sessionStorage.removeItem('jj-conversa'); } catch (e) {}
+    conversar(g, true);
   }
 
   // ---------- Assistir quem está jogando (2026-12-11) ----------
