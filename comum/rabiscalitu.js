@@ -80,7 +80,7 @@
     toastTimer = setTimeout(() => toastNode.classList.remove('show'), 2100);
   }
   function updateSave(text, cls = '') { saveState.textContent = text; saveState.className = 'rb-save' + (cls ? ' ' + cls : '') + (collab.connected ? ' collab' : ''); }
-  function collabStatus(text, error=false) { const status=$('collabStatus');status.textContent=text;status.hidden=false;status.classList.toggle('error',error); }
+  function collabStatus(text, error=false) { const status=$('collabStatus');status.textContent=text;status.hidden=false;status.classList.toggle('error',error);if(String(text).includes('Entre na sua conta Balitu')){const link=document.createElement('a');link.href='/entrar.html?volta=%2Frabiscalitu.html';link.textContent='Entrar e retomar';link.className='rb-live-login';status.append(' ',link);} }
   function saveLiveRoom() {
     if (!collab.room || !collab.mode) return;
     try { sessionStorage.setItem(LIVE_ROOM_KEY, JSON.stringify({room:collab.room,mode:collab.mode,host:!!collab.host,at:Date.now()})); } catch {}
@@ -123,7 +123,28 @@
   }
   function sendDrawingOp(op) { if(collab.connected&&collab.mode==='desenhar'&&!collab.remoteApplying)roomSend({t:'r-op',op}); }
   function randomLiveId() { return crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase(); }
-  async function siteToken() { try{const r=await fetch('/api/nuvem/meu-token',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return '';return String((await r.json()).token||'')}catch{return ''} }
+  function savedLoginSession() { try { const value=JSON.parse(localStorage.getItem('bal-nuvem-sessao')||'null');return value?.fb?.refreshToken?value:null; } catch { return null; } }
+  function freshSavedToken(session=savedLoginSession()) { const fb=session?.fb,token=String(fb?.idToken||'');return token&&Number(fb?.exp)>Date.now()+5000?token:''; }
+  async function serviceWorkerController() {
+    const serviceWorker=navigator.serviceWorker;if(!serviceWorker)return null;if(serviceWorker.controller)return serviceWorker.controller;
+    try{await serviceWorker.register('/sw.js',{scope:'/'});await serviceWorker.ready;}catch{}
+    if(serviceWorker.controller)return serviceWorker.controller;
+    return new Promise(resolve=>{let finished=false;const finish=()=>{if(finished)return;finished=true;clearTimeout(timer);serviceWorker.removeEventListener('controllerchange',changed);resolve(serviceWorker.controller||null)};const changed=()=>{if(serviceWorker.controller)finish()};const timer=setTimeout(finish,6000);serviceWorker.addEventListener('controllerchange',changed);if(serviceWorker.controller)finish()});
+  }
+  async function syncSavedSession(controller,session) {
+    if(!controller||!session?.fb?.refreshToken)return false;
+    const requestId='rabisco-'+crypto.randomUUID();
+    return new Promise(resolve=>{let finished=false;const finish=value=>{if(finished)return;finished=true;clearTimeout(timer);navigator.serviceWorker.removeEventListener('message',message);resolve(value)};const message=event=>{if(event.data?.type==='sessao-salva'&&event.data?.requestId===requestId)finish(Boolean(event.data.sessao?.fb?.refreshToken))};const timer=setTimeout(()=>finish(false),5000);navigator.serviceWorker.addEventListener('message',message);try{controller.postMessage({type:'garantir-sessao',sessao:session,requestId})}catch{finish(false)}});
+  }
+  async function fetchSiteToken() { try{const r=await fetch('/api/nuvem/meu-token',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return '';return String((await r.json()).token||'')}catch{return ''} }
+  async function siteToken() {
+    const session=savedLoginSession(),cached=freshSavedToken(session);if(cached)return cached;
+    const controller=await serviceWorkerController();
+    if(controller&&session?.fb?.refreshToken)await syncSavedSession(controller,session);
+    let token=await fetchSiteToken();if(token)return token;
+    // Uma sessão renovada pelo Service Worker pode chegar um instante depois do primeiro pedido.
+    await new Promise(resolve=>setTimeout(resolve,350));token=await fetchSiteToken();return token||freshSavedToken();
+  }
   async function connectRoom(room,action,mode,options={}) {
     room=String(room||'').trim().toUpperCase();if(!/^[A-Z0-9_-]{12}$/.test(room)){collabStatus('Não consegui abrir esse desenho ao vivo.',true);return;}
     const sameRoom=collab.room===room;
