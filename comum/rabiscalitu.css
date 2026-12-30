@@ -87,3 +87,15 @@
 .rb-color-ok{flex:0 0 58px;min-width:58px;min-height:42px;padding:0 10px;border:1px solid #56e9e1;border-radius:10px;background:linear-gradient(135deg,#42ddd6,#65c7ff);color:#08162a;font:800 14px/1 system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .rb-color-ok:active{transform:scale(.97)}.rb-color-ok:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:540px){.rb-swatches-row{gap:6px}.rb-swatches-row .rb-swatches{gap:5px}.rb-color-ok{flex-basis:54px;min-width:54px;min-height:40px}}
+
+.rb-draw-request{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(100%,920px);margin:0 auto 10px;padding:10px 12px;border:1px solid #4b7591;border-radius:14px;background:linear-gradient(115deg,#11243a,#17213b);box-shadow:0 5px 18px #0004}
+.rb-draw-request[hidden],.rb-request-draw[hidden]{display:none!important}
+.rb-draw-request>div:first-child{display:grid;gap:2px}.rb-draw-request b{font-size:13px}.rb-draw-request small{color:var(--rb-muted);font-size:11px}
+.rb-draw-request-actions{display:flex;flex:0 0 auto;align-items:center;gap:7px}.rb-draw-request-actions button{min-height:38px}
+.rb-request-draw{min-height:40px!important;padding:0 14px!important;white-space:nowrap}.rb-request-draw:disabled{opacity:.72}
+.rb-app.rb-watch-only{min-height:calc(100vh - 74px);padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+.rb-watch-only .rb-workspace{display:block;grid-template-columns:minmax(0,1fr)}.rb-watch-only .rb-center{display:block;min-width:0}
+.rb-watch-only .rb-quick-controls,.rb-watch-only #colorPopover,.rb-watch-only #rbToolbar,.rb-watch-only #rbEditRow,.rb-watch-only #rbOverflowToolbar,.rb-watch-only .rb-bottom-tools,.rb-watch-only .rb-side,.rb-watch-only .rb-canvas-caption{display:none!important}
+.rb-watch-only .rb-viewport{width:100%;height:min(70svh,850px);min-height:320px;max-height:none;aspect-ratio:4/3}
+.rb-watch-only .rb-head{margin-bottom:8px}.rb-watch-only .rb-head-actions{display:block;width:100%;max-width:none}.rb-watch-only .rb-head-actions .rb-request-draw{width:100%}
+@media(max-width:540px){.rb-draw-request{align-items:stretch;flex-direction:column;gap:8px;margin-bottom:8px;padding:9px}.rb-draw-request-actions{display:grid;grid-template-columns:1fr 1fr}.rb-watch-only .rb-head{gap:6px}.rb-watch-only .rb-head-actions{display:block}}
