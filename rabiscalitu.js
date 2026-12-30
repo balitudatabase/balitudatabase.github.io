@@ -15,7 +15,9 @@
   let editControlMode = 'brush';
   let pointer = null, pinch = null, spaceDown = false, saveTimer = 0, toastTimer = 0, dirtyVersion = 0, stylusOnly = true, hsv = {h:176,s:0.78,v:0.85};
   const touchPoints = new Map(), ignoredPointers = new Set();
-  const collab = {ws:null, room:'', mode:'', action:'', id:'', members:new Map(), connected:false, syncing:false, pendingOps:[], snapshot:null, imageTransfers:new Map(), remoteCursors:new Map(), lastCursorAt:0, leaving:false, returnProjectKey:'', chatOpen:false, chatUnread:0};
+  const LIVE_ROOM_KEY = 'balitu-rabiscalitu-live', LIVE_ROOM_TTL = 24 * 60 * 60 * 1000;
+  let pageLeaving = false;
+  const collab = {ws:null, room:'', mode:'', action:'', id:'', host:false, resumeHost:false, everConnected:false, reconnectTimer:0, reconnectAttempt:0, members:new Map(), connected:false, syncing:false, pendingOps:[], snapshot:null, imageTransfers:new Map(), remoteCursors:new Map(), lastCursorAt:0, leaving:false, returnProjectKey:'', chatOpen:false, chatUnread:0};
   const undoStack = [], redoStack = [], historyLimit = matchMedia('(pointer: coarse)').matches ? 6 : 12;
 
   function db() {
@@ -79,6 +81,17 @@
   }
   function updateSave(text, cls = '') { saveState.textContent = text; saveState.className = 'rb-save' + (cls ? ' ' + cls : '') + (collab.connected ? ' collab' : ''); }
   function collabStatus(text, error=false) { const status=$('collabStatus');status.textContent=text;status.hidden=false;status.classList.toggle('error',error); }
+  function saveLiveRoom() {
+    if (!collab.room || !collab.mode) return;
+    try { sessionStorage.setItem(LIVE_ROOM_KEY, JSON.stringify({room:collab.room,mode:collab.mode,host:!!collab.host,at:Date.now()})); } catch {}
+  }
+  function clearLiveRoom() { try { sessionStorage.removeItem(LIVE_ROOM_KEY); } catch {} }
+  function readLiveRoom() {
+    let saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(LIVE_ROOM_KEY) || 'null'); } catch {}
+    if (!saved || !/^[A-Z0-9_-]{12}$/.test(String(saved.room || '')) || !['assistir','desenhar'].includes(saved.mode) || !Number.isFinite(Number(saved.at)) || Date.now() - Number(saved.at) > LIVE_ROOM_TTL) { clearLiveRoom(); return null; }
+    return saved;
+  }
   function collabUi() {
     const on=collab.connected, viewers=Math.max(0,collab.members.size-1), summary=$('collabMembers');summary.hidden=!on;
     summary.textContent=!on?'':collab.syncing?'Carregando o desenho…':collab.mode==='assistir'?'Assistindo ao vivo':`Ao vivo · ${viewers} assistindo`;
@@ -93,7 +106,7 @@
     else if(saveState.classList.contains('collab')) updateSave('Salvo neste aparelho');
   }
   function publishLivePresence() {
-    const room=collab.connected&&collab.action==='criar'?collab.room:'';
+    const room=collab.connected&&collab.host?collab.room:'';
     window.__rabiscalituOnlineRoom=room;
     window.dispatchEvent(new CustomEvent('rabiscalitu-presence',{detail:{room}}));
   }
