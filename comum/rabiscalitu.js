@@ -463,7 +463,7 @@
   queueToolbarLayout();window.addEventListener('resize',queueToolbarLayout,{passive:true});if('ResizeObserver' in window)new ResizeObserver(queueToolbarLayout).observe(mainToolbar);
   $('canvasSizeLabel').textContent=`${W} × ${H} px`;addSwatch(color);updateColorPad();updateBrushLabels();
   const intro=$('intro');if(reducedMotion)intro.classList.add('done');else setTimeout(()=>intro.classList.add('done'),1250);
-  window.addEventListener('pagehide',()=>{pageLeaving=true;clearTimeout(collab.reconnectTimer);collab.reconnectTimer=0;if(collab.connected)saveLiveRoom();clearTimeout(saveTimer);saveProject();});
+  window.addEventListener('pagehide',()=>{pageLeaving=true;clearTimeout(collab.reconnectTimer);collab.reconnectTimer=0;if(collab.connected)saveLiveRoom();const oldSocket=collab.ws;if(oldSocket&&oldSocket.readyState<2){collab.ws=null;try{oldSocket.close()}catch{}}collab.connected=false;collab.syncing=false;publishLivePresence();collabUi();clearTimeout(saveTimer);saveProject();});
   window.addEventListener('pageshow',event=>{if(!event.persisted)return;pageLeaving=false;if(collab.room&&collab.everConnected&&!collab.connected)scheduleRoomReconnect();});
   setInterval(()=>{if(collab.connected)saveLiveRoom();},60000);
   loadProject().then(async()=>{
