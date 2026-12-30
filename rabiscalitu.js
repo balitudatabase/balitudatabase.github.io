@@ -81,7 +81,7 @@
   function collabUi() {
     const on=collab.connected, viewers=Math.max(0,collab.members.size-1), summary=$('collabMembers');summary.hidden=!on;
     summary.textContent=!on?'':collab.syncing?'Carregando o desenho…':collab.mode==='assistir'?'Assistindo ao vivo':`Ao vivo · ${viewers} assistindo`;
-    $('undo').disabled=on; $('redo').disabled=on;
+    updateBrushPresets();
     const locked=on&&(collab.mode==='assistir'||collab.syncing);
     viewport.classList.toggle('rb-watching',locked);
     document.querySelectorAll('.rb-tool,#brushSize,#brushOpacity,#brushPresets button,#stylusOnly,#colorPickerToggle,#hexColor,#nativeColor,#hueRange,#colorPad,#addLayer,#moveLayerUp,#moveLayerDown,#deleteLayer,#layerOpacity,#newProject,#imageInput').forEach(node=>{node.disabled=locked;});
@@ -168,7 +168,7 @@
       tool=['pen','pencil','marker','airbrush','eraser','bucket','hand'].includes(snapshot.meta.tool)?snapshot.meta.tool:'pen';color=/^#[0-9a-f]{6}$/i.test(snapshot.meta.color||'')?snapshot.meta.color:color;brushSize=Math.max(1,Math.min(100,Number(snapshot.meta.brushSize)||8));brushOpacity=Math.max(.05,Math.min(1,Number(snapshot.meta.brushOpacity)||1));$('brushSize').value=String(brushSize);$('brushOpacity').value=String(Math.round(brushOpacity*100));updateBrushLabels();setColor(color,false);setTool(tool);syncLayers();zoom=oldZoom;panX=oldPanX;panY=oldPanY;applyView();
       undoStack.length=0;redoStack.length=0;
     } finally { collab.remoteApplying=false;collab.snapshot=null;collab.syncing=false; }
-    const queued=collab.pendingOps.splice(0);for(const op of queued)await applyRemoteOp(op);queueSave();memberSummary();showToast('Desenho da sala sincronizado.');
+    const queued=collab.pendingOps.splice(0);for(const op of queued)await applyRemoteOp(op);queueSave();updateBrushPresets();memberSummary();showToast('Desenho da sala sincronizado.');
   }
   async function applyRemoteOp(op) {
     if(!op||typeof op.type!=='string')return;
@@ -201,7 +201,7 @@
     if(message.t==='r-room'){
       collab.connected=true;collab.id=message.id;collab.syncing=!!message.syncing;collab.members.clear();collab.members.set(message.id,{id:message.id,nome:'Você',mode:collab.mode});for(const peer of message.peers||[])collab.members.set(peer.id,peer);publishLivePresence();collabUi();appendChatMessage(null,'Conectado ao desenho ao vivo. Use o chat ou Online agora para conversar por voz.',true);collabStatus(collab.syncing?'Carregando o desenho ao vivo…':collab.mode==='assistir'?'Você está assistindo ao vivo.':'Seu desenho está disponível em Online agora.');showToast(collab.mode==='assistir'?'Você está assistindo ao vivo.':'Seu desenho está ao vivo.');return;
     }
-    if(message.t==='r-peer'){const person=message.peer||collab.members.get(message.id);if(message.action==='entrou'&&message.peer)collab.members.set(message.peer.id,message.peer);if(message.action==='saiu')collab.members.delete(message.id);memberSummary();appendChatMessage(null,`${person?.nome||'Alguém'} ${message.action==='entrou'?'entrou na sala.':'saiu da sala.'}`,true);if(message.action==='entrou')showToast(`${message.peer?.nome||'Alguém'} entrou na sala.`);return;}
+    if(message.t==='r-peer'){const person=message.peer||collab.members.get(message.id);if(message.action==='entrou'&&message.peer)collab.members.set(message.peer.id,message.peer);if(message.action==='saiu')collab.members.delete(message.id);updateBrushPresets();memberSummary();appendChatMessage(null,`${person?.nome||'Alguém'} ${message.action==='entrou'?'entrou na sala.':'saiu da sala.'}`,true);if(message.action==='entrou')showToast(`${message.peer?.nome||'Alguém'} entrou na sala.`);return;}
     if(message.t==='r-chat'){appendChatMessage(message.from,message.text);return;}
     if(message.t==='r-snapshot-request'){await sendSnapshot(message.to);return;}
     if(message.t==='r-snapshot-start'){collab.syncing=true;collab.snapshot={meta:message.meta||{},blobs:new Map()};collabUi();return;}
@@ -266,7 +266,7 @@
     recent = [value, ...recent.filter(x => x !== value)].slice(0, 10); try { localStorage.setItem('rabiscalitu-colors:' + projectKey, JSON.stringify(recent)); } catch {}
     const box = $('swatches'); box.replaceChildren(); for (const c of recent) { const button = document.createElement('button'); button.type = 'button'; button.className = 'rb-swatch'; button.style.background = c; button.title = c.toUpperCase(); button.setAttribute('aria-label', 'Selecionar cor ' + c); button.addEventListener('click', () => { setColor(c); rgbToHsv(c); queueSave(); }); box.append(button); }
   }
-  function updateBrushPresets() { const row=$('brushPresets'),history=$('historyControls'),hasHistory=undoStack.length>0||redoStack.length>0; if(row){const hasSize=['pen','pencil','marker','airbrush','eraser'].includes(tool);row.hidden=!hasSize||hasHistory;row.querySelectorAll('[data-brush-size]').forEach(button=>{const active=Number(button.dataset.brushSize)===brushSize;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});} if(history){history.hidden=!hasHistory;$('undo').disabled=!undoStack.length||collab.connected;$('redo').disabled=!redoStack.length||collab.connected;} } function updateBrushLabels() { $('brushSizeOut').value = brushSize + ' px'; $('brushOpacityOut').value = Math.round(brushOpacity*100) + '%'; updateBrushPresets(); }
+  function updateBrushPresets() { const row=$('brushPresets'),history=$('historyControls'),hasHistory=undoStack.length>0||redoStack.length>0; if(row){const hasSize=['pen','pencil','marker','airbrush','eraser'].includes(tool);row.hidden=!hasSize||hasHistory;row.querySelectorAll('[data-brush-size]').forEach(button=>{const active=Number(button.dataset.brushSize)===brushSize;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});} if(history){history.hidden=!hasHistory;$('undo').disabled=!undoStack.length||historyLocked();$('redo').disabled=!redoStack.length||historyLocked();} } function updateBrushLabels() { $('brushSizeOut').value = brushSize + ' px'; $('brushOpacityOut').value = Math.round(brushOpacity*100) + '%'; updateBrushPresets(); }
   function applyView() {
     board.style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`; $('zoomOutValue').value = Math.round(zoom*100) + '%';
     const pixelMode = zoom >= 7; pixelGrid.classList.toggle('active', pixelMode);
@@ -276,7 +276,24 @@
   function fitCanvas() { const r = viewport.getBoundingClientRect(); zoom = Math.min(r.width/W, r.height/H, 1.4); panX = (r.width-W*zoom)/2; panY = (r.height-H*zoom)/2; applyView(); updateBrushPresets(); queueSave(); }
   function pointFromEvent(event) { const r = viewport.getBoundingClientRect(); return {x:(event.clientX-r.left-panX)/zoom, y:(event.clientY-r.top-panY)/zoom}; }
   function pushUndo(layer = activeLayer()) { if (!layer) return; undoStack.push({id:layer.id, image:layer.canvas.getContext('2d').getImageData(0,0,W,H)}); if(undoStack.length>historyLimit) undoStack.shift(); redoStack.length=0; updateBrushPresets(); }
-  function restoreHistory(from, to) { const item = from.pop(); if (!item) return; const layer = layers.find(x => x.id === item.id); if (!layer) return; to.push({id:item.id,image:layer.canvas.getContext('2d').getImageData(0,0,W,H)}); layer.canvas.getContext('2d').putImageData(item.image,0,0); updateBrushPresets(); queueSave(); }
+  function historyLocked() {
+    if (!collab.connected) return false;
+    if (collab.syncing || collab.mode !== 'desenhar') return true;
+    for (const member of collab.members.values()) if (member.id !== collab.id && member.mode !== 'assistir') return true;
+    return false;
+  }
+  function restoreHistory(from, to) {
+    if (historyLocked()) { if (collab.connected && collab.mode === 'desenhar') showToast('Desfazer pausado enquanto outra pessoa desenha.'); return false; }
+    let item = null, layer = null;
+    while (from.length && !layer) { item = from.pop(); layer = layers.find(x => x.id === item.id); }
+    if (!item || !layer) { updateBrushPresets(); return false; }
+    const ctx = layer.canvas.getContext('2d');
+    to.push({id:item.id,image:ctx.getImageData(0,0,W,H)});
+    ctx.putImageData(item.image,0,0);
+    updateBrushPresets(); queueSave();
+    if (collab.connected && collab.mode === 'desenhar') sendLayerImage(layer).catch(error => { console.warn('Rabiscalitu hist?rico ao vivo:', error); showToast('A altera??o foi feita, mas n?o sincronizou com a sala.'); });
+    return true;
+  }
   function brushContext(layer) {
     const ctx = layer.canvas.getContext('2d', {willReadFrequently: tool === 'bucket'});
     ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
@@ -381,7 +398,7 @@
   $('moveLayerUp').addEventListener('click',()=>{const i=layers.findIndex(x=>x.id===activeId);if(i>=0&&i<layers.length-1){[layers[i],layers[i+1]]=[layers[i+1],layers[i]];syncLayers();queueSave();sendDrawingOp({type:'layer-order',ids:layers.map(layer=>layer.id)});}});
   $('moveLayerDown').addEventListener('click',()=>{const i=layers.findIndex(x=>x.id===activeId);if(i>0){[layers[i],layers[i-1]]=[layers[i-1],layers[i]];syncLayers();queueSave();sendDrawingOp({type:'layer-order',ids:layers.map(layer=>layer.id)});}});
   $('deleteLayer').addEventListener('click',()=>{if(layers.length<2){showToast('Mantenha ao menos uma camada.');return;}const i=layers.findIndex(x=>x.id===activeId);if(i<0)return;const removed=layers[i].id;layers.splice(i,1);activeId=layers[Math.max(0,i-1)].id;syncLayers();queueSave();sendDrawingOp({type:'layer-delete',id:removed});});
-  $('undo').addEventListener('click',()=>restoreHistory(undoStack,redoStack));$('redo').addEventListener('click',()=>restoreHistory(redoStack,undoStack));
+  $('historyControls').addEventListener('click',event=>{const button=event.target?.closest?.('#undo,#redo');if(!button||button.disabled)return;event.preventDefault();restoreHistory(button.id==='undo'?undoStack:redoStack,button.id==='undo'?redoStack:undoStack);});
   $('zoomIn').addEventListener('click',()=>{zoom=Math.min(64,zoom*1.2);applyView();queueSave();});$('zoomOut').addEventListener('click',()=>{zoom=Math.max(.08,zoom/1.2);applyView();queueSave();});$('fitCanvas').addEventListener('click',fitCanvas);
   $('newProject').addEventListener('click',async()=>{if(!confirm('Começar um desenho novo? O desenho atual salvo neste aparelho será substituído.'))return;layers=[];undoStack.length=0;redoStack.length=0;const item=addFreshLayer('Camada 1');fitCanvas();await saveProject();sendDrawingOp({type:'reset',id:item.id,name:item.name});showToast('Novo desenho pronto.');});
   $('exportPng').addEventListener('click',()=>{const out=document.createElement('canvas');out.width=W;out.height=H;const ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);for(const layer of layers)if(layer.visible){ctx.globalAlpha=layer.opacity;ctx.drawImage(layer.canvas,0,0);}ctx.globalAlpha=1;out.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='meu-desenho-rabiscalitu.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200);},'image/png');});
@@ -405,8 +422,8 @@
   document.addEventListener('keydown',event=>{
     const tag=event.target?.tagName;if(tag==='INPUT'||tag==='TEXTAREA'||event.target?.isContentEditable)return;
     if(event.code==='Space'){spaceDown=true;viewport.classList.add('pan');event.preventDefault();}
-    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();if(!collab.connected)restoreHistory(event.shiftKey?redoStack:undoStack,event.shiftKey?undoStack:redoStack);return;}
-    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='y'){event.preventDefault();if(!collab.connected)restoreHistory(redoStack,undoStack);return;}
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();restoreHistory(event.shiftKey?redoStack:undoStack,event.shiftKey?undoStack:redoStack);return;}
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='y'){event.preventDefault();restoreHistory(redoStack,undoStack);return;}
     const keys={p:'pen',l:'pencil',m:'marker',a:'airbrush',e:'eraser',b:'bucket',h:'hand'};if(keys[event.key.toLowerCase()])setTool(keys[event.key.toLowerCase()]);
   });
   document.addEventListener('keyup',event=>{if(event.code==='Space'){spaceDown=false;viewport.classList.toggle('pan',tool==='hand');}});
