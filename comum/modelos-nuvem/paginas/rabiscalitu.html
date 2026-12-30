@@ -16,10 +16,16 @@
         <span id="collabStatus" class="rb-live-status" role="status" hidden></span><span id="collabMembers" class="rb-live-count" hidden></span>
       </div>
       <div class="rb-head-actions">
+        <button id="collabRequestDraw" class="rb-button rb-request-draw" type="button" hidden>Pedir para desenhar junto</button>
         <button id="newProject" class="rb-icon-button rb-header-icon" type="button" title="Novo desenho" aria-label="Novo desenho"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         <button id="exportPng" class="rb-icon-button rb-header-icon rb-primary" type="button" title="Baixar PNG" aria-label="Baixar PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg></button>
       </div>
     </header>
+
+    <section id="collabDrawRequest" class="rb-draw-request" hidden role="region" aria-live="polite" aria-label="Pedido para desenhar junto">
+      <div><b id="collabDrawRequestName">Alguém quer desenhar junto.</b><small>Você decide se libera a edição.</small></div>
+      <div class="rb-draw-request-actions"><button id="collabDrawAccept" class="rb-button rb-primary" type="button">Aceitar</button><button id="collabDrawDecline" class="rb-button" type="button">Recusar</button></div>
+    </section>
 
     <section class="rb-workspace" aria-label="Editor de desenho">
       <section class="rb-center">
