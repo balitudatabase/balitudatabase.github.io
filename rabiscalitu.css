@@ -112,3 +112,4 @@
 @media(max-width:540px){.rb-quick-controls .rb-stylus-quick{flex-basis:36px;width:36px;min-width:36px;height:32px;min-height:32px}.rb-quick-controls .rb-stylus-quick input{width:14px;height:14px}.rb-quick-controls .rb-stylus-quick>span{font-size:14px}}
 @media(max-width:380px){.rb-quick-controls{gap:4px}.rb-quick-controls .rb-color-trigger{min-width:52px;padding:4px 5px}.rb-quick-controls .rb-color-trigger b{font-size:8px}.rb-quick-controls .rb-stylus-quick{flex-basis:33px;width:33px;min-width:33px}.rb-zoom-label{display:none}.rb-quick-controls .rb-icon-button{flex-basis:28px;width:28px;min-width:28px}.rb-quick-controls .rb-zoom-value{flex-basis:31px;min-width:31px}.rb-quick-controls .rb-fit{min-width:46px;padding:0 4px;font-size:9px}}
 .rb-live-login{color:#fff;font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.rb-live-login{color:#fff;font-weight:800;text-decoration:underline;text-underline-offset:2px}
