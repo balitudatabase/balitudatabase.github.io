@@ -304,6 +304,10 @@
     color = value.toLowerCase(); $('hexColor').value = color; $('nativeColor').value = color; $('colorPreview').style.background = color; updateBrushPreview();
     if (remember) addSwatch(color);
   }
+  function finishColorSelection(restoreFocus = false) {
+    addSwatch(color); queueSave(); setColorPopover(false);
+    if (restoreFocus) $('colorPickerToggle').focus({preventScroll:true});
+  }
   function rgbToHsv(hex) {
     const r = parseInt(hex.slice(1,3),16)/255, g = parseInt(hex.slice(3,5),16)/255, b = parseInt(hex.slice(5,7),16)/255, max = Math.max(r,g,b), min = Math.min(r,g,b), d = max-min;
     let h = 0; if (d) { if (max === r) h = ((g-b)/d)%6; else if (max === g) h = (b-r)/d+2; else h = (r-g)/d+4; h = (h*60+360)%360; }
@@ -318,7 +322,7 @@
   function addSwatch(value) {
     let recent; try { recent = JSON.parse(localStorage.getItem('rabiscalitu-colors:' + projectKey) || '[]'); } catch { recent = []; }
     recent = [value, ...recent.filter(x => x !== value)].slice(0, 10); try { localStorage.setItem('rabiscalitu-colors:' + projectKey, JSON.stringify(recent)); } catch {}
-    const box = $('swatches'); box.replaceChildren(); for (const c of recent) { const button = document.createElement('button'); button.type = 'button'; button.className = 'rb-swatch'; button.style.background = c; button.title = c.toUpperCase(); button.setAttribute('aria-label', 'Selecionar cor ' + c); button.addEventListener('click', () => { setColor(c); rgbToHsv(c); queueSave(); }); box.append(button); }
+    const box = $('swatches'); box.replaceChildren(); for (const c of recent) { const button = document.createElement('button'); button.type = 'button'; button.className = 'rb-swatch'; button.classList.toggle('active',c===color); button.style.background = c; button.title = c.toUpperCase(); button.setAttribute('aria-label', 'Selecionar cor ' + c); button.addEventListener('click', () => { setColor(c,false); rgbToHsv(c); finishColorSelection(true); }); box.append(button); }
   }
   function updateBrushPresets() { const controls=$('brushControls'),history=$('historyControls'),editRow=$('rbEditRow'),hasHistory=undoStack.length>0||redoStack.length>0,showHistory=hasHistory&&editControlMode==='history',hasSize=['pen','pencil','marker','airbrush','eraser'].includes(tool); if(controls)controls.hidden=!hasSize||showHistory; if(history){history.hidden=!showHistory;$('undo').disabled=!undoStack.length||historyLocked();$('redo').disabled=!redoStack.length||historyLocked();} if(editRow)editRow.hidden=Boolean((!controls||controls.hidden)&&(!history||history.hidden)); } function updateBrushLabels() { $('brushSizeOut').value = brushSize + ' px'; $('brushOpacityOut').value = Math.round(brushOpacity*100) + '%'; updateBrushPreview(); updateBrushPresets(); }
   function updateBrushPreview() {
@@ -486,16 +490,19 @@
   $('collabChatForm').addEventListener('submit',sendChatMessage);
   $('imageInput').addEventListener('change',event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;if(!file.type.startsWith('image/')){showToast('Escolha um arquivo de imagem.');return;}const url=URL.createObjectURL(file),image=new Image();image.onload=()=>{const layer=makeLayer(file.name.replace(/\.[^.]+$/,'').slice(0,32)||'Referência',{opacity:1});const scale=Math.min(W/image.naturalWidth,H/image.naturalHeight,1),w=image.naturalWidth*scale,h=image.naturalHeight*scale;layer.canvas.getContext('2d').drawImage(image,(W-w)/2,(H-h)/2,w,h);URL.revokeObjectURL(url);layers.unshift(layer);activeId=layers[layers.length-1].id;syncLayers();queueSave();sendDrawingOp({type:'layer-add',index:0,layer:{id:layer.id,name:layer.name,visible:layer.visible,opacity:layer.opacity}});sendLayerImage(layer).catch(error=>{console.warn('Rabiscalitu imagem compartilhada:',error);showToast('A foto ficou salva neste aparelho, mas não sincronizou.');});showToast('Imagem adicionada em uma camada.');};image.onerror=()=>{URL.revokeObjectURL(url);showToast('Não foi possível abrir esta imagem.');};image.src=url;});
   $('colorPickerToggle').addEventListener('click',()=>setColorPopover($('colorPopover').hidden));
-  $('colorPickerClose').addEventListener('click',()=>{setColorPopover(false);$('colorPickerToggle').focus();});
-  $('colorPickerOk').addEventListener('click',()=>{setColorPopover(false);$('colorPickerToggle').focus({preventScroll:true});});
-  document.addEventListener('pointerdown',event=>{const panel=$('colorPopover'),button=$('colorPickerToggle');if(!panel.hidden&&!panel.contains(event.target)&&!button.contains(event.target))setColorPopover(false);});
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('colorPopover').hidden){setColorPopover(false);$('colorPickerToggle').focus();}});
-  $('nativeColor').addEventListener('input',e=>{setColor(e.target.value);rgbToHsv(color);queueSave();});
-  $('hexColor').addEventListener('change',e=>{const val=e.target.value.trim();if(/^#[0-9a-f]{6}$/i.test(val)){setColor(val);rgbToHsv(color);queueSave();}else{e.target.value=color;showToast('Digite uma cor no formato #RRGGBB.');}});
-  $('hueRange').addEventListener('input',e=>{hsv.h=Number(e.target.value);setColor(hsvHex(hsv.h,hsv.s,hsv.v));updateColorPad();queueSave();});
+  $('colorPickerClose').addEventListener('click',()=>finishColorSelection(true));
+  $('colorPickerOk').addEventListener('click',()=>finishColorSelection(true));
+  document.addEventListener('pointerdown',event=>{const panel=$('colorPopover'),button=$('colorPickerToggle');if(!panel.hidden&&!panel.contains(event.target)&&!button.contains(event.target))finishColorSelection();});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('colorPopover').hidden)finishColorSelection(true);});
+  $('nativeColor').addEventListener('input',e=>{setColor(e.target.value,false);rgbToHsv(color);});
+  $('nativeColor').addEventListener('change',e=>{setColor(e.target.value,false);rgbToHsv(color);finishColorSelection(true);});
+  $('hexColor').addEventListener('input',e=>{const val=e.target.value.trim();if(/^#[0-9a-f]{6}$/i.test(val)){setColor(val,false);rgbToHsv(color);}});
+  $('hexColor').addEventListener('change',e=>{const val=e.target.value.trim();if(/^#[0-9a-f]{6}$/i.test(val)){setColor(val,false);rgbToHsv(color);finishColorSelection(true);}else{e.target.value=color;showToast('Digite uma cor no formato #RRGGBB.');}});
+  $('hueRange').addEventListener('input',e=>{hsv.h=Number(e.target.value);setColor(hsvHex(hsv.h,hsv.s,hsv.v),false);updateColorPad();});
+  $('hueRange').addEventListener('change',()=>finishColorSelection(true));
   let selectingColor=false;
-  function pickSV(event){const r=$('colorPad').getBoundingClientRect();hsv.s=Math.max(0,Math.min(1,(event.clientX-r.left)/r.width));hsv.v=1-Math.max(0,Math.min(1,(event.clientY-r.top)/r.height));setColor(hsvHex(hsv.h,hsv.s,hsv.v));updateColorPad();}
-  $('colorPad').addEventListener('pointerdown',e=>{selectingColor=true;$('colorPad').setPointerCapture(e.pointerId);pickSV(e);});$('colorPad').addEventListener('pointermove',e=>{if(selectingColor)pickSV(e);});$('colorPad').addEventListener('pointerup',()=>{selectingColor=false;queueSave();});$('colorPad').addEventListener('keydown',e=>{if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();hsv.s=Math.max(0,Math.min(1,hsv.s+(e.key==='ArrowRight'?.03:e.key==='ArrowLeft'?-.03:0)));hsv.v=Math.max(0,Math.min(1,hsv.v+(e.key==='ArrowUp'?.03:e.key==='ArrowDown'?-.03:0)));setColor(hsvHex(hsv.h,hsv.s,hsv.v));updateColorPad();queueSave();});
+  function pickSV(event){const r=$('colorPad').getBoundingClientRect();hsv.s=Math.max(0,Math.min(1,(event.clientX-r.left)/r.width));hsv.v=1-Math.max(0,Math.min(1,(event.clientY-r.top)/r.height));setColor(hsvHex(hsv.h,hsv.s,hsv.v),false);updateColorPad();}
+  $('colorPad').addEventListener('pointerdown',e=>{selectingColor=true;$('colorPad').setPointerCapture(e.pointerId);pickSV(e);});$('colorPad').addEventListener('pointermove',e=>{if(selectingColor)pickSV(e);});$('colorPad').addEventListener('pointerup',()=>{if(!selectingColor)return;selectingColor=false;finishColorSelection(true);});$('colorPad').addEventListener('pointercancel',()=>{if(!selectingColor)return;selectingColor=false;finishColorSelection(true);});$('colorPad').addEventListener('keydown',e=>{if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();hsv.s=Math.max(0,Math.min(1,hsv.s+(e.key==='ArrowRight'?.03:e.key==='ArrowLeft'?-.03:0)));hsv.v=Math.max(0,Math.min(1,hsv.v+(e.key==='ArrowUp'?.03:e.key==='ArrowDown'?-.03:0)));setColor(hsvHex(hsv.h,hsv.s,hsv.v),false);updateColorPad();});$('colorPad').addEventListener('keyup',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))finishColorSelection(true);});
   $('colorPad').addEventListener('pointerdown',e=>{if(collab.connected&&(collab.mode==='assistir'||collab.syncing)){e.preventDefault();e.stopImmediatePropagation();}},true);
   $('colorPad').addEventListener('keydown',e=>{if(collab.connected&&(collab.mode==='assistir'||collab.syncing)){e.preventDefault();e.stopImmediatePropagation();}},true);
   document.addEventListener('keydown',event=>{
