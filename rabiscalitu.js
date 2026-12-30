@@ -295,7 +295,7 @@
     const canvas=$('brushPreview'),ctx=canvas?.getContext('2d');if(!ctx)return;
     const width=canvas.width,height=canvas.height,cx=width/2,cy=height/2;
     ctx.clearRect(0,0,width,height);
-    const factor=tool==='pencil'?.62:tool==='marker'?2.1:tool==='airbrush'?1.8:1;
+    const factor=tool==='pencil' ? .62 : tool==='marker' ? 2.1 : tool==='airbrush' ? 1.8 : 1;
     const diameter=Math.max(4,Math.min(52,brushSize*factor*.24)),radius=diameter/2;
     if(tool==='eraser'){
       ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.45)';ctx.fill();
@@ -305,7 +305,7 @@
       gradient.addColorStop(0,color);gradient.addColorStop(.62,color+'88');gradient.addColorStop(1,color+'00');
       ctx.globalAlpha=brushOpacity*.75;ctx.fillStyle=gradient;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
     }else{
-      ctx.globalAlpha=brushOpacity*(tool==='marker'?.48:tool==='pencil'?.78:1);
+      ctx.globalAlpha=brushOpacity*(tool==='marker' ? .48 : tool==='pencil' ? .78 : 1);
       ctx.fillStyle=color;ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
     }
     canvas.title=`Prévia: ${brushSize} px · ${tool==='pen'?'Caneta':tool==='pencil'?'Lápis':tool==='marker'?'Marcador':tool==='airbrush'?'Aerógrafo':'Borracha'}`;
