@@ -281,8 +281,8 @@ function mbCore(){if(currentGame?.core)return currentGame.core;try{return docume
 const mbChave=()=>'balitu-meus-botoes-'+mbCore();
 function mbLer(){try{const l=JSON.parse(localStorage.getItem(mbChave())||'[]');return Array.isArray(l)?l:[]}catch{return[]}}
 function mbGravar(l){try{localStorage.setItem(mbChave(),JSON.stringify(l))}catch{}}
-let mbSelectFisico=false,mbSelectEntrada=false,mbSelectToque=false,mbEnviando=0;const mbDocsSelect=new WeakSet();
-function mbAtualizarSelect(){mbSelectFisico=mbSelectEntrada||mbSelectToque}
+let mbSelectFisico=false,mbSelectEntrada=false,mbSelectToque=false,mbEnviando=0;const mbDocsSelect=new WeakSet(),mbPonteirosSelect=new Map(),mbTeclasSelect=new Map();
+function mbAtualizarSelect(){mbSelectToque=[...mbPonteirosSelect.values()].some(v=>v.size>0)||[...mbTeclasSelect.values()].some(v=>v.size>0);mbSelectFisico=mbSelectEntrada||mbSelectToque}
 const retroControle={down:new Map(),pending:new Map(),pulse:new Map(),blocked:new Set(),menu:null,esperaSoltar:false,combo:false};
 function retroMenuDisponivel(doc){if(!doc)return null;const btn=doc.getElementById('gxRetroTrigger')||doc.getElementById('gxRetroPad')||doc.getElementById('retroceder')||(doc!==document&&(document.getElementById('gxRetroTrigger')||document.getElementById('gxRetroPad')||document.getElementById('retroceder')));return btn?._balituRetroMenu||null}
 function retroEnviar(original,player,index,value){if(typeof original!=='function')return;mbEnviando++;try{original(player,index,value)}catch{}finally{mbEnviando--}}
@@ -329,12 +329,13 @@ function mbConsumirSelect(){
 }
 function mbMostrarTravas(){
   const fixas=new Set(mbControle?.fixos||[]);
-  document.querySelectorAll('.bl-key[data-layout-id]').forEach(b=>b.classList.toggle('bl-locked',fixas.has(Number(b.dataset.layoutId))));
+  const docs=new Set([document,mbControle?.doc]);
+  for(const doc of docs)if(doc?.querySelectorAll)doc.querySelectorAll('.bl-key[data-layout-id]').forEach(b=>{const ativa=fixas.has(Number(b.dataset.layoutId));b.classList.toggle('bl-locked',ativa);b.setAttribute('aria-pressed',String(ativa||b.classList.contains('bl-on')))});
   document.getElementById('mbTravas')?.remove();
 }
 function mbLimparControle(){
   const c=mbControle;
-  mbSelectEntrada=mbSelectToque=false;mbAtualizarSelect();
+  mbSelectEntrada=false;mbPonteirosSelect.clear();mbTeclasSelect.clear();mbAtualizarSelect();
   for(const [k,event] of retroControle.pending){
     clearTimeout(event.timer);
     if(event.delivered)retroEnviar(event.original,event.player,k,0);
@@ -342,7 +343,7 @@ function mbLimparControle(){
   retroControle.pending.clear();retroControle.down.clear();retroControle.blocked.clear();
   retroControle.combo=false;retroControle.esperaSoltar=false;
   for(const k of retroControle.pulse.keys())retroSoltarPulso(k);
-  if(!c)return;
+  if(!c){mbMostrarTravas();return}
   const soltar=new Set([...c.fixos,...c.apertados]);
   c.fixos.clear();c.apertados.clear();c.soltos.clear();
   for(const k of soltar)retroEnviar(c.enviar,0,k,0);
@@ -352,9 +353,10 @@ function mbObservarSelect(g,doc=document){
   if(!g||typeof g.simulateInput!=='function')return g;
   if(mbControle?.g!==g){
     mbLimparControle();
-    mbControle={g,fixos:new Set(),apertados:new Set(),soltos:new Set()};
+    mbControle={g,doc,fixos:new Set(),apertados:new Set(),soltos:new Set()};
   }
   const c=mbControle;
+  c.doc=doc;
   if(g.simulateInput===c.gancho)return g;
   const original=g.simulateInput.bind(g);
   c.enviar=original;
@@ -389,22 +391,29 @@ function mbObservarSelect(g,doc=document){
 }
 window.addEventListener('gamepaddisconnected',mbLimparControle);
 window.addEventListener('pagehide',mbLimparControle);
+window.addEventListener('blur',mbLimparControle);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)mbLimparControle()});
 document.addEventListener('fullscreenchange',mbMostrarTravas);
 function mbObservarSelectNaTela(doc){
   if(!doc||mbDocsSelect.has(doc))return;mbDocsSelect.add(doc);
   const ehSelect=e=>{const path=e.composedPath?.()||[];return path.some(x=>x?.classList?.contains('b_select'))||e.target?.closest?.('.b_select')};
-  doc.addEventListener('pointerdown',e=>{if(ehSelect(e)){mbSelectToque=true;mbAtualizarSelect()}},true);
-  const soltar=()=>{if(mbSelectToque){mbSelectToque=false;mbAtualizarSelect()}};
-  doc.addEventListener('pointerup',soltar,true);doc.addEventListener('pointercancel',soltar,true);doc.addEventListener('lostpointercapture',soltar,true);
-  doc.addEventListener('keydown',e=>{if(e.code==='Select'||e.key==='Select'){mbSelectToque=true;mbAtualizarSelect()}},true);
-  doc.addEventListener('keyup',e=>{if(e.code==='Select'||e.key==='Select'){mbSelectToque=false;mbAtualizarSelect()}},true);
+  const soltarPonteiro=e=>{const ids=mbPonteirosSelect.get(doc);if(ids?.delete(e.pointerId)){if(!ids.size)mbPonteirosSelect.delete(doc);mbAtualizarSelect()}};
+  doc.addEventListener('pointerdown',e=>{if(ehSelect(e)){let ids=mbPonteirosSelect.get(doc);if(!ids)mbPonteirosSelect.set(doc,ids=new Set());ids.add(e.pointerId);mbAtualizarSelect()}},true);
+  doc.addEventListener('pointerup',soltarPonteiro,true);doc.addEventListener('pointercancel',soltarPonteiro,true);doc.addEventListener('lostpointercapture',soltarPonteiro,true);
+  const teclas=()=>{let t=mbTeclasSelect.get(doc);if(!t)mbTeclasSelect.set(doc,t=new Set());return t};
+  doc.addEventListener('keydown',e=>{if(e.code==='Select'||e.key==='Select'){teclas().add(e.code||e.key);mbAtualizarSelect()}},true);
+  doc.addEventListener('keyup',e=>{if(e.code==='Select'||e.key==='Select'){const t=mbTeclasSelect.get(doc);t?.delete(e.code||e.key);if(t&&!t.size)mbTeclasSelect.delete(doc);mbAtualizarSelect()}},true);
+  doc.defaultView?.addEventListener('blur',()=>{mbPonteirosSelect.delete(doc);mbTeclasSelect.delete(doc);mbAtualizarSelect()},true);
 }
+function mbSoltarPonteiroSelectGlobal(e){const docs=[...mbPonteirosSelect].filter(([,ids])=>ids.has(e.pointerId)).map(([doc])=>doc);if(docs.length===1){const ids=mbPonteirosSelect.get(docs[0]);ids?.delete(e.pointerId);if(ids&&!ids.size)mbPonteirosSelect.delete(docs[0]);mbAtualizarSelect()}}
+window.addEventListener('pointerup',mbSoltarPonteiroSelectGlobal,true);window.addEventListener('pointercancel',mbSoltarPonteiroSelectGlobal,true);
 function mbGm(){
   mbObservarSelectNaTela(document);
   try{mbObservarSelectNaTela(document.querySelector('iframe.jj-motor')?.contentDocument)}catch{}
-  try{if(window.__jjPasso?.()){const f=document.querySelector('iframe.jj-motor');const g=f?.contentWindow?.EJS_emulator?.gameManager;if(g)return mbObservarSelect(g,f?.contentDocument||document)}}catch{}
-  return mbObservarSelect(window.EJS_emulator?.gameManager||null,document);
+  let g=null,doc=document;
+  try{if(window.__jjPasso?.()){const f=document.querySelector('iframe.jj-motor');g=f?.contentWindow?.EJS_emulator?.gameManager||null;if(g)doc=f?.contentDocument||document}}catch{}
+  if(!g)g=window.EJS_emulator?.gameManager||null;
+  const observado=mbObservarSelect(g,doc);if(mbControle?.fixos.size)mbMostrarTravas();return observado;
 }
 setInterval(()=>{if(!document.getElementById('player')?.hidden)mbGm()},perfilTVEmulacao?1000:250);
 const mbNomeDe=c=>c.nome||c.teclas.map(k=>mbNomeBotao(k)).join(' + ');
