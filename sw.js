@@ -134,8 +134,14 @@ self.addEventListener('message', e => {
     } else if (s && !s.fb?.refreshToken && e.data?.sessao?.fb?.refreshToken) {
       s.fb = e.data.sessao.fb;
       await saveState();
+    } else if (s && e.data?.sessao?.fb?.refreshToken) {
+      const saved = e.data.sessao, savedEmail = String(saved.email || saved.fb.email || '').toLowerCase(), currentEmail = String(s.email || s.fb?.email || '').toLowerCase();
+      if (savedEmail && currentEmail && savedEmail !== currentEmail || Number(saved.fb.exp || 0) > Number(s.fb?.exp || 0)) {
+        s.fb = saved.fb; s.email = saved.email || saved.fb.email || s.email; s.user = saved.user || saved.fb.user || s.user; s.pasta = saved.pasta || s.pasta; s.novo = saved.novo ?? s.novo;
+        await saveState();
+      }
     }
-    e.source?.postMessage({type: 'sessao-salva', sessao: resumoSessao(s)});
+    e.source?.postMessage({type: 'sessao-salva', requestId: e.data?.requestId || '', sessao: resumoSessao(s)});
   })());
   if (e.data?.type === 'restaurar') e.waitUntil((async () => {
     const ok = await hidratarSessao(e.data?.sessao);
