@@ -17,7 +17,7 @@
   const touchPoints = new Map(), ignoredPointers = new Set();
   const LIVE_ROOM_KEY = 'balitu-rabiscalitu-live';
   let pageLeaving = false;
-  const collab = {ws:null, room:'', mode:'', action:'', id:'', host:false, resumeHost:false, everConnected:false, reconnectTimer:0, reconnectAttempt:0, members:new Map(), connected:false, syncing:false, pendingOps:[], snapshot:null, imageTransfers:new Map(), remoteCursors:new Map(), lastCursorAt:0, leaving:false, returnProjectKey:'', chatOpen:false, chatUnread:0};
+  const collab = {ws:null, room:'', mode:'', action:'', id:'', host:false, resumeHost:false, everConnected:false, reconnectTimer:0, reconnectAttempt:0, members:new Map(), connected:false, syncing:false, pendingOps:[], snapshot:null, imageTransfers:new Map(), remoteCursors:new Map(), lastCursorAt:0, leaving:false, returnProjectKey:'', chatOpen:false, chatUnread:0, drawRequests:new Map(), drawRequestPending:false, drawRequestId:''};
   const undoStack = [], redoStack = [], historyLimit = matchMedia('(pointer: coarse)').matches ? 6 : 12;
 
   function db() {
@@ -93,13 +93,19 @@
     return saved;
   }
   function collabUi() {
-    const on=collab.connected, viewers=Math.max(0,collab.members.size-1), summary=$('collabMembers');summary.hidden=!on;
+    const on=collab.connected, viewers=[...collab.members.values()].filter(peer=>peer.id!==collab.id&&peer.mode==='assistir').length, summary=$('collabMembers');summary.hidden=!on;
     summary.textContent=!on?'':collab.syncing?'Carregando o desenho…':collab.mode==='assistir'?'Assistindo ao vivo':`Ao vivo · ${viewers} assistindo`;
     updateBrushPresets();
     const locked=on&&(collab.mode==='assistir'||collab.syncing);
+    const watchOnly=on&&collab.mode==='assistir';
+    document.querySelector('.rb-app').classList.toggle('rb-watch-only',watchOnly);
     viewport.classList.toggle('rb-watching',locked);
     document.querySelectorAll('.rb-tool,#brushSize,#brushOpacity,#stylusOnly,#colorPickerToggle,#colorPickerOk,#hexColor,#nativeColor,#hueRange,#colorPad,#addLayer,#moveLayerUp,#moveLayerDown,#deleteLayer,#layerOpacity,#newProject,#imageInput').forEach(node=>{node.disabled=locked;});
     layerList.inert=locked;$('swatches').inert=locked;$('colorPopover').inert=locked;$('colorPad').tabIndex=locked?-1:0;if(locked)setColorPopover(false);
+    const ask=$('collabRequestDraw');ask.hidden=!watchOnly;ask.disabled=!watchOnly||collab.syncing||collab.drawRequestPending;ask.textContent=collab.drawRequestPending?'Pedido enviado':collab.syncing?'Carregando desenho…':'Pedir para desenhar junto';
+    $('newProject').hidden=watchOnly;$('exportPng').hidden=watchOnly;
+    const nextRequest=[...collab.drawRequests.values()][0],requestBox=$('collabDrawRequest');requestBox.hidden=!on||!collab.host||collab.mode!=='desenhar'||collab.syncing||!nextRequest;
+    if(nextRequest)$('collabDrawRequestName').textContent=`${nextRequest.nome} quer desenhar junto.`;
     $('collabChatDock').hidden=!on;$('collabChatPanel').hidden=!on||!collab.chatOpen;$('collabChatInput').disabled=!on||collab.syncing;$('collabChatToggle').setAttribute('aria-expanded',String(on&&collab.chatOpen));
     const badge=$('collabChatBadge');badge.hidden=!on||!collab.chatUnread;badge.textContent=String(collab.chatUnread);
     if(on) updateSave(collab.syncing?'Sincronizando sala…':collab.mode==='assistir'?'Assistindo ao vivo':'Transmitindo ao vivo');
@@ -154,6 +160,18 @@
     if(!text||!collab.connected)return;
     if(!roomSend({t:'r-chat',text})){showToast('Mensagem não enviada. Confira a conexão.');return;}
     input.value='';
+  }
+  function requestDrawTogether() {
+    if(!collab.connected||collab.mode!=='assistir'||collab.syncing||collab.drawRequestPending)return;
+    const requestId=crypto.randomUUID();collab.drawRequestId=requestId;collab.drawRequestPending=true;collabUi();
+    if(!roomSend({t:'r-draw-request',requestId})){collab.drawRequestId='';collab.drawRequestPending=false;collabUi();collabStatus('Não consegui enviar o pedido. Tente novamente.',true);return;}
+    collabStatus('Pedido enviado ao desenhista.');
+  }
+  function answerDrawRequest(accepted) {
+    const request=[...collab.drawRequests.values()][0];if(!request||!collab.connected||!collab.host)return;
+    if(!roomSend({t:'r-draw-response',requestId:request.requestId,to:request.id,accepted:accepted===true})){collabStatus('Não consegui enviar a resposta. Tente novamente.',true);return;}
+    collab.drawRequests.delete(request.id);collabUi();
+    appendChatMessage(null,accepted?`${request.nome} foi autorizado a desenhar junto.`:`Pedido de ${request.nome} recusado.`,true);
   }
   function showRemoteCursor(from,x,y) {
     if(!from?.id||from.id===collab.id)return;let entry=collab.remoteCursors.get(from.id);
@@ -219,14 +237,26 @@
   }
   async function handleRoomMessage(message) {
     if(message.t==='r-room'){
-      const peers=message.peers||[];collab.connected=true;collab.everConnected=true;collab.reconnectAttempt=0;collab.reconnectTimer=0;collab.host=!!message.host;collab.id=message.id;const pushHostSnapshot=collab.resumeHost&&collab.host&&peers.length>0;collab.syncing=pushHostSnapshot||!!message.syncing;collab.members.clear();collab.members.set(message.id,{id:message.id,nome:'Você',mode:collab.mode});for(const peer of peers)collab.members.set(peer.id,peer);saveLiveRoom();publishLivePresence();collabUi();appendChatMessage(null,'Conectado ao desenho ao vivo. Use o chat ou Online agora para conversar por voz.',true);collabStatus(collab.syncing?'Sincronizando novamente o desenho…':collab.mode==='assistir'?'Você está assistindo ao vivo.':'Seu desenho está disponível em Online agora.');showToast(collab.mode==='assistir'?'Você está assistindo ao vivo.':'Seu desenho está ao vivo.');if(pushHostSnapshot){try{for(const peer of peers)await sendSnapshot(peer.id);}finally{collab.syncing=false;collabUi();collabStatus('Seu desenho está ao vivo.');}}collab.resumeHost=false;return;
+      const peers=message.peers||[];collab.connected=true;collab.everConnected=true;collab.reconnectAttempt=0;collab.reconnectTimer=0;collab.host=!!message.host;collab.id=message.id;const pushHostSnapshot=collab.resumeHost&&collab.host&&peers.length>0;collab.syncing=pushHostSnapshot||!!message.syncing;collab.members.clear();collab.drawRequests.clear();collab.drawRequestPending=false;collab.drawRequestId='';collab.members.set(message.id,{id:message.id,nome:'Você',mode:collab.mode});for(const peer of peers)collab.members.set(peer.id,peer);saveLiveRoom();publishLivePresence();collabUi();appendChatMessage(null,'Conectado ao desenho ao vivo. Use o chat ou Online agora para conversar por voz.',true);collabStatus(collab.syncing?'Sincronizando novamente o desenho…':collab.mode==='assistir'?'Você está assistindo ao vivo.':'Seu desenho está disponível em Online agora.');showToast(collab.mode==='assistir'?'Você está assistindo ao vivo.':'Seu desenho está ao vivo.');if(pushHostSnapshot){try{for(const peer of peers)await sendSnapshot(peer.id);}finally{collab.syncing=false;collabUi();collabStatus('Seu desenho está ao vivo.');}}collab.resumeHost=false;return;
     }
     if(message.t==='r-peer'){
       const person=message.peer||collab.members.get(message.id);
       if(message.action==='reconectando'){collab.members.delete(message.id);updateBrushPresets();memberSummary();appendChatMessage(null,`${person?.nome||'O artista'} está reconectando. A sala continua aberta.`,true);if(collab.mode==='assistir')collabStatus('O artista está reconectando; esta sala ao vivo continua aberta.');return;}
-      if(message.action==='entrou'&&message.peer)collab.members.set(message.peer.id,message.peer);if(message.action==='saiu')collab.members.delete(message.id);updateBrushPresets();memberSummary();appendChatMessage(null,`${person?.nome||'Alguém'} ${message.action==='entrou'?'entrou na sala.':'saiu da sala.'}`,true);if(message.action==='entrou')showToast(`${message.peer?.nome||'Alguém'} entrou na sala.`);return;
+      if(message.action==='modo'&&message.peer){collab.members.set(message.peer.id,message.peer);collabUi();appendChatMessage(null,`${message.peer.nome||'Alguém'} agora pode desenhar junto.`,true);return;}
+      if(message.action==='entrou'&&message.peer)collab.members.set(message.peer.id,message.peer);if(message.action==='saiu'){collab.members.delete(message.id);collab.drawRequests.delete(message.id);}collabUi();appendChatMessage(null,`${person?.nome||'Alguém'} ${message.action==='entrou'?'entrou na sala.':'saiu da sala.'}`,true);if(message.action==='entrou')showToast(`${message.peer?.nome||'Alguém'} entrou na sala.`);return;
     }
     if(message.t==='r-chat'){appendChatMessage(message.from,message.text);return;}
+    if(message.t==='r-draw-request'){
+      if(collab.host&&collab.mode==='desenhar'&&message.from?.id&&message.from.id!==collab.id){collab.drawRequests.set(message.from.id,{id:message.from.id,nome:String(message.from.nome||'Artista').slice(0,40),requestId:String(message.requestId||'')});collabUi();showToast(`${message.from.nome||'Alguém'} quer desenhar junto.`);}
+      return;
+    }
+    if(message.t==='r-draw-response'){
+      if(!collab.drawRequestPending||message.requestId!==collab.drawRequestId)return;
+      collab.drawRequestPending=false;collab.drawRequestId='';
+      if(message.accepted===true){collab.mode='desenhar';saveLiveRoom();collab.members.set(collab.id,{id:collab.id,nome:'Você',mode:'desenhar'});collabUi();collabStatus('O desenhista aceitou. Você pode desenhar junto.');showToast('Você está desenhando junto.');}
+      else{collabUi();collabStatus('O desenhista não aceitou o pedido agora.');showToast('Pedido para desenhar não aceito.');}
+      return;
+    }
     if(message.t==='r-snapshot-request'){await sendSnapshot(message.to);return;}
     if(message.t==='r-snapshot-start'){collab.syncing=true;collab.snapshot={meta:message.meta||{},blobs:new Map()};collabUi();return;}
     if(message.t==='r-snapshot-chunk'){if(collab.snapshot){const parts=collab.snapshot.blobs.get(message.id)||[];parts.push(message.data||'');collab.snapshot.blobs.set(message.id,parts);}return;}
@@ -447,6 +477,9 @@
   $('zoomIn').addEventListener('click',()=>{zoom=Math.min(64,zoom*1.2);applyView();queueSave();});$('zoomOut').addEventListener('click',()=>{zoom=Math.max(.08,zoom/1.2);applyView();queueSave();});$('fitCanvas').addEventListener('click',fitCanvas);
   $('newProject').addEventListener('click',async()=>{if(!confirm('Começar um desenho novo? O desenho atual salvo neste aparelho será substituído.'))return;layers=[];undoStack.length=0;redoStack.length=0;editControlMode='brush';updateBrushPresets();const item=addFreshLayer('Camada 1');fitCanvas();await saveProject();sendDrawingOp({type:'reset',id:item.id,name:item.name});showToast('Novo desenho pronto.');});
   $('exportPng').addEventListener('click',()=>{const out=document.createElement('canvas');out.width=W;out.height=H;const ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);for(const layer of layers)if(layer.visible){ctx.globalAlpha=layer.opacity;ctx.drawImage(layer.canvas,0,0);}ctx.globalAlpha=1;out.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='meu-desenho-rabiscalitu.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200);},'image/png');});
+  $('collabRequestDraw').addEventListener('click',requestDrawTogether);
+  $('collabDrawAccept').addEventListener('click',()=>answerDrawRequest(true));
+  $('collabDrawDecline').addEventListener('click',()=>answerDrawRequest(false));
   
   $('collabChatToggle').addEventListener('click',()=>{collab.chatOpen=!collab.chatOpen;collab.chatUnread=0;collabUi();if(collab.chatOpen)setTimeout(()=>$('collabChatInput').focus(),0);});
   $('collabChatClose').addEventListener('click',()=>{collab.chatOpen=false;collabUi();});
