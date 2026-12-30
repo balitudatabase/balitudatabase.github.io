@@ -49,3 +49,29 @@
 
 /* Undo e redo entram no lugar dos tamanhos depois do primeiro traço. */
 .rb-history-controls{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:2px 4px}.rb-history-controls[hidden]{display:none!important}.rb-history-button{position:relative;z-index:2;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;min-width:120px;min-height:34px;padding:0 12px;border-radius:9px;touch-action:manipulation;pointer-events:auto;user-select:none;-webkit-user-select:none}.rb-history-button:disabled{opacity:.42;cursor:not-allowed}
+
+
+/* Rabiscalitu: cabecalho compacto e controles diretos para celular. */
+.rb-head{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"brand status actions";align-items:center;gap:8px;max-width:1600px;margin:0 auto 8px}
+.rb-brand{grid-area:brand;min-width:0}
+.rb-head-status{grid-area:status;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;flex-wrap:wrap}
+.rb-head-actions{grid-area:actions;display:flex;align-items:center;justify-content:flex-end;gap:5px;width:auto;max-width:none}
+.rb-head-actions .rb-header-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;border-radius:10px}
+.rb-header-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rb-quick-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:6px 9px}
+.rb-quick-controls .rb-color-trigger{display:flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;width:auto;min-width:70px;height:36px;padding:4px 9px;border-radius:10px}
+.rb-quick-controls .rb-color-trigger span{flex:0 0 24px;width:24px;height:24px;border-radius:7px}
+.rb-quick-controls .rb-color-trigger b{color:var(--rb-text);font-size:10px}
+.rb-zoom-controls{display:flex;align-items:center;justify-content:flex-end;gap:5px;min-width:0;margin-left:auto}
+.rb-zoom-label{color:var(--rb-muted);font-size:10px;font-weight:650}
+.rb-quick-controls .rb-icon-button{flex:0 0 34px;width:34px;min-width:34px;height:34px;min-height:34px;font-size:19px}
+.rb-quick-controls .rb-zoom-value{min-width:42px;font-size:10px}
+.rb-quick-controls .rb-fit{min-height:34px;margin:0;padding:0 9px}
+.rb-edit-row{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;width:100%;min-height:0;padding:6px 10px;border:1px solid var(--rb-line);border-radius:12px;background:linear-gradient(145deg,#111a32,#0d1428)}
+.rb-edit-row[hidden],.rb-brush-controls[hidden],.rb-history-controls[hidden]{display:none!important}
+.rb-brush-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:12px;width:100%;min-height:38px}
+.rb-edit-row .rb-brush-control{display:grid;gap:4px;width:auto;min-width:0}
+.rb-history-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;width:100%;min-height:38px;padding:0}
+.rb-history-button{flex:0 1 170px;min-width:120px}
+@media(max-width:800px){.rb-head{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand actions" "status status";gap:5px 8px;align-items:center}.rb-head-status{justify-content:flex-start}.rb-quick-controls{min-height:46px}.rb-edit-row{padding:6px 9px}}
+@media(max-width:540px){.rb-head{margin-bottom:7px}.rb-head-actions{gap:4px}.rb-head-actions .rb-header-icon{flex-basis:32px;width:32px;min-width:32px;height:32px;min-height:32px}.rb-quick-controls{min-height:44px;gap:5px;padding:5px 7px}.rb-quick-controls .rb-color-trigger{min-width:59px;gap:5px;padding:4px 6px}.rb-quick-controls .rb-color-trigger span{flex-basis:23px;width:23px;height:23px}.rb-quick-controls .rb-color-trigger b{font-size:9px}.rb-zoom-controls{gap:3px}.rb-zoom-label{font-size:9px}.rb-quick-controls .rb-icon-button{flex-basis:32px;width:32px;min-width:32px;height:32px;min-height:32px}.rb-quick-controls .rb-zoom-value{flex-basis:34px;min-width:34px;font-size:9px}.rb-quick-controls .rb-fit{min-width:54px;min-height:32px;padding:0 6px;font-size:9px}.rb-brush-controls{gap:8px}.rb-edit-row .rb-brush-control label{font-size:9px}.rb-edit-row .rb-brush-control input{height:17px}.rb-history-controls{min-height:38px}.rb-history-button{flex:0 1 155px;min-width:118px;min-height:35px}}
