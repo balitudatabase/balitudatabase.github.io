@@ -464,9 +464,17 @@
   queueToolbarLayout();window.addEventListener('resize',queueToolbarLayout,{passive:true});if('ResizeObserver' in window)new ResizeObserver(queueToolbarLayout).observe(mainToolbar);
   $('canvasSizeLabel').textContent=`${W} × ${H} px`;addSwatch(color);updateColorPad();updateBrushLabels();
   const intro=$('intro');if(reducedMotion)intro.classList.add('done');else setTimeout(()=>intro.classList.add('done'),1250);
-  loadProject().then(()=>{
-    const url=new URL(location.href);let room=url.searchParams.get('sala'),mode=url.searchParams.get('modo')==='desenhar'?'desenhar':'assistir';
-    try{const direct=sessionStorage.getItem('balitu-rabiscalitu-watch');sessionStorage.removeItem('balitu-rabiscalitu-watch');if(!room&&/^[A-Z0-9_-]{12}$/.test(direct||'')){room=direct;mode='assistir';}}catch{}
-    if(room)connectRoom(room,'entrar',mode);else connectRoom(randomLiveId(),'criar','desenhar');
+  window.addEventListener('pagehide',()=>{pageLeaving=true;clearTimeout(collab.reconnectTimer);collab.reconnectTimer=0;if(collab.connected)saveLiveRoom();clearTimeout(saveTimer);saveProject();});
+  window.addEventListener('pageshow',event=>{if(!event.persisted)return;pageLeaving=false;if(collab.room&&collab.everConnected&&!collab.connected)scheduleRoomReconnect();});
+  setInterval(()=>{if(collab.connected)saveLiveRoom();},60000);
+  loadProject().then(async()=>{
+    const url=new URL(location.href);let room=url.searchParams.get('sala'),mode=url.searchParams.get('modo')==='desenhar'?'desenhar':'assistir',resumeHost=false,returning=false,direct='';
+    try{direct=sessionStorage.getItem('balitu-rabiscalitu-watch')||'';sessionStorage.removeItem('balitu-rabiscalitu-watch');}catch{}
+    const saved=readLiveRoom();
+    if(!room&&/^[A-Z0-9_-]{12}$/.test(direct)){room=direct;mode='assistir';}
+    else if(!room&&saved){room=saved.room;mode=saved.mode;resumeHost=!!saved.host&&mode==='desenhar';returning=true;}
+    else if(room&&saved&&room===saved.room&&mode==='desenhar'&&saved.host){resumeHost=true;returning=true;}
+    if(room){if(mode==='desenhar'&&!resumeHost)mode='assistir';if(!resumeHost){collab.returnProjectKey=personalProjectKey;projectKey='room:'+room+':'+account;await loadProject();}connectRoom(room,'entrar',mode,{resumeHost,alreadyConnected:returning});}
+    else connectRoom(randomLiveId(),'criar','desenhar');
   });
 })();
