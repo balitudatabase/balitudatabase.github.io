@@ -496,6 +496,7 @@
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('colorPopover').hidden)finishColorSelection(true);});
   $('nativeColor').addEventListener('input',e=>{setColor(e.target.value,false);rgbToHsv(color);});
   $('nativeColor').addEventListener('change',e=>{setColor(e.target.value,false);rgbToHsv(color);finishColorSelection(true);});
+  $('hexColor').addEventListener('input',e=>{const val=e.target.value.trim();if(/^#[0-9a-f]{6}$/i.test(val)){setColor(val,false);rgbToHsv(color);}});
   $('hexColor').addEventListener('change',e=>{const val=e.target.value.trim();if(/^#[0-9a-f]{6}$/i.test(val)){setColor(val,false);rgbToHsv(color);finishColorSelection(true);}else{e.target.value=color;showToast('Digite uma cor no formato #RRGGBB.');}});
   $('hueRange').addEventListener('input',e=>{hsv.h=Number(e.target.value);setColor(hsvHex(hsv.h,hsv.s,hsv.v),false);updateColorPad();});
   $('hueRange').addEventListener('change',()=>finishColorSelection(true));
