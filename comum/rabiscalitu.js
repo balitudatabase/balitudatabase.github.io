@@ -96,8 +96,8 @@
     const on=collab.connected, viewers=[...collab.members.values()].filter(peer=>peer.id!==collab.id&&peer.mode==='assistir').length, summary=$('collabMembers');summary.hidden=!on;
     summary.textContent=!on?'':collab.syncing?'Carregando o desenho…':collab.mode==='assistir'?'Assistindo ao vivo':`Ao vivo · ${viewers} assistindo`;
     updateBrushPresets();
-    const locked=on&&(collab.mode==='assistir'||collab.syncing);
-    const watchOnly=on&&collab.mode==='assistir';
+    const locked=collab.syncing||(on&&collab.mode==='assistir');
+    const watchOnly=collab.mode==='assistir'&&(on||collab.syncing);
     document.querySelector('.rb-app').classList.toggle('rb-watch-only',watchOnly);
     viewport.classList.toggle('rb-watching',locked);
     document.querySelectorAll('.rb-tool,#brushSize,#brushOpacity,#stylusOnly,#colorPickerToggle,#colorPickerOk,#hexColor,#nativeColor,#hueRange,#colorPad,#addLayer,#moveLayerUp,#moveLayerDown,#deleteLayer,#layerOpacity,#newProject,#imageInput').forEach(node=>{node.disabled=locked;});
