@@ -434,7 +434,7 @@
     // depende do PC mostra o aviso acima quando é aberta.
   });
   // Jogar junto: quem está online e convites para jogar a 2 (em todas as páginas, menos a de entrar).
-  if (!/^\/entrar/.test(location.pathname)) { var jj = document.createElement('script'); jj.src = '/jogar-junto.js?v=18&t=' + Math.floor(Date.now() / 60000); /* sempre a versão mais nova (no máximo 1 min de atraso), mesmo com este arquivo guardado no aparelho */ jj.defer = true; (document.head || document.documentElement).appendChild(jj); }
+  if (!/^\/entrar/.test(location.pathname)) { var jj = document.createElement('script'); jj.src = '/jogar-junto.js?v=59&t=' + Math.floor(Date.now() / 60000); /* sempre a versão mais nova (no máximo 1 min de atraso), mesmo com este arquivo guardado no aparelho */ jj.defer = true; (document.head || document.documentElement).appendChild(jj); }
 })();
 
 // ---------- Versão nova do site (2026-12-13) ----------
