@@ -134,7 +134,7 @@
   async function syncSavedSession(controller,session) {
     if(!controller||!session?.fb?.refreshToken)return false;
     const requestId='rabisco-'+crypto.randomUUID();
-    return new Promise(resolve=>{let finished=false;const finish=value=>{if(finished)return;finished=true;clearTimeout(timer);navigator.serviceWorker.removeEventListener('message',message);resolve(value)};const message=event=>{if(event.data?.type==='sessao-salva'&&event.data?.requestId===requestId)finish(Boolean(event.data.sessao?.fb?.refreshToken))};const timer=setTimeout(()=>finish(false),5000);navigator.serviceWorker.addEventListener('message',message);try{controller.postMessage({type:'garantir-sessao',sessao:session,requestId})}catch{finish(false)}});
+    return new Promise(resolve=>{let finished=false;const finish=value=>{if(finished)return;finished=true;clearTimeout(timer);navigator.serviceWorker.removeEventListener('message',message);resolve(value)};const message=event=>{const data=event.data||{},sameAccount=String(data.sessao?.email||'').toLowerCase()===String(session.email||session.fb.email||'').toLowerCase();if(data.type==='sessao-salva'&&(data.requestId===requestId||(!data.requestId&&sameAccount)))finish(Boolean(data.sessao?.fb?.refreshToken))};const timer=setTimeout(()=>finish(false),5000);navigator.serviceWorker.addEventListener('message',message);try{controller.postMessage({type:'garantir-sessao',sessao:session,requestId})}catch{finish(false)}});
   }
   async function fetchSiteToken() { try{const r=await fetch('/api/nuvem/meu-token',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return '';return String((await r.json()).token||'')}catch{return ''} }
   async function siteToken() {
