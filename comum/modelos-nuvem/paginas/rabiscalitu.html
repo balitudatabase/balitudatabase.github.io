@@ -5,24 +5,36 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#090d1c">
   <title>Rabiscalitu · Balitu Database</title>
-  <link rel="stylesheet" href="/rabiscalitu.css?v=17">
+  <link rel="stylesheet" href="/rabiscalitu.css?v=18">
 <link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
 <body>
   <main class="rb-app">
     <header class="rb-head">
-      <a class="rb-brand" href="/" aria-label="Voltar ao início"><span class="rb-logo">R</span><span><b>Rabiscalitu</b><small>seu estúdio de desenho</small></span></a>
-      <div class="rb-head-actions">
-        <span id="saveState" class="rb-save" role="status">Preparando seu desenho…</span>
+      <a class="rb-brand" href="/" aria-label="Voltar ao in?cio"><span class="rb-logo">R</span><span><b>Rabiscalitu</b><small>seu est?dio de desenho</small></span></a>
+      <div class="rb-head-status">
+        <span id="saveState" class="rb-save" role="status">Preparando seu desenho?</span>
         <span id="collabStatus" class="rb-live-status" role="status" hidden></span><span id="collabMembers" class="rb-live-count" hidden></span>
-        
-        <button id="newProject" class="rb-button" type="button" title="Começar um desenho novo">Novo</button>
-        <button id="exportPng" class="rb-button rb-primary" type="button">Baixar PNG</button>
+      </div>
+      <div class="rb-head-actions">
+        <button id="newProject" class="rb-icon-button rb-header-icon" type="button" title="Novo desenho" aria-label="Novo desenho"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button id="exportPng" class="rb-icon-button rb-header-icon rb-primary" type="button" title="Baixar PNG" aria-label="Baixar PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg></button>
       </div>
     </header>
 
     <section class="rb-workspace" aria-label="Editor de desenho">
       <section class="rb-center">
-        <div id="rbToolbar" class="rb-toolbar rb-panel" role="toolbar" aria-label="Ferramentas e controles do desenho">
+        <div class="rb-quick-controls rb-panel" role="group" aria-label="Cor e zoom">
+          <button id="colorPickerToggle" class="rb-color-trigger" type="button" aria-label="Escolher cor" title="Escolher cor" aria-expanded="false" aria-controls="colorPopover"><span id="colorPreview"></span><b>Cor</b></button>
+          <div class="rb-zoom-controls" role="group" aria-label="Zoom do desenho"><span class="rb-zoom-label">Zoom</span><button id="zoomOut" class="rb-icon-button" type="button" title="Diminuir zoom" aria-label="Diminuir zoom">?</button><output id="zoomOutValue" class="rb-zoom-value">100%</output><button id="zoomIn" class="rb-icon-button" type="button" title="Aumentar zoom" aria-label="Aumentar zoom">+</button><button id="fitCanvas" class="rb-button rb-fit" type="button">Ajustar</button></div>
+        </div>
+        <section id="colorPopover" class="rb-color-popover rb-panel" hidden role="dialog" aria-label="Paleta de cores">
+          <header class="rb-color-popover-head"><div><b>Escolha a cor e a tonalidade</b><small>Toque no campo ou arraste o controle de tonalidade.</small></div><button id="colorPickerClose" class="rb-icon-button" type="button" aria-label="Fechar paleta">&times;</button></header>
+          <div class="rb-color-current"><input id="hexColor" value="#31d8d1" aria-label="Código hexadecimal da cor" maxlength="7" spellcheck="false"><label class="rb-native-color" title="Abrir seletor de cores"><span>Mais cores</span><input id="nativeColor" type="color" value="#31d8d1" aria-label="Abrir seletor avançado de cores"></label></div>
+          <div id="colorPad" class="rb-color-pad" role="slider" aria-label="Saturação e luminosidade da cor" tabindex="0"><span id="colorKnob"></span></div>
+          <label class="rb-hue-label" for="hueRange">Tonalidade</label><input id="hueRange" class="rb-hue" type="range" min="0" max="359" value="176" aria-label="Tonalidade">
+          <div id="swatches" class="rb-swatches" aria-label="Cores recentes"></div>
+        </section>
+        <div id="rbToolbar" class="rb-toolbar rb-panel" role="toolbar" aria-label="Ferramentas de desenho">
           <button class="rb-tool active" data-tool="pen" type="button" title="Caneta (P)"><span>✎</span><b>Caneta</b></button>
           <button class="rb-tool" data-tool="pencil" type="button" title="Lápis (L)"><span>⌁</span><b>Lápis</b></button>
           <button class="rb-tool" data-tool="marker" type="button" title="Marcador (M)"><span>▰</span><b>Marcador</b></button>
@@ -30,27 +42,15 @@
           <button class="rb-tool" data-tool="eraser" type="button" title="Borracha (E)"><span>⌫</span><b>Borracha</b></button>
           <button class="rb-tool" data-tool="bucket" type="button" title="Balde de tinta (B)"><span>▱</span><b>Balde</b></button>
           <button class="rb-tool" data-tool="hand" type="button" title="Mover a tela (H) ou segure espaço"><span>✥</span><b>Mover tela</b></button>
-          <div class="rb-brush-control"><label for="brushSize">Tamanho <output id="brushSizeOut">8 px</output></label><input id="brushSize" type="range" min="1" max="100" value="8"></div>
-          <div class="rb-brush-control"><label for="brushOpacity">Opacidade <output id="brushOpacityOut">100%</output></label><input id="brushOpacity" type="range" min="5" max="100" value="100"></div>
-          
           <label class="rb-stylus-toggle" title="O dedo move a folha; a canetinha desenha"><input id="stylusOnly" type="checkbox" checked><span>Apenas canetinha</span></label>
-          <button id="colorPickerToggle" class="rb-color-trigger" type="button" aria-label="Escolher cor" title="Escolher cor" aria-expanded="false" aria-controls="colorPopover"><span id="colorPreview"></span></button>
-          
-          
-          <button id="zoomOut" class="rb-icon-button" type="button" title="Diminuir zoom">−</button>
-          <output id="zoomOutValue" class="rb-zoom-value">100%</output>
-          <button id="zoomIn" class="rb-icon-button" type="button" title="Aumentar zoom">+</button>
-          <button id="fitCanvas" class="rb-button rb-fit" type="button">Ajustar</button>
-        </div> <div id="brushPresets" class="rb-brush-presets" role="group" aria-label="Tamanhos do traço" hidden><span class="rb-brush-presets-label">Tamanho (px)</span><button class="rb-size-option" type="button" data-brush-size="2" aria-label="2 pixels">2</button><button class="rb-size-option" type="button" data-brush-size="4" aria-label="4 pixels">4</button><button class="rb-size-option" type="button" data-brush-size="8" aria-label="8 pixels">8</button><button class="rb-size-option" type="button" data-brush-size="12" aria-label="12 pixels">12</button><button class="rb-size-option" type="button" data-brush-size="20" aria-label="20 pixels">20</button><button class="rb-size-option" type="button" data-brush-size="32" aria-label="32 pixels">32</button><button class="rb-size-option" type="button" data-brush-size="48" aria-label="48 pixels">48</button></div>
-
-        <div id="historyControls" class="rb-history-controls" role="group" aria-label="Histórico do desenho" hidden><button id="undo" class="rb-button rb-history-button" type="button" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶ Desfazer</button><button id="redo" class="rb-button rb-history-button" type="button" title="Refazer (Ctrl+Y)" aria-label="Refazer">↷ Refazer</button></div> <section id="colorPopover" class="rb-color-popover rb-panel" hidden role="dialog" aria-label="Paleta de cores">
-          <header class="rb-color-popover-head"><div><b>Escolha a cor e a tonalidade</b><small>Toque no campo ou arraste o controle de tonalidade.</small></div><button id="colorPickerClose" class="rb-icon-button" type="button" aria-label="Fechar paleta">&times;</button></header>
-          <div class="rb-color-current"><input id="hexColor" value="#31d8d1" aria-label="Código hexadecimal da cor" maxlength="7" spellcheck="false"><label class="rb-native-color" title="Abrir seletor de cores"><span>Mais cores</span><input id="nativeColor" type="color" value="#31d8d1" aria-label="Abrir seletor avançado de cores"></label></div>
-          <div id="colorPad" class="rb-color-pad" role="slider" aria-label="Saturação e luminosidade da cor" tabindex="0"><span id="colorKnob"></span></div>
-          <label class="rb-hue-label" for="hueRange">Tonalidade</label><input id="hueRange" class="rb-hue" type="range" min="0" max="359" value="176" aria-label="Tonalidade">
-          <div id="swatches" class="rb-swatches" aria-label="Cores recentes"></div>
-        </section>
-
+        </div>
+        <div id="rbEditRow" class="rb-edit-row" hidden>
+          <div id="brushControls" class="rb-brush-controls" role="group" aria-label="Tamanho e opacidade da ferramenta" hidden>
+            <div class="rb-brush-control"><label for="brushSize">Tamanho <output id="brushSizeOut">8 px</output></label><input id="brushSize" type="range" min="1" max="100" value="8"></div>
+            <div class="rb-brush-control"><label for="brushOpacity">Opacidade <output id="brushOpacityOut">100%</output></label><input id="brushOpacity" type="range" min="5" max="100" value="100"></div>
+          </div>
+          <div id="historyControls" class="rb-history-controls" role="group" aria-label="Histórico do desenho" hidden><button id="undo" class="rb-button rb-history-button" type="button" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶ Desfazer</button><button id="redo" class="rb-button rb-history-button" type="button" title="Refazer (Ctrl+Y)" aria-label="Refazer">↷ Refazer</button></div>
+        </div>
         <div id="viewport" class="rb-viewport" aria-label="Área de desenho. Use a roda do mouse para aproximar ou afastar.">
           <div id="board" class="rb-board" aria-label="Folha de desenho"></div>
           <div id="pixelGrid" class="rb-pixel-grid" aria-hidden="true"></div>
@@ -96,6 +96,6 @@
     <div id="toast" class="rb-toast" role="status" aria-live="polite"></div>
   </main>
   <script src="/jogar-junto.js?v=57" defer></script>
-  <script src="/rabiscalitu.js?v=18" defer></script>
+  <script src="/rabiscalitu.js?v=19" defer></script>
 <script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
 </html>
