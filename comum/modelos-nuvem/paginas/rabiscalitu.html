@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#090d1c">
   <title>Rabiscalitu · Balitu Database</title>
-  <link rel="stylesheet" href="/rabiscalitu.css?v=19">
+  <link rel="stylesheet" href="/rabiscalitu.css?v=20">
 <link rel="icon" href="/logo.svg"><style>.balitu-logo{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:.4em;display:inline-block;flex:none}.logo .balitu-logo,.brand .balitu-logo{border-radius:0;background:none}</style><link rel="stylesheet" href="/mobile.css?v=3"></head>
 <body>
   <main class="rb-app">
@@ -32,7 +32,7 @@
           <div class="rb-color-current"><input id="hexColor" value="#31d8d1" aria-label="Código hexadecimal da cor" maxlength="7" spellcheck="false"><label class="rb-native-color" title="Abrir seletor de cores"><span>Mais cores</span><input id="nativeColor" type="color" value="#31d8d1" aria-label="Abrir seletor avançado de cores"></label></div>
           <div id="colorPad" class="rb-color-pad" role="slider" aria-label="Saturação e luminosidade da cor" tabindex="0"><span id="colorKnob"></span></div>
           <label class="rb-hue-label" for="hueRange">Tonalidade</label><input id="hueRange" class="rb-hue" type="range" min="0" max="359" value="176" aria-label="Tonalidade">
-          <div id="swatches" class="rb-swatches" aria-label="Cores recentes"></div>
+          <div class="rb-swatches-row"><div id="swatches" class="rb-swatches" aria-label="Cores recentes"></div><button id="colorPickerOk" class="rb-color-ok" type="button">OK</button></div>
         </section>
         <div id="rbToolbar" class="rb-toolbar rb-panel" role="toolbar" aria-label="Ferramentas de desenho">
           <button class="rb-tool active" data-tool="pen" type="button" title="Caneta (P)"><span>✎</span><b>Caneta</b></button>
@@ -96,6 +96,6 @@
     <div id="toast" class="rb-toast" role="status" aria-live="polite"></div>
   </main>
   <script src="/jogar-junto.js?v=58" defer></script>
-  <script src="/rabiscalitu.js?v=23" defer></script>
+  <script src="/rabiscalitu.js?v=24" defer></script>
 <script src="/continue-cards.js?v=2" defer></script><script src="/nav.js?v=14" defer></script><script src="/topbar.js?v=2" defer></script></body>
 </html>
