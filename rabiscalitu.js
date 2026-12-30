@@ -267,11 +267,11 @@
     layers = []; addFreshLayer('Camada 1'); setColor(color, false); fitCanvas();
     return false;
   }
-  function setTool(next) { tool = next; editControlMode = ['pen','pencil','marker','airbrush','eraser'].includes(next) ? 'brush' : 'history'; document.querySelectorAll('.rb-tool').forEach(button => button.classList.toggle('active', button.dataset.tool === tool)); viewport.classList.toggle('pan', tool === 'hand' || spaceDown); updateBrushPresets(); queueSave(); }
+  function setTool(next) { tool = next; editControlMode = ['pen','pencil','marker','airbrush','eraser'].includes(next) ? 'brush' : 'history'; document.querySelectorAll('.rb-tool').forEach(button => button.classList.toggle('active', button.dataset.tool === tool)); viewport.classList.toggle('pan', tool === 'hand' || spaceDown); updateBrushPreview(); updateBrushPresets(); queueSave(); }
   function setColorPopover(open) { const button=$('colorPickerToggle'), panel=$('colorPopover'), visible=Boolean(open)&&!button.disabled; panel.hidden=!visible; button.setAttribute('aria-expanded',String(visible)); }
   function setColor(value, remember = true) {
     if (!/^#[0-9a-f]{6}$/i.test(value)) return;
-    color = value.toLowerCase(); $('hexColor').value = color; $('nativeColor').value = color; $('colorPreview').style.background = color;
+    color = value.toLowerCase(); $('hexColor').value = color; $('nativeColor').value = color; $('colorPreview').style.background = color; updateBrushPreview();
     if (remember) addSwatch(color);
   }
   function rgbToHsv(hex) {
@@ -290,7 +290,26 @@
     recent = [value, ...recent.filter(x => x !== value)].slice(0, 10); try { localStorage.setItem('rabiscalitu-colors:' + projectKey, JSON.stringify(recent)); } catch {}
     const box = $('swatches'); box.replaceChildren(); for (const c of recent) { const button = document.createElement('button'); button.type = 'button'; button.className = 'rb-swatch'; button.style.background = c; button.title = c.toUpperCase(); button.setAttribute('aria-label', 'Selecionar cor ' + c); button.addEventListener('click', () => { setColor(c); rgbToHsv(c); queueSave(); }); box.append(button); }
   }
-  function updateBrushPresets() { const controls=$('brushControls'),history=$('historyControls'),editRow=$('rbEditRow'),hasHistory=undoStack.length>0||redoStack.length>0,showHistory=hasHistory&&editControlMode==='history',hasSize=['pen','pencil','marker','airbrush','eraser'].includes(tool); if(controls)controls.hidden=!hasSize||showHistory; if(history){history.hidden=!showHistory;$('undo').disabled=!undoStack.length||historyLocked();$('redo').disabled=!redoStack.length||historyLocked();} if(editRow)editRow.hidden=Boolean((!controls||controls.hidden)&&(!history||history.hidden)); } function updateBrushLabels() { $('brushSizeOut').value = brushSize + ' px'; $('brushOpacityOut').value = Math.round(brushOpacity*100) + '%'; updateBrushPresets(); }
+  function updateBrushPresets() { const controls=$('brushControls'),history=$('historyControls'),editRow=$('rbEditRow'),hasHistory=undoStack.length>0||redoStack.length>0,showHistory=hasHistory&&editControlMode==='history',hasSize=['pen','pencil','marker','airbrush','eraser'].includes(tool); if(controls)controls.hidden=!hasSize||showHistory; if(history){history.hidden=!showHistory;$('undo').disabled=!undoStack.length||historyLocked();$('redo').disabled=!redoStack.length||historyLocked();} if(editRow)editRow.hidden=Boolean((!controls||controls.hidden)&&(!history||history.hidden)); } function updateBrushLabels() { $('brushSizeOut').value = brushSize + ' px'; $('brushOpacityOut').value = Math.round(brushOpacity*100) + '%'; updateBrushPreview(); updateBrushPresets(); }
+  function updateBrushPreview() {
+    const canvas=$('brushPreview'),ctx=canvas?.getContext('2d');if(!ctx)return;
+    const width=canvas.width,height=canvas.height,cx=width/2,cy=height/2;
+    ctx.clearRect(0,0,width,height);
+    const factor=tool==='pencil'?.62:tool==='marker'?2.1:tool==='airbrush'?1.8:1;
+    const diameter=Math.max(4,Math.min(52,brushSize*factor*.24)),radius=diameter/2;
+    if(tool==='eraser'){
+      ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.45)';ctx.fill();
+      ctx.lineWidth=Math.max(2,Math.min(4,diameter*.12));ctx.strokeStyle='rgba(22,34,58,.88)';ctx.stroke();
+    }else if(tool==='airbrush'){
+      const r=Math.max(2,radius),gradient=ctx.createRadialGradient(cx,cy,0,cx,cy,r);
+      gradient.addColorStop(0,color);gradient.addColorStop(.62,color+'88');gradient.addColorStop(1,color+'00');
+      ctx.globalAlpha=brushOpacity*.75;ctx.fillStyle=gradient;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+    }else{
+      ctx.globalAlpha=brushOpacity*(tool==='marker'?.48:tool==='pencil'?.78:1);
+      ctx.fillStyle=color;ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+    }
+    canvas.title=`Prévia: ${brushSize} px · ${tool==='pen'?'Caneta':tool==='pencil'?'Lápis':tool==='marker'?'Marcador':tool==='airbrush'?'Aerógrafo':'Borracha'}`;
+  }
   function applyView() {
     board.style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`; $('zoomOutValue').value = Math.round(zoom*100) + '%';
     const pixelMode = zoom >= 7; pixelGrid.classList.toggle('active', pixelMode);
