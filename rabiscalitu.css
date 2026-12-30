@@ -99,3 +99,15 @@
 .rb-watch-only .rb-viewport{width:100%;height:min(70svh,850px);min-height:320px;max-height:none;aspect-ratio:4/3}
 .rb-watch-only .rb-head{margin-bottom:8px}.rb-watch-only .rb-head-actions{display:block;width:100%;max-width:none}.rb-watch-only .rb-head-actions .rb-request-draw{width:100%}
 @media(max-width:540px){.rb-draw-request{align-items:stretch;flex-direction:column;gap:8px;margin-bottom:8px;padding:9px}.rb-draw-request-actions{display:grid;grid-template-columns:1fr 1fr}.rb-watch-only .rb-head{gap:6px}.rb-watch-only .rb-head-actions{display:block}}
+
+/* Caixa da canetinha ao lado da cor e do zoom. */
+.rb-quick-controls .rb-stylus-quick{display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:0 0 40px;width:40px;min-width:40px;height:36px;min-height:36px;margin:0;padding:0;border:1px solid #344765;border-radius:10px;background:#0e172c;color:#aebfdf;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rb-quick-controls .rb-stylus-quick input{appearance:none;display:grid;place-items:center;width:15px;height:15px;margin:0;border:1.5px solid #7186a6;border-radius:4px;background:#081024;cursor:pointer}
+.rb-quick-controls .rb-stylus-quick input:checked{border-color:#48e4db;background:#48e4db;color:#071323}
+.rb-quick-controls .rb-stylus-quick input:checked::after{content:"✓";font:900 11px/1 system-ui,sans-serif}
+.rb-quick-controls .rb-stylus-quick>span{font-size:15px;line-height:1;color:#c4d4ef}
+.rb-quick-controls .rb-stylus-quick input:checked+span{color:#6ef0e7}
+.rb-quick-controls .rb-stylus-quick:focus-within{outline:2px solid #48e4db;outline-offset:2px}
+.rb-swatches .rb-swatch.active{border-color:#efffff;box-shadow:0 0 0 2px #48e4db,0 0 12px #48e4db80;transform:scale(.94)}
+@media(max-width:540px){.rb-quick-controls .rb-stylus-quick{flex-basis:36px;width:36px;min-width:36px;height:32px;min-height:32px}.rb-quick-controls .rb-stylus-quick input{width:14px;height:14px}.rb-quick-controls .rb-stylus-quick>span{font-size:14px}}
+@media(max-width:380px){.rb-quick-controls{gap:4px}.rb-quick-controls .rb-color-trigger{min-width:52px;padding:4px 5px}.rb-quick-controls .rb-color-trigger b{font-size:8px}.rb-quick-controls .rb-stylus-quick{flex-basis:33px;width:33px;min-width:33px}.rb-zoom-label{display:none}.rb-quick-controls .rb-icon-button{flex-basis:28px;width:28px;min-width:28px}.rb-quick-controls .rb-zoom-value{flex-basis:31px;min-width:31px}.rb-quick-controls .rb-fit{min-width:46px;padding:0 4px;font-size:9px}}
