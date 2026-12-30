@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#090d1c">
   <title>Rabiscalitu · Balitu Database</title>
-  <link rel="stylesheet" href="/rabiscalitu.css?v=21">
+<link rel="stylesheet" href="/rabiscalitu.css?v=22">
 </head>
 <body>
   <main class="rb-app">
@@ -31,6 +31,7 @@
       <section class="rb-center">
         <div class="rb-quick-controls rb-panel" role="group" aria-label="Cor e zoom">
           <button id="colorPickerToggle" class="rb-color-trigger" type="button" aria-label="Escolher cor" title="Escolher cor" aria-expanded="false" aria-controls="colorPopover"><span id="colorPreview"></span><b>Cor</b></button>
+          <label class="rb-stylus-toggle rb-stylus-quick" title="O dedo move a folha; a canetinha desenha"><input id="stylusOnly" type="checkbox" checked aria-label="Apenas canetinha"><span aria-hidden="true">✎</span></label>
           <div class="rb-zoom-controls" role="group" aria-label="Zoom do desenho"><span class="rb-zoom-label">Zoom</span><button id="zoomOut" class="rb-icon-button" type="button" title="Diminuir zoom" aria-label="Diminuir zoom">-</button><output id="zoomOutValue" class="rb-zoom-value">100%</output><button id="zoomIn" class="rb-icon-button" type="button" title="Aumentar zoom" aria-label="Aumentar zoom">+</button><button id="fitCanvas" class="rb-button rb-fit" type="button">Ajustar</button></div>
         </div>
         <section id="colorPopover" class="rb-color-popover rb-panel" hidden role="dialog" aria-label="Paleta de cores">
@@ -48,7 +49,6 @@
           <button class="rb-tool" data-tool="eraser" type="button" title="Borracha (E)"><span>⌫</span><b>Borracha</b></button>
           <button class="rb-tool" data-tool="bucket" type="button" title="Balde de tinta (B)"><span>▱</span><b>Balde</b></button>
           <button class="rb-tool" data-tool="hand" type="button" title="Mover a tela (H) ou segure espaço"><span>✥</span><b>Mover tela</b></button>
-          <label class="rb-stylus-toggle" title="O dedo move a folha; a canetinha desenha"><input id="stylusOnly" type="checkbox" checked><span>Apenas canetinha</span></label>
         </div>
         <div id="rbEditRow" class="rb-edit-row" hidden>
           <div id="brushControls" class="rb-brush-controls" role="group" aria-label="Tamanho e opacidade da ferramenta" hidden>
@@ -102,6 +102,6 @@
     <div id="toast" class="rb-toast" role="status" aria-live="polite"></div>
   </main>
   <script src="/jogar-junto.js?v=58" defer></script>
-  <script src="/rabiscalitu.js?v=25" defer></script>
+<script src="/rabiscalitu.js?v=26" defer></script>
 </body>
 </html>
