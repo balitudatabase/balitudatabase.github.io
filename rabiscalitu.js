@@ -188,7 +188,7 @@
       tool=['pen','pencil','marker','airbrush','eraser','bucket','hand'].includes(snapshot.meta.tool)?snapshot.meta.tool:'pen';color=/^#[0-9a-f]{6}$/i.test(snapshot.meta.color||'')?snapshot.meta.color:color;brushSize=Math.max(1,Math.min(100,Number(snapshot.meta.brushSize)||8));brushOpacity=Math.max(.05,Math.min(1,Number(snapshot.meta.brushOpacity)||1));$('brushSize').value=String(brushSize);$('brushOpacity').value=String(Math.round(brushOpacity*100));updateBrushLabels();setColor(color,false);setTool(tool);syncLayers();zoom=oldZoom;panX=oldPanX;panY=oldPanY;applyView();
       undoStack.length=0;redoStack.length=0;editControlMode='brush';
     } finally { collab.remoteApplying=false;collab.snapshot=null;collab.syncing=false; }
-    const queued=collab.pendingOps.splice(0);for(const op of queued)await applyRemoteOp(op);queueSave();updateBrushPresets();memberSummary();showToast('Desenho da sala sincronizado.');
+    const queued=collab.pendingOps.splice(0);for(const op of queued)await applyRemoteOp(op);queueSave();updateBrushPresets();memberSummary();collabStatus('Desenho sincronizado ao vivo.');showToast('Desenho da sala sincronizado.');
   }
   async function applyRemoteOp(op) {
     if(!op||typeof op.type!=='string')return;
@@ -220,7 +220,12 @@
   async function handleRoomMessage(message) {
     if(message.t==='r-room'){
       const peers=message.peers||[];collab.connected=true;collab.everConnected=true;collab.reconnectAttempt=0;collab.reconnectTimer=0;collab.host=!!message.host;collab.id=message.id;const pushHostSnapshot=collab.resumeHost&&collab.host&&peers.length>0;collab.syncing=pushHostSnapshot||!!message.syncing;collab.members.clear();collab.members.set(message.id,{id:message.id,nome:'Você',mode:collab.mode});for(const peer of peers)collab.members.set(peer.id,peer);saveLiveRoom();publishLivePresence();collabUi();appendChatMessage(null,'Conectado ao desenho ao vivo. Use o chat ou Online agora para conversar por voz.',true);collabStatus(collab.syncing?'Sincronizando novamente o desenho…':collab.mode==='assistir'?'Você está assistindo ao vivo.':'Seu desenho está disponível em Online agora.');showToast(collab.mode==='assistir'?'Você está assistindo ao vivo.':'Seu desenho está ao vivo.');if(pushHostSnapshot){try{for(const peer of peers)await sendSnapshot(peer.id);}finally{collab.syncing=false;collabUi();collabStatus('Seu desenho está ao vivo.');}}collab.resumeHost=false;return;
-    }    if(message.t==='r-peer'){const person=message.peer||collab.members.get(message.id);if(message.action==='entrou'&&message.peer)collab.members.set(message.peer.id,message.peer);if(message.action==='saiu')collab.members.delete(message.id);updateBrushPresets();memberSummary();appendChatMessage(null,`${person?.nome||'Alguém'} ${message.action==='entrou'?'entrou na sala.':'saiu da sala.'}`,true);if(message.action==='entrou')showToast(`${message.peer?.nome||'Alguém'} entrou na sala.`);return;}
+    }
+    if(message.t==='r-peer'){
+      const person=message.peer||collab.members.get(message.id);
+      if(message.action==='reconectando'){collab.members.delete(message.id);updateBrushPresets();memberSummary();appendChatMessage(null,`${person?.nome||'O artista'} está reconectando. A sala continua aberta.`,true);if(collab.mode==='assistir')collabStatus('O artista está reconectando; esta sala ao vivo continua aberta.');return;}
+      if(message.action==='entrou'&&message.peer)collab.members.set(message.peer.id,message.peer);if(message.action==='saiu')collab.members.delete(message.id);updateBrushPresets();memberSummary();appendChatMessage(null,`${person?.nome||'Alguém'} ${message.action==='entrou'?'entrou na sala.':'saiu da sala.'}`,true);if(message.action==='entrou')showToast(`${message.peer?.nome||'Alguém'} entrou na sala.`);return;
+    }
     if(message.t==='r-chat'){appendChatMessage(message.from,message.text);return;}
     if(message.t==='r-snapshot-request'){await sendSnapshot(message.to);return;}
     if(message.t==='r-snapshot-start'){collab.syncing=true;collab.snapshot={meta:message.meta||{},blobs:new Map()};collabUi();return;}
