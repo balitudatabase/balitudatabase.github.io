@@ -1927,16 +1927,23 @@ async function galMiniatura(e, it) {
   await cache.put(chave, resp.clone()).catch(() => {});
   return resp;
 }
-// Filtro "Pessoas": em que fotos cada pessoa aparece, por mês (feito no PC pelo GALERIA-NUVEM.mjs, que usa a mesma conta do galChave).
-// Várias pessoas = só as fotos em que todas aparecem juntas. Devolve {mês: [fotos, vídeos]}.
+// Filtro "Pessoas": cruza as fotos de cada pessoa; o modo exato também exclui as outras pessoas reconhecidas.
+// Devolve {mês: [fotos, vídeos]}.
 const galChave = x => { let h = 2166136261; for (const c of x[1] + '|' + x[2]) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h.toString(36); };
-async function galPessoas(g, pedido) {
+async function galPessoas(g, pedido, somente = false) {
   const ids = [...new Set(String(pedido).split(/[,\s]+/).map(Number).filter(n => Number.isInteger(n) && n > 0))].slice(0, 5);
   if (!g.pessoas?.id || !ids.length) return null;
   const todas = (await driveJson(g.pessoas.id, g.pessoas.v || '')).pessoas || {}, [uma, ...outras] = ids.map(i => todas[i] || {}), saida = {};
+  const exclusoes = somente ? Object.entries(todas).filter(([id]) => !ids.includes(Number(id))).map(([, pessoa]) => pessoa) : [];
   for (const m of Object.keys(uma)) {
     if (!outras.every(o => o[m])) continue;
-    saida[m] = uma[m].map((t, tipo) => { const juntas = outras.map(o => new Set(o[m][tipo].split(' '))); return t.split(' ').filter(k => k && juntas.every(j => j.has(k))); });
+    saida[m] = uma[m].map((t, tipo) => {
+      const juntas = outras.map(o => new Set(String(o[m]?.[tipo] || '').split(' ')));
+      const candidatas = String(t || '').split(' ').filter(k => k && juntas.every(j => j.has(k)));
+      if (!somente || !candidatas.length) return candidatas;
+      const pessoasExtras = new Set(exclusoes.flatMap(o => String(o[m]?.[tipo] || '').split(' ').filter(Boolean)));
+      return candidatas.filter(k => !pessoasExtras.has(k));
+    });
   }
   return saida;
 }
@@ -2049,7 +2056,7 @@ async function galeriaApi(s, path, url, request, localOnly = false) {
   }
   const year = q.get('year') || '', month = q.get('month') || '';
   if (year && !/^\d{4}$/.test(year) && year !== 'sem-data') return null;
-  const quem = q.get('pessoa') ? await galPessoas(g, q.get('pessoa')) : null;
+  const quem = q.get('pessoa') ? await galPessoas(g, q.get('pessoa'), q.get('pessoaModo') === 'exatas') : null;
   if (q.get('pessoa') && !quem) return null;
   const doMes = m => quem ? (media === 'photos' ? quem[m]?.[0] : media === 'videos' ? quem[m]?.[1] : quem[m]?.flat()) || [] : null;
   let meses = year === 'sem-data' ? (g.meses['sem-data'] ? ['sem-data'] : []) : datados.filter(m => (!year || m.startsWith(year + '-')) && (!month || Number(m.slice(5)) === Number(month)));
