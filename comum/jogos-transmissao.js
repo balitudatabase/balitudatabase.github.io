@@ -36,6 +36,7 @@ window.BalituTransmissaoTV=(()=>{
       '.btv-card h2{margin:0 0 10px}.btv-card p{color:#c2d7ea}.btv-card code,.btv-codigo{display:block;overflow-wrap:anywhere;color:#8feaff;font-size:clamp(18px,3vw,30px)}'+
       '.btv-overlay button,.btv-overlay input{font:700 16px system-ui;color:#fff;border:1px solid #628cb1;border-radius:10px;background:#254568;padding:10px 14px}'+
       '.btv-overlay input{width:100%;background:#0e1c32;text-transform:uppercase;letter-spacing:.13em}.btv-acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}'+
+      '.btv-tv-list{display:grid;gap:8px;margin:12px 0}.btv-tv-item{display:flex;gap:8px}.btv-tv-item>button:first-child{flex:1;text-align:left}.btv-tv-item>button:last-child{background:#172338;color:#c2d7ea}.btv-overlay [hidden]{display:none!important}'+
       '.btv-overlay button:disabled{opacity:.5}.btv-joystick{display:block;padding:0;background:radial-gradient(ellipse at top,#20395d,#09152b 80%);touch-action:none;user-select:none}'+
       '.btv-topo{height:50px;padding:5px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#152944}.btv-stage{position:absolute;inset:50px 0 0;touch-action:none}'+
       '.btv-opcoes{position:absolute;right:8px;top:54px;z-index:2;padding:8px;display:flex;gap:8px;background:#152944;border-radius:12px}.btv-opcoes[hidden]{display:none}';
@@ -117,10 +118,19 @@ window.BalituTransmissaoTV=(()=>{
   function abrirEnvio({jogo,emu,estado,salvar,aoTransmitir,aoRetornar,aoCancelar}){
     if(sessao||!jogoValido(jogo)||!emu)return;
     const estavaPausado=!!emu.paused;try{if(!estavaPausado)emu.pause?.()}catch{}
-    const el=painel('<h2>Transmitir para TV</h2><p>Na TV, abra o navegador e acesse</p><code>'+ENDERECO+'</code><p>Entre na mesma conta do Balitu Games e digite aqui o código mostrado na TV.</p><form><label>Código da TV<input autocomplete="off" maxlength="11" required></label><div class="btv-acoes"><button>Conectar</button><button type="button" data-cancelar>Cancelar</button></div></form><p role="status"></p>');
-    const form=el.querySelector('form'),status=el.querySelector('[role=status]'),input=form.querySelector('input');
-    let rede=null,canal=null,ativo=true,transferido=false,retornando=false,layout=null,opcoes=null,etapa=0,limite=0,esperaRelay=0,usarRelay=false,metaRelay=null,acordado=null;
-    const s={tipo:'envio'};sessao=s;
+    const el=painel('<h2>Transmitir para TV</h2><p>Selecione uma TV pareada. Para adicionar uma TV pela primeira vez, deixe a tela de recepcao aberta nela e informe o codigo uma vez.</p><div class="btv-tv-list" data-lista></div><button type="button" data-adicionar>Adicionar TV</button><form hidden><label>Codigo exibido na TV<input data-codigo autocomplete="off" maxlength="11" required></label><label>Nome para identificar (opcional)<input data-nome maxlength="32" autocomplete="off" placeholder="Ex.: Sala"></label><div class="btv-acoes"><button type="submit">Conectar</button><button type="button" data-cancelar>Fechar</button></div></form><p role="status"></p>');
+    const form=el.querySelector('form'),status=el.querySelector('[role=status]'),input=form.querySelector('[data-codigo]'),nomeInput=form.querySelector('[data-nome]'),lista=el.querySelector('[data-lista]'),adicionar=el.querySelector('[data-adicionar]');
+    let rede=null,canal=null,ativo=true,transferido=false,retornando=false,layout=null,opcoes=null,etapa=0,limite=0,esperaRelay=0,usarRelay=false,metaRelay=null,acordado=null,tvAtual=null;
+    function renderTvs(){
+      const tvs=listarTvs();lista.replaceChildren();
+      if(!tvs.length){const vazio=document.createElement('p');vazio.textContent='Nenhuma TV foi pareada neste aparelho ainda.';lista.append(vazio)}
+      for(const tv of tvs){
+        const linha=document.createElement('div'),botao=document.createElement('button'),remover=document.createElement('button');linha.className='btv-tv-item';botao.type='button';botao.textContent=tv.nome||('TV '+tv.codigo.slice(-4));botao.onclick=()=>conectar(tv.codigo,tv.nome,tv.chave);
+        remover.type='button';remover.textContent='Remover';remover.setAttribute('aria-label','Remover '+(tv.nome||'TV'));remover.onclick=()=>{removerTv(tv.codigo);renderTvs()};linha.append(botao,remover);lista.append(linha);
+      }
+      form.hidden=tvs.length>0;adicionar.textContent=tvs.length?'Adicionar outra TV':'Emparelhar TV';
+    }
+    renderTvs();adicionar.onclick=()=>{form.hidden=!form.hidden;if(!form.hidden)input.focus()};    const s={tipo:'envio'};sessao=s;
     function visibilidade(){if(!document.hidden&&transferido)void manter()}
     document.addEventListener('visibilitychange',visibilidade);
     function fechar(retomar){
@@ -156,7 +166,7 @@ window.BalituTransmissaoTV=(()=>{
     function erro(e){
       if(!ativo)return;clearTimeout(limite);clearTimeout(esperaRelay);
       if(transferido){retornando=false;texto(el.querySelector('[data-status]'),e.message||'Conexão interrompida.');return}
-      texto(status,e.message||'Não foi possível transmitir.');form.querySelector('button').disabled=false;rede?.fechar();rede=null;canal=null;usarRelay=false;metaRelay=null;etapa++;
+      texto(status,e.message||'Não foi possível transmitir.');form.querySelector('[type=submit]').disabled=false;if(tvAtual){form.hidden=false;input.value=tvAtual.codigo;nomeInput.value=tvAtual.nome||''}rede?.fechar();rede=null;canal=null;usarRelay=false;metaRelay=null;etapa++;
     }
     function mensagem(m){
       if(usarRelay){if(!rede?.enviarPartida(m))throw Error('A conexão com a TV caiu.')}
@@ -206,30 +216,29 @@ window.BalituTransmissaoTV=(()=>{
       if(c.readyState==='open')void aberto();else c.onopen=aberto;
       c.onclose=()=>{if(ativo&&transferido)texto(el.querySelector('[data-status]'),'Reconectando à TV…')};
     }
-    form.onsubmit=e=>{
-      e.preventDefault();const codigo=normalizar(input.value);if(codigo.length!==10){texto(status,'Digite os 10 caracteres do código.');return}
-      rede?.fechar();form.querySelector('button').disabled=true;texto(status,'Conectando à TV…');const tentativa=++etapa;
-      let chave;try{chave=sessionStorage.getItem('balitu-transmissao-'+codigo)}catch{}
-      if(!chave){chave=BalituControleCelular.chave();try{sessionStorage.setItem('balitu-transmissao-'+codigo,chave)}catch{}}
+    function conectar(codigo,nome='TV',chaveSalva=''){
+      codigo=normalizar(codigo);if(codigo.length!==10){texto(status,'Digite os 10 caracteres do codigo.');form.hidden=false;input.focus();return}
+      rede?.fechar();form.querySelector('[type=submit]').disabled=true;texto(status,'Conectando a TV...');const tentativa=++etapa,chave=chaveSalva||chaveTelefone(codigo);tvAtual={codigo,nome};let guardada=false;
       rede=BalituControleCelular.rede({papel:'celular',codigo,chave,maxBits:0xffffff,aoCanalPartida:canalAberto,
         aoPartida:m=>{void mensagemRelay(m).catch(erro)},
         aoEstado:v=>{
           if(!ativo||tentativa!==etapa)return;
-          if(v.erro&&/ocupado|vencido|inválido|recusado/i.test(v.erro)){erro(Error(v.erro));return}
+          if(v.erro&&/ocupado|vencido|invalido|recusado/i.test(v.erro)){erro(Error(v.erro));return}
           if(v.ligado){
+            if(!guardada){guardada=true;salvarTv({codigo,chave,nome});renderTvs();form.hidden=true}
             if(usarRelay&&transferido){try{mensagem({tipo:'reconectar'})}catch{}}
             else if(usarRelay&&metaRelay){try{mensagem({tipo:'inicio',meta:metaRelay})}catch{}}
             else if(canal?.readyState!=='open'&&!esperaRelay)esperaRelay=setTimeout(()=>{esperaRelay=0;void usarConta()},window.RTCPeerConnection?12000:0);
           }
         }});
-      limite=setTimeout(()=>{if(!transferido)erro(Error('Não foi possível conectar. Confira o código e a rede da TV.'))},600000);
-    };
-    el.querySelector('[data-cancelar]').onclick=()=>fechar(true);input.focus();
+      limite=setTimeout(()=>{if(!transferido)erro(Error('A TV nao respondeu. Abra a recepcao nela e tente novamente.'))},45000);
+    }
+    form.onsubmit=e=>{e.preventDefault();conectar(input.value,nomeInput.value.trim()||'TV')};
+    el.querySelector('[data-cancelar]').onclick=()=>fechar(true);if(!listarTvs().length)input.focus();
     return {fechar:()=>fechar(!transferido)};
   }
   function abrirRecepcao({iniciar,entrada,eixos=()=>{},pausar,estado,salvar,retomar,parar}){
-    if(sessao)return;const el=painel('<h2>Receber partida na TV</h2><p>Digite este código em <b>Transmitir para TV</b> no menu do jogo do celular. Use a mesma conta nos dois aparelhos.</p><strong class="btv-codigo">····· ·····</strong><p role="status">Criando código…</p><div class="btv-acoes"><button data-novo>Novo código</button><button data-fechar>Fechar</button></div>');
-    const status=el.querySelector('[role=status]'),codigo=el.querySelector('.btv-codigo');
+    if(sessao)return;const el=painel('<h2>Balitu Games na TV</h2><p>Deixe esta tela aberta. Emparelhe o celular uma vez usando o codigo abaixo; depois, escolha esta TV no celular.</p><strong class="btv-codigo">..........</strong><p role="status">Preparando recepcao...</p><div class="btv-acoes"><button data-novo>Novo codigo</button><button data-fechar>Fechar</button></div>');    const status=el.querySelector('[role=status]'),codigo=el.querySelector('.btv-codigo');
     let rede=null,canal=null,ativo=true,rodando=false,preparado=false,carregando=false,devolvendo=false,tentouAbrir=false,retornoPendente=null,conta='',geracao=0,transporte='';
     const s={tipo:'recepcao'};sessao=s;
     function fechar(){
@@ -276,17 +285,21 @@ window.BalituTransmissaoTV=(()=>{
         },e=>{carregando=false;parar();el.querySelector('[data-novo]').textContent='Reabrir recepção';erro(e instanceof Error?e:Error('Não foi possível abrir o jogo.'))});
       }catch(e){carregando=false;throw e}
     }
-    async function novo(){
+    async function novo(recriar=false){
       if(carregando||preparado)return;
       if(tentouAbrir){parar();location.replace('/jogos-tv.html');return}
-      const n=++geracao;rede?.fechar();rede=null;canal=null;texto(codigo,'····· ·····');texto(status,'Criando código…');
+      const n=++geracao;rede?.fechar();rede=null;canal=null;texto(codigo,'..........');texto(status,'Preparando recepcao...');
       try{
-        conta=await identidade();const sala=await BalituControleCelular.criarSala();if(!ativo||n!==geracao)return;
-        transporte='';
-        texto(codigo,sala.codigo.slice(0,5)+' '+sala.codigo.slice(5));texto(status,'Aguardando o celular…');
+        conta=await identidade();const guardada=recriar?null:salaTvSalva();const sala=guardada||await BalituControleCelular.criarSala();if(!ativo||n!==geracao)return;
+        if(!guardada)guardarSalaTv(sala);
+        transporte='';texto(codigo,sala.codigo.slice(0,5)+' '+sala.codigo.slice(5));texto(status,'Aguardando o celular...');
         rede=BalituControleCelular.rede({papel:'tv',codigo:sala.codigo,chave:sala.chave,maxBits:0xffffff,aoEntrada:v=>{if(rodando&&!devolvendo)entrada(v)},
           aoEixos:(x,y)=>{if(rodando&&!devolvendo)eixos(x,y)},
-          aoEstado:v=>{if(!ativo||n!==geracao)return;if(!v.ligado){entrada(0);texto(status,v.erro||(rodando?'Celular desconectado.':'Aguardando o celular…'))}},
+          aoEstado:v=>{
+            if(!ativo||n!==geracao)return;
+            if(v.erro&&guardada&&/vencido|invalido/i.test(v.erro)){apagarSalaTv(sala.codigo);void novo(true);return}
+            if(!v.ligado){entrada(0);texto(status,v.erro||(rodando?'Celular desconectado.':'Aguardando o celular...'))}
+          },
           aoPartida:m=>{
             if(transporte&&transporte!=='relay')return;
             if(m.tipo==='inicio')void receberInicio(m.meta,null,'relay').catch(erro);
@@ -301,9 +314,8 @@ window.BalituTransmissaoTV=(()=>{
               if(tipo==='inicio')await receberInicio(meta,bytes,'direto');
             },erro);
           }});
-      }catch(e){if(ativo&&n===geracao)texto(status,e.message||'Não foi possível criar o código.')}
-    }
-    el.querySelector('[data-novo]').onclick=novo;el.querySelector('[data-fechar]').onclick=fechar;void novo();
+      }catch(e){if(ativo&&n===geracao)texto(status,e.message||'Nao foi possivel preparar a TV.')}
+    }    el.querySelector('[data-novo]').onclick=()=>void novo(true);el.querySelector('[data-fechar]').onclick=fechar;void novo();
     return {fechar};
   }
   return {abrirEnvio,abrirRecepcao};
