@@ -128,7 +128,7 @@ window.BalituTransmissaoTV=(()=>{
         const linha=document.createElement('div'),botao=document.createElement('button'),remover=document.createElement('button');linha.className='btv-tv-item';botao.type='button';botao.textContent=tv.nome||('TV '+tv.codigo.slice(-4));botao.onclick=()=>conectar(tv.codigo,tv.nome,tv.chave);
         remover.type='button';remover.textContent='Remover';remover.setAttribute('aria-label','Remover '+(tv.nome||'TV'));remover.onclick=()=>{removerTv(tv.codigo);renderTvs()};linha.append(botao,remover);lista.append(linha);
       }
-      form.hidden=tvs.length>0;adicionar.textContent=tvs.length?'Adicionar outra TV':'Emparelhar TV';
+      form.hidden=tvs.length>0;adicionar.hidden=tvs.length===0;adicionar.textContent='Adicionar outra TV';
     }
     renderTvs();adicionar.onclick=()=>{form.hidden=!form.hidden;if(!form.hidden)input.focus()};
     const s={tipo:'envio'};sessao=s;
@@ -217,9 +217,9 @@ window.BalituTransmissaoTV=(()=>{
       if(c.readyState==='open')void aberto();else c.onopen=aberto;
       c.onclose=()=>{if(ativo&&transferido)texto(el.querySelector('[data-status]'),'Reconectando à TV…')};
     }
-    function conectar(codigo,nome='TV',chaveSalva=''){
+    function conectar(codigo,nome='',chaveSalva=''){
       codigo=normalizar(codigo);if(codigo.length!==10){texto(status,'Digite os 10 caracteres do codigo.');form.hidden=false;input.focus();return}
-      rede?.fechar();form.querySelector('[type=submit]').disabled=true;texto(status,'Conectando a TV...');const tentativa=++etapa,chave=chaveSalva||chaveTelefone(codigo);tvAtual={codigo,nome};let guardada=false;
+      nome=String(nome||('TV '+codigo.slice(-4))).trim();rede?.fechar();form.querySelector('[type=submit]').disabled=true;texto(status,'Conectando a TV...');const tentativa=++etapa,chave=chaveSalva||chaveTelefone(codigo);tvAtual={codigo,nome};let guardada=false;
       rede=BalituControleCelular.rede({papel:'celular',codigo,chave,maxBits:0xffffff,aoCanalPartida:canalAberto,
         aoPartida:m=>{void mensagemRelay(m).catch(erro)},
         aoEstado:v=>{
@@ -235,7 +235,7 @@ window.BalituTransmissaoTV=(()=>{
         }});
       limite=setTimeout(()=>{if(!transferido)erro(Error('A TV nao respondeu. Abra a recepcao nela e tente novamente.'))},45000);
     }
-    form.onsubmit=e=>{e.preventDefault();conectar(input.value,nomeInput.value.trim()||'TV')};
+    form.onsubmit=e=>{e.preventDefault();conectar(input.value,nomeInput.value.trim())};
     el.querySelector('[data-cancelar]').onclick=()=>fechar(true);if(!listarTvs().length)input.focus();
     return {fechar:()=>fechar(!transferido)};
   }
