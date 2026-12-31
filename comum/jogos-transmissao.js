@@ -2,9 +2,32 @@
 window.BalituTransmissaoTV=(()=>{
   'use strict';
   const LIMITE=48*1024*1024,PEDACO=12*1024,ENDERECO='balitudatabase.github.io/jogos-tv.html';
+  const CHAVE_TVS='balitu-transmissao-tvs-v1',CHAVE_SALA_TV='balitu-transmissao-sala-tv-v1';
   let sessao=null;
   const texto=(el,s)=>{if(el)el.textContent=s};
   const normalizar=s=>String(s||'').toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,10);
+  function listarTvs(){
+    try{
+      const itens=JSON.parse(localStorage.getItem(CHAVE_TVS)||'[]');
+      return Array.isArray(itens)?itens.filter(v=>v&&normalizar(v.codigo).length===10&&typeof v.chave==='string'&&/^[a-f0-9]{32,64}$/.test(v.chave)).slice(0,12):[];
+    }catch{return []}
+  }
+  function salvarTv(tv){
+    try{
+      const itens=[{codigo:tv.codigo,chave:tv.chave,nome:String(tv.nome||'TV').trim().slice(0,32)||'TV'},...listarTvs().filter(v=>v.codigo!==tv.codigo)].slice(0,12);
+      localStorage.setItem(CHAVE_TVS,JSON.stringify(itens));
+    }catch{}
+  }
+  function removerTv(codigo){try{localStorage.setItem(CHAVE_TVS,JSON.stringify(listarTvs().filter(v=>v.codigo!==codigo)))}catch{}}
+  function chaveTelefone(codigo){
+    try{const salva=localStorage.getItem('balitu-transmissao-'+codigo)||sessionStorage.getItem('balitu-transmissao-'+codigo);if(salva&&/^[a-f0-9]{32,64}$/.test(salva)){localStorage.setItem('balitu-transmissao-'+codigo,salva);return salva}}catch{}
+    const nova=BalituControleCelular.chave();try{localStorage.setItem('balitu-transmissao-'+codigo,nova);sessionStorage.setItem('balitu-transmissao-'+codigo,nova)}catch{}return nova;
+  }
+  function salaTvSalva(){
+    try{const v=JSON.parse(localStorage.getItem(CHAVE_SALA_TV)||'null');return v&&normalizar(v.codigo).length===10&&typeof v.chave==='string'&&/^[a-f0-9]{32,64}$/.test(v.chave)?v:null}catch{return null}
+  }
+  function guardarSalaTv(v){try{localStorage.setItem(CHAVE_SALA_TV,JSON.stringify({codigo:v.codigo,chave:v.chave}))}catch{}}
+  function apagarSalaTv(codigo){try{const v=salaTvSalva();if(!codigo||v?.codigo===codigo)localStorage.removeItem(CHAVE_SALA_TV)}catch{}}
   function estilos(){
     if(document.getElementById('btv-estilo'))return;
     const s=document.createElement('style');s.id='btv-estilo';s.textContent=
