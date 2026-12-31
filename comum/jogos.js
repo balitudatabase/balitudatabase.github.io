@@ -69,6 +69,7 @@ $('#playerFav').onclick=()=>{if(currentGame)favoriteGame(currentGame,!favs().inc
 // Se a conta não responder, o jogo avisa e tenta enviar de novo.
 // Só começa 5 s depois de o jogo (ou o ponto salvo) ter entrado, para nunca gravar a tela inicial por cima do progresso.
 let currentGame=null,saveTimer=0,saving=false,gameStartedAt=0,lastCloudSave=0,saveBlocked=false,avisouConta='';
+let controleFisicoConectado=false;
 const urlSalvo=(g,info,extra)=>'/api/games/state'+(info?'-info':'')+'?id='+encodeURIComponent(g.id)+(extra||'');
 function estadoDoJogo(){const raw=window.EJS_emulator?.gameManager?.getState?.();if(!raw||!raw.length)return null;return raw instanceof Uint8Array?raw:new Uint8Array(raw)}
 async function salvarPontoTransmissao(g,bytes){
@@ -1137,6 +1138,61 @@ if(!perfilTVEmulacao&&window.BalituTransmissaoTV){
   };
 }
 // No celular, o controle personalizado substitui o controle virtual do emulador.
+let controleFisicoPorEvento=false,controleFisicoPorTecla=false,controleFisicoVazioDesde=0;
+const janelasControleObservadas=new WeakSet();
+function alterarControleFisico(conectado){
+  if(conectado===controleFisicoConectado)return;
+  controleFisicoConectado=conectado;
+  const player=document.getElementById('player');
+  player?.classList.toggle('gx-controle-externo',conectado);
+  document.body.classList.toggle('gx-controle-fisico',conectado);
+  let dica=document.getElementById('gx-controle-dica');
+  if(conectado&&!dica){
+    dica=document.createElement('div');dica.id='gx-controle-dica';dica.textContent='Select + Start → ⏪ Retroceder';
+    dica.title='Pressione Select e Start juntos para abrir Retroceder.';dica.setAttribute('role','status');dica.setAttribute('aria-live','polite');
+    (player?.querySelector('.gx-player-top')||player)?.append(dica);
+  }else if(!conectado)dica?.remove();
+  window.balituControleFisicoMudou?.(conectado);
+}
+function verificarControleFisico(){
+  if(perfilTVEmulacao)return;
+  let consultou=false,conectado=false;const janelas=[window];
+  try{for(const frame of document.querySelectorAll('iframe')){try{if(frame.contentWindow)janelas.push(frame.contentWindow)}catch{}}}catch{}
+  for(const w of janelas){
+    try{
+      if(!janelasControleObservadas.has(w)){
+        janelasControleObservadas.add(w);
+        w.addEventListener('gamepadconnected',()=>{controleFisicoPorEvento=true;controleFisicoVazioDesde=0;alterarControleFisico(true)});
+        w.addEventListener('gamepaddisconnected',()=>setTimeout(()=>{controleFisicoPorEvento=false;controleFisicoPorTecla=false;controleFisicoVazioDesde=0;verificarControleFisico()},120));
+        w.addEventListener('keydown',e=>{
+          if(e.isTrusted===false||!currentGame||document.getElementById('player')?.hidden)return;
+          if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName||'')||e.target?.isContentEditable)return;
+          controleFisicoPorTecla=true;alterarControleFisico(true);
+        },true);
+      }
+      const api=w.navigator?.getGamepads;
+      if(typeof api==='function'){
+        consultou=true;
+        const pads=api.call(w.navigator);
+        if(Array.from(pads||[]).some(g=>g?.connected)){conectado=true;break}
+      }
+    }catch{}
+  }
+  if(conectado){controleFisicoVazioDesde=0;alterarControleFisico(true);return}
+  if(!consultou||controleFisicoPorEvento||controleFisicoPorTecla||!controleFisicoConectado)return;
+  if(!controleFisicoVazioDesde)controleFisicoVazioDesde=Date.now();
+  if(Date.now()-controleFisicoVazioDesde>1800){controleFisicoVazioDesde=0;alterarControleFisico(false)}
+}
+function iniciarDeteccaoControleFisico(){
+  if(perfilTVEmulacao)return;
+  window.addEventListener('focus',verificarControleFisico);
+  window.addEventListener('pageshow',verificarControleFisico);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)verificarControleFisico()});
+  document.addEventListener('pointerdown',()=>setTimeout(verificarControleFisico,0),true);
+  setInterval(verificarControleFisico,700);
+  verificarControleFisico();
+}
+iniciarDeteccaoControleFisico();
 if(!perfilTVEmulacao&&window.BalituLayoutControle){
   let controleMovel=null,elementoMovel=null,reforcoMovel=0;const pressionadosMovel=new Set();
   function reenviarMoveis(){
@@ -1185,25 +1241,7 @@ if(!perfilTVEmulacao&&window.BalituLayoutControle){
       aoEixos:(x,y)=>{try{mbEnviando++;BalituControles.aplicarEixos(window.EJS_emulator?.gameManager,x,y)}catch{}finally{mbEnviando--}}});
     montarIconeRetro(elementoMovel);
   }
-  let controleFisicoConectado=false;
-  function aplicarControleFisico(conectado){
-    if(conectado===controleFisicoConectado)return;
-    controleFisicoConectado=conectado;
-    const p=document.getElementById('player');
-    p?.classList.toggle('gx-controle-externo',conectado);
-    if(conectado)removerControleMovel();else montarControleMovel();
-  }
-  function verificarControleFisico(){
-    try{aplicarControleFisico(Array.from(navigator.getGamepads?.()||[]).some(g=>g?.connected))}catch{}
-  }
-  window.addEventListener('gamepadconnected',()=>aplicarControleFisico(true));
-  window.addEventListener('gamepaddisconnected',()=>setTimeout(verificarControleFisico,0));
-  window.addEventListener('focus',verificarControleFisico);
-  window.addEventListener('pageshow',verificarControleFisico);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)verificarControleFisico()});
-  const vigiaControleFisico=setInterval(verificarControleFisico,1000);
-  window.addEventListener('pagehide',()=>clearInterval(vigiaControleFisico),{once:true});
-  verificarControleFisico();
+  window.balituControleFisicoMudou=conectado=>{if(conectado){removerControleMovel();mbSoltarTodos()}else montarControleMovel()};
   if(navigator.maxTouchPoints>0)window.balituAlternarDirecional=()=>{BalituLayoutControle.alternarDirecional();montarControleMovel()};
   if(navigator.maxTouchPoints>0)window.balituEditarLayout=()=>{
     if(!currentGame||!gameStartedAt)return;
