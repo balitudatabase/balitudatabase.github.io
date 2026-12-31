@@ -380,6 +380,8 @@ body.mj-aberto{overflow:hidden}
 #guiaChromecast a{color:#8fe8ff}
 .gx-chromecast-local .ejs_virtualGamepad_parent{display:none!important}
 .gx-controle-externo #gx-tv-pad,.gx-controle-externo #balitu-pad-mobile,.gx-controle-externo .ejs_virtualGamepad_parent{display:none!important;pointer-events:none!important}
+body.gx-controle-fisico #mbCamada{display:none!important;pointer-events:none!important}
+#player .gx-player-top>#gx-controle-dica{position:absolute!important;top:calc(100% + 7px)!important;right:10px!important;z-index:80!important;display:flex!important;align-items:center!important;width:max-content!important;max-width:calc(100vw - 24px)!important;height:auto!important;margin:0!important;padding:6px 10px!important;border:1px solid #ffd45e88!important;border-radius:999px!important;background:#08111de8!important;color:#ffe7a6!important;font:700 11px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;white-space:nowrap!important;box-shadow:0 3px 12px #0008!important;pointer-events:none!important}
 /* Em tela cheia paisagem, controles de toque menores preservam espaço para a partida. */
 @media (orientation:landscape){
   #player:fullscreen #balitu-pad-mobile .bl-key,
