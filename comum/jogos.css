@@ -379,7 +379,7 @@ body.mj-aberto{overflow:hidden}
 #guiaChromecast p{margin:6px 0 10px;line-height:1.5}
 #guiaChromecast a{color:#8fe8ff}
 .gx-chromecast-local .ejs_virtualGamepad_parent{display:none!important}
-.gx-controle-externo #gx-tv-pad,.gx-controle-externo .ejs_virtualGamepad_parent{display:none!important;pointer-events:none!important}
+.gx-controle-externo #gx-tv-pad,.gx-controle-externo #balitu-pad-mobile,.gx-controle-externo .ejs_virtualGamepad_parent{display:none!important;pointer-events:none!important}
 /* Em tela cheia paisagem, controles de toque menores preservam espaço para a partida. */
 @media (orientation:landscape){
   #player:fullscreen #balitu-pad-mobile .bl-key,
