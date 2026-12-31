@@ -13,7 +13,11 @@
   let dbPromise, layers = [], activeId = null, layerSeq = 0, tool = 'pen', color = '#31d8d1';
   let brushSize = 8, brushOpacity = 1, zoom = 1, panX = 0, panY = 0;
   let editControlMode = 'brush';
-  let pointer = null, pinch = null, spaceDown = false, saveTimer = 0, toastTimer = 0, dirtyVersion = 0, stylusOnly = true, hsv = {h:176,s:0.78,v:0.85};
+  const stylusPreferenceKey = 'balitu-rabiscalitu-stylus-choice-v1:' + account;
+  let stylusPreference = false;
+  try { stylusPreference = localStorage.getItem(stylusPreferenceKey) === 'true'; } catch {}
+  let pointer = null, pinch = null, spaceDown = false, saveTimer = 0, toastTimer = 0, dirtyVersion = 0, stylusOnly = stylusPreference, hsv = {h:176,s:0.78,v:0.85};
+  $('stylusOnly').checked = stylusOnly;
   const touchPoints = new Map(), ignoredPointers = new Set();
   const LIVE_ROOM_KEY = 'balitu-rabiscalitu-live';
   let pageLeaving = false;
@@ -313,7 +317,7 @@
         activeId = layers.some(x => x.id === saved.activeId) ? saved.activeId : layers[layers.length - 1].id;
         tool = ['pen','pencil','marker','airbrush','eraser','bucket','hand'].includes(saved.tool) ? saved.tool : 'pen';
         color = /^#[0-9a-f]{6}$/i.test(saved.color || '') ? saved.color : '#31d8d1';
-        brushSize = Math.max(1, Math.min(100, Number(saved.brushSize) || 8)); brushOpacity = Math.max(.05, Math.min(1, Number(saved.brushOpacity) || 1)); stylusOnly = saved.stylusOnly !== false; $('stylusOnly').checked = stylusOnly;
+        brushSize = Math.max(1, Math.min(100, Number(saved.brushSize) || 8)); brushOpacity = Math.max(.05, Math.min(1, Number(saved.brushOpacity) || 1)); $('stylusOnly').checked = stylusOnly;
         syncLayers(); setTool(tool); setColor(color, false); $('brushSize').value = String(brushSize); $('brushOpacity').value = String(Math.round(brushOpacity * 100)); updateBrushLabels();
         if (Number.isFinite(saved.zoom) && Number.isFinite(saved.panX) && Number.isFinite(saved.panY)) { zoom = Math.max(.08, Math.min(64, saved.zoom)); const r = viewport.getBoundingClientRect(); if (Number.isFinite(saved.viewportWidth) && Number.isFinite(saved.viewportHeight) && saved.viewportWidth > 0 && saved.viewportHeight > 0) { const centerX = (saved.viewportWidth / 2 - saved.panX) / zoom, centerY = (saved.viewportHeight / 2 - saved.panY) / zoom; panX = r.width / 2 - centerX * zoom; panY = r.height / 2 - centerY * zoom; } else { panX = (r.width - W * zoom) / 2; panY = (r.height - H * zoom) / 2; } applyView(); }
         updateSave('Seu último desenho foi aberto'); return true;
@@ -495,7 +499,7 @@
   $('brushSize').addEventListener('input',e=>{brushSize=Number(e.target.value);updateBrushLabels();queueSave();}); 
   $('brushOpacity').addEventListener('input',e=>{brushOpacity=Number(e.target.value)/100;updateBrushLabels();queueSave();});
   
-  $('stylusOnly').addEventListener('change',e=>{stylusOnly=e.target.checked;queueSave();showToast(stylusOnly?'A canetinha desenha; o dedo move a folha.':'O toque e a canetinha podem desenhar.');});
+  $('stylusOnly').addEventListener('change',e=>{stylusOnly=e.target.checked;try{localStorage.setItem(stylusPreferenceKey,String(stylusOnly));}catch{}queueSave();showToast(stylusOnly?'A canetinha desenha; o dedo move a folha.':'O toque e a canetinha podem desenhar.');});
   $('layerOpacity').addEventListener('input',e=>{const layer=activeLayer();layer.opacity=Number(e.target.value)/100;layer.canvas.style.opacity=String(layer.opacity);$('layerOpacityOut').value=e.target.value+'%';queueSave();});
   $('layerOpacity').addEventListener('change',()=>{const layer=activeLayer();sendDrawingOp({type:'layer-update',id:layer.id,opacity:layer.opacity});});
   $('addLayer').addEventListener('click',()=>{const name=`Camada ${layerSeq+1}`,item=addFreshLayer(name);queueSave();sendDrawingOp({type:'layer-add',index:layers.indexOf(item),layer:{id:item.id,name:item.name,visible:item.visible,opacity:item.opacity}});});
