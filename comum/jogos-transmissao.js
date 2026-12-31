@@ -1,7 +1,7 @@
 // A TV executa o emulador. O celular envia uma única foto da partida e depois só os botões.
 window.BalituTransmissaoTV=(()=>{
   'use strict';
-  const LIMITE=48*1024*1024,PEDACO=12*1024,ENDERECO='balitudatabase.github.io/jogos-tv.html';
+  const LIMITE=48*1024*1024,PEDACO=12*1024;
   const CHAVE_TVS='balitu-transmissao-tvs-v1',CHAVE_SALA_TV='balitu-transmissao-sala-tv-v1';
   let sessao=null;
   const texto=(el,s)=>{if(el)el.textContent=s};
@@ -130,7 +130,8 @@ window.BalituTransmissaoTV=(()=>{
       }
       form.hidden=tvs.length>0;adicionar.textContent=tvs.length?'Adicionar outra TV':'Emparelhar TV';
     }
-    renderTvs();adicionar.onclick=()=>{form.hidden=!form.hidden;if(!form.hidden)input.focus()};    const s={tipo:'envio'};sessao=s;
+    renderTvs();adicionar.onclick=()=>{form.hidden=!form.hidden;if(!form.hidden)input.focus()};
+    const s={tipo:'envio'};sessao=s;
     function visibilidade(){if(!document.hidden&&transferido)void manter()}
     document.addEventListener('visibilitychange',visibilidade);
     function fechar(retomar){
@@ -225,6 +226,7 @@ window.BalituTransmissaoTV=(()=>{
           if(!ativo||tentativa!==etapa)return;
           if(v.erro&&/ocupado|vencido|invalido|recusado/i.test(v.erro)){erro(Error(v.erro));return}
           if(v.ligado){
+            clearTimeout(limite);limite=setTimeout(()=>{if(!transferido)erro(Error('A partida demorou para abrir na TV.'))},600000);
             if(!guardada){guardada=true;salvarTv({codigo,chave,nome});renderTvs();form.hidden=true}
             if(usarRelay&&transferido){try{mensagem({tipo:'reconectar'})}catch{}}
             else if(usarRelay&&metaRelay){try{mensagem({tipo:'inicio',meta:metaRelay})}catch{}}
@@ -238,7 +240,8 @@ window.BalituTransmissaoTV=(()=>{
     return {fechar:()=>fechar(!transferido)};
   }
   function abrirRecepcao({iniciar,entrada,eixos=()=>{},pausar,estado,salvar,retomar,parar}){
-    if(sessao)return;const el=painel('<h2>Balitu Games na TV</h2><p>Deixe esta tela aberta. Emparelhe o celular uma vez usando o codigo abaixo; depois, escolha esta TV no celular.</p><strong class="btv-codigo">..........</strong><p role="status">Preparando recepcao...</p><div class="btv-acoes"><button data-novo>Novo codigo</button><button data-fechar>Fechar</button></div>');    const status=el.querySelector('[role=status]'),codigo=el.querySelector('.btv-codigo');
+    if(sessao)return;const el=painel('<h2>Balitu Games na TV</h2><p>Deixe esta tela aberta. Emparelhe o celular uma vez usando o codigo abaixo; depois, escolha esta TV no celular.</p><strong class="btv-codigo">..........</strong><p role="status">Preparando recepcao...</p><div class="btv-acoes"><button data-novo>Novo codigo</button><button data-fechar>Fechar</button></div>');
+    const status=el.querySelector('[role=status]'),codigo=el.querySelector('.btv-codigo');
     let rede=null,canal=null,ativo=true,rodando=false,preparado=false,carregando=false,devolvendo=false,tentouAbrir=false,retornoPendente=null,conta='',geracao=0,transporte='';
     const s={tipo:'recepcao'};sessao=s;
     function fechar(){
@@ -315,7 +318,8 @@ window.BalituTransmissaoTV=(()=>{
             },erro);
           }});
       }catch(e){if(ativo&&n===geracao)texto(status,e.message||'Nao foi possivel preparar a TV.')}
-    }    el.querySelector('[data-novo]').onclick=()=>void novo(true);el.querySelector('[data-fechar]').onclick=fechar;void novo();
+    }
+    el.querySelector('[data-novo]').onclick=()=>void novo(true);el.querySelector('[data-fechar]').onclick=fechar;void novo();
     return {fechar};
   }
   return {abrirEnvio,abrirRecepcao};
