@@ -270,6 +270,7 @@
       const peers=message.peers||[];collab.connected=true;collab.everConnected=true;collab.reconnectAttempt=0;collab.reconnectTimer=0;collab.host=!!message.host;collab.id=message.id;collab.mode=message.mode==='desenhar'?'desenhar':'assistir';collab.syncing=!!message.syncing;collab.members.clear();collab.drawRequests.clear();collab.drawRequestPending=false;collab.drawRequestId='';collab.members.set(message.id,{id:message.id,nome:'Você',mode:collab.mode});for(const peer of peers)collab.members.set(peer.id,peer);saveLiveRoom();publishLivePresence();collabUi();appendChatMessage(null,'Conectado ao desenho ao vivo. Use o chat ou Online agora para conversar por voz.',true);collabStatus(collab.syncing?'Sincronizando novamente o desenho…':collab.mode==='assistir'?'Você está assistindo ao vivo.':'Seu desenho está disponível em Online agora.');showToast(collab.mode==='assistir'?'Você está assistindo ao vivo.':'Seu desenho está ao vivo.');collab.resumeHost=false;return;
     }
     if(message.t==='r-host'){
+      collab.drawRequestPending=false;collab.drawRequestId='';
       if(message.id===collab.id){collab.host=true;collab.mode='desenhar';collab.drawRequestPending=false;collab.drawRequestId='';saveLiveRoom();publishLivePresence();collabStatus('Você assumiu a sala e pode convidar pessoas.');showToast('A sala continua com você.');}
       collabUi();return;
     }
