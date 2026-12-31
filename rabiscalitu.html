@@ -5,22 +5,31 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#090d1c">
   <title>Rabiscalitu · Balitu Database</title>
-  <link rel="stylesheet" href="/rabiscalitu.css?v=23">
+  <link rel="stylesheet" href="/rabiscalitu.css?v=24">
 </head>
 <body>
   <main class="rb-app">
     <header class="rb-head">
-      <a class="rb-brand" href="/" aria-label="Voltar ao in?cio"><span class="rb-logo">R</span><span><b>Rabiscalitu</b><small>seu est?dio de desenho</small></span></a>
+      <a class="rb-brand" href="/" aria-label="Voltar ao início"><span class="rb-logo">R</span><span><b>Rabiscalitu</b><small>seu estúdio de desenho</small></span></a>
       <div class="rb-head-status">
-        <span id="saveState" class="rb-save" role="status">Preparando seu desenho?</span>
+        <span id="saveState" class="rb-save" role="status">Preparando seu desenho…</span>
         <span id="collabStatus" class="rb-live-status" role="status" hidden></span><span id="collabMembers" class="rb-live-count" hidden></span>
       </div>
       <div class="rb-head-actions">
         <button id="collabRequestDraw" class="rb-button rb-request-draw" type="button" hidden>Pedir para desenhar junto</button>
         <button id="newProject" class="rb-icon-button rb-header-icon" type="button" title="Novo desenho" aria-label="Novo desenho"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button id="invitePeople" class="rb-icon-button rb-header-icon" type="button" title="Convidar pessoas" aria-label="Convidar pessoas" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM19 8v6m-3-3h6"/></svg></button>
         <button id="exportPng" class="rb-icon-button rb-header-icon rb-primary" type="button" title="Baixar PNG" aria-label="Baixar PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg></button>
       </div>
     </header>
+    <dialog id="inviteDialog" class="rb-dialog rb-invite-dialog" aria-labelledby="inviteTitle">
+      <div class="rb-dialog-head"><h2 id="inviteTitle">Convidar pessoas</h2><button id="inviteClose" class="rb-icon-button" type="button" aria-label="Fechar convite">×</button></div>
+      <p class="rb-dialog-copy">Compartilhe o link para alguém assistir ao desenho ao vivo. A pessoa pode pedir para desenhar junto.</p>
+      <label for="inviteLink">Link do desenho</label>
+      <input id="inviteLink" type="url" readonly>
+      <div class="rb-invite-actions"><button id="inviteCopy" class="rb-button rb-primary" type="button">Copiar link</button><button id="inviteShare" class="rb-button" type="button" hidden>Compartilhar</button></div>
+      <p id="inviteFeedback" role="status" aria-live="polite"></p>
+    </dialog>
 
     <section id="collabDrawRequest" class="rb-draw-request" hidden role="region" aria-live="polite" aria-label="Pedido para desenhar junto">
       <div><b id="collabDrawRequestName">Alguém quer desenhar junto.</b><small>Você decide se libera a edição.</small></div>
@@ -71,7 +80,7 @@
           </div>
           <div class="rb-canvas-caption"><span id="canvasSizeLabel">1200 × 900 px</span><span>Rabiscalitu</span></div>
         </div>
-        <div id="rbOverflowToolbar" class="rb-toolbar rb-overflow-toolbar rb-panel" role="toolbar" aria-label="Controles que n?o couberam acima" hidden></div>
+        <div id="rbOverflowToolbar" class="rb-toolbar rb-overflow-toolbar rb-panel" role="toolbar" aria-label="Controles que não couberam acima" hidden></div>
         <div class="rb-bottom-tools">
           <label class="rb-button rb-image-button">＋ Foto para desenhar<input id="imageInput" type="file" accept="image/*" hidden></label>
           <span class="rb-bottom-hint">A foto fica em uma camada abaixo do desenho; ajuste a opacidade em Camadas.</span>
@@ -102,6 +111,6 @@
     <div id="toast" class="rb-toast" role="status" aria-live="polite"></div>
   </main>
   <script src="/jogar-junto.js?v=59" defer></script>
-<script src="/rabiscalitu.js?v=27" defer></script>
+<script src="/rabiscalitu.js?v=28" defer></script>
 </body>
 </html>
