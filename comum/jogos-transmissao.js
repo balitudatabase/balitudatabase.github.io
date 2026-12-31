@@ -118,7 +118,7 @@ window.BalituTransmissaoTV=(()=>{
   function abrirEnvio({jogo,emu,estado,salvar,aoTransmitir,aoRetornar,aoCancelar}){
     if(sessao||!jogoValido(jogo)||!emu)return;
     const estavaPausado=!!emu.paused;try{if(!estavaPausado)emu.pause?.()}catch{}
-    const el=painel('<h2>Transmitir para TV</h2><p>Selecione uma TV pareada. Para adicionar uma TV pela primeira vez, deixe a tela de recepcao aberta nela e informe o codigo uma vez.</p><div class="btv-tv-list" data-lista></div><button type="button" data-adicionar>Adicionar TV</button><form hidden><label>Codigo exibido na TV<input data-codigo autocomplete="off" maxlength="11" required></label><label>Nome para identificar (opcional)<input data-nome maxlength="32" autocomplete="off" placeholder="Ex.: Sala"></label><div class="btv-acoes"><button type="submit">Conectar</button><button type="button" data-cancelar>Fechar</button></div></form><p role="status"></p>');
+    const el=painel('<h2>Transmitir para TV</h2><p>Selecione uma TV pareada. Para adicionar uma TV pela primeira vez, deixe a tela de recepção aberta nela e informe o código uma vez. Use a mesma conta do Balitu nos dois aparelhos.</p><div class="btv-tv-list" data-lista></div><button type="button" data-adicionar>Adicionar TV</button><form hidden><label>Código exibido na TV<input data-codigo autocomplete="off" maxlength="11" required></label><label>Nome para identificar (opcional)<input data-nome maxlength="32" autocomplete="off" placeholder="Ex.: Sala"></label><div class="btv-acoes"><button type="submit">Conectar</button><button type="button" data-cancelar>Fechar</button></div></form><p role="status"></p>');
     const form=el.querySelector('form'),status=el.querySelector('[role=status]'),input=form.querySelector('[data-codigo]'),nomeInput=form.querySelector('[data-nome]'),lista=el.querySelector('[data-lista]'),adicionar=el.querySelector('[data-adicionar]');
     let rede=null,canal=null,ativo=true,transferido=false,retornando=false,layout=null,opcoes=null,etapa=0,limite=0,esperaRelay=0,usarRelay=false,metaRelay=null,acordado=null,tvAtual=null;
     function renderTvs(){
@@ -240,7 +240,7 @@ window.BalituTransmissaoTV=(()=>{
     return {fechar:()=>fechar(!transferido)};
   }
   function abrirRecepcao({iniciar,entrada,eixos=()=>{},pausar,estado,salvar,retomar,parar}){
-    if(sessao)return;const el=painel('<h2>Balitu Games na TV</h2><p>Deixe esta tela aberta. Emparelhe o celular uma vez usando o codigo abaixo; depois, escolha esta TV no celular.</p><strong class="btv-codigo">..........</strong><p role="status">Preparando recepcao...</p><div class="btv-acoes"><button data-novo>Novo codigo</button><button data-fechar>Fechar</button></div>');
+    if(sessao)return;const el=painel('<h2>Balitu Games na TV</h2><p>Use a mesma conta do Balitu Games no celular e na TV. Deixe esta tela aberta e emparelhe o celular uma vez usando o código abaixo.</p><strong class="btv-codigo">..........</strong><p role="status">Preparando recepção...</p><div class="btv-acoes"><button data-novo>Novo código</button><button data-fechar>Fechar</button></div>');
     const status=el.querySelector('[role=status]'),codigo=el.querySelector('.btv-codigo');
     let rede=null,canal=null,ativo=true,rodando=false,preparado=false,carregando=false,devolvendo=false,tentouAbrir=false,retornoPendente=null,conta='',geracao=0,transporte='';
     const s={tipo:'recepcao'};sessao=s;
