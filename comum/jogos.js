@@ -1178,6 +1178,7 @@ if(!perfilTVEmulacao&&window.BalituLayoutControle){
   }
   function montarControleMovel(){
     removerControleMovel();
+    verificarControleFisico();
     if(!gameStartedAt||!currentGame||!navigator.maxTouchPoints||controleFisicoConectado)return;
     const p=document.getElementById('player');elementoMovel=document.createElement('div');elementoMovel.className='bl-host';elementoMovel.id='balitu-pad-mobile';p.append(elementoMovel);
     p.classList.add('bl-controle-personalizado');controleMovel=BalituLayoutControle.montar({raiz:elementoMovel,core:currentGame.core,grande:true,aoEntrada:entradasMoveis,
