@@ -93,6 +93,10 @@
     return saved;
   }
   function collabUi() {
+    const canInvite=collab.connected&&collab.host&&collab.mode==='desenhar'&&!collab.syncing&&/^[A-Z0-9_-]{12}$/.test(collab.room);
+    $('invitePeople').disabled=!canInvite;
+    $('invitePeople').title=canInvite?'Convidar pessoas':'Entre em uma sala como anfitrião para convidar';
+    if(!canInvite&&$('inviteDialog').open)$('inviteDialog').close();
     const on=collab.connected, viewers=[...collab.members.values()].filter(peer=>peer.id!==collab.id&&peer.mode==='assistir').length, summary=$('collabMembers');summary.hidden=!on;
     summary.textContent=!on?'':collab.syncing?'Carregando o desenho…':collab.mode==='assistir'?'Assistindo ao vivo':`Ao vivo · ${viewers} assistindo`;
     updateBrushPresets();
@@ -500,6 +504,24 @@
   $('deleteLayer').addEventListener('click',()=>{if(layers.length<2){showToast('Mantenha ao menos uma camada.');return;}const i=layers.findIndex(x=>x.id===activeId);if(i<0)return;const removed=layers[i].id;layers.splice(i,1);activeId=layers[Math.max(0,i-1)].id;syncLayers();queueSave();sendDrawingOp({type:'layer-delete',id:removed});});
   $('historyControls').addEventListener('click',event=>{const button=event.target?.closest?.('#undo,#redo');if(!button||button.disabled)return;event.preventDefault();restoreHistory(button.id==='undo'?undoStack:redoStack,button.id==='undo'?redoStack:undoStack);});
   $('zoomIn').addEventListener('click',()=>{zoom=Math.min(64,zoom*1.2);applyView();queueSave();});$('zoomOut').addEventListener('click',()=>{zoom=Math.max(.08,zoom/1.2);applyView();queueSave();});$('fitCanvas').addEventListener('click',fitCanvas);
+  $('invitePeople').addEventListener('click',()=>{
+    if(!collab.connected||!collab.host||collab.mode!=='desenhar'||collab.syncing||!/^[A-Z0-9_-]{12}$/.test(collab.room))return;
+    const link=new URL('/rabiscalitu.html',location.origin);
+    link.searchParams.set('sala',collab.room);link.searchParams.set('modo','assistir');
+    $('inviteLink').value=link.href;$('inviteFeedback').textContent='';
+    $('inviteShare').hidden=typeof navigator.share!=='function';
+    $('inviteDialog').showModal();
+  });
+  $('inviteClose').addEventListener('click',()=>$('inviteDialog').close());
+  $('inviteCopy').addEventListener('click',async()=>{
+    const input=$('inviteLink');
+    try{if(!navigator.clipboard?.writeText)throw new Error('Clipboard unavailable');await navigator.clipboard.writeText(input.value);$('inviteFeedback').textContent='Link copiado.';}
+    catch{input.focus();input.select();$('inviteFeedback').textContent='Selecione e copie o link.';}
+  });
+  $('inviteShare').addEventListener('click',async()=>{
+    try{await navigator.share({title:'Rabiscalitu',text:'Venha assistir ao meu desenho ao vivo.',url:$('inviteLink').value});}
+    catch(error){if(error.name!=='AbortError')$('inviteFeedback').textContent='Não foi possível compartilhar. Você pode copiar o link.';}
+  });
   $('newProject').addEventListener('click',async()=>{if(!confirm('Começar um desenho novo? O desenho atual salvo neste aparelho será substituído.'))return;layers=[];undoStack.length=0;redoStack.length=0;editControlMode='brush';updateBrushPresets();const item=addFreshLayer('Camada 1');fitCanvas();await saveProject();sendDrawingOp({type:'reset',id:item.id,name:item.name});showToast('Novo desenho pronto.');});
   $('exportPng').addEventListener('click',()=>{const out=document.createElement('canvas');out.width=W;out.height=H;const ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);for(const layer of layers)if(layer.visible){ctx.globalAlpha=layer.opacity;ctx.drawImage(layer.canvas,0,0);}ctx.globalAlpha=1;out.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='meu-desenho-rabiscalitu.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200);},'image/png');});
   $('collabRequestDraw').addEventListener('click',requestDrawTogether);
