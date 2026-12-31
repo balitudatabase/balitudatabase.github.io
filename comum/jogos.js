@@ -1178,12 +1178,31 @@ if(!perfilTVEmulacao&&window.BalituLayoutControle){
   }
   function montarControleMovel(){
     removerControleMovel();
-    if(!gameStartedAt||!currentGame||!navigator.maxTouchPoints)return;
+    if(!gameStartedAt||!currentGame||!navigator.maxTouchPoints||controleFisicoConectado)return;
     const p=document.getElementById('player');elementoMovel=document.createElement('div');elementoMovel.className='bl-host';elementoMovel.id='balitu-pad-mobile';p.append(elementoMovel);
     p.classList.add('bl-controle-personalizado');controleMovel=BalituLayoutControle.montar({raiz:elementoMovel,core:currentGame.core,grande:true,aoEntrada:entradasMoveis,
       aoEixos:(x,y)=>{try{mbEnviando++;BalituControles.aplicarEixos(window.EJS_emulator?.gameManager,x,y)}catch{}finally{mbEnviando--}}});
     montarIconeRetro(elementoMovel);
   }
+  let controleFisicoConectado=false;
+  function aplicarControleFisico(conectado){
+    if(conectado===controleFisicoConectado)return;
+    controleFisicoConectado=conectado;
+    const p=document.getElementById('player');
+    p?.classList.toggle('gx-controle-externo',conectado);
+    if(conectado)removerControleMovel();else montarControleMovel();
+  }
+  function verificarControleFisico(){
+    try{aplicarControleFisico(Array.from(navigator.getGamepads?.()||[]).some(g=>g?.connected))}catch{}
+  }
+  window.addEventListener('gamepadconnected',()=>aplicarControleFisico(true));
+  window.addEventListener('gamepaddisconnected',()=>setTimeout(verificarControleFisico,0));
+  window.addEventListener('focus',verificarControleFisico);
+  window.addEventListener('pageshow',verificarControleFisico);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)verificarControleFisico()});
+  const vigiaControleFisico=setInterval(verificarControleFisico,1000);
+  window.addEventListener('pagehide',()=>clearInterval(vigiaControleFisico),{once:true});
+  verificarControleFisico();
   if(navigator.maxTouchPoints>0)window.balituAlternarDirecional=()=>{BalituLayoutControle.alternarDirecional();montarControleMovel()};
   if(navigator.maxTouchPoints>0)window.balituEditarLayout=()=>{
     if(!currentGame||!gameStartedAt)return;
