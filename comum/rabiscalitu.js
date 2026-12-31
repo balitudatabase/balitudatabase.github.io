@@ -13,7 +13,11 @@
   let dbPromise, layers = [], activeId = null, layerSeq = 0, tool = 'pen', color = '#31d8d1';
   let brushSize = 8, brushOpacity = 1, zoom = 1, panX = 0, panY = 0;
   let editControlMode = 'brush';
-  let pointer = null, pinch = null, spaceDown = false, saveTimer = 0, toastTimer = 0, dirtyVersion = 0, stylusOnly = true, hsv = {h:176,s:0.78,v:0.85};
+  const stylusPreferenceKey = 'balitu-rabiscalitu-stylus-choice-v1:' + account;
+  let stylusPreference = false;
+  try { stylusPreference = localStorage.getItem(stylusPreferenceKey) === 'true'; } catch {}
+  let pointer = null, pinch = null, spaceDown = false, saveTimer = 0, toastTimer = 0, dirtyVersion = 0, stylusOnly = stylusPreference, hsv = {h:176,s:0.78,v:0.85};
+  $('stylusOnly').checked = stylusOnly;
   const touchPoints = new Map(), ignoredPointers = new Set();
   const LIVE_ROOM_KEY = 'balitu-rabiscalitu-live';
   let pageLeaving = false;
@@ -156,7 +160,7 @@
     collab.room=room;collab.action=action;collab.mode=mode;collab.resumeHost=!!options.resumeHost;collab.host=action==='criar'||collab.resumeHost;collab.everConnected=!!options.alreadyConnected||(sameRoom&&collab.everConnected);collab.reconnectAttempt=options.reconnect?collab.reconnectAttempt:0;collab.id='';collab.members.clear();collab.connected=false;collab.syncing=action==='entrar';publishLivePresence();collab.pendingOps=[];collab.snapshot=null;collab.imageTransfers.clear();collab.remoteCursors.clear();collab.chatOpen=false;collab.chatUnread=0;$('collabChatMessages').replaceChildren();collab.leaving=false;collabStatus(options.reconnect?'Reconectando à transmissão ao vivo…':action==='criar'?'Ligando seu desenho ao Online agora…':'Abrindo o desenho ao vivo…');collabUi();
     const token=await siteToken();let guestName='';if(pageLeaving)return;
     if(!token){if(action==='criar'||collab.resumeHost||collab.everConnected){collab.syncing=false;collabUi();if(collab.everConnected)scheduleRoomReconnect();else clearLiveRoom();collabStatus('Entre na sua conta Balitu para retomar a transmissão.',true);return;}guestName=String(new URL(location.href).searchParams.get('nome')||'').trim();if(!guestName)guestName=String(prompt('Qual nome devemos mostrar para você na sala?')||'').trim();guestName=guestName.replace(/[\u0000-\u001f<>"'`\\]/g,'').replace(/\s+/g,' ').slice(0,30);if(!guestName){collab.syncing=false;collabUi();collabStatus('Digite um nome para entrar na sala.',true);return;}}
-    const url=new URL('wss://balitu-porteiro.alaorfrangullysjunior.workers.dev/rabiscalitu-room');url.searchParams.set('sala',room);url.searchParams.set('acao',action);url.searchParams.set('modo',mode);if(collab.resumeHost)url.searchParams.set('retomar','1');if(token)url.searchParams.set('t',token);else url.searchParams.set('nome',guestName);
+    const url=new URL('wss://balitu-porteiro.alaorfrangullysjunior.workers.dev/rabiscalitu-room');url.searchParams.set('sala',room);url.searchParams.set('acao',action);url.searchParams.set('modo',mode);url.searchParams.set('v','2');if(collab.resumeHost||options.resumeEditor)url.searchParams.set('retomar','1');if(token)url.searchParams.set('t',token);else url.searchParams.set('nome',guestName);
     let ws;try{ws=new WebSocket(url)}catch{collab.syncing=false;collabUi();collabStatus('Não consegui abrir a conexão agora.',true);if(collab.everConnected)scheduleRoomReconnect();else clearLiveRoom();return;}
     if(action==='entrar'&&mode==='assistir'){collab.returnProjectKey=personalProjectKey;projectKey='room:'+room+':'+account;}
     collab.ws=ws;ws.onopen=()=>{if(collab.ws===ws)collabStatus('Conexão aberta. Entrando na sala…')};
@@ -166,8 +170,9 @@
   }
   function scheduleRoomReconnect() {
     if(pageLeaving||collab.reconnectTimer||!collab.room)return;
+    if(collab.reconnectAttempt>=6){clearLiveRoom();collab.host=false;collabStatus('A sala pode ter sido encerrada. Abra o convite novamente para entrar.',true);return;}
     const wait=Math.min(30000,1000*Math.pow(2,Math.min(5,collab.reconnectAttempt++)));
-    collab.reconnectTimer=setTimeout(()=>{collab.reconnectTimer=0;if(pageLeaving||collab.connected||collab.ws?.readyState===WebSocket.OPEN)return;const room=collab.room,resumeHost=collab.host&&collab.mode==='desenhar',mode=resumeHost?'desenhar':'assistir';connectRoom(room,'entrar',mode,{resumeHost,alreadyConnected:true,reconnect:true});},wait);
+    collab.reconnectTimer=setTimeout(()=>{collab.reconnectTimer=0;if(pageLeaving||collab.connected||collab.ws?.readyState===WebSocket.OPEN)return;const room=collab.room,resumeHost=collab.host&&collab.mode==='desenhar',mode=collab.mode==='desenhar'?'desenhar':'assistir';connectRoom(room,'entrar',mode,{resumeHost,resumeEditor:mode==='desenhar',alreadyConnected:true,reconnect:true});},wait);
   }
   function memberSummary() { collabUi(); }
   function peerColor(id) { let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h} 82% 68%)`; }
@@ -231,7 +236,7 @@
       tool=['pen','pencil','marker','airbrush','eraser','bucket','hand'].includes(snapshot.meta.tool)?snapshot.meta.tool:'pen';color=/^#[0-9a-f]{6}$/i.test(snapshot.meta.color||'')?snapshot.meta.color:color;brushSize=Math.max(1,Math.min(100,Number(snapshot.meta.brushSize)||8));brushOpacity=Math.max(.05,Math.min(1,Number(snapshot.meta.brushOpacity)||1));$('brushSize').value=String(brushSize);$('brushOpacity').value=String(Math.round(brushOpacity*100));updateBrushLabels();setColor(color,false);setTool(tool);syncLayers();zoom=oldZoom;panX=oldPanX;panY=oldPanY;applyView();
       undoStack.length=0;redoStack.length=0;editControlMode='brush';
     } finally { collab.remoteApplying=false;collab.snapshot=null;collab.syncing=false; }
-    const queued=collab.pendingOps.splice(0);for(const op of queued)await applyRemoteOp(op);queueSave();updateBrushPresets();memberSummary();collabStatus('Desenho sincronizado ao vivo.');showToast('Desenho da sala sincronizado.');
+    const queued=collab.pendingOps.splice(0);for(const op of queued)await applyRemoteOp(op);roomSend({t:'r-snapshot-ready'});queueSave();updateBrushPresets();memberSummary();collabStatus('Desenho sincronizado ao vivo.');showToast('Desenho da sala sincronizado.');
   }
   async function applyRemoteOp(op) {
     if(!op||typeof op.type!=='string')return;
@@ -262,7 +267,12 @@
   }
   async function handleRoomMessage(message) {
     if(message.t==='r-room'){
-      const peers=message.peers||[];collab.connected=true;collab.everConnected=true;collab.reconnectAttempt=0;collab.reconnectTimer=0;collab.host=!!message.host;collab.id=message.id;const pushHostSnapshot=collab.resumeHost&&collab.host&&peers.length>0;collab.syncing=pushHostSnapshot||!!message.syncing;collab.members.clear();collab.drawRequests.clear();collab.drawRequestPending=false;collab.drawRequestId='';collab.members.set(message.id,{id:message.id,nome:'Você',mode:collab.mode});for(const peer of peers)collab.members.set(peer.id,peer);saveLiveRoom();publishLivePresence();collabUi();appendChatMessage(null,'Conectado ao desenho ao vivo. Use o chat ou Online agora para conversar por voz.',true);collabStatus(collab.syncing?'Sincronizando novamente o desenho…':collab.mode==='assistir'?'Você está assistindo ao vivo.':'Seu desenho está disponível em Online agora.');showToast(collab.mode==='assistir'?'Você está assistindo ao vivo.':'Seu desenho está ao vivo.');if(pushHostSnapshot){try{for(const peer of peers)await sendSnapshot(peer.id);}finally{collab.syncing=false;collabUi();collabStatus('Seu desenho está ao vivo.');}}collab.resumeHost=false;return;
+      const peers=message.peers||[];collab.connected=true;collab.everConnected=true;collab.reconnectAttempt=0;collab.reconnectTimer=0;collab.host=!!message.host;collab.id=message.id;collab.mode=message.mode==='desenhar'?'desenhar':'assistir';collab.syncing=!!message.syncing;collab.members.clear();collab.drawRequests.clear();collab.drawRequestPending=false;collab.drawRequestId='';collab.members.set(message.id,{id:message.id,nome:'Você',mode:collab.mode});for(const peer of peers)collab.members.set(peer.id,peer);saveLiveRoom();publishLivePresence();collabUi();appendChatMessage(null,'Conectado ao desenho ao vivo. Use o chat ou Online agora para conversar por voz.',true);collabStatus(collab.syncing?'Sincronizando novamente o desenho…':collab.mode==='assistir'?'Você está assistindo ao vivo.':'Seu desenho está disponível em Online agora.');showToast(collab.mode==='assistir'?'Você está assistindo ao vivo.':'Seu desenho está ao vivo.');collab.resumeHost=false;return;
+    }
+    if(message.t==='r-host'){
+      collab.drawRequestPending=false;collab.drawRequestId='';
+      if(message.id===collab.id){collab.host=true;collab.mode='desenhar';collab.drawRequestPending=false;collab.drawRequestId='';saveLiveRoom();publishLivePresence();collabStatus('Você assumiu a sala e pode convidar pessoas.');showToast('A sala continua com você.');}
+      collabUi();return;
     }
     if(message.t==='r-peer'){
       const person=message.peer||collab.members.get(message.id);
@@ -313,7 +323,7 @@
         activeId = layers.some(x => x.id === saved.activeId) ? saved.activeId : layers[layers.length - 1].id;
         tool = ['pen','pencil','marker','airbrush','eraser','bucket','hand'].includes(saved.tool) ? saved.tool : 'pen';
         color = /^#[0-9a-f]{6}$/i.test(saved.color || '') ? saved.color : '#31d8d1';
-        brushSize = Math.max(1, Math.min(100, Number(saved.brushSize) || 8)); brushOpacity = Math.max(.05, Math.min(1, Number(saved.brushOpacity) || 1)); stylusOnly = saved.stylusOnly !== false; $('stylusOnly').checked = stylusOnly;
+        brushSize = Math.max(1, Math.min(100, Number(saved.brushSize) || 8)); brushOpacity = Math.max(.05, Math.min(1, Number(saved.brushOpacity) || 1)); $('stylusOnly').checked = stylusOnly;
         syncLayers(); setTool(tool); setColor(color, false); $('brushSize').value = String(brushSize); $('brushOpacity').value = String(Math.round(brushOpacity * 100)); updateBrushLabels();
         if (Number.isFinite(saved.zoom) && Number.isFinite(saved.panX) && Number.isFinite(saved.panY)) { zoom = Math.max(.08, Math.min(64, saved.zoom)); const r = viewport.getBoundingClientRect(); if (Number.isFinite(saved.viewportWidth) && Number.isFinite(saved.viewportHeight) && saved.viewportWidth > 0 && saved.viewportHeight > 0) { const centerX = (saved.viewportWidth / 2 - saved.panX) / zoom, centerY = (saved.viewportHeight / 2 - saved.panY) / zoom; panX = r.width / 2 - centerX * zoom; panY = r.height / 2 - centerY * zoom; } else { panX = (r.width - W * zoom) / 2; panY = (r.height - H * zoom) / 2; } applyView(); }
         updateSave('Seu último desenho foi aberto'); return true;
@@ -495,7 +505,7 @@
   $('brushSize').addEventListener('input',e=>{brushSize=Number(e.target.value);updateBrushLabels();queueSave();}); 
   $('brushOpacity').addEventListener('input',e=>{brushOpacity=Number(e.target.value)/100;updateBrushLabels();queueSave();});
   
-  $('stylusOnly').addEventListener('change',e=>{stylusOnly=e.target.checked;queueSave();showToast(stylusOnly?'A canetinha desenha; o dedo move a folha.':'O toque e a canetinha podem desenhar.');});
+  $('stylusOnly').addEventListener('change',e=>{stylusOnly=e.target.checked;try{localStorage.setItem(stylusPreferenceKey,String(stylusOnly));}catch{}queueSave();showToast(stylusOnly?'A canetinha desenha; o dedo move a folha.':'O toque e a canetinha podem desenhar.');});
   $('layerOpacity').addEventListener('input',e=>{const layer=activeLayer();layer.opacity=Number(e.target.value)/100;layer.canvas.style.opacity=String(layer.opacity);$('layerOpacityOut').value=e.target.value+'%';queueSave();});
   $('layerOpacity').addEventListener('change',()=>{const layer=activeLayer();sendDrawingOp({type:'layer-update',id:layer.id,opacity:layer.opacity});});
   $('addLayer').addEventListener('click',()=>{const name=`Camada ${layerSeq+1}`,item=addFreshLayer(name);queueSave();sendDrawingOp({type:'layer-add',index:layers.indexOf(item),layer:{id:item.id,name:item.name,visible:item.visible,opacity:item.opacity}});});
@@ -581,7 +591,7 @@
     if(!room&&/^[A-Z0-9_-]{12}$/.test(direct)){room=direct;mode='assistir';}
     else if(!room&&saved){room=saved.room;mode=saved.mode;resumeHost=!!saved.host&&mode==='desenhar';returning=true;}
     else if(room&&saved&&room===saved.room&&mode==='desenhar'&&saved.host){resumeHost=true;returning=true;}
-    if(room){if(mode==='desenhar'&&!resumeHost)mode='assistir';if(!resumeHost){collab.returnProjectKey=personalProjectKey;projectKey='room:'+room+':'+account;await loadProject();}connectRoom(room,'entrar',mode,{resumeHost,alreadyConnected:returning});}
+    if(room){const resumeEditor=returning&&saved?.room===room&&saved.mode==='desenhar';if(mode==='desenhar'&&!resumeHost&&!resumeEditor)mode='assistir';if(!resumeHost){collab.returnProjectKey=personalProjectKey;projectKey='room:'+room+':'+account;await loadProject();}connectRoom(room,'entrar',mode,{resumeHost,resumeEditor,alreadyConnected:returning});}
     else connectRoom(randomLiveId(),'criar','desenhar');
   });
 })();
