@@ -403,8 +403,10 @@ body.mj-aberto{overflow:hidden}
 @media(pointer:coarse){.gx-tv #gx-tv-pad .gx-tv-pad-acoes{gap:3px}.gx-tv #gx-tv-pad button{min-width:clamp(42px,10vw,66px);height:clamp(42px,10vw,66px)}}
 .bl-controle-personalizado .ejs_virtualGamepad_parent{display:none!important}
 #balitu-pad-mobile{position:absolute!important;inset:0;pointer-events:none;z-index:30}
-#player #balitu-pad-mobile{position:relative!important;inset:auto!important;flex:0 0 clamp(150px,22dvh,205px)!important;width:100%!important;height:clamp(150px,22dvh,205px)!important;margin:0!important;padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box;overflow:hidden;border-top:1px solid #233653;background:linear-gradient(180deg,#070c16,#0a1020);z-index:30}
-@media(orientation:landscape){#player #balitu-pad-mobile{flex-basis:clamp(108px,31dvh,150px)!important;height:clamp(108px,31dvh,150px)!important}}
+#player #balitu-pad-mobile{position:relative!important;inset:auto!important;flex:0 0 clamp(150px,22vh,205px)!important;width:100%!important;height:clamp(150px,22vh,205px)!important;margin:0!important;padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box;overflow:hidden;border-top:1px solid #233653;background:linear-gradient(180deg,#070c16,#0a1020);z-index:30}
+@supports(height:1dvh){#player #balitu-pad-mobile{flex-basis:clamp(150px,22dvh,205px)!important;height:clamp(150px,22dvh,205px)!important}}
+@media(orientation:landscape){#player #balitu-pad-mobile{flex-basis:clamp(108px,31vh,150px)!important;height:clamp(108px,31vh,150px)!important}}
+@supports(height:1dvh){@media(orientation:landscape){#player #balitu-pad-mobile{flex-basis:clamp(108px,31dvh,150px)!important;height:clamp(108px,31dvh,150px)!important}}}
 
 /* Comandos do menu durante a partida. */
 .gx-menu-icones-linha{display:flex!important;flex-flow:row nowrap!important;align-items:center;gap:8px!important;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#547698 transparent;padding:4px 2px}
