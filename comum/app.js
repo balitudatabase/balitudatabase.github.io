@@ -103,7 +103,7 @@ function showGalleryLoading() {
 }
 let aiQuery = new URLSearchParams(location.search).get('ai') || '', dayFilter = /^\d{4}-\d{2}-\d{2}$/.test(new URLSearchParams(location.search).get('dia') || '') ? new URLSearchParams(location.search).get('dia') : '';
 const galleryParams = new URLSearchParams(location.search);
-let personFilter = (galleryParams.get('pessoa') || '').replace(/[^\d,]/g, ''), personOnly = galleryParams.get('pessoaModo') === 'exatas';
+let personFilter = (galleryParams.get('pessoa') || '').replace(/[^\d,]/g, ''), personOnly = Boolean(galleryParams.get('pessoa')) && galleryParams.get('pessoaModo') === 'exatas';
 function filterQuery() { const q = new URLSearchParams({ year: aiQuery || dayFilter ? '' : year.value, month: aiQuery || dayFilter ? '' : month.value, order: sort.value, media: mediaType.value, dateMode: 'metadata' }); if (aiQuery) q.set('ai', aiQuery); if (dayFilter && !aiQuery) q.set('exactDate', dayFilter); if (personFilter && !aiQuery) { q.set('pessoa', personFilter); if (personOnly) q.set('pessoaModo', 'exatas'); } return q; }
 // Busca inteligente: a IA do PC procura pelo conteúdo das fotos (objetos, cores, lugares, pessoas...).
 (() => {
@@ -120,7 +120,7 @@ function filterQuery() { const q = new URLSearchParams({ year: aiQuery || dayFil
   const chip = document.createElement('div'); chip.className = 'ai-chip'; chip.hidden = true; gallery.before(chip);
   { const sb = document.querySelector('#aiForm button'); if (sb) sb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>'; const si = document.querySelector('#aiSearch'); if (si) si.placeholder = matchMedia('(max-width:520px)').matches ? 'Buscar por nome ou conteúdo…' : 'Buscar por nome do arquivo, pasta ou conteúdo (ex: IMG-2026, praia, bolo)…'; }
   const run = async () => {
-    aiQuery = input.value.trim(); input.blur();
+    aiQuery = input.value.trim(); input.blur(); const onlyToggle = document.querySelector('.pf-only'); if (onlyToggle) onlyToggle.hidden = !personFilter || Boolean(aiQuery);
     if (!aiQuery) { chip.hidden = true; refresh(); return; }
     chip.hidden = false; chip.innerHTML = `🔎 Procurando <b>${aiQuery.replace(/[<>&]/g, '')}</b>…`;
     hasMore = true; await load('reset');
