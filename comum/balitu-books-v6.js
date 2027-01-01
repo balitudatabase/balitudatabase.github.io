@@ -80,6 +80,12 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     if(/\bgarfield\b/.test(name))return 'Garfield';
     return '';
   }
+  function mergeBookCopies(current,next){
+    const currentPage=Number(current.bookmark?.updatedAt)||0,nextPage=Number(next.bookmark?.updatedAt)||0;
+    let primary=current;if((next.bookmark&&!current.bookmark)||nextPage>currentPage||next.favorite===true&&current.favorite!==true||next.posterId&&!current.posterId)primary=next;
+    const sourceIds=[...new Set([...(Array.isArray(current.sourceIds)?current.sourceIds:[current.id]),...(Array.isArray(next.sourceIds)?next.sourceIds:[next.id])].filter(Boolean).map(String))];
+    return {...primary,favorite:current.favorite===true||next.favorite===true,bookmark:primary.bookmark||current.bookmark||next.bookmark,pageCount:primary.pageCount||current.pageCount||next.pageCount,posterId:primary.posterId||current.posterId||next.posterId,added:Math.max(Number(current.added)||0,Number(next.added)||0),sourceIds};
+  }
   function mergeCollections(input){
     const merged=new Map();
     for(const source of Array.isArray(input)?input:[]){
@@ -88,11 +94,15 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
       if(!books.length)continue;
       const canonical=franchiseName(source.name),name=canonical||source.name.trim(),key=normalizedName(name)||String(source.id||name);
       let group=merged.get(key);
-      if(!group){group={...source,name,books:[],sourceNames:[],bookIds:new Set()};merged.set(key,group)}
+      if(!group){group={...source,name,books:[],sourceNames:[],bookKeys:new Map()};merged.set(key,group)}
       if(!group.sourceNames.includes(source.name))group.sourceNames.push(source.name);
-      for(const book of books){const id=String(book.id||''),keyBook=id?'id:'+id:'file:'+normalizedName(titleOf(book))+':'+String(book.type||'')+':'+String(book.size||'');if(group.bookIds.has(keyBook))continue;group.bookIds.add(keyBook);group.books.push(book)}
+      for(const book of books){
+        const id=String(book.id||''),idKey=id?'id:'+id:'',fileKey='file:'+normalizedName(titleOf(book))+':'+String(book.type||'')+':'+String(book.size||''),known=idKey&&group.bookKeys.has(idKey)?idKey:group.bookKeys.has(fileKey)?fileKey:'';
+        if(known){const index=group.bookKeys.get(known);group.books[index]=mergeBookCopies(group.books[index],book);if(idKey)group.bookKeys.set(idKey,index);group.bookKeys.set(fileKey,index);continue}
+        const index=group.books.length;group.books.push({...book,sourceIds:id?[id]:[]});group.bookKeys.set(fileKey,index);if(idKey)group.bookKeys.set(idKey,index);
+      }
     }
-    return [...merged.values()].map(group=>{delete group.bookIds;group.count=group.books.length;return group}).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'}));
+    return [...merged.values()].map(group=>{delete group.bookKeys;group.count=group.books.length;return group}).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'}));
   }
   const genreOrder=['Aventura','Comédia','Super-heróis','Fantasia','Ficção científica','Mistério e terror','Infantil e família','Mangá','Drama e clássicos','Outras histórias'];
   function genreOf(group){
