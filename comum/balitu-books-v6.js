@@ -45,6 +45,62 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   function toggleFavorite(id){const book=totalBooks().find(item=>String(item.id)===String(id));if(!book)return Promise.resolve();const previous=book.favorite===true,on=!previous;book.favorite=on;updateFavoriteButtons(book);if(filterMode==='favorites'&&!selected)drawCollections();const body=JSON.stringify({id:book.id,on});favoriteQueue=favoriteQueue.catch(()=>{}).then(async()=>{const response=await fetch('/api/gibis/favorite',{method:'POST',headers:{'Content-Type':'application/json'},body});if(!response.ok)throw Error('favorite save failed');}).catch(()=>{if(book.favorite===on){book.favorite=previous;updateFavoriteButtons(book);if(filterMode==='favorites'&&!selected)drawCollections();showFavoriteToast('Não foi possível salvar o favorito. Tente novamente.');}});return favoriteQueue;}
   function wireTiles(root){root.querySelectorAll('[data-book-index]').forEach(button=>button.addEventListener('click',()=>{const group=collections[Number(button.dataset.groupIndex)],book=group?.books[Number(button.dataset.bookIndex)];if(book)openBook(book,button.classList.contains('resume-card')?Number(book.bookmark?.page)||1:undefined);}));root.querySelectorAll('[data-collection-index]').forEach(button=>button.addEventListener('click',()=>selectSeries(collections[Number(button.dataset.collectionIndex)])));root.querySelectorAll('[data-favorite-id]').forEach(button=>button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();void toggleFavorite(button.dataset.favoriteId);}));void loadPosters(root);loadPageCounts(root);}
   function row(title,description,html,kind=''){return '<section class="row"><div class="row-head"><div><h2>'+escapeHtml(title)+'</h2>'+(description?'<p>'+escapeHtml(description)+'</p>':'')+'</div></div><div class="shelf '+kind+'">'+html+'</div></section>';}
+  const normalizedName=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[_#]+/g,' ').replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();
+  function franchiseName(value){
+    const name=normalizedName(value);
+    if(/turma da monica|(?:^| )tmj(?: |$)|^monica(?: |$)|\b(?:cascao|cebolinha|chico bento|magali|tina|bidu|penadinho|papa capim|horacio|do contra)\b|mauricio de sousa/.test(name))return 'Turma da Mônica';
+    if(/\bbatman\b|\bcoringa\b|\bbatgirl\b|\bcavaleiro das trevas\b/.test(name))return 'Batman';
+    if(/homem aranha|spider man|spiderman/.test(name))return 'Homem-Aranha';
+    if(/\bsuperman\b|super homem/.test(name))return 'Superman';
+    if(/dragon ball/.test(name))return 'Dragon Ball';
+    if(/\bconan\b/.test(name))return 'Conan';
+    if(/lucky luke/.test(name))return 'Lucky Luke';
+    if(/\btex\b/.test(name))return 'Tex';
+    if(/\bdisney\b/.test(name))return 'Disney';
+    if(/\bchaves\b|\bchapolin\b/.test(name))return 'Chaves e Chapolin';
+    if(/\bhulk\b/.test(name))return 'Hulk';
+    if(/\bwolverine\b|\bdaken\b/.test(name))return 'Wolverine';
+    if(/\bx men\b|\bx men\b/.test(name))return 'X-Men';
+    if(/\bstar wars\b/.test(name))return 'Star Wars';
+    if(/\basterix\b/.test(name))return 'Asterix';
+    if(/\bpato donald\b/.test(name))return 'Pato Donald';
+    if(/\btio patinhas\b/.test(name))return 'Tio Patinhas';
+    if(/\bze carioca\b/.test(name))return 'Zé Carioca';
+    if(/\bmafalda\b/.test(name))return 'Mafalda';
+    if(/\bgarfield\b/.test(name))return 'Garfield';
+    return '';
+  }
+  function mergeCollections(input){
+    const merged=new Map();
+    for(const source of Array.isArray(input)?input:[]){
+      if(!source||typeof source.name!=='string')continue;
+      const books=(Array.isArray(source.books)?source.books:[]).filter(book=>book&&!/(?:^|[\s._-])sticker(?:$|[\s._-])/i.test(String(book.name||'')));
+      if(!books.length)continue;
+      const canonical=franchiseName(source.name),name=canonical||source.name.trim(),key=normalizedName(name)||String(source.id||name);
+      let group=merged.get(key);
+      if(!group){group={...source,name,books:[],sourceNames:[],bookIds:new Set()};merged.set(key,group)}
+      if(!group.sourceNames.includes(source.name))group.sourceNames.push(source.name);
+      for(const book of books){const id=String(book.id||''),keyBook=id?'id:'+id:'file:'+normalizedName(titleOf(book))+':'+String(book.type||'')+':'+String(book.size||'');if(group.bookIds.has(keyBook))continue;group.bookIds.add(keyBook);group.books.push(book)}
+    }
+    return [...merged.values()].map(group=>{delete group.bookIds;group.count=group.books.length;return group}).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'}));
+  }
+  const genreOrder=['Aventura','Comédia','Super-heróis','Fantasia','Ficção científica','Mistério e terror','Infantil e família','Mangá','Drama e clássicos','Outras histórias'];
+  function genreOf(group){
+    const name=normalizedName(group.name);
+    if(/turma da monica|chaves e chapolin|mafalda|asterix|garfield|mortadelo|pelezinho|maluquinho|chiclete com banana|disney|tio patinhas|pato donald|ze carioca|humor|comedia/.test(name))return 'Comédia';
+    if(/batman|superman|homem aranha|spider man|spiderman|marvel|dc comics|vingadores|x men|wolverine|hulk|herois|liga da justica|capitao america|mulher maravilha|arqueiro verde|cavaleiro da lua/.test(name))return 'Super-heróis';
+    if(/terror|horror|zumbi|vampiro|dracula|mortos vivos|walking dead|hellraiser|noite dos mortos|fragmentos do horror|eu zumbi/.test(name))return 'Mistério e terror';
+    if(/star wars|star trek|robocop|alien|predator|matrix|cyberpunk|blade runner|ficcao cientifica|akira|guerra que o tempo esqueceu/.test(name))return 'Ficção científica';
+    if(/dragon ball|naruto|one piece|bleach|cavaleiros do zodiaco|manga|sailor moon|death note/.test(name))return 'Mangá';
+    if(/conan|magia|bruxa|feiticeir|witch|fada|fantasia|dungeons|caverna do dragao|mitologia|contos de fada|malefica|ursula/.test(name))return 'Fantasia';
+    if(/aventura|lucky luke|tex|zorro|tintin|tarzan|pirata|western|as aventuras|flash gordon|asterix/.test(name))return 'Aventura';
+    if(/infantil|criancas|kids|princesa|menino maluquinho|historia infantil|aladdin/.test(name))return 'Infantil e família';
+    if(/shakespeare|classicos|biografia|romance|drama|historia de|historia da|graphic novel/.test(name))return 'Drama e clássicos';
+    return 'Outras histórias';
+  }
+  function genreShelves(series){
+    return genreOrder.map(genre=>{const items=series.filter(item=>genreOf(item.group)===genre);if(!items.length)return '';const hint=items.length>7?' · deslize para ver todas':' coleções';return row(genre,items.length>7?items.length+' coleções'+hint:items.length+(items.length===1?' coleção':' coleções'),items.map((item,index)=>tileSeries(item.group,item.index,index)).join(''),'series-shelf');}).join('');
+  }
   function setHero(){const newest=totalBooks().slice().sort((a,b)=>Number(b.added||0)-Number(a.added||0)),book=newest[0];featuredBook=book||null;const group=book&&collections.find(item=>item.books.includes(book)),request=++heroRequest;heroPoster?.removeAttribute('src');heroPoster?.classList.remove('ready');heroRating.hidden=true;heroReviews.hidden=!book;if(book){heroReviews.href='https://www.google.com/search?q='+encodeURIComponent(titleOf(book)+' resenha avaliação');void loadPoster(book).then(data=>{if(request===heroRequest&&heroPoster){heroPoster.src=data;heroPoster.classList.add('ready');}}).catch(error=>console.info('Balitu Books: capa de destaque indisponível.',error));}heroTitle.textContent=book?titleOf(book):'Histórias para abrir novos mundos.';heroText.textContent=book?`${group?.name||'Uma nova leitura'} · ${group?.books.length||0} volumes na série`:'Séries, volumes e revistas reunidos em um só lugar.';heroMeta.textContent=book?`${itemMeta(book)||'Leitura online'} · sua página fica salva automaticamente`:'Leitura online · seu marcador fica salvo';heroRead.textContent=book?'Ler agora  ›':'Explorar séries';heroRead.onclick=()=>book&&openBook(book);heroSeries.onclick=()=>{filterMode='series';selected=null;document.querySelectorAll('#filters button').forEach(button=>button.classList.toggle('active',button.dataset.filter==='series'));drawCollections();collectionsEl.scrollIntoView({behavior:'smooth',block:'start'});};}
   function drawResume(){
     const recent=savedBooks().slice(0,1);resumeEl.hidden=!recent.length;
