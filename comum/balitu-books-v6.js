@@ -169,6 +169,12 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   const genreOrder=['Aventura','Comédia','Super-heróis','Fantasia','Ficção científica','Mistério e terror','Infantil e família','Mangá','Drama e clássicos','Outras histórias'];
   function genreOf(group){
     const name=normalizedName(group.name);
+    if(/highschool of the dead/.test(name))return 'Mangá';
+    if(/^(flash|injustice|ravena|rei do crime|homem multiplo|os eternos)$/.test(name))return 'Super-heróis';
+    if(/a especie|\bzaya\b/.test(name))return 'Ficção científica';
+    if(/bram mak morn|dragon magazine|os nordicos|\bsleepless\b/.test(name))return 'Fantasia';
+    if(/garotos perdidos/.test(name))return 'Mistério e terror';
+    if(/lendas brasileiras|grande almanaque|colecao ruth rocha/.test(name))return 'Infantil e família';
     if(/shakespeare/.test(name))return 'Drama e clássicos';
     if(/a noite dos mortos vivos|marvel zombies|28 dias depois|walking dead/.test(name))return 'Mistério e terror';
     if(/malevola|cruella|a bela e a fera|mickey|gravity falls|pequena sereia|cinderela|branca de neve|rapunzel|peter pan/.test(name))return 'Infantil e família';
