@@ -61,6 +61,11 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     if(/\bhulk\b/.test(name))return 'Hulk';
     if(/\bwolverine\b|\bdaken\b/.test(name))return 'Wolverine';
     if(/\bx men\b/.test(name))return 'X-Men';
+    if(/\bcapitao america\b|captain america/.test(name))return 'Capitão América';
+    if(/\bvingadores\b|\bavengers\b/.test(name))return 'Vingadores';
+    if(/liga da justica|justice league/.test(name))return 'Liga da Justiça';
+    if(/cavaleiro da lua|moon knight/.test(name))return 'Cavaleiro da Lua';
+    if(/arqueiro verde|green arrow/.test(name))return 'Arqueiro Verde';
     if(/\bstar wars\b/.test(name))return 'Star Wars';
     if(/\basterix\b/.test(name))return 'Asterix';
     if(/\bpato donald\b/.test(name))return 'Pato Donald';
@@ -87,14 +92,14 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   const genreOrder=['Aventura','Comédia','Super-heróis','Fantasia','Ficção científica','Mistério e terror','Infantil e família','Mangá','Drama e clássicos','Outras histórias'];
   function genreOf(group){
     const name=normalizedName(group.name);
-    if(/turma da monica|chaves e chapolin|mafalda|asterix|garfield|mortadelo|pelezinho|maluquinho|chiclete com banana|disney|tio patinhas|pato donald|ze carioca|humor|comedia/.test(name))return 'Comédia';
+    if(/turma da monica|chaves e chapolin|mafalda|asterix|garfield|mortadelo|pelezinho|maluquinho|chiclete com banana|humor|comedia/.test(name))return 'Comédia';
     if(/batman|superman|homem aranha|spider man|spiderman|marvel|dc comics|vingadores|x men|wolverine|hulk|herois|liga da justica|capitao america|mulher maravilha|arqueiro verde|cavaleiro da lua/.test(name))return 'Super-heróis';
     if(/terror|horror|zumbi|vampiro|dracula|mortos vivos|walking dead|hellraiser|noite dos mortos|fragmentos do horror|eu zumbi/.test(name))return 'Mistério e terror';
     if(/star wars|star trek|robocop|alien|predator|matrix|cyberpunk|blade runner|ficcao cientifica|akira|guerra que o tempo esqueceu/.test(name))return 'Ficção científica';
     if(/dragon ball|naruto|one piece|bleach|cavaleiros do zodiaco|manga|sailor moon|death note/.test(name))return 'Mangá';
     if(/conan|magia|bruxa|feiticeir|witch|fada|fantasia|dungeons|caverna do dragao|mitologia|contos de fada|malefica|ursula/.test(name))return 'Fantasia';
     if(/aventura|lucky luke|\btex\b|zorro|tintin|tarzan|pirata|western|as aventuras|flash gordon|asterix/.test(name))return 'Aventura';
-    if(/infantil|criancas|kids|princesa|menino maluquinho|historia infantil|aladdin/.test(name))return 'Infantil e família';
+    if(/infantil|criancas|kids|princesa|menino maluquinho|historia infantil|aladdin|disney|mickey|tio patinhas|pato donald|ze carioca/.test(name))return 'Infantil e família';
     if(/shakespeare|classicos|biografia|romance|drama|historia de|historia da|graphic novel/.test(name))return 'Drama e clássicos';
     return 'Outras histórias';
   }
