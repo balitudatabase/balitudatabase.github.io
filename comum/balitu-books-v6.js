@@ -60,7 +60,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     if(/\bchaves\b|\bchapolin\b/.test(name))return 'Chaves e Chapolin';
     if(/\bhulk\b/.test(name))return 'Hulk';
     if(/\bwolverine\b|\bdaken\b/.test(name))return 'Wolverine';
-    if(/\bx men\b|\bx men\b/.test(name))return 'X-Men';
+    if(/\bx men\b/.test(name))return 'X-Men';
     if(/\bstar wars\b/.test(name))return 'Star Wars';
     if(/\basterix\b/.test(name))return 'Asterix';
     if(/\bpato donald\b/.test(name))return 'Pato Donald';
@@ -93,7 +93,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     if(/star wars|star trek|robocop|alien|predator|matrix|cyberpunk|blade runner|ficcao cientifica|akira|guerra que o tempo esqueceu/.test(name))return 'Ficção científica';
     if(/dragon ball|naruto|one piece|bleach|cavaleiros do zodiaco|manga|sailor moon|death note/.test(name))return 'Mangá';
     if(/conan|magia|bruxa|feiticeir|witch|fada|fantasia|dungeons|caverna do dragao|mitologia|contos de fada|malefica|ursula/.test(name))return 'Fantasia';
-    if(/aventura|lucky luke|tex|zorro|tintin|tarzan|pirata|western|as aventuras|flash gordon|asterix/.test(name))return 'Aventura';
+    if(/aventura|lucky luke|\btex\b|zorro|tintin|tarzan|pirata|western|as aventuras|flash gordon|asterix/.test(name))return 'Aventura';
     if(/infantil|criancas|kids|princesa|menino maluquinho|historia infantil|aladdin/.test(name))return 'Infantil e família';
     if(/shakespeare|classicos|biografia|romance|drama|historia de|historia da|graphic novel/.test(name))return 'Drama e clássicos';
     return 'Outras histórias';
@@ -114,12 +114,11 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     if(!collections.length){collectionsEl.innerHTML='<p class="empty">Ainda não há séries na estante. Os gibis baixados aparecem aqui automaticamente.</p>';return;}
     const q=search.value.trim().toLocaleLowerCase('pt-BR'),all=collections.flatMap((group,gi)=>group.books.map((book,bi)=>({group,gi,book,bi}))).filter(x=>(styleMode==='all'||stylesOf(x.group).includes(styleMode))&&(!q||`${x.group.name} ${x.book.name} ${x.book.season||''}`.toLocaleLowerCase('pt-BR').includes(q)));
     const series=collections.map((group,index)=>({group,index})).filter(x=>(styleMode==='all'||stylesOf(x.group).includes(styleMode))&&(!q||x.group.name.toLocaleLowerCase('pt-BR').includes(q)||x.group.books.some(book=>book.name.toLocaleLowerCase('pt-BR').includes(q))));
-    const recentSeries=series.slice().sort((a,b)=>Math.max(...b.group.books.map(book=>Number(book.added)||0))-Math.max(...a.group.books.map(book=>Number(book.added)||0)));
     const newest=all.slice().sort((a,b)=>Number(b.book.added||0)-Number(a.book.added||0)),recent=newest.filter(x=>Number(x.book.added)>Date.now()-30*864e5),fresh=recent.length?recent.slice(0,14):newest.slice(0,14);
     const favorites=all.filter(x=>x.book.favorite===true);if(filterMode==='favorites'){collectionsEl.innerHTML=favorites.length?row('Favoritos',`${favorites.length} gibis salvos`,favorites.map((x,i)=>tileBook(x.book,x.gi,x.bi,i)).join('')):'<p class="empty">Toque na estrela de um gibi para guardá-lo aqui.</p>';wireTiles(collectionsEl);return;}
     if(q){collectionsEl.innerHTML=row('Resultados da busca',`${all.length} volumes e edições`,all.map((x,i)=>tileBook(x.book,x.gi,x.bi,i)).join(''))||'<p class="empty">Nenhum título encontrado.</p>';wireTiles(collectionsEl);return;}
     if(filterMode==='new'){collectionsEl.innerHTML=row('Novidades',recent.length?'Adicionados recentemente à sua biblioteca':'Volumes mais recentes da estante',fresh.map((x,i)=>tileBook(x.book,x.gi,x.bi,i)).join(''))||'<p class="empty">Ainda não há novidades.</p>';wireTiles(collectionsEl);return;}
-    if(filterMode==='series'){collectionsEl.innerHTML=genreShelves(series)||'<p class="empty">Nenhuma colecao encontrada.</p>';wireTiles(collectionsEl);return;}
+    if(filterMode==='series'){collectionsEl.innerHTML=genreShelves(series)||'<p class="empty">Nenhuma coleção encontrada.</p>';wireTiles(collectionsEl);return;}
     collectionsEl.innerHTML=(fresh.length?row('Novidades',recent.length?'Chegaram recentemente a sua biblioteca':'Volumes mais recentes da estante',fresh.map((x,i)=>tileBook(x.book,x.gi,x.bi,i)).join('')):'')+genreShelves(series);wireTiles(collectionsEl);
   }
   function selectSeries(group){if(!group)return;selected=group;drawCollections();drawBooks();booksEl.scrollIntoView({behavior:'smooth',block:'start'});}
