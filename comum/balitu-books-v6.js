@@ -129,6 +129,13 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     if(/academia umbrella|umbrella academy/.test(name))return 'Academia Umbrella';
     if(/\bdeath note\b/.test(name))return 'Death Note';
     if(/jako patrulheiro galactico|jaco patrulheiro galactico/.test(name))return 'Dragon Ball';
+    if(/\bthe walking dead\b|walking dead/.test(name))return 'The Walking Dead';
+    if(/\binjustice\b|injustica/.test(name))return 'Injustice';
+    if(/\bpeter pan\b|capitao gancho|para sempre nunca/.test(name))return 'Peter Pan';
+    if(/a pequena sereia|\bursula\b/.test(name))return 'A Pequena Sereia';
+    if(/\bcinderela\b|coracao gelado/.test(name))return 'Cinderela';
+    if(/branca de neve|rainha ma|a mais bela de todas/.test(name))return 'Branca de Neve';
+    if(/\brapunzel\b|mamae bruxa/.test(name))return 'Rapunzel';
     if(/\bdisney\b/.test(name))return 'Disney';
     return '';
   }
@@ -161,6 +168,12 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   const genreOrder=['Aventura','Comédia','Super-heróis','Fantasia','Ficção científica','Mistério e terror','Infantil e família','Mangá','Drama e clássicos','Outras histórias'];
   function genreOf(group){
     const name=normalizedName(group.name);
+    if(/shakespeare/.test(name))return 'Drama e clássicos';
+    if(/a noite dos mortos vivos|marvel zombies|28 dias depois|walking dead/.test(name))return 'Mistério e terror';
+    if(/malevola|cruella|a bela e a fera|mickey|gravity falls|pequena sereia|cinderela|branca de neve|rapunzel/.test(name))return 'Infantil e família';
+    if(/god of war|w i t c h|a vinganca do submundo/.test(name))return 'Fantasia';
+    if(/a liga extraordinaria|28 days later/.test(name))return 'Aventura';
+    if(/guardioes da galaxia/.test(name))return 'Super-heróis';
     if(/turma da monica|chaves e chapolin|mafalda|asterix|garfield|mortadelo|pelezinho|maluquinho|chiclete com banana|humor|comedia|perere|urtigao|hagar|recruta zero/.test(name))return 'Comédia';
     if(/batman|superman|homem aranha|spider man|spiderman|marvel|dc comics|vingadores|x men|wolverine|hulk|herois|liga da justica|capitao america|mulher maravilha|arqueiro verde|cavaleiro da lua|ultron|tocha humana|canario negro|zatanna|inumanos|shang chi|ciclope|homem de gelo|motoqueiro fantasma|magnum|justiceiro|mulher aranha|mulher gato|titas|pantera negra|thanos|thor|venom|the flash|tropa omega|hmpm|academia umbrella|blade/.test(name))return 'Super-heróis';
     if(/terror|horror|zumbi|vampiro|dracula|mortos vivos|walking dead|hellraiser|noite dos mortos|fragmentos do horror|eu zumbi|resident evil|hellblazer|abate|segredos|misterio|detetive|investigacao/.test(name))return 'Mistério e terror';
