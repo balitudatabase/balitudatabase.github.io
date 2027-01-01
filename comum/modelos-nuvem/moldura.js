@@ -63,6 +63,7 @@ function moreTabs(grants = [], role = '') {
     tabs.push({href:'/paginas.html',icon:'words',label:'Páginas',on:p=>p==='/paginas.html'});
   }
   if (role === 'master') {
+    tabs.push({href:'/sentinela.html',icon:'flix',label:'Sentinela',on:p=>p==='/sentinela.html'});
     tabs.push({href:'/status.html',icon:'status',label:'Status',on:p=>p==='/status.html'});
     tabs.push({href:'/status-usuarios.html',icon:'people',label:'Status dos usuários',on:p=>p==='/status-usuarios.html'});
     tabs.push({href:'/admin.html',icon:'admin',label:'Usuários e acessos',on:p=>p==='/admin.html'});
