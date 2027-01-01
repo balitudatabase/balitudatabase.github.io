@@ -332,6 +332,15 @@ function organizarRodapeApps(text) {
   return text.replace('</body>', row + '</body>');
 }
 function inicioComEstudio(text, state) {
+  // Sentinela: normaliza o primeiro atalho no inicio ao vivo e no espelho.
+  const sjMarker = '<h3>Seus acessos</h3><div class="list">';
+  if (text.includes(sjMarker)) {
+    const sjRole = state?.fb?.role || state?.conta?.role || contaDaPagina(state)?.role;
+    const sjCard = '<a class="it" href="/sentinela.html"><span class="ic" style="background:#087f82">&#128249;</span><span class="tx"><b>Sentinela</b><small>Gravações do J7 Prime</small></span><em>&rsaquo;</em></a>';
+    text = text.replace(/<a class="it" href="\/sentinela\.html">[\s\S]*?<\/a>/g, '');
+    if (sjRole === 'master') text = text.replace(sjMarker, sjMarker + sjCard);
+  }
+
   // Também atualiza o nome nas cópias antigas da página inicial.
   text = text.replaceAll('<b>Balitu Books</b>', '<b>Gibiteca</b>')
              .replaceAll('<span>Balitu Books</span>', '<span>Gibiteca</span>');
