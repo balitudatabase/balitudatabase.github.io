@@ -121,3 +121,7 @@
 .rb-invite-actions [hidden]{display:none!important}
 #inviteFeedback{min-height:1.3em;margin:8px 0 0;color:#a9c7df;font-size:12px}
 .rb-header-icon:disabled{opacity:.5;cursor:not-allowed}
+
+/* Reserve the edit row so switching brush controls to undo/redo cannot move the canvas. */
+.rb-edit-row{position:relative;height:70px;min-height:70px;padding:0;overflow-anchor:none}
+.rb-edit-row>#brushControls,.rb-edit-row>#historyControls{position:absolute;top:6px;right:10px;bottom:6px;left:10px;width:auto;min-height:0}
