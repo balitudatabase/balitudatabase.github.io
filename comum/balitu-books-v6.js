@@ -134,18 +134,19 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   }
   function mergeBookCopies(current,next){
     const currentPage=Number(current.bookmark?.updatedAt)||0,nextPage=Number(next.bookmark?.updatedAt)||0;
-    let primary=current;if((next.bookmark&&!current.bookmark)||nextPage>currentPage||next.favorite===true&&current.favorite!==true||next.posterId&&!current.posterId)primary=next;
+    let primary=current;if((next.bookmark&&!current.bookmark)||nextPage>currentPage||next.favorite===true&&current.favorite!==true||next.posterId&&!current.posterId||(Number(next.size)||0)>(Number(current.size)||0)&&!current.bookmark)primary=next;
     const sourceIds=[...new Set([...(Array.isArray(current.sourceIds)?current.sourceIds:[current.id]),...(Array.isArray(next.sourceIds)?next.sourceIds:[next.id])].filter(Boolean).map(String))];
     return {...primary,favorite:current.favorite===true||next.favorite===true,bookmark:primary.bookmark||current.bookmark||next.bookmark,pageCount:primary.pageCount||current.pageCount||next.pageCount,posterId:primary.posterId||current.posterId||next.posterId,added:Math.max(Number(current.added)||0,Number(next.added)||0),sourceIds};
   }
-  function duplicateBookKey(book){const name=normalizedName(titleOf(book)),type=String(book.type||''),size=Math.trunc(Number(book.size)||0);if(!name||name==='imagens'||type==='images'||size<=0)return '';return 'file:'+name+':'+type+':'+size;}
+  function duplicateBookKey(book){const name=normalizedName(titleOf(book)),type=String(book.type||'');if(!name||name==='imagens'||name==='sem titulo'||name==='sem titulo identificado'||name==='untitled'||type==='images'||!type)return '';return 'file:'+name+':'+type;}
+  function collectionFranchise(source,books){const direct=franchiseName(source.name);if(direct)return direct;const counts=new Map();for(const book of books){const candidate=franchiseName(titleOf(book));if(candidate)counts.set(candidate,(counts.get(candidate)||0)+1);}const ranked=[...counts].sort((a,b)=>b[1]-a[1]);if(!ranked.length)return '';const threshold=Math.max(1,Math.ceil(books.length*.5));return ranked[0][1]>=threshold&&ranked[0][1]>(ranked[1]?.[1]||0)?ranked[0][0]:'';}
   function mergeCollections(input){
     const merged=new Map();
     for(const source of Array.isArray(input)?input:[]){
       if(!source||typeof source.name!=='string')continue;
       const books=(Array.isArray(source.books)?source.books:[]).filter(book=>book&&!/(?:^|[\s._-])sticker(?:$|[\s._-])/i.test(String(book.name||'')));
       if(!books.length)continue;
-      const canonical=franchiseName(source.name),name=canonical||source.name.trim(),key=normalizedName(name)||String(source.id||name);
+      const canonical=collectionFranchise(source,books),name=canonical||source.name.trim(),key=normalizedName(name)||String(source.id||name);
       let group=merged.get(key);
       if(!group){group={...source,name,books:[],sourceNames:[],bookKeys:new Map()};merged.set(key,group)}
       if(!group.sourceNames.includes(source.name))group.sourceNames.push(source.name);
