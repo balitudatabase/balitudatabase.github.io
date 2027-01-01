@@ -78,6 +78,20 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     if(/\bze carioca\b/.test(name))return 'Zé Carioca';
     if(/\bmafalda\b/.test(name))return 'Mafalda';
     if(/\bgarfield\b/.test(name))return 'Garfield';
+    if(/motoqueiro fantasma|ghost rider/.test(name))return 'Motoqueiro Fantasma';
+    if(/\bfantasma\b|\bphantom\b/.test(name))return 'Fantasma';
+    if(/\bzorro\b|don diego de la vega/.test(name))return 'Zorro';
+    if(/\btintin\b|\btimtim\b/.test(name))return 'Tintin';
+    if(/\btarzan\b/.test(name))return 'Tarzan';
+    if(/\bmandrake\b/.test(name))return 'Mandrake';
+    if(/flash gordon/.test(name))return 'Flash Gordon';
+    if(/principe valente|prince valiant/.test(name))return 'Príncipe Valente';
+    if(/\bpopeye\b/.test(name))return 'Popeye';
+    if(/hagar|h[aã]gar/.test(name))return 'Hagar';
+    if(/recruta zero|beetle bailey/.test(name))return 'Recruta Zero';
+    if(/sherlock holmes/.test(name))return 'Sherlock Holmes';
+    if(/james bond|\b007\b/.test(name))return 'James Bond';
+    if(/indiana jones/.test(name))return 'Indiana Jones';
     return '';
   }
   function mergeBookCopies(current,next){
