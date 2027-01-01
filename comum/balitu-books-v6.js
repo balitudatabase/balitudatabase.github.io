@@ -236,9 +236,28 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     await Promise.race([Promise.all(waits),new Promise(resolve=>setTimeout(resolve,4500))]);
     entryScreen.classList.add('done');
   }
+  function captureShelfScroll(root){
+    const positions=new Map();
+    for(const shelf of root.querySelectorAll('.shelf')){
+      const row=shelf.closest('.row'),title=row?.querySelector('.row-head h2')?.textContent?.trim();
+      if(!title)continue;
+      const key=(shelf.classList.contains('series-shelf')?'series:':'items:')+title;
+      positions.set(key,shelf.scrollLeft);
+    }
+    return positions;
+  }
+  function restoreShelfScroll(root,positions){
+    if(!positions?.size)return;
+    for(const shelf of root.querySelectorAll('.shelf')){
+      const row=shelf.closest('.row'),title=row?.querySelector('.row-head h2')?.textContent?.trim();
+      if(!title)continue;
+      const key=(shelf.classList.contains('series-shelf')?'series:':'items:')+title,position=positions.get(key);
+      if(Number.isFinite(position))shelf.scrollLeft=Math.max(0,Math.min(position,shelf.scrollWidth-shelf.clientWidth));
+    }
+  }
   async function refreshLibrary(){
     if(refreshing)return;refreshing=true;
-    try{const response=await fetch('/api/gibis/list',{cache:'no-store'});if(response.status===401){location.replace('/entrar?volta='+encodeURIComponent(location.pathname+location.search));return;}if(!response.ok)throw Error();const data=await response.json();collections=mergeCollections(data.collections||[]);setHero();drawResume();if(selected)selected=collections.find(group=>group.name===selected.name)||null;if(selected)drawBooks();else drawCollections();await revealEntryAfterCovers();}
+    try{const response=await fetch('/api/gibis/list',{cache:'no-store'});if(response.status===401){location.replace('/entrar?volta='+encodeURIComponent(location.pathname+location.search));return;}if(!response.ok)throw Error();const data=await response.json();collections=mergeCollections(data.collections||[]);const collectionShelfPositions=captureShelfScroll(collectionsEl),bookShelfPositions=captureShelfScroll(booksEl);setHero();drawResume();if(selected)selected=collections.find(group=>group.name===selected.name)||null;if(selected){drawBooks();restoreShelfScroll(booksEl,bookShelfPositions);}else{drawCollections();restoreShelfScroll(collectionsEl,collectionShelfPositions);}await revealEntryAfterCovers();}
     catch{if(!collections.length)collectionsEl.innerHTML='<p class="empty">Não foi possível carregar a estante agora.</p>';entryScreen?.classList.add('done');}
     finally{refreshing=false;}
   }
