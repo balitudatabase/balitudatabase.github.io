@@ -66,7 +66,12 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
     if(/liga da justica|justice league/.test(name))return 'Liga da Justiça';
     if(/cavaleiro da lua|moon knight/.test(name))return 'Cavaleiro da Lua';
     if(/arqueiro verde|green arrow/.test(name))return 'Arqueiro Verde';
-    if(/\bstar wars\b/.test(name))return 'Star Wars';
+    if(/\bstar wars\b|darth vader|dawn of the jedi|alvorecer dos jedi/.test(name))return 'Star Wars';
+    if(/cavaleiros do zodiaco|saint seiya|knights of the zodiac/.test(name))return 'Cavaleiros do Zodíaco';
+    if(/\bnaruto\b/.test(name))return 'Naruto';
+    if(/\bone piece\b/.test(name))return 'One Piece';
+    if(/\bbleach\b/.test(name))return 'Bleach';
+    if(/\bsailor moon\b/.test(name))return 'Sailor Moon';
     if(/\basterix\b/.test(name))return 'Asterix';
     if(/\bpato donald\b/.test(name))return 'Pato Donald';
     if(/\btio patinhas\b/.test(name))return 'Tio Patinhas';
@@ -92,15 +97,15 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs';
   const genreOrder=['Aventura','Comédia','Super-heróis','Fantasia','Ficção científica','Mistério e terror','Infantil e família','Mangá','Drama e clássicos','Outras histórias'];
   function genreOf(group){
     const name=normalizedName(group.name);
-    if(/turma da monica|chaves e chapolin|mafalda|asterix|garfield|mortadelo|pelezinho|maluquinho|chiclete com banana|humor|comedia/.test(name))return 'Comédia';
-    if(/batman|superman|homem aranha|spider man|spiderman|marvel|dc comics|vingadores|x men|wolverine|hulk|herois|liga da justica|capitao america|mulher maravilha|arqueiro verde|cavaleiro da lua/.test(name))return 'Super-heróis';
-    if(/terror|horror|zumbi|vampiro|dracula|mortos vivos|walking dead|hellraiser|noite dos mortos|fragmentos do horror|eu zumbi/.test(name))return 'Mistério e terror';
-    if(/star wars|star trek|robocop|alien|predator|matrix|cyberpunk|blade runner|ficcao cientifica|akira|guerra que o tempo esqueceu/.test(name))return 'Ficção científica';
+    if(/turma da monica|chaves e chapolin|mafalda|asterix|garfield|mortadelo|pelezinho|maluquinho|chiclete com banana|humor|comedia|perere|urtigao|hagar|recruta zero/.test(name))return 'Comédia';
+    if(/batman|superman|homem aranha|spider man|spiderman|marvel|dc comics|vingadores|x men|wolverine|hulk|herois|liga da justica|capitao america|mulher maravilha|arqueiro verde|cavaleiro da lua|ultron|tocha humana|canario negro|zatanna|inumanos|shang chi|ciclope|homem de gelo|motoqueiro fantasma|magnum|justiceiro|mulher aranha|mulher gato|titas|pantera negra|thanos|thor|venom|the flash|tropa omega|hmpm|academia umbrella|blade/.test(name))return 'Super-heróis';
+    if(/terror|horror|zumbi|vampiro|dracula|mortos vivos|walking dead|hellraiser|noite dos mortos|fragmentos do horror|eu zumbi|resident evil|hellblazer|abate|segredos|misterio|detetive|investigacao/.test(name))return 'Mistério e terror';
+    if(/star wars|star trek|robocop|alien|predator|matrix|cyberpunk|blade runner|ficcao cientifica|akira|guerra que o tempo esqueceu|doctor who|darth vader|jedi|guerra universal|galactico|trillium|saga/.test(name))return 'Ficção científica';
     if(/dragon ball|naruto|one piece|bleach|cavaleiros do zodiaco|manga|sailor moon|death note/.test(name))return 'Mangá';
-    if(/conan|magia|bruxa|feiticeir|witch|fada|fantasia|dungeons|caverna do dragao|mitologia|contos de fada|malefica|ursula/.test(name))return 'Fantasia';
-    if(/aventura|lucky luke|\btex\b|zorro|tintin|tarzan|pirata|western|as aventuras|flash gordon|asterix/.test(name))return 'Aventura';
-    if(/infantil|criancas|kids|princesa|menino maluquinho|historia infantil|aladdin|disney|mickey|tio patinhas|pato donald|ze carioca/.test(name))return 'Infantil e família';
-    if(/shakespeare|classicos|biografia|romance|drama|historia de|historia da|graphic novel/.test(name))return 'Drama e clássicos';
+    if(/conan|magia|bruxa|feiticeir|witch|fada|fantasia|dungeons|caverna do dragao|mitologia|contos de fada|malefica|ursula|deuses americanos|odin|inferno de dante|mortal kombat|he man|thundercats/.test(name))return 'Fantasia';
+    if(/aventura|lucky luke|\btex\b|zorro|tintin|tarzan|pirata|western|as aventuras|flash gordon|asterix|indiana jones|james bond|fantasma|mandrake|epopeia|samurai|perere/.test(name))return 'Aventura';
+    if(/infantil|criancas|kids|princesa|menino maluquinho|historia infantil|aladdin|disney|mickey|tio patinhas|pato donald|ze carioca|gravity falls|diario|ruth rocha|escoteiros|urtigao|perere/.test(name))return 'Infantil e família';
+    if(/shakespeare|classicos|biografia|romance|drama|historia de|historia da|graphic novel|rhys bowen/.test(name))return 'Drama e clássicos';
     return 'Outras histórias';
   }
   function genreShelves(series){
